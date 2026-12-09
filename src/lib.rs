@@ -2,7 +2,9 @@
 // include_str!("../README.md")]`): it carries CI badges and
 // repo-relative links that 404 when rendered anywhere but GitHub. The
 // crate-level docs below are the docs.rs front page; the README remains
-// the GitHub/crates.io landing page (`readme = "README.md"`).
+// the GitHub/crates.io landing page (`readme = "README.md"`). Its Rust
+// example is still compiled, through `ReadmeDoctests` at the end of this
+// file.
 #![warn(missing_docs)]
 // MarcError carries structured positional metadata (record index, byte
 // offsets, control number, source filename, etc.) which makes its struct
@@ -191,3 +193,10 @@ pub use record_validation::RecordStructureValidator;
 pub use recovery::{RecoveryMode, ValidationLevel};
 pub use validation::IndicatorValidator;
 pub use writer::MarcWriter;
+
+// Compiles the README's Rust example as a doctest (`cargo test --doc`)
+// without making the README the crate docs. The item exists only under
+// `cfg(doctest)`, so it never appears on docs.rs.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

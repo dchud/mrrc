@@ -19,8 +19,11 @@ The lint checks, for the pages mkdocs builds (``docs/**/*.md`` minus the
 - every section marked in ``tests/doc_examples/`` or a top-level test file
   is shown on some page.
 
-Code that is deliberately not compilable Rust (a signature listing,
-pseudo-code, a compiler error message) belongs in a ``text`` fence.
+Pages under ``docs/design/`` are exempt: they propose APIs that do not
+exist, so their Rust sketches cannot compile, and they keep ``rust`` fences
+for syntax highlighting. On every other page, code that is deliberately not
+compilable Rust (a signature listing, pseudo-code, a compiler error message)
+belongs in a ``text`` fence.
 
 Usage: python3 scripts/lint_doc_examples.py
 Exits non-zero (and prints offenders) on any violation.
@@ -37,6 +40,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SNIPPET_BASE = ROOT / "tests"
 EXAMPLES = SNIPPET_BASE / "doc_examples"
+# Design proposals sketch APIs that do not exist; their Rust is not compiled.
+DESIGN = DOCS / "design"
 
 FENCE_OPEN = re.compile(
     r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$"
@@ -180,6 +185,8 @@ def main() -> int:
 
     shown: set[tuple[Path, str]] = set()
     for page in site_pages():
+        if page.is_relative_to(DESIGN):
+            continue
         rel_page = page.relative_to(ROOT)
         lines = page.read_text(encoding="utf-8").splitlines()
         for lineno, body in rust_fences(lines):
@@ -248,8 +255,8 @@ def main() -> int:
         return 0
 
     print(
-        "✗ doc example lint failed: every Rust code block on the site must "
-        "be included from compiled code.",
+        "✗ doc example lint failed: every Rust code block on the site "
+        "outside docs/design/ must be included from compiled code.",
         file=sys.stderr,
     )
     for problem in problems:

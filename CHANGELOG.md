@@ -74,7 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Rust code on the documentation site is compiled by `cargo test`, and run where the test
   fixtures allow: pages include it from `tests/doc_examples/`, and a lint rejects inline Rust code
-  blocks. Examples that did not compile, panicked, or called methods that do not exist (such as
+  blocks outside the design proposals. The README's Rust example is compiled as a doctest.
+  Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
 
 ### Dependencies

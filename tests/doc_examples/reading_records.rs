@@ -81,10 +81,11 @@ mod control_fields {
         }
 
         if let Some(fixed) = record.get_control_field("008") {
-            // Parse fixed-length data elements
-            let pub_year = &fixed[7..11];
-            let language = &fixed[35..38];
-            println!("Published: {pub_year}, Language: {language}");
+            // Positions 07-10 hold the publication date, 35-37 the language.
+            // `get` returns None for a short 008 instead of panicking.
+            if let (Some(pub_year), Some(language)) = (fixed.get(7..11), fixed.get(35..38)) {
+                println!("Published: {pub_year}, Language: {language}");
+            }
         }
     }
     // --8<-- [end:control-fields]
@@ -94,6 +95,13 @@ mod control_fields {
         for record in crate::fixtures::records() {
             read_control_fields(&record);
         }
+    }
+
+    #[test]
+    fn short_008_does_not_panic() {
+        let mut record = Record::new(mrrc::Leader::default());
+        record.add_control_field("008".to_string(), "850101".to_string());
+        read_control_fields(&record);
     }
 }
 

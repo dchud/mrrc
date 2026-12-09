@@ -143,12 +143,17 @@ def test_read_simple_record():
 
 ## Rust Examples on the Documentation Site
 
-Every Rust code block on the documentation site is compiled. The code lives in
-`tests/doc_examples/`, an integration test target, and the pages include it
-with the
+Every Rust code block on the documentation site is compiled, except the design
+proposals in `docs/design/`. The code lives in `tests/doc_examples/`, an
+integration test target, and the pages include it with the
 [snippets](https://facelessuser.github.io/pymdown-extensions/extensions/snippets/)
 extension. When an API change breaks an example, `cargo test` and Clippy fail,
 and fixing the code in `tests/doc_examples/` fixes the page.
+
+The Rust example in `README.md` is compiled too, as a doctest: `src/lib.rs`
+includes the README under `#[cfg(doctest)]`, so `cargo test --doc` builds its
+`rust` blocks without making the README the crate documentation. Write it as a
+complete program; rustdoc's hidden `# ` lines would show on GitHub.
 
 **Where the code lives.** The code for `docs/<section>/<page>.md` is in
 `tests/doc_examples/<page>.rs`, with hyphens in the page name written as
@@ -210,8 +215,8 @@ trips, with the reason for each.
 **The lint.** `scripts/lint_doc_examples.py` runs in `.cargo/check.sh` and in
 the Docs Build Check workflow. It fails when:
 
-- a `rust` (or `rs`) fence on a page the site builds holds anything but include
-  lines;
+- a `rust` (or `rs`) fence on a page the site builds, outside `docs/design/`,
+  holds anything but include lines;
 - an include names a file that is not compiled (a top-level `tests/*.rs` file,
   or a `tests/doc_examples/` file declared in `main.rs`), or a section the file
   does not define;
@@ -219,10 +224,12 @@ the Docs Build Check workflow. It fails when:
 - a file in `tests/doc_examples/` is not declared in `main.rs`;
 - a section is not shown on any page.
 
-There is no exemption marker. Code that is deliberately not compilable Rust,
-such as a signature listing, pseudo-code, or a compiler error message, goes in a
-`text` fence. With `check_paths` set in `mkdocs.yml`, `mkdocs build` also fails
-on a missing file or section.
+The one exemption is `docs/design/`: its pages propose APIs that do not exist,
+so their Rust sketches keep `rust` fences for syntax highlighting and are not
+compiled. Elsewhere there is no exemption marker: code that is deliberately not
+compilable Rust, such as a signature listing, pseudo-code, or a compiler error
+message, goes in a `text` fence. With `check_paths` set in `mkdocs.yml`,
+`mkdocs build` also fails on a missing file or section.
 
 **To add or change an example:**
 
