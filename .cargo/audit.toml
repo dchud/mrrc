@@ -23,4 +23,23 @@ ignore = [
                          # Issue: fixed in quick-xml >=0.41.0; mrrc's direct dep resolves to 0.42.0, but oxrdfxml still pins 0.37
                          # Status: tracked in bd-7u63; awaiting an oxrdfxml release built on quick-xml >=0.41
                          # Resolution: DoS-class, RDF serialization path only; remove when the transitive edge clears
+    "RUSTSEC-2026-0649", # serde_json: deserializing RawValue from a Map skips JSON validation
+                         # Advisory: https://rustsec.org/advisories/RUSTSEC-2026-0649
+                         # Dependency chain: serde_json -> mrrc (direct)
+                         # Issue: needs serde_json's `raw_value` feature; mrrc enables only `default` and `std`
+                         # Status: fixed in serde_json >=1.0.157, which is held back by the 7-day Dependabot cooldown
+                         # Resolution: not reachable from mrrc; remove when Cargo.lock has serde_json >=1.0.157
+    "RUSTSEC-2026-0650", # serde_json: crafted RawValue token bypasses the nesting limit (stack overflow)
+                         # Advisory: https://rustsec.org/advisories/RUSTSEC-2026-0650
+                         # Dependency chain: serde_json -> mrrc (direct)
+                         # Issue: the token is special only with serde_json's `raw_value` feature, which mrrc does not enable,
+                         #        so parsing untrusted JSON into Value keeps the 128-level depth limit
+                         # Status: fixed in serde_json >=1.0.157, which is held back by the 7-day Dependabot cooldown
+                         # Resolution: not reachable from mrrc; remove when Cargo.lock has serde_json >=1.0.157
+    "RUSTSEC-2026-0659", # serde_json: a map with bool keys can produce a non-UTF-8 error message (undefined behavior)
+                         # Advisory: https://rustsec.org/advisories/RUSTSEC-2026-0659
+                         # Dependency chain: serde_json -> mrrc (direct)
+                         # Issue: needs deserialization into a map with `bool` keys; mrrc parses JSON into Value and has none
+                         # Status: fixed in serde_json >=1.0.156, which is held back by the 7-day Dependabot cooldown
+                         # Resolution: not reachable from mrrc; remove when Cargo.lock has serde_json >=1.0.157
 ]
