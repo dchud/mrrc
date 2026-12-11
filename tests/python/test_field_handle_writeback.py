@@ -103,6 +103,54 @@ def test_alias_handles_see_each_others_edits() -> None:
     assert second["n"] == "Part 1."
 
 
+def test_alias_handles_stay_in_sync_after_reads() -> None:
+    """Handles that have already read their field see each other's later
+    edits, in both directions."""
+    record = _build_record()
+    first = record["245"]
+    second = record["245"]
+    assert first["a"] == second["a"] == "Original title /"
+    first["a"] = "One /"
+    assert second["a"] == "One /"
+    second["c"] = "by Two."
+    assert first["c"] == "by Two."
+    assert first["a"] == "One /"
+    first.add_subfield("b", "three")
+    assert second.get_subfields("b") == ["three"]
+    assert record["245"].value() == "One / by Two. three"
+
+
+def test_handle_reuses_its_copy_until_the_record_changes() -> None:
+    """Reads through a handle do not re-read the field while the record's
+    fields are unchanged; an edit through another handle makes the next
+    read fetch the new state."""
+    record = _build_record()
+    handle = record["245"]
+    copy_before = handle._inner
+    assert handle["a"] == "Original title /"
+    assert handle.indicator1 == "1"
+    assert handle.value() == "Original title / by Original Author."
+    assert handle._inner is copy_before
+    record["245"]["c"] = "by Someone Else."
+    assert handle["c"] == "by Someone Else."
+    assert handle._inner is not copy_before
+
+
+def test_read_handle_sees_record_level_changes() -> None:
+    """A handle that has read its field still sees appends as harmless and
+    removals as invalidating."""
+    record = _build_record()
+    handle = record.get_fields("650")[2]
+    assert handle["a"] == "Birds."
+    extra = mrrc.Field("650", " ", "0")
+    extra.add_subfield("a", "Fish.")
+    record.add_field(extra)
+    assert handle["a"] == "Birds."
+    record.remove_field("650")
+    with pytest.raises(mrrc.StaleFieldError):
+        handle["a"]
+
+
 # ---------------------------------------------------------------------
 # Control fields
 # ---------------------------------------------------------------------
@@ -121,6 +169,19 @@ def test_control_field_handles_alias() -> None:
     handle = record["001"]
     record["001"].data = "ocn987654321"
     assert handle.data == "ocn987654321"
+
+
+def test_control_field_handles_stay_in_sync_after_reads() -> None:
+    """Control-field handles that have already read their value see each
+    other's later edits."""
+    record = _build_record()
+    first = record["001"]
+    second = record["001"]
+    assert first.data == second.data == "ocm12345678"
+    second.data = "ocn987654321"
+    assert first.data == "ocn987654321"
+    first.data = "ocm00000001"
+    assert second.data == "ocm00000001"
 
 
 # ---------------------------------------------------------------------

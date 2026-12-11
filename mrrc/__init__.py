@@ -142,7 +142,7 @@ def _wrap_field(
     wrapper._inner = rust_field
     wrapper._parent = parent
     wrapper._occurrence = occurrence
-    wrapper._generation = parent._inner.generation if parent is not None else 0
+    wrapper._version = parent._inner.version if parent is not None else 0
     return wrapper
 
 
@@ -155,7 +155,7 @@ def _wrap_control_field(
     wrapper._inner = _Field(tag, " ", " ")
     wrapper._parent = parent
     wrapper._occurrence = occurrence
-    wrapper._generation = parent._inner.generation
+    wrapper._version = parent._inner.version
     return wrapper
 
 
@@ -261,7 +261,7 @@ class Field:
         self._data = data
         self._parent: Record | None = None
         self._occurrence = 0
-        self._generation = 0
+        self._version = 0
         if data is not None:
             # Control field: create a minimal _inner for tag access only
             self._inner = _Field(tag, " ", " ")
@@ -277,13 +277,19 @@ class Field:
     def _refresh(self) -> None:
         """Re-sync a live handle from its record; no-op when detached.
 
-        Raises StaleFieldError if the record's generation changed (a
-        field was removed) or the handle's position no longer resolves.
+        Skips the re-read when the record's fields have not changed since
+        the handle last read or wrote its field (the record's ``version``
+        is unchanged). Raises StaleFieldError if a field was removed since
+        then or the handle's position no longer resolves.
         """
         parent = self._parent
         if parent is None:
             return
-        if parent._inner.generation != self._generation:
+        inner = parent._inner
+        version = inner.version
+        if version == self._version:
+            return
+        if inner.removed_at > self._version:
             raise StaleFieldError(
                 f"field handle for tag {self._inner.tag!r} was invalidated by "
                 "record modification - re-fetch the field from the record"
@@ -306,12 +312,22 @@ class Field:
                     "resolves - re-fetch the field from the record"
                 )
             object.__setattr__(self, "_inner", fresh)
+        object.__setattr__(self, "_version", version)
 
     def _writeback(self) -> None:
-        """Push a live handle's state back to its record; no-op when detached."""
+        """Push a live handle's state back to its record; no-op when detached.
+
+        Raises StaleFieldError if a field was removed since the handle last
+        read or wrote its field.
+        """
         parent = self._parent
         if parent is None:
             return
+        if parent._inner.removed_at > self._version:
+            raise StaleFieldError(
+                f"field handle for tag {self._inner.tag!r} was invalidated by "
+                "record modification - re-fetch the field from the record"
+            )
         if self._data is not None:
             ok = parent._inner.set_control_field_value_at(
                 self._inner.tag, self._occurrence, self._data
@@ -325,6 +341,7 @@ class Field:
                 f"field handle for tag {self._inner.tag!r} no longer "
                 "resolves - re-fetch the field from the record"
             )
+        object.__setattr__(self, "_version", parent._inner.version)
 
     def __getattr__(self, name: str) -> Any:
         """Delegate attribute access to the inner Rust Field."""
@@ -333,7 +350,7 @@ class Field:
             "_data",
             "_parent",
             "_occurrence",
-            "_generation",
+            "_version",
         ):
             raise AttributeError(name)
         if self._parent is not None:
@@ -354,7 +371,7 @@ class Field:
         new._data = self._data
         new._parent = None
         new._occurrence = 0
-        new._generation = 0
+        new._version = 0
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
         return new

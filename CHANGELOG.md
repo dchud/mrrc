@@ -70,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to each other, so records, including every record a reader returned, stayed in memory until
   the cycle collector ran. Readers also no longer build a `Leader` object for each record until
   `record.leader` is read.
+- Python: reading through a field obtained from a record (`field['a']`, `field.value()`, and
+  the like) no longer copies the field out of the record when the record's fields have not
+  changed since the field was last read or written, which makes such reads 20-30% faster.
 
 ### Documentation
 
