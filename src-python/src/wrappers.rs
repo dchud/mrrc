@@ -661,19 +661,40 @@ impl PyField {
 #[derive(Debug)]
 pub struct PyRecord {
     pub inner: Record,
-    /// Bumped by every field removal. Python-side field handles capture
-    /// this at creation and refuse to operate once it changes, so a
-    /// handle can never silently read or write a field other than the
-    /// one it was obtained for.
-    pub generation: u64,
+    /// Bumped by every change to the record's fields: additions, removals,
+    /// and in-place replacements. A Python-side field handle records the
+    /// version at which it last read or wrote its field, and re-reads the
+    /// field only when the version has changed since.
+    pub version: u64,
+    /// The `version` of the most recent field removal. A removal can shift
+    /// occurrence indices, so a handle that last synced before it refuses
+    /// to operate and can never silently read or write a field other than
+    /// the one it was obtained for.
+    pub removed_at: u64,
 }
 
 impl From<Record> for PyRecord {
     fn from(inner: Record) -> Self {
         PyRecord {
             inner,
-            generation: 0,
+            version: 0,
+            removed_at: 0,
         }
+    }
+}
+
+impl PyRecord {
+    /// Record a removal: occurrence indices may have shifted, so every
+    /// outstanding field handle is invalidated.
+    fn invalidate_handles(&mut self) {
+        self.mark_edited();
+        self.removed_at = self.version;
+    }
+
+    /// Record a change to the record's fields that leaves outstanding
+    /// handles valid.
+    fn mark_edited(&mut self) {
+        self.version = self.version.wrapping_add(1);
     }
 }
 
@@ -718,6 +739,7 @@ impl PyRecord {
             ));
         }
         self.inner.add_control_field_str(tag, value);
+        self.mark_edited();
         Ok(())
     }
 
@@ -731,6 +753,7 @@ impl PyRecord {
     /// Add a data field
     pub fn add_field(&mut self, field: &PyField) {
         self.inner.add_field(field.inner.clone());
+        self.mark_edited();
     }
 
     /// Get the first field with a given tag (pymarc compatibility)
@@ -799,8 +822,8 @@ impl PyRecord {
 
     /// Remove all fields with a given tag
     ///
-    /// Returns the removed fields. Bumps `generation` when anything was
-    /// removed, invalidating outstanding Python field handles.
+    /// Returns the removed fields. Invalidates outstanding Python field
+    /// handles when anything was removed.
     pub fn remove_field(&mut self, tag: &str) -> Vec<PyField> {
         let removed: Vec<PyField> = self
             .inner
@@ -809,7 +832,7 @@ impl PyRecord {
             .map(|f| PyField { inner: f })
             .collect();
         if !removed.is_empty() {
-            self.generation = self.generation.wrapping_add(1);
+            self.invalidate_handles();
         }
         removed
     }
@@ -818,8 +841,8 @@ impl PyRecord {
     /// occurrence is the zero-based index among fields with that tag.
     ///
     /// Returns the removed field, or `None` if no field exists at that
-    /// position. Bumps `generation` on removal: subsequent occurrence
-    /// indices shift, invalidating outstanding Python field handles.
+    /// position. Invalidates outstanding Python field handles on removal:
+    /// subsequent occurrence indices shift.
     pub fn remove_field_at(&mut self, tag: &str, occurrence: usize) -> Option<PyField> {
         let fields = self.inner.fields.get_mut(tag)?;
         if occurrence >= fields.len() {
@@ -829,14 +852,14 @@ impl PyRecord {
         if fields.is_empty() {
             self.inner.fields.shift_remove(tag);
         }
-        self.generation = self.generation.wrapping_add(1);
+        self.invalidate_handles();
         Some(PyField { inner: removed })
     }
 
     /// Remove all values for a control field tag
     ///
-    /// Returns the removed values. Bumps `generation` when anything was
-    /// removed, invalidating outstanding Python field handles.
+    /// Returns the removed values. Invalidates outstanding Python field
+    /// handles when anything was removed.
     pub fn remove_control_field(&mut self, tag: &str) -> Vec<String> {
         let removed = self
             .inner
@@ -844,7 +867,7 @@ impl PyRecord {
             .shift_remove(tag)
             .unwrap_or_default();
         if !removed.is_empty() {
-            self.generation = self.generation.wrapping_add(1);
+            self.invalidate_handles();
         }
         removed
     }
@@ -853,7 +876,7 @@ impl PyRecord {
     /// occurrence is the zero-based index among values with that tag.
     ///
     /// Returns the removed value, or `None` if no value exists at that
-    /// position. Bumps `generation` on removal.
+    /// position. Invalidates outstanding Python field handles on removal.
     pub fn remove_control_field_at(&mut self, tag: &str, occurrence: usize) -> Option<String> {
         let values = self.inner.control_fields.get_mut(tag)?;
         if occurrence >= values.len() {
@@ -863,15 +886,22 @@ impl PyRecord {
         if values.is_empty() {
             self.inner.control_fields.shift_remove(tag);
         }
-        self.generation = self.generation.wrapping_add(1);
+        self.invalidate_handles();
         Some(removed)
     }
 
-    /// Modification counter used by Python-side field handles to detect
-    /// staleness. Bumped by every field removal.
+    /// Change counter used by Python-side field handles: bumped by every
+    /// change to the record's fields.
     #[getter]
-    pub fn generation(&self) -> u64 {
-        self.generation
+    pub fn version(&self) -> u64 {
+        self.version
+    }
+
+    /// The `version` of the most recent field removal. Python-side field
+    /// handles that last synced before it raise `StaleFieldError`.
+    #[getter]
+    pub fn removed_at(&self) -> u64 {
+        self.removed_at
     }
 
     /// Get a fresh copy of the field at (tag, occurrence), where
@@ -885,8 +915,8 @@ impl PyRecord {
     }
 
     /// Replace the field at (tag, occurrence). Returns `false` if no
-    /// field exists at that position. Does not bump `generation`:
-    /// in-place replacement shifts no occurrence indices.
+    /// field exists at that position. Bumps `version`; outstanding handles
+    /// stay valid, since in-place replacement shifts no occurrence indices.
     pub fn replace_field_at(&mut self, tag: &str, occurrence: usize, field: &PyField) -> bool {
         match self
             .inner
@@ -896,6 +926,7 @@ impl PyRecord {
         {
             Some(slot) => {
                 *slot = field.inner.clone();
+                self.mark_edited();
                 true
             },
             None => false,
@@ -912,7 +943,7 @@ impl PyRecord {
     }
 
     /// Replace the control field value at (tag, occurrence). Returns
-    /// `false` if no value exists at that position.
+    /// `false` if no value exists at that position. Bumps `version`.
     pub fn set_control_field_value_at(
         &mut self,
         tag: &str,
@@ -927,6 +958,7 @@ impl PyRecord {
         {
             Some(slot) => {
                 *slot = value.to_string();
+                self.mark_edited();
                 true
             },
             None => false,

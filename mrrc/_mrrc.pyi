@@ -314,8 +314,7 @@ class Record:
     def remove_field(self, tag: str) -> list[Field]:
         """Remove all fields with a given tag, returning them.
 
-        Bumps ``generation`` when anything was removed, invalidating
-        outstanding field handles.
+        Invalidates outstanding field handles when anything was removed.
         """
         ...
     def remove_field_at(self, tag: str, occurrence: int) -> Field | None:
@@ -323,29 +322,36 @@ class Record:
         occurrence is the zero-based index among fields with that tag.
 
         Returns the removed field, or None if no field exists at that
-        position. Bumps ``generation`` on removal.
+        position. Invalidates outstanding field handles on removal.
         """
         ...
     def remove_control_field(self, tag: str) -> list[str]:
         """Remove all values for a control field tag, returning them.
 
-        Bumps ``generation`` when anything was removed, invalidating
-        outstanding field handles.
+        Invalidates outstanding field handles when anything was removed.
         """
         ...
     def remove_control_field_at(self, tag: str, occurrence: int) -> str | None:
         """Remove the control field value at (tag, occurrence).
 
         Returns the removed value, or None if no value exists at that
-        position. Bumps ``generation`` on removal.
+        position. Invalidates outstanding field handles on removal.
         """
         ...
     @property
-    def generation(self) -> int:
-        """Modification counter bumped by every field removal.
+    def version(self) -> int:
+        """Change counter bumped by every change to the record's fields.
 
-        Field handles capture this at creation and raise
-        ``mrrc.StaleFieldError`` once it changes.
+        A field handle records the version at which it last read or wrote
+        its field, and re-reads the field only when it has changed.
+        """
+        ...
+    @property
+    def removed_at(self) -> int:
+        """The ``version`` of the most recent field removal.
+
+        Field handles that last read or wrote their field before it raise
+        ``mrrc.StaleFieldError``.
         """
         ...
     def field_at(self, tag: str, occurrence: int) -> Field | None:
