@@ -1242,7 +1242,8 @@ impl Field {
     /// ```
     #[must_use]
     pub fn value(&self) -> String {
-        let mut text = String::new();
+        let mut text =
+            String::with_capacity(self.subfields.iter().map(|sf| sf.value.len() + 1).sum());
         for (i, subfield) in self.subfields.iter().enumerate() {
             if i > 0 {
                 text.push(' ');
@@ -1276,7 +1277,8 @@ impl Field {
     #[must_use]
     pub fn format_field(&self) -> String {
         let is_subject = self.tag.starts_with('6');
-        let mut text = String::new();
+        let mut text =
+            String::with_capacity(self.subfields.iter().map(|sf| sf.value.len() + 4).sum());
 
         for subfield in &self.subfields {
             if subfield.code == '6' {
@@ -1290,7 +1292,12 @@ impl Field {
             text.push_str(&subfield.value);
         }
 
-        text.trim_matches(is_python_whitespace).to_string()
+        // Trim in place rather than copying the trimmed slice.
+        let end = text.trim_end_matches(is_python_whitespace).len();
+        text.truncate(end);
+        let start = text.len() - text.trim_start_matches(is_python_whitespace).len();
+        text.drain(..start);
+        text
     }
 
     // ============================================================================

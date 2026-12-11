@@ -790,7 +790,13 @@ impl PyRecord {
 fn title_text(field: &Field) -> Option<String> {
     let title = field.get_subfield('a')?;
     match field.get_subfield('b') {
-        Some(rest) if !title.is_empty() && !rest.is_empty() => Some(format!("{title} {rest}")),
+        Some(rest) if !title.is_empty() && !rest.is_empty() => {
+            let mut text = String::with_capacity(title.len() + 1 + rest.len());
+            text.push_str(title);
+            text.push(' ');
+            text.push_str(rest);
+            Some(text)
+        },
         _ => Some(title.to_string()),
     }
 }
