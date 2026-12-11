@@ -339,6 +339,12 @@ class Record:
         control field and a ``Field`` for a data field; ``occurrence`` is
         the zero-based index among fields with that tag."""
         ...
+    def tag_group_entries(self, group: str) -> list[tuple[int, Field]]:
+        """Data fields in one of pymarc's Record property tag groups
+        (``"subjects"``, ``"addedentries"``, ``"series"``, or ``"notes"``),
+        as ``(occurrence, field)`` pairs in the order their tags first
+        appear in the record. Raises ``ValueError`` for any other group."""
+        ...
     def fields(self) -> list[Field]:
         """Get all fields in the record."""
         ...

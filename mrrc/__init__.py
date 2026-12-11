@@ -128,20 +128,26 @@ class StaleFieldError(MrrcException):
 
 
 def _wrap_field(
-    rust_field, parent: "Record | None" = None, occurrence: int = 0
+    rust_field,
+    parent: "Record | None" = None,
+    occurrence: int = 0,
+    generation: int | None = None,
 ) -> "Field":
     """Wrap a Rust _Field in a Python Field wrapper.
 
     With ``parent``, the wrapper is a live handle: ``occurrence`` is the
     zero-based index among same-tag fields, and reads/writes go through
-    to the parent record.
+    to the parent record. ``generation`` is the parent's current
+    generation; callers wrapping many fields read it once and pass it.
     """
     wrapper = Field.__new__(Field)
     wrapper._data = None
     wrapper._inner = rust_field
     wrapper._parent = parent
     wrapper._occurrence = occurrence
-    wrapper._generation = parent._inner.generation if parent is not None else 0
+    if generation is None:
+        generation = parent._inner.generation if parent is not None else 0
+    wrapper._generation = generation
     return wrapper
 
 
@@ -170,26 +176,6 @@ def _field_value_key(rust_field) -> tuple:
 
 # Control field tags for enumeration (when we need to iterate all possible control fields)
 _CONTROL_TAGS = ("001", "002", "003", "004", "005", "006", "007", "008", "009")
-
-# Tags pymarc's Record properties collect, in pymarc's order.
-_SUBJECT_TAGS = (
-    "600", "610", "611", "630", "648", "650", "651", "653", "654", "655",
-    "656", "657", "658", "662", "690", "691", "696", "697", "698", "699",
-)  # fmt: skip
-_ADDED_ENTRY_TAGS = (
-    "700", "710", "711", "720", "730", "740", "752", "753", "754", "790",
-    "791", "792", "793", "796", "797", "798", "799",
-)  # fmt: skip
-_SERIES_TAGS = ("440", "490", "800", "810", "811", "830")
-_NOTE_TAGS = (
-    "500", "501", "502", "504", "505", "506", "507", "508", "510", "511",
-    "513", "514", "515", "516", "518", "520", "521", "522", "524", "525",
-    "526", "530", "533", "534", "535", "536", "538", "540", "541", "544",
-    "545", "546", "547", "550", "552", "555", "556", "561", "562", "563",
-    "565", "567", "580", "581", "583", "584", "585", "586", "590", "591",
-    "592", "593", "594", "595", "596", "597", "598", "599",
-)  # fmt: skip
-
 
 # MARC format constants (pymarc compatibility)
 LEADER_LEN = 24
@@ -1161,6 +1147,7 @@ class Record:
             # All control fields (one Rust call, not one per control tag),
             # then all data fields. Repeated control tags yield one field per
             # value; the per-tag occurrence index is tracked here.
+            generation = self._inner.generation
             control_occ: dict[str, int] = {}
             for tag, value in self._inner.control_fields():
                 i = control_occ.get(tag, 0)
@@ -1170,15 +1157,16 @@ class Record:
             for field in self._inner.fields():
                 i = occurrences.get(field.tag, 0)
                 occurrences[field.tag] = i + 1
-                result.append(_wrap_field(field, self, i))
+                result.append(_wrap_field(field, self, i, generation))
         else:
             # One Rust call looks up every tag; a control field's item is
             # its value, a data field's item is the Rust field.
+            generation = self._inner.generation
             for tag, i, item in self._inner.field_entries(*tags):
                 if isinstance(item, str):
                     result.append(_wrap_control_field(self, tag, i, item))
                 else:
-                    result.append(_wrap_field(item, self, i))
+                    result.append(_wrap_field(item, self, i, generation))
 
         return result
 
@@ -1402,29 +1390,38 @@ class Record:
         the field ``publisher`` reads (pymarc compatibility)."""
         return self._inner.pubyear()
 
+    def _tag_group(self, group: str) -> list["Field"]:
+        """Live handles for the fields in one of pymarc's Record property
+        tag groups, in the order their tags first appear in the record."""
+        generation = self._inner.generation
+        return [
+            _wrap_field(field, self, i, generation)
+            for i, field in self._inner.tag_group_entries(group)
+        ]
+
     @property
     def subjects(self) -> list["Field"]:
         """Subject fields: 600, 610, 611, 630, 648, 650, 651, 653-658, 662,
         690, 691, and 696-699 (pymarc compatibility)."""
-        return self.get_fields(*_SUBJECT_TAGS)
+        return self._tag_group("subjects")
 
     @property
     def addedentries(self) -> list["Field"]:
         """Added entry fields: 700, 710, 711, 720, 730, 740, 752-754,
         790-793, and 796-799 (pymarc compatibility)."""
-        return self.get_fields(*_ADDED_ENTRY_TAGS)
+        return self._tag_group("addedentries")
 
     @property
     def series(self) -> list["Field"]:
         """Series fields: 440, 490, 800, 810, 811, and 830 (pymarc
         compatibility)."""
-        return self.get_fields(*_SERIES_TAGS)
+        return self._tag_group("series")
 
     @property
     def notes(self) -> list["Field"]:
         """Note fields: the 5XX tags pymarc lists, which leave out 503,
         509, 512, 517, 519, and others (pymarc compatibility)."""
-        return self.get_fields(*_NOTE_TAGS)
+        return self._tag_group("notes")
 
     @property
     def location(self) -> list["Field"]:

@@ -427,7 +427,7 @@ def test_record_properties_match_pymarc(fields) -> None:
 def test_record_field_list_properties_cover_pymarc_tags() -> None:
     """subjects, addedentries, series, notes, location, and
     physicaldescription collect the same tags as pymarc's."""
-    tags = [f"{n:03d}" for n in range(300, 900)]
+    tags = [f"{n:03d}" for n in range(10, 1000)]
     ours, theirs = _read_record_both(
         [(tag, "  ", [("a", tag)]) for tag in tags]
     )

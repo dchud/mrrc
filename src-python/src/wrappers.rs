@@ -670,6 +670,58 @@ impl PyField {
     }
 }
 
+/// A set of numeric tags (000-999), stored as a 1,000-bit bitmap.
+struct TagSet([u64; 16]);
+
+impl TagSet {
+    const fn new(tags: &[u16]) -> Self {
+        let mut bits = [0u64; 16];
+        let mut i = 0;
+        while i < tags.len() {
+            let tag = tags[i] as usize;
+            bits[tag / 64] |= 1 << (tag % 64);
+            i += 1;
+        }
+        TagSet(bits)
+    }
+
+    /// Whether `tag` is three ASCII digits naming a tag in the set.
+    fn contains(&self, tag: &str) -> bool {
+        match tag.as_bytes() {
+            [a, b, c] if a.is_ascii_digit() && b.is_ascii_digit() && c.is_ascii_digit() => {
+                let n = usize::from(a - b'0') * 100
+                    + usize::from(b - b'0') * 10
+                    + usize::from(c - b'0');
+                self.0[n / 64] & (1 << (n % 64)) != 0
+            },
+            _ => false,
+        }
+    }
+}
+
+/// Tags pymarc's `Record.subjects` collects.
+static SUBJECT_TAGS: TagSet = TagSet::new(&[
+    600, 610, 611, 630, 648, 650, 651, 653, 654, 655, 656, 657, 658, 662, 690, 691, 696, 697, 698,
+    699,
+]);
+
+/// Tags pymarc's `Record.addedentries` collects.
+static ADDED_ENTRY_TAGS: TagSet = TagSet::new(&[
+    700, 710, 711, 720, 730, 740, 752, 753, 754, 790, 791, 792, 793, 796, 797, 798, 799,
+]);
+
+/// Tags pymarc's `Record.series` collects.
+static SERIES_TAGS: TagSet = TagSet::new(&[440, 490, 800, 810, 811, 830]);
+
+/// Tags pymarc's `Record.notes` collects: the 5XX tags it lists, which
+/// leave out 503, 509, 512, 517, 519, and others.
+static NOTE_TAGS: TagSet = TagSet::new(&[
+    500, 501, 502, 504, 505, 506, 507, 508, 510, 511, 513, 514, 515, 516, 518, 520, 521, 522, 524,
+    525, 526, 530, 533, 534, 535, 536, 538, 540, 541, 544, 545, 546, 547, 550, 552, 555, 556, 561,
+    562, 563, 565, 567, 580, 581, 583, 584, 585, 586, 590, 591, 592, 593, 594, 595, 596, 597, 598,
+    599,
+]);
+
 /// Python wrapper for a Record
 ///
 /// A MARC bibliographic record is the fundamental unit of MARC data.
@@ -868,6 +920,40 @@ impl PyRecord {
                     )?
                     .into_any();
                     entries.push((tag_obj.clone().unbind(), i, item));
+                }
+            }
+        }
+        Ok(entries)
+    }
+
+    /// Data fields in one of pymarc's Record property tag groups
+    /// (`"subjects"`, `"addedentries"`, `"series"`, or `"notes"`), as
+    /// `(occurrence, field)` pairs in the order their tags first appear in
+    /// the record. `occurrence` is the zero-based index among fields with
+    /// that tag. Scans the record's tags once instead of looking up each
+    /// tag in the group.
+    pub fn tag_group_entries(&self, group: &str) -> PyResult<Vec<(usize, PyField)>> {
+        let tags = match group {
+            "subjects" => &SUBJECT_TAGS,
+            "addedentries" => &ADDED_ENTRY_TAGS,
+            "series" => &SERIES_TAGS,
+            "notes" => &NOTE_TAGS,
+            _ => {
+                return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                    "unknown tag group: {group:?}"
+                )));
+            },
+        };
+        let mut entries = Vec::new();
+        for (tag, fields) in &self.inner.fields {
+            if tags.contains(tag) {
+                for (i, field) in fields.iter().enumerate() {
+                    entries.push((
+                        i,
+                        PyField {
+                            inner: field.clone(),
+                        },
+                    ));
                 }
             }
         }
