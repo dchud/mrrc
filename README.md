@@ -49,16 +49,19 @@ for record in MARCReader("records.mrc"):
 
 **Rust:**
 
-```rust,ignore
-use mrrc::MarcReader;
+```rust,no_run
+use mrrc::{MarcReader, RecordHelpers};
 use std::fs::File;
 
-let file = File::open("records.mrc")?;
-let mut reader = MarcReader::new(file);
-while let Some(record) = reader.read_record()? {
-    if let Some(title) = record.title() {
-        println!("{}", title);
+fn main() -> mrrc::Result<()> {
+    let file = File::open("records.mrc")?;
+    let mut reader = MarcReader::new(file);
+    while let Some(record) = reader.read_record()? {
+        if let Some(title) = record.title() {
+            println!("{title}");
+        }
     }
+    Ok(())
 }
 ```
 
