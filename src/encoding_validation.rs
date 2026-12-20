@@ -131,7 +131,7 @@ mod tests {
             character_coding: position_09,
             ..crate::Leader::default()
         });
-        let mut field = crate::Field::new("245".to_string(), '1', '0');
+        let mut field = crate::Field::new("245", '1', '0');
         field.add_subfield('a', title.to_string());
         record.add_field(field);
         record

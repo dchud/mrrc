@@ -17,7 +17,7 @@
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -342,7 +342,7 @@ fn attr_value(start: &quick_xml::events::BytesStart, name: &str) -> Option<Strin
 /// # use mrrc::{Record, Field, Leader, marcxml};
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Test Title".to_string());
 /// record.add_field(field);
 /// let xml = marcxml::record_to_marcxml(&record)?;
@@ -362,7 +362,7 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
     for (tag, values) in &record.control_fields {
         for value in values {
             controlfields.push(MarcxmlControlField {
-                tag: tag.clone(),
+                tag: tag.to_string(),
                 value: value.clone(),
             });
         }
@@ -380,7 +380,7 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
             }
 
             datafields.push(MarcxmlDataField {
-                tag: tag.clone(),
+                tag: tag.to_string(),
                 ind1: field.indicator1.to_string(),
                 ind2: field.indicator2.to_string(),
                 subfield: subfields,
@@ -560,9 +560,9 @@ mod tests {
     #[test]
     fn test_record_to_marcxml_output_format() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -582,9 +582,9 @@ mod tests {
     #[test]
     fn test_marcxml_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
@@ -688,7 +688,7 @@ mod tests {
     fn test_marcxml_with_multiple_subfields() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject".to_string());
         field.add_subfield('v', "Subdivision".to_string());
         field.add_subfield('x', "General subdivision".to_string());
@@ -708,7 +708,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -728,7 +728,7 @@ mod tests {
     fn test_marcxml_roundtrip_whitespace_only_control_field() {
         let mut record = Record::new(make_test_leader());
         // 3 spaces — a whitespace-only control value
-        record.add_control_field("008".to_string(), "   ".to_string());
+        record.add_control_field("008", "   ".to_string());
 
         let xml = record_to_marcxml(&record).unwrap();
         let restored = marcxml_to_record(&xml).unwrap();
@@ -741,7 +741,7 @@ mod tests {
     #[test]
     fn test_marcxml_roundtrip_whitespace_only_subfield() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', " ".to_string());
         record.add_field(field);
 
@@ -783,7 +783,7 @@ mod tests {
     #[test]
     fn test_marcxml_roundtrip_subfield_with_newline() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("500".to_string(), ' ', ' ');
+        let mut field = Field::new("500", ' ', ' ');
         field.add_subfield('a', "first\nsecond".to_string());
         record.add_field(field);
 

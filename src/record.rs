@@ -31,7 +31,7 @@
 //! let record = Record::builder(leader)
 //!     .control_field_str("001", "12345")
 //!     .field(
-//!         Field::builder("245".to_string(), '1', '0')
+//!         Field::builder("245", '1', '0')
 //!             .subfield_str('a', "Title")
 //!             .build()
 //!     )
@@ -52,6 +52,7 @@
 
 use crate::leader::Leader;
 use crate::marc_record::MarcRecord;
+use crate::tag::Tag;
 use foldhash::fast::FixedState;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -66,7 +67,7 @@ use std::ops::Index;
 /// `SipHash`: MARC tags are short, trusted keys for which a cryptographic hash
 /// is needless overhead. [`IndexMap`] preserves insertion order independent of
 /// the hasher, so record field ordering is unchanged.
-pub type TagIndexMap<V> = IndexMap<String, V, FixedState>;
+pub type TagIndexMap<V> = IndexMap<Tag, V, FixedState>;
 
 /// A MARC bibliographic record
 ///
@@ -98,7 +99,7 @@ pub struct Record {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
     /// Field tag (3 digits)
-    pub tag: String,
+    pub tag: Tag,
     /// First indicator
     pub indicator1: char,
     /// Second indicator
@@ -153,7 +154,7 @@ impl Record {
     ///
     /// let record = Record::builder(leader)
     ///     .control_field_str("001", "12345")
-    ///     .field(Field::builder("245".to_string(), '1', '0')
+    ///     .field(Field::builder("245", '1', '0')
     ///         .subfield_str('a', "Title")
     ///         .build())
     ///     .build();
@@ -173,15 +174,18 @@ impl Record {
     /// Add a control field (000-009)
     ///
     /// Multiple values per tag are supported (e.g., repeated 006/007 fields).
-    pub fn add_control_field(&mut self, tag: String, value: String) {
-        self.control_fields.entry(tag).or_default().push(value);
+    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
+        self.control_fields
+            .entry(tag.into())
+            .or_default()
+            .push(value);
     }
 
     /// Add a control field using string slices
     ///
     /// Convenience method that converts &str arguments to String automatically.
     pub fn add_control_field_str(&mut self, tag: &str, value: &str) {
-        self.add_control_field(tag.to_string(), value.to_string());
+        self.add_control_field(tag, value.to_string());
     }
 
     /// Get the first control field value for a tag
@@ -344,8 +348,8 @@ impl Record {
         start_tag: &str,
         end_tag: &str,
     ) -> impl Iterator<Item = &Field> + use<'_> {
-        let start = start_tag.to_string();
-        let end = end_tag.to_string();
+        let start = Tag::from(start_tag);
+        let end = Tag::from(end_tag);
         self.fields
             .iter()
             .filter(move |(tag, _)| *tag >= &start && *tag <= &end)
@@ -535,7 +539,7 @@ impl Record {
     /// ```
     /// # use mrrc::{Field, Leader, Record};
     /// # let mut record = Record::new(Leader::default());
-    /// # let mut heading = Field::new("100".to_string(), '1', ' ');
+    /// # let mut heading = Field::new("100", '1', ' ');
     /// # heading.add_subfield('a', "Tolstoy, Leo".to_string());
     /// # record.add_field(heading);
     /// let field_100 = record.get_field("100").unwrap();
@@ -921,7 +925,7 @@ impl MarcRecord for Record {
         &mut self.leader
     }
 
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>) {
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
         self.control_fields
             .entry(tag.into())
             .or_default()
@@ -1008,7 +1012,7 @@ impl crate::field_query_helpers::FieldQueryHelpers for Record {
 /// ```
 /// # use mrrc::{Field, Leader, Record};
 /// # let mut record = Record::new(Leader::default());
-/// # let mut title = Field::new("245".to_string(), '1', '0');
+/// # let mut title = Field::new("245", '1', '0');
 /// # title.add_subfield('a', "The Great Gatsby".to_string());
 /// # record.add_field(title);
 /// let field = &record["245"];
@@ -1030,7 +1034,7 @@ impl Index<&str> for Record {
 ///
 /// let record = Record::builder(Leader::default())
 ///     .control_field_str("001", "12345")
-///     .field(Field::builder("245".to_string(), '1', '0')
+///     .field(Field::builder("245", '1', '0')
 ///         .subfield_str('a', "The Great Gatsby")
 ///         .subfield_str('c', "F. Scott Fitzgerald")
 ///         .build())
@@ -1044,7 +1048,7 @@ pub struct RecordBuilder {
 impl RecordBuilder {
     /// Add a control field to the record being built
     #[must_use]
-    pub fn control_field(mut self, tag: String, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -1073,9 +1077,9 @@ impl RecordBuilder {
 impl Field {
     /// Create a new data field
     #[must_use]
-    pub fn new(tag: String, indicator1: char, indicator2: char) -> Self {
+    pub fn new(tag: impl Into<Tag>, indicator1: char, indicator2: char) -> Self {
         Field {
-            tag,
+            tag: tag.into(),
             indicator1,
             indicator2,
             subfields: SmallVec::new(),
@@ -1089,20 +1093,15 @@ impl Field {
     /// ```
     /// use mrrc::Field;
     ///
-    /// let field = Field::builder("245".to_string(), '1', '0')
+    /// let field = Field::builder("245", '1', '0')
     ///     .subfield('a', "The Great Gatsby".to_string())
     ///     .subfield('c', "F. Scott Fitzgerald".to_string())
     ///     .build();
     /// ```
     #[must_use]
-    pub fn builder(tag: String, indicator1: char, indicator2: char) -> FieldBuilder {
+    pub fn builder(tag: impl Into<Tag>, indicator1: char, indicator2: char) -> FieldBuilder {
         FieldBuilder {
-            field: Field {
-                tag,
-                indicator1,
-                indicator2,
-                subfields: SmallVec::new(),
-            },
+            field: Field::new(tag, indicator1, indicator2),
         }
     }
 
@@ -1143,7 +1142,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// for subfield in field.subfields() {
     ///     println!("Code: {}, Value: {}", subfield.code, subfield.value);
@@ -1159,7 +1158,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("100".to_string(), '1', ' ');
+    /// # let mut field = Field::new("100", '1', ' ');
     /// # field.add_subfield('a', "Fitzgerald, F. Scott".to_string());
     /// for value in field.subfields_by_code('a') {
     ///     println!("Author: {}", value);
@@ -1181,7 +1180,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// let values = field.get_subfields(&['a', 'b', 'c']);
     /// ```
@@ -1204,7 +1203,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// let subfields = field.subfields_as_dict();
     /// for (code, values) in subfields {
@@ -1235,7 +1234,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// let mut field = Field::new("245".to_string(), '1', '0');
+    /// let mut field = Field::new("245", '1', '0');
     /// field.add_subfield_str('a', "The Great Gatsby /");
     /// field.add_subfield_str('c', " F. Scott Fitzgerald. ");
     /// assert_eq!(field.value(), "The Great Gatsby / F. Scott Fitzgerald.");
@@ -1267,7 +1266,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// let mut field = Field::new("650".to_string(), ' ', '0');
+    /// let mut field = Field::new("650", ' ', '0');
     /// field.add_subfield_str('6', "880-01");
     /// field.add_subfield_str('a', "Cats");
     /// field.add_subfield_str('x', "Behavior");
@@ -1371,7 +1370,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// field.update_subfield_values('a', "new value");
     /// ```
@@ -1410,7 +1409,7 @@ impl Field {
 ///
 /// ```
 /// # use mrrc::Field;
-/// # let mut field = Field::new("245".to_string(), '1', '0');
+/// # let mut field = Field::new("245", '1', '0');
 /// # field.add_subfield('a', "The Great Gatsby".to_string());
 /// let title = &field['a'];
 /// ```
@@ -1436,7 +1435,7 @@ fn is_python_whitespace(c: char) -> bool {
 /// ```
 /// use mrrc::Field;
 ///
-/// let field = Field::builder("245".to_string(), '1', '0')
+/// let field = Field::builder("245", '1', '0')
 ///     .subfield('a', "Title".to_string())
 ///     .subfield('b', "Subtitle".to_string())
 ///     .build();
@@ -1506,13 +1505,13 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
         assert_eq!(record.get_control_field("001"), Some("12345"));
     }
 
     #[test]
     fn test_field_subfields() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title".to_string());
         field.add_subfield('c', "Author".to_string());
         field.add_subfield('a', "Title continued".to_string());
@@ -1527,7 +1526,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title".to_string());
         record.add_field(field);
 
@@ -1542,7 +1541,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         for i in 0..3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -1560,7 +1559,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "The Great Gatsby".to_string());
         record.add_field(field);
 
@@ -1572,7 +1571,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "The Great Gatsby /".to_string());
         field.add_subfield('c', "F. Scott Fitzgerald.".to_string());
         record.add_field(field);
@@ -1587,7 +1586,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("100".to_string(), '1', ' ');
+        let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Fitzgerald, F. Scott".to_string());
         record.add_field(field);
 
@@ -1600,7 +1599,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         for i in 0..2 {
-            let mut field = Field::new("700".to_string(), '1', ' ');
+            let mut field = Field::new("700", '1', ' ');
             field.add_subfield('a', format!("Author {i}"));
             record.add_field(field);
         }
@@ -1616,7 +1615,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("260".to_string(), ' ', '1');
+        let mut field = Field::new("260", ' ', '1');
         field.add_subfield('b', "Scribner".to_string());
         field.add_subfield('c', "1925".to_string());
         record.add_field(field);
@@ -1629,7 +1628,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("260".to_string(), ' ', '1');
+        let mut field = Field::new("260", ' ', '1');
         field.add_subfield('c', "1925".to_string());
         record.add_field(field);
 
@@ -1642,10 +1641,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         // Field 008 positions 7-10 contain publication year
-        record.add_control_field(
-            "008".to_string(),
-            "200101s1925    xxu||||||||||||||||eng||".to_string(),
-        );
+        record.add_control_field("008", "200101s1925    xxu||||||||||||||||eng||".to_string());
 
         assert_eq!(record.publication_date(), Some("1925"));
     }
@@ -1655,7 +1651,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("020".to_string(), ' ', ' ');
+        let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "978-0-7432-7356-5".to_string());
         record.add_field(field);
 
@@ -1668,7 +1664,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         for i in 0..2 {
-            let mut field = Field::new("020".to_string(), ' ', ' ');
+            let mut field = Field::new("020", ' ', ' ');
             field.add_subfield('a', format!("ISBN-{i}"));
             record.add_field(field);
         }
@@ -1685,7 +1681,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         for i in 0..3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -1701,32 +1697,32 @@ mod tests {
         let mut record = Record::new(leader);
 
         // 600 — Personal Name Subject
-        let mut f600 = Field::new("600".to_string(), '1', '0');
+        let mut f600 = Field::new("600", '1', '0');
         f600.add_subfield('a', "Maimonides, Moses,".to_string());
         record.add_field(f600);
 
         // 610 — Corporate Name Subject
-        let mut f610 = Field::new("610".to_string(), '2', '0');
+        let mut f610 = Field::new("610", '2', '0');
         f610.add_subfield('a', "United Nations".to_string());
         record.add_field(f610);
 
         // 630 — Uniform Title Subject
-        let mut f630 = Field::new("630".to_string(), '0', '4');
+        let mut f630 = Field::new("630", '0', '4');
         f630.add_subfield('a', "Talmud Bavli.".to_string());
         record.add_field(f630);
 
         // 650 — Topical Term
-        let mut f650 = Field::new("650".to_string(), ' ', '0');
+        let mut f650 = Field::new("650", ' ', '0');
         f650.add_subfield('a', "Jewish law.".to_string());
         record.add_field(f650);
 
         // 651 — Geographic Name
-        let mut f651 = Field::new("651".to_string(), ' ', '0');
+        let mut f651 = Field::new("651", ' ', '0');
         f651.add_subfield('a', "Jerusalem".to_string());
         record.add_field(f651);
 
         // 655 — Genre/Form
-        let mut f655 = Field::new("655".to_string(), ' ', '7');
+        let mut f655 = Field::new("655", ' ', '7');
         f655.add_subfield('a', "Commentaries.".to_string());
         record.add_field(f655);
 
@@ -1752,7 +1748,7 @@ mod tests {
         field_008.push_str("eng"); // positions 35-37
         field_008.push_str("||"); // positions 38-39 (total 40)
 
-        record.add_control_field("008".to_string(), field_008);
+        record.add_control_field("008", field_008);
         assert_eq!(record.language(), Some("eng"));
     }
 
@@ -1761,7 +1757,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        record.add_control_field("001".to_string(), "12345678".to_string());
+        record.add_control_field("001", "12345678".to_string());
 
         assert_eq!(record.control_number(), Some("12345678"));
     }
@@ -1771,7 +1767,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("010".to_string(), ' ', ' ');
+        let mut field = Field::new("010", ' ', ' ');
         field.add_subfield('a', "2004310216".to_string());
         record.add_field(field);
 
@@ -1783,7 +1779,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("300".to_string(), ' ', ' ');
+        let mut field = Field::new("300", ' ', ' ');
         field.add_subfield('a', "256 pages".to_string());
         record.add_field(field);
 
@@ -1795,7 +1791,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("490".to_string(), '1', ' ');
+        let mut field = Field::new("490", '1', ' ');
         field.add_subfield('a', "Classic literature".to_string());
         record.add_field(field);
 
@@ -1807,7 +1803,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("110".to_string(), '2', ' ');
+        let mut field = Field::new("110", '2', ' ');
         field.add_subfield('a', "United States. Congress.".to_string());
         record.add_field(field);
 
@@ -1819,7 +1815,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        let mut field = Field::new("022".to_string(), ' ', ' ');
+        let mut field = Field::new("022", ' ', ' ');
         field.add_subfield('a', "0028-0836".to_string());
         record.add_field(field);
 
@@ -1891,7 +1887,7 @@ mod tests {
 
     #[test]
     fn test_field_builder() {
-        let field = Field::builder("245".to_string(), '1', '0')
+        let field = Field::builder("245", '1', '0')
             .subfield('a', "The Great Gatsby".to_string())
             .subfield('c', "F. Scott Fitzgerald".to_string())
             .build();
@@ -1905,7 +1901,7 @@ mod tests {
 
     #[test]
     fn test_field_builder_with_str() {
-        let field = Field::builder("650".to_string(), ' ', '0')
+        let field = Field::builder("650", ' ', '0')
             .subfield_str('a', "Computer science")
             .subfield_str('x', "History")
             .build();
@@ -1919,7 +1915,7 @@ mod tests {
         let record = Record::builder(make_leader())
             .control_field_str("001", "12345")
             .field(
-                Field::builder("245".to_string(), '1', '0')
+                Field::builder("245", '1', '0')
                     .subfield_str('a', "Test Title")
                     .build(),
             )
@@ -1931,7 +1927,7 @@ mod tests {
 
     #[test]
     fn test_field_subfields_iterator() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject 1");
         field.add_subfield_str('x', "Subdivision");
 
@@ -1944,7 +1940,7 @@ mod tests {
 
     #[test]
     fn test_field_subfields_by_code_iterator() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Primary Subject");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('x', "Subdivision 2");
@@ -1960,7 +1956,7 @@ mod tests {
         let mut record = Record::new(make_leader());
 
         for i in 0..3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -2000,15 +1996,15 @@ mod tests {
         let mut record = Record::new(make_leader());
 
         // Add ISBNs with different patterns
-        let mut isbn1 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn1 = Field::new("020", ' ', ' ');
         isbn1.add_subfield_str('a', "978-0-12345-678-9");
         record.add_field(isbn1);
 
-        let mut isbn2 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn2 = Field::new("020", ' ', ' ');
         isbn2.add_subfield_str('a', "979-10-000000-00-0");
         record.add_field(isbn2);
 
-        let mut isbn3 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn3 = Field::new("020", ' ', ' ');
         isbn3.add_subfield_str('a', "978-1-111111-11-1");
         record.add_field(isbn3);
 
@@ -2024,15 +2020,15 @@ mod tests {
 
         let mut record = Record::new(make_leader());
 
-        let mut subject1 = Field::new("650".to_string(), ' ', '0');
+        let mut subject1 = Field::new("650", ' ', '0');
         subject1.add_subfield_str('a', "History");
         record.add_field(subject1);
 
-        let mut subject2 = Field::new("650".to_string(), ' ', '0');
+        let mut subject2 = Field::new("650", ' ', '0');
         subject2.add_subfield_str('a', "Science");
         record.add_field(subject2);
 
-        let mut subject3 = Field::new("650".to_string(), ' ', '0');
+        let mut subject3 = Field::new("650", ' ', '0');
         subject3.add_subfield_str('a', "History");
         record.add_field(subject3);
 
@@ -2047,15 +2043,15 @@ mod tests {
 
         let mut record = Record::new(make_leader());
 
-        let mut subject1 = Field::new("650".to_string(), ' ', '0');
+        let mut subject1 = Field::new("650", ' ', '0');
         subject1.add_subfield_str('a', "World History");
         record.add_field(subject1);
 
-        let mut subject2 = Field::new("650".to_string(), ' ', '0');
+        let mut subject2 = Field::new("650", ' ', '0');
         subject2.add_subfield_str('a', "Medieval History");
         record.add_field(subject2);
 
-        let mut subject3 = Field::new("650".to_string(), ' ', '0');
+        let mut subject3 = Field::new("650", ' ', '0');
         subject3.add_subfield_str('a', "Science");
         record.add_field(subject3);
 
@@ -2070,17 +2066,17 @@ mod tests {
 
         let mut record = Record::new(make_leader());
 
-        let mut subject1 = Field::new("650".to_string(), ' ', '0');
+        let mut subject1 = Field::new("650", ' ', '0');
         subject1.add_subfield_str('a', "World");
         subject1.add_subfield_str('x', "History");
         record.add_field(subject1);
 
-        let mut subject2 = Field::new("650".to_string(), ' ', '0');
+        let mut subject2 = Field::new("650", ' ', '0');
         subject2.add_subfield_str('a', "Philosophy");
         subject2.add_subfield_str('x', "History");
         record.add_field(subject2);
 
-        let mut subject3 = Field::new("650".to_string(), ' ', '0');
+        let mut subject3 = Field::new("650", ' ', '0');
         subject3.add_subfield_str('a', "Science");
         subject3.add_subfield_str('y', "Geography");
         record.add_field(subject3);
@@ -2096,15 +2092,15 @@ mod tests {
         let mut record = Record::new(make_leader());
 
         // Add multiple ISBNs
-        let mut isbn1 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn1 = Field::new("020", ' ', ' ');
         isbn1.add_subfield_str('a', "978-0-201-61622-4");
         record.add_field(isbn1);
 
-        let mut isbn2 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn2 = Field::new("020", ' ', ' ');
         isbn2.add_subfield_str('a', "979-10-90636-07-1");
         record.add_field(isbn2);
 
-        let mut isbn3 = Field::new("020".to_string(), ' ', ' ');
+        let mut isbn3 = Field::new("020", ' ', ' ');
         isbn3.add_subfield_str('a', "978-1-449-35582-1");
         record.add_field(isbn3);
 
@@ -2119,16 +2115,16 @@ mod tests {
         let mut record = Record::new(make_leader());
 
         // Add primary author
-        let mut field100 = Field::new("100".to_string(), ' ', ' ');
+        let mut field100 = Field::new("100", ' ', ' ');
         field100.add_subfield_str('a', "Smith, John");
         record.add_field(field100);
 
         // Add added entries
-        let mut field700 = Field::new("700".to_string(), ' ', ' ');
+        let mut field700 = Field::new("700", ' ', ' ');
         field700.add_subfield_str('a', "Doe, Jane");
         record.add_field(field700);
 
-        let mut field710 = Field::new("710".to_string(), ' ', ' ');
+        let mut field710 = Field::new("710", ' ', ' ');
         field710.add_subfield_str('a', "Publisher Inc.");
         record.add_field(field710);
 
@@ -2143,19 +2139,19 @@ mod tests {
         let mut record = Record::new(make_leader());
 
         // Add primary author with dates
-        let mut field100 = Field::new("100".to_string(), ' ', ' ');
+        let mut field100 = Field::new("100", ' ', ' ');
         field100.add_subfield_str('a', "Smith, John");
         field100.add_subfield_str('d', "1873-1944");
         record.add_field(field100);
 
         // Add added entry with dates
-        let mut field700a = Field::new("700".to_string(), ' ', ' ');
+        let mut field700a = Field::new("700", ' ', ' ');
         field700a.add_subfield_str('a', "Doe, Jane");
         field700a.add_subfield_str('d', "1902-1989");
         record.add_field(field700a);
 
         // Add added entry without dates
-        let mut field700b = Field::new("700".to_string(), ' ', ' ');
+        let mut field700b = Field::new("700", ' ', ' ');
         field700b.add_subfield_str('a', "Johnson, Robert");
         record.add_field(field700b);
 
@@ -2171,17 +2167,17 @@ mod tests {
 
         let mut record = Record::new(make_leader());
 
-        let mut subject1 = Field::new("650".to_string(), ' ', '0');
+        let mut subject1 = Field::new("650", ' ', '0');
         subject1.add_subfield_str('a', "World");
         subject1.add_subfield_str('x', "Medieval History");
         record.add_field(subject1);
 
-        let mut subject2 = Field::new("650".to_string(), ' ', '0');
+        let mut subject2 = Field::new("650", ' ', '0');
         subject2.add_subfield_str('a', "Philosophy");
         subject2.add_subfield_str('x', "Ancient History");
         record.add_field(subject2);
 
-        let mut subject3 = Field::new("650".to_string(), ' ', '0');
+        let mut subject3 = Field::new("650", ' ', '0');
         subject3.add_subfield_str('a', "Science");
         subject3.add_subfield_str('y', "Geography");
         record.add_field(subject3);
@@ -2193,7 +2189,7 @@ mod tests {
     #[test]
     fn test_record_index_field_by_tag() {
         let mut record = Record::new(make_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Test Title");
         record.add_field(field);
 
@@ -2212,7 +2208,7 @@ mod tests {
 
     #[test]
     fn test_field_index_subfield_by_code() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Test Title");
         field.add_subfield_str('b', "Subtitle");
 
@@ -2223,13 +2219,13 @@ mod tests {
     #[test]
     #[should_panic(expected = "subfield not found")]
     fn test_field_index_missing_subfield() {
-        let field = Field::new("245".to_string(), '1', '0');
+        let field = Field::new("245", '1', '0');
         let _ = &field['a'];
     }
 
     #[test]
     fn test_field_index_multiple_subfields_same_code() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "First Subject");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('x', "Subdivision 2");
@@ -2242,7 +2238,7 @@ mod tests {
     #[test]
     fn test_chained_index_access() {
         let mut record = Record::new(make_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('c', "Author");
         record.add_field(field);
@@ -2254,7 +2250,7 @@ mod tests {
 
     #[test]
     fn test_field_get_subfields_single_code() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('b', "Subtitle");
         field.add_subfield_str('c', "Author");
@@ -2265,7 +2261,7 @@ mod tests {
 
     #[test]
     fn test_field_get_subfields_multiple_codes() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('b', "Subtitle");
         field.add_subfield_str('c', "Author");
@@ -2276,7 +2272,7 @@ mod tests {
 
     #[test]
     fn test_field_get_subfields_preserves_order() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('y', "Subdivision 2");
@@ -2290,7 +2286,7 @@ mod tests {
 
     #[test]
     fn test_field_get_subfields_with_repeating_codes() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject 1");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('x', "Subdivision 2");
@@ -2302,14 +2298,14 @@ mod tests {
 
     #[test]
     fn test_field_get_subfields_empty_result() {
-        let field = Field::new("245".to_string(), '1', '0');
+        let field = Field::new("245", '1', '0');
         let values = field.get_subfields(&['z']);
         assert!(values.is_empty());
     }
 
     #[test]
     fn test_field_subfields_as_dict_basic() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('b', "Subtitle");
         field.add_subfield_str('c', "Author");
@@ -2322,7 +2318,7 @@ mod tests {
 
     #[test]
     fn test_field_subfields_as_dict_repeating_codes() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject 1");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('x', "Subdivision 2");
@@ -2349,14 +2345,14 @@ mod tests {
 
     #[test]
     fn test_field_subfields_as_dict_empty_field() {
-        let field = Field::new("245".to_string(), '1', '0');
+        let field = Field::new("245", '1', '0');
         let dict = field.subfields_as_dict();
         assert!(dict.is_empty());
     }
 
     #[test]
     fn test_field_subfields_as_dict_keys_sorted() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('z', "Geographic");
         field.add_subfield_str('a', "Subject");
         field.add_subfield_str('x', "Subdivision");
@@ -2372,7 +2368,7 @@ mod tests {
 
     #[test]
     fn test_field_value_simple() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('b', "Subtitle");
         field.add_subfield_str('c', "Author");
@@ -2382,13 +2378,13 @@ mod tests {
 
     #[test]
     fn test_field_value_empty_field() {
-        let field = Field::new("245".to_string(), '1', '0');
+        let field = Field::new("245", '1', '0');
         assert_eq!(field.value(), "");
     }
 
     #[test]
     fn test_field_value_single_subfield() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
 
         assert_eq!(field.value(), "Title");
@@ -2396,7 +2392,7 @@ mod tests {
 
     #[test]
     fn test_field_value_preserves_spaces_in_values() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "The Title");
         field.add_subfield_str('b', "With Spaces");
 
@@ -2405,7 +2401,7 @@ mod tests {
 
     #[test]
     fn test_field_format_field_non_subject() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('b', "Subtitle");
         field.add_subfield_str('c', "Author");
@@ -2416,7 +2412,7 @@ mod tests {
 
     #[test]
     fn test_field_format_field_subject_with_subdivisions() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject");
         field.add_subfield_str('x', "Subdivision 1");
         field.add_subfield_str('y', "Geographic");
@@ -2431,7 +2427,7 @@ mod tests {
 
     #[test]
     fn test_field_format_field_subject_skips_linking() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('a', "Subject");
         field.add_subfield_str('6', "880-01");
         field.add_subfield_str('x', "Subdivision");
@@ -2442,13 +2438,13 @@ mod tests {
 
     #[test]
     fn test_field_format_field_empty() {
-        let field = Field::new("245".to_string(), '1', '0');
+        let field = Field::new("245", '1', '0');
         assert_eq!(field.format_field(), "");
     }
 
     #[test]
     fn test_field_format_field_only_linking() {
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield_str('6', "880-01");
 
         // Only linking subfield should result in empty string
@@ -2457,7 +2453,7 @@ mod tests {
 
     #[test]
     fn test_field_format_field_non_subject_ignores_subdivision_markers() {
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield_str('a', "Title");
         field.add_subfield_str('x', "Something");
         field.add_subfield_str('y', "Something Else");
@@ -2469,7 +2465,7 @@ mod tests {
     #[test]
     fn test_field_format_field_other_subject_fields() {
         // Test that any 6xx field uses subdivision formatting
-        let mut field = Field::new("651".to_string(), ' ', '0');
+        let mut field = Field::new("651", ' ', '0');
         field.add_subfield_str('a', "Geographic Name");
         field.add_subfield_str('x', "Subdivision");
 
@@ -2477,7 +2473,7 @@ mod tests {
     }
 
     fn field_with(tag: &str, subfields: &[(char, &str)]) -> Field {
-        let mut field = Field::new(tag.to_string(), ' ', '0');
+        let mut field = Field::new(tag, ' ', '0');
         for (code, value) in subfields {
             field.add_subfield_str(*code, value);
         }
@@ -2622,10 +2618,10 @@ mod tests {
 
         let mut record = Record::new(leader);
 
-        record.add_field(Field::new("650".to_string(), ' ', '0'));
-        record.add_field(Field::new("245".to_string(), '1', '0'));
-        record.add_field(Field::new("001".to_string(), ' ', ' '));
-        record.add_field(Field::new("650".to_string(), ' ', '1'));
+        record.add_field(Field::new("650", ' ', '0'));
+        record.add_field(Field::new("245", '1', '0'));
+        record.add_field(Field::new("001", ' ', ' '));
+        record.add_field(Field::new("650", ' ', '1'));
 
         let tags: Vec<&str> = record.fields().map(|f| f.tag.as_str()).collect();
 
@@ -2682,10 +2678,10 @@ mod tests {
         let mut record = Record::new(leader);
 
         record.add_control_field_str("001", "id1");
-        record.add_field(Field::new("650".to_string(), ' ', '0'));
-        record.add_field(Field::new("245".to_string(), '1', '0'));
+        record.add_field(Field::new("650", ' ', '0'));
+        record.add_field(Field::new("245", '1', '0'));
         record.add_control_field_str("008", "fixed");
-        record.add_field(Field::new("100".to_string(), '1', ' '));
+        record.add_field(Field::new("100", '1', ' '));
 
         let control_tags: Vec<&str> = record.control_fields_iter().map(|(tag, _)| tag).collect();
         assert_eq!(control_tags, vec!["001", "008"]);

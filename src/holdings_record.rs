@@ -8,6 +8,7 @@ use crate::leader::Leader;
 use crate::marc_record::MarcRecord;
 use crate::record::{Field, TagIndexMap};
 use crate::record_helpers::control_field_char_at;
+use crate::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 /// A MARC Holdings record (Type x/y/v/u, Leader/06)
@@ -109,8 +110,11 @@ impl HoldingsRecord {
     }
 
     /// Add a control field
-    pub fn add_control_field(&mut self, tag: String, value: String) {
-        self.control_fields.entry(tag).or_default().push(value);
+    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
+        self.control_fields
+            .entry(tag.into())
+            .or_default()
+            .push(value);
     }
 
     /// Get the first control field value for a tag
@@ -124,10 +128,7 @@ impl HoldingsRecord {
 
     /// Add a location field (852)
     pub fn add_location(&mut self, field: Field) {
-        self.fields
-            .entry("852".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("852".into()).or_default().push(field);
     }
 
     /// Get location fields (852)
@@ -138,10 +139,7 @@ impl HoldingsRecord {
 
     /// Add a captions and pattern field for basic units (853)
     pub fn add_captions_basic(&mut self, field: Field) {
-        self.fields
-            .entry("853".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("853".into()).or_default().push(field);
     }
 
     /// Get captions and pattern fields for basic units (853)
@@ -152,10 +150,7 @@ impl HoldingsRecord {
 
     /// Add a captions and pattern field for supplements (854)
     pub fn add_captions_supplements(&mut self, field: Field) {
-        self.fields
-            .entry("854".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("854".into()).or_default().push(field);
     }
 
     /// Get captions and pattern fields for supplements (854)
@@ -166,10 +161,7 @@ impl HoldingsRecord {
 
     /// Add a captions and pattern field for indexes (855)
     pub fn add_captions_indexes(&mut self, field: Field) {
-        self.fields
-            .entry("855".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("855".into()).or_default().push(field);
     }
 
     /// Get captions and pattern fields for indexes (855)
@@ -180,10 +172,7 @@ impl HoldingsRecord {
 
     /// Add an enumeration and chronology field for basic units (863)
     pub fn add_enumeration_basic(&mut self, field: Field) {
-        self.fields
-            .entry("863".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("863".into()).or_default().push(field);
     }
 
     /// Get enumeration and chronology fields for basic units (863)
@@ -194,10 +183,7 @@ impl HoldingsRecord {
 
     /// Add an enumeration and chronology field for supplements (864)
     pub fn add_enumeration_supplements(&mut self, field: Field) {
-        self.fields
-            .entry("864".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("864".into()).or_default().push(field);
     }
 
     /// Get enumeration and chronology fields for supplements (864)
@@ -208,10 +194,7 @@ impl HoldingsRecord {
 
     /// Add an enumeration and chronology field for indexes (865)
     pub fn add_enumeration_indexes(&mut self, field: Field) {
-        self.fields
-            .entry("865".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("865".into()).or_default().push(field);
     }
 
     /// Get enumeration and chronology fields for indexes (865)
@@ -222,10 +205,7 @@ impl HoldingsRecord {
 
     /// Add a textual holdings field for basic units (866)
     pub fn add_textual_holdings_basic(&mut self, field: Field) {
-        self.fields
-            .entry("866".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("866".into()).or_default().push(field);
     }
 
     /// Get textual holdings fields for basic units (866)
@@ -236,10 +216,7 @@ impl HoldingsRecord {
 
     /// Add a textual holdings field for supplements (867)
     pub fn add_textual_holdings_supplements(&mut self, field: Field) {
-        self.fields
-            .entry("867".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("867".into()).or_default().push(field);
     }
 
     /// Get textual holdings fields for supplements (867)
@@ -250,10 +227,7 @@ impl HoldingsRecord {
 
     /// Add a textual holdings field for indexes (868)
     pub fn add_textual_holdings_indexes(&mut self, field: Field) {
-        self.fields
-            .entry("868".to_string())
-            .or_default()
-            .push(field);
+        self.fields.entry("868".into()).or_default().push(field);
     }
 
     /// Get textual holdings fields for indexes (868)
@@ -389,7 +363,7 @@ impl MarcRecord for HoldingsRecord {
         &mut self.leader
     }
 
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>) {
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
         self.control_fields
             .entry(tag.into())
             .or_default()
@@ -429,7 +403,7 @@ pub struct HoldingsRecordBuilder {
 impl HoldingsRecordBuilder {
     /// Add a control field
     #[must_use]
-    pub fn control_field(mut self, tag: String, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -561,7 +535,7 @@ mod tests {
         let leader = create_test_leader();
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "000101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -600,7 +574,7 @@ mod tests {
         // Received and complete (position 6 = '1')
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001011 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -612,7 +586,7 @@ mod tests {
         // On order (position 6 = '2')
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001012 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -624,7 +598,7 @@ mod tests {
         // Received and incomplete (position 6 = '3')
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001013 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -640,10 +614,7 @@ mod tests {
 
         // Purchase (position 7 = 'p')
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1pzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1pzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -652,10 +623,7 @@ mod tests {
 
         // Gift (position 7 = 'g')
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008".to_string(),
-                "00010n1gzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1gzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -670,7 +638,7 @@ mod tests {
         // Create a 40-character 008 field with position 16 = '1' (Complete)
         let field_008_str = "0000001pzzzzzzzz1                       ".to_string();
         let record = HoldingsRecord::builder(leader)
-            .control_field("008".to_string(), field_008_str)
+            .control_field("008", field_008_str)
             .build();
         assert_eq!(record.completeness(), Some(Completeness::Complete));
     }
@@ -679,7 +647,7 @@ mod tests {
     fn test_add_location() {
         let leader = create_test_leader();
         let location = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -698,7 +666,7 @@ mod tests {
     fn test_add_textual_holdings() {
         let leader = create_test_leader();
         let holdings = Field {
-            tag: "866".to_string(),
+            tag: "866".into(),
             indicator1: '4',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -723,8 +691,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001".to_string(), "ocm00123456".to_string());
-        record.add_control_field("005".to_string(), "20250101".to_string());
+        record.add_control_field("001", "ocm00123456".to_string());
+        record.add_control_field("005", "20250101".to_string());
 
         assert_eq!(record.get_control_field("001"), Some("ocm00123456"));
         assert_eq!(record.get_control_field("005"), Some("20250101"));
@@ -740,7 +708,7 @@ mod tests {
 
         // 008 field too short
         let record = HoldingsRecord::builder(leader)
-            .control_field("008".to_string(), "000".to_string())
+            .control_field("008", "000".to_string())
             .build();
         assert_eq!(record.acquisition_status(), None);
     }
@@ -751,10 +719,7 @@ mod tests {
 
         // Unknown
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1uzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1uzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -763,10 +728,7 @@ mod tests {
 
         // Free
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1fzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1fzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -775,10 +737,7 @@ mod tests {
 
         // Legal deposit
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1lzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1lzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -787,10 +746,7 @@ mod tests {
 
         // Membership
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1mzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1mzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -799,10 +755,7 @@ mod tests {
 
         // Exchange
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008".to_string(),
-                "00010n1ezannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1ezannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -817,7 +770,7 @@ mod tests {
         // Incomplete
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz2                       ".to_string(),
             )
             .build();
@@ -826,7 +779,7 @@ mod tests {
         // Scattered
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz3                       ".to_string(),
             )
             .build();
@@ -835,7 +788,7 @@ mod tests {
         // Not applicable
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz4                       ".to_string(),
             )
             .build();
@@ -847,7 +800,7 @@ mod tests {
         let leader = create_test_leader();
 
         let caption_field = Field {
-            tag: "853".to_string(),
+            tag: "853".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -857,7 +810,7 @@ mod tests {
         };
 
         let enum_field = Field {
-            tag: "863".to_string(),
+            tag: "863".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -882,7 +835,7 @@ mod tests {
         let leader = create_test_leader();
 
         let item_876 = Field {
-            tag: "876".to_string(),
+            tag: "876".into(),
             indicator1: ' ',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -892,7 +845,7 @@ mod tests {
         };
 
         let item_877 = Field {
-            tag: "877".to_string(),
+            tag: "877".into(),
             indicator1: ' ',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -916,7 +869,7 @@ mod tests {
         let leader = create_test_leader();
 
         let field_500 = Field {
-            tag: "500".to_string(),
+            tag: "500".into(),
             indicator1: ' ',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -954,7 +907,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
         let field_a = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: '0',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -963,7 +916,7 @@ mod tests {
             }],
         };
         let field_b = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: '0',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -990,7 +943,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
         let field = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: '0',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -1008,7 +961,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
-        record.add_control_field("001".to_string(), "h00123456".to_string());
+        record.add_control_field("001", "h00123456".to_string());
 
         let err = record
             .get_field_or_err("999")

@@ -219,7 +219,7 @@ fn arb_data_field_with(value: BoxedStrategy<String>) -> BoxedStrategy<Field> {
         prop::collection::vec(arb_subfield_with(value), 1..=5),
     )
         .prop_map(|(tag, ind1, ind2, subfields)| Field {
-            tag,
+            tag: tag.into(),
             indicator1: ind1,
             indicator2: ind2,
             subfields: SmallVec::from_vec(subfields),
@@ -550,7 +550,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = Record::new(leader);
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 
@@ -862,7 +862,7 @@ fn arb_record_with_bad_subfield_code() -> BoxedStrategy<Vec<u8>> {
             };
             let mut record = Record::new(leader);
             record.add_field(Field {
-                tag: "020".to_string(),
+                tag: "020".into(),
                 indicator1: ' ',
                 indicator2: ' ',
                 subfields: SmallVec::from_vec(vec![Subfield { code: 'a', value }]),
@@ -1518,7 +1518,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = AuthorityRecord::new(leader);
-        let mut field = Field::new("100".to_string(), '1', '0');
+        let mut field = Field::new("100", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 
@@ -1546,7 +1546,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = HoldingsRecord::new(leader);
-        let mut field = Field::new("852".to_string(), '1', '0');
+        let mut field = Field::new("852", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 

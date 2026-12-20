@@ -17,7 +17,7 @@
 //! let mut writer = MarcWriter::new(&mut file);
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -131,7 +131,7 @@ impl<W: Write> MarcWriter<W> {
     /// {
     ///     let mut writer = MarcWriter::new(&mut buffer);
     ///     let mut record = Record::new(Leader::default());
-    ///     let mut field = Field::new("245".to_string(), '1', '0');
+    ///     let mut field = Field::new("245", '1', '0');
     ///     field.add_subfield('a', "Title".to_string());
     ///     record.add_field(field);
     ///     writer.write_record(&record)?;
@@ -154,12 +154,11 @@ impl<W: Write> MarcWriter<W> {
             });
         }
 
-        // Snapshot the 1-based output index up front for error context. The
-        // 001 control number is fetched lazily (`rcn()`) only on the error
-        // paths that need it, so the happy path does not allocate a String
-        // per record just to leave it unused.
+        // Snapshot the 1-based output index and the 001 control number up
+        // front for error context. The control number is borrowed, and copied
+        // into an error only when one is raised.
         let record_index = Some(self.records_written.saturating_add(1));
-        let rcn = || crate::RecordHelpers::control_number(record).map(String::from);
+        let rcn = crate::RecordHelpers::control_number(record);
 
         // Reuse the per-writer scratch buffers across records: clear keeps the
         // backing capacity, so a bulk write does not reallocate (or grow from
@@ -172,17 +171,12 @@ impl<W: Write> MarcWriter<W> {
 
         // Write control fields first (001-009)
         for (tag, values) in &record.control_fields {
-            if tag.as_str() < "010" {
+            if tag.as_bytes() < b"010".as_slice() {
                 for value in values {
-                    validate_directory_tag(tag, record_index, rcn().as_deref())?;
+                    validate_directory_tag(tag, record_index, rcn)?;
                     let field_data = value.as_bytes();
                     let field_length = field_data.len() + 1; // +1 for terminator
-                    check_directory_field_length(
-                        tag,
-                        field_length,
-                        record_index,
-                        rcn().as_deref(),
-                    )?;
+                    check_directory_field_length(tag, field_length, record_index, rcn)?;
 
                     // Add directory entry
                     directory.extend_from_slice(tag.as_bytes());
@@ -202,7 +196,7 @@ impl<W: Write> MarcWriter<W> {
         // rather than building it in a fresh per-field `Vec` and copying it in.
         for (tag, fields) in &record.fields {
             for field in fields {
-                validate_directory_tag(tag, record_index, rcn().as_deref())?;
+                validate_directory_tag(tag, record_index, rcn)?;
                 let field_start = data_area.len();
                 data_area.push(field.indicator1 as u8);
                 data_area.push(field.indicator2 as u8);
@@ -215,7 +209,7 @@ impl<W: Write> MarcWriter<W> {
 
                 data_area.push(FIELD_TERMINATOR);
                 let field_length = data_area.len() - field_start;
-                check_directory_field_length(tag, field_length, record_index, rcn().as_deref())?;
+                check_directory_field_length(tag, field_length, record_index, rcn)?;
 
                 // Add directory entry
                 directory.extend_from_slice(tag.as_bytes());
@@ -232,12 +226,7 @@ impl<W: Write> MarcWriter<W> {
         let base_address = 24 + directory.len();
         let record_length = base_address + data_area.len() + 1; // +1 for record terminator
 
-        crate::iso2709::check_iso2709_size(
-            record_length,
-            base_address,
-            record_index,
-            rcn().as_deref(),
-        )?;
+        crate::iso2709::check_iso2709_size(record_length, base_address, record_index, rcn)?;
 
         // Update leader with correct values.
         //
@@ -253,13 +242,13 @@ impl<W: Write> MarcWriter<W> {
         leader.record_length =
             u32::try_from(record_length).map_err(|_| MarcError::WriterError {
                 record_index,
-                record_control_number: rcn(),
+                record_control_number: rcn.map(String::from),
                 message: format!("Record length exceeds 4GB limit ({record_length} bytes)"),
             })?;
         leader.data_base_address =
             u32::try_from(base_address).map_err(|_| MarcError::WriterError {
                 record_index,
-                record_control_number: rcn(),
+                record_control_number: rcn.map(String::from),
                 message: format!("Base address exceeds 4GB limit ({base_address} bytes)"),
             })?;
         // Field values are written as UTF-8 bytes above, so declare UTF-8
@@ -346,7 +335,7 @@ mod tests {
     fn test_write_simple_record() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -368,7 +357,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.character_coding = ' ';
         let mut record = Record::new(leader);
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Café".to_string());
         record.add_field(field);
 
@@ -384,12 +373,12 @@ mod tests {
 
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
 
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
         // Write to buffer
         let mut buffer = Vec::new();
@@ -419,7 +408,7 @@ mod tests {
 
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject 1".to_string());
         field.add_subfield('v', "subdivision".to_string());
         record.add_field(field);
@@ -446,7 +435,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -471,7 +460,7 @@ mod tests {
     #[test]
     fn test_format_writer_trait() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -511,7 +500,7 @@ mod tests {
         let records: Vec<Record> = (0..3)
             .map(|i| {
                 let mut record = Record::new(make_test_leader());
-                let mut field = Field::new("245".to_string(), '1', '0');
+                let mut field = Field::new("245", '1', '0');
                 field.add_subfield('a', format!("Title {i}"));
                 record.add_field(field);
                 record
@@ -544,7 +533,7 @@ mod tests {
     #[test]
     fn test_writer_cannot_write_after_finish() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test".to_string());
         record.add_field(field);
 
@@ -565,7 +554,7 @@ mod tests {
         // corrupt directory. The record-level size guard does not catch this
         // (the whole record is still well under the 99999 leader limit).
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         // field_length = 2 indicators + (delimiter + code + value) + terminator
         //              = 2 + (1 + 1 + 9995) + 1 = 10000 > 9999.
         field.add_subfield('a', "x".repeat(9995));
@@ -589,7 +578,7 @@ mod tests {
         // 4-digit directory field holds) must still serialize and round-trip:
         // 2 indicators + (delimiter + code + 9994-byte value) + terminator.
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         let value = "y".repeat(9994);
         field.add_subfield('a', value.clone());
         record.add_field(field);

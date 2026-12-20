@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 ///
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
 /// record.add_field(field);
 ///
@@ -53,7 +53,7 @@ pub fn record_to_marcjson(record: &Record) -> Result<Value> {
     for (tag, values) in &record.control_fields {
         for value in values {
             let mut field = serde_json::Map::new();
-            field.insert(tag.clone(), Value::String(value.clone()));
+            field.insert(tag.to_string(), Value::String(value.clone()));
             fields.push(Value::Object(field));
         }
     }
@@ -83,7 +83,7 @@ pub fn record_to_marcjson(record: &Record) -> Result<Value> {
             field_data.insert("subfields".to_string(), Value::Array(subfields));
 
             let mut field_obj = serde_json::Map::new();
-            field_obj.insert(tag.clone(), Value::Object(field_data));
+            field_obj.insert(tag.to_string(), Value::Object(field_data));
             fields.push(Value::Object(field_obj));
         }
     }
@@ -135,7 +135,7 @@ pub fn marcjson_to_record(json: &Value) -> Result<Record> {
             // Check if it's a control field (001-009)
             if tag.as_str() < "010" {
                 if let Some(str_value) = value.as_str() {
-                    record.add_control_field(tag.clone(), str_value.to_string());
+                    record.add_control_field(tag.as_str(), str_value.to_string());
                 }
             } else {
                 // Data field with indicators and subfields
@@ -155,7 +155,7 @@ pub fn marcjson_to_record(json: &Value) -> Result<Record> {
                     .and_then(|s| s.chars().next())
                     .unwrap_or(' ');
 
-                let mut field = Field::new(tag.clone(), ind1, ind2);
+                let mut field = Field::new(tag.as_str(), ind1, ind2);
 
                 if let Some(subfields_arr) = field_obj.get("subfields").and_then(|v| v.as_array()) {
                     for sf in subfields_arr {
@@ -204,9 +204,9 @@ mod tests {
     #[test]
     fn test_record_to_marcjson() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -230,9 +230,9 @@ mod tests {
     #[test]
     fn test_marcjson_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
@@ -250,7 +250,7 @@ mod tests {
     fn test_marcjson_with_multiple_subfields() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject".to_string());
         field.add_subfield('v', "Subdivision".to_string());
         field.add_subfield('x', "General subdivision".to_string());
@@ -270,7 +270,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -286,7 +286,7 @@ mod tests {
     fn test_marcjson_with_space_indicators() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("500".to_string(), ' ', ' ');
+        let mut field = Field::new("500", ' ', ' ');
         field.add_subfield('a', "General note".to_string());
         record.add_field(field);
 

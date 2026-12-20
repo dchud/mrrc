@@ -20,7 +20,7 @@
 //! use mrrc::{Record, Field, Leader, mods};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -59,7 +59,7 @@ use crate::record::{Field, Record};
 /// use mrrc::{Record, Field, Leader, mods};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "My Book".to_string());
 /// record.add_field(field);
 ///
@@ -712,7 +712,7 @@ fn parse_title_info(
 
     let (ind1, ind2) = if tag == "245" { ('0', '0') } else { ('1', ' ') };
 
-    let mut field = Field::new(tag.to_string(), ind1, ind2);
+    let mut field = Field::new(tag, ind1, ind2);
     let mut has_content = false;
 
     loop {
@@ -866,7 +866,7 @@ fn parse_name(
         },
     };
 
-    let mut field = Field::new(tag.to_string(), ind1, ' ');
+    let mut field = Field::new(tag, ind1, ' ');
     field.add_subfield('a', name_parts.join(" "));
     if let Some(d) = date_part {
         field.add_subfield('d', d);
@@ -952,7 +952,7 @@ fn parse_origin_info(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<
     }
 
     if place.is_some() || publisher.is_some() || date_issued.is_some() {
-        let mut field = Field::new("260".to_string(), ' ', ' ');
+        let mut field = Field::new("260", ' ', ' ');
         if let Some(p) = place {
             field.add_subfield('a', p);
         }
@@ -966,7 +966,7 @@ fn parse_origin_info(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<
     }
 
     if let Some(ed) = edition {
-        let mut field = Field::new("250".to_string(), ' ', ' ');
+        let mut field = Field::new("250", ' ', ' ');
         field.add_subfield('a', ed);
         record.add_field(field);
     }
@@ -1019,7 +1019,7 @@ fn parse_physical_description(reader: &mut Reader<&[u8]>, record: &mut Record) -
     }
 
     if extent.is_some() || form.is_some() || dimensions.is_some() {
-        let mut field = Field::new("300".to_string(), ' ', ' ');
+        let mut field = Field::new("300", ' ', ' ');
         if let Some(ext) = extent {
             field.add_subfield('a', ext);
         }
@@ -1039,7 +1039,7 @@ fn parse_physical_description(reader: &mut Reader<&[u8]>, record: &mut Record) -
 fn parse_abstract(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> {
     let text = read_text(reader)?;
     if !text.is_empty() {
-        let mut field = Field::new("520".to_string(), ' ', ' ');
+        let mut field = Field::new("520", ' ', ' ');
         field.add_subfield('a', text);
         record.add_field(field);
     }
@@ -1050,7 +1050,7 @@ fn parse_abstract(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
 fn parse_note(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> {
     let text = read_text(reader)?;
     if !text.is_empty() {
-        let mut field = Field::new("500".to_string(), ' ', ' ');
+        let mut field = Field::new("500", ' ', ' ');
         field.add_subfield('a', text);
         record.add_field(field);
     }
@@ -1067,7 +1067,7 @@ fn parse_subject(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> 
                     "topic" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("650".to_string(), ' ', '0');
+                            let mut field = Field::new("650", ' ', '0');
                             field.add_subfield('a', text);
                             record.add_field(field);
                         }
@@ -1075,7 +1075,7 @@ fn parse_subject(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> 
                     "geographic" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("651".to_string(), ' ', '0');
+                            let mut field = Field::new("651", ' ', '0');
                             field.add_subfield('a', text);
                             record.add_field(field);
                         }
@@ -1083,7 +1083,7 @@ fn parse_subject(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> 
                     "temporal" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("650".to_string(), ' ', '0');
+                            let mut field = Field::new("650", ' ', '0');
                             field.add_subfield('y', text);
                             record.add_field(field);
                         }
@@ -1120,22 +1120,22 @@ fn parse_identifier(
 
     match id_type.as_deref() {
         Some("isbn") => {
-            let mut field = Field::new("020".to_string(), ' ', ' ');
+            let mut field = Field::new("020", ' ', ' ');
             field.add_subfield('a', text);
             record.add_field(field);
         },
         Some("issn") => {
-            let mut field = Field::new("022".to_string(), ' ', ' ');
+            let mut field = Field::new("022", ' ', ' ');
             field.add_subfield('a', text);
             record.add_field(field);
         },
         Some("lccn") => {
-            let mut field = Field::new("010".to_string(), ' ', ' ');
+            let mut field = Field::new("010", ' ', ' ');
             field.add_subfield('a', text);
             record.add_field(field);
         },
         Some("doi" | "hdl" | "uri") => {
-            let mut field = Field::new("024".to_string(), '7', ' ');
+            let mut field = Field::new("024", '7', ' ');
             field.add_subfield('a', text);
             if let Some(ref t) = id_type {
                 field.add_subfield('2', t.clone());
@@ -1143,10 +1143,10 @@ fn parse_identifier(
             record.add_field(field);
         },
         Some("local") => {
-            record.add_control_field("001".to_string(), text);
+            record.add_control_field("001", text);
         },
         _ => {
-            let mut field = Field::new("024".to_string(), '8', ' ');
+            let mut field = Field::new("024", '8', ' ');
             field.add_subfield('a', text);
             record.add_field(field);
         },
@@ -1185,7 +1185,7 @@ fn parse_language(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
     }
 
     for code in codes {
-        let mut field = Field::new("041".to_string(), ' ', ' ');
+        let mut field = Field::new("041", ' ', ' ');
         field.add_subfield('a', code);
         record.add_field(field);
     }
@@ -1197,7 +1197,7 @@ fn parse_language(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
 fn parse_genre(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> {
     let text = read_text(reader)?;
     if !text.is_empty() {
-        let mut field = Field::new("655".to_string(), ' ', '7');
+        let mut field = Field::new("655", ' ', '7');
         field.add_subfield('a', text);
         record.add_field(field);
     }
@@ -1219,17 +1219,17 @@ fn parse_classification(
 
     match authority.as_deref() {
         Some("lcc") => {
-            let mut field = Field::new("050".to_string(), ' ', '4');
+            let mut field = Field::new("050", ' ', '4');
             field.add_subfield('a', text);
             record.add_field(field);
         },
         Some("ddc") => {
-            let mut field = Field::new("082".to_string(), '0', '4');
+            let mut field = Field::new("082", '0', '4');
             field.add_subfield('a', text);
             record.add_field(field);
         },
         _ => {
-            let mut field = Field::new("084".to_string(), ' ', ' ');
+            let mut field = Field::new("084", ' ', ' ');
             field.add_subfield('a', text);
             if let Some(auth) = authority {
                 field.add_subfield('2', auth);
@@ -1251,7 +1251,7 @@ fn parse_location(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
                     "url" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("856".to_string(), '4', '0');
+                            let mut field = Field::new("856", '4', '0');
                             field.add_subfield('u', text);
                             record.add_field(field);
                         }
@@ -1259,7 +1259,7 @@ fn parse_location(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
                     "physicalLocation" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("852".to_string(), ' ', ' ');
+                            let mut field = Field::new("852", ' ', ' ');
                             field.add_subfield('a', text);
                             record.add_field(field);
                         }
@@ -1267,7 +1267,7 @@ fn parse_location(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()>
                     "shelfLocator" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("852".to_string(), ' ', ' ');
+                            let mut field = Field::new("852", ' ', ' ');
                             field.add_subfield('h', text);
                             record.add_field(field);
                         }
@@ -1340,7 +1340,7 @@ fn parse_related_item(
 
     if let Some(t) = title {
         let ind1 = if tag == "830" { ' ' } else { '0' };
-        let mut field = Field::new(tag.to_string(), ind1, ' ');
+        let mut field = Field::new(tag, ind1, ' ');
         let sub_code = if tag == "830" { 'a' } else { 't' };
         field.add_subfield(sub_code, t);
         record.add_field(field);
@@ -1360,18 +1360,18 @@ fn parse_record_info(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<
                         let source = child.attr("source").map(String::from);
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            record.add_control_field("001".to_string(), text);
+                            record.add_control_field("001", text);
                         }
                         if let Some(src) = source
                             && !src.is_empty()
                         {
-                            record.add_control_field("003".to_string(), src);
+                            record.add_control_field("003", src);
                         }
                     },
                     "recordContentSource" => {
                         let text = read_text(reader)?;
                         if !text.is_empty() {
-                            let mut field = Field::new("040".to_string(), ' ', ' ');
+                            let mut field = Field::new("040", ' ', ' ');
                             field.add_subfield('a', text);
                             record.add_field(field);
                         }
@@ -1381,7 +1381,7 @@ fn parse_record_info(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<
                             if inner.local_name == "languageTerm" {
                                 let text = read_text(reader)?;
                                 if !text.is_empty() {
-                                    let mut field = Field::new("040".to_string(), ' ', ' ');
+                                    let mut field = Field::new("040", ' ', ' ');
                                     field.add_subfield('b', text);
                                     record.add_field(field);
                                 }
@@ -1426,7 +1426,7 @@ fn parse_access_condition(
         _ => "540",
     };
 
-    let mut field = Field::new(tag.to_string(), ' ', ' ');
+    let mut field = Field::new(tag, ' ', ' ');
     field.add_subfield('a', text);
     record.add_field(field);
     Ok(())
@@ -1436,7 +1436,7 @@ fn parse_access_condition(
 fn parse_table_of_contents(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> {
     let text = read_text(reader)?;
     if !text.is_empty() {
-        let mut field = Field::new("505".to_string(), '0', ' ');
+        let mut field = Field::new("505", '0', ' ');
         field.add_subfield('a', text);
         record.add_field(field);
     }
@@ -1447,7 +1447,7 @@ fn parse_table_of_contents(reader: &mut Reader<&[u8]>, record: &mut Record) -> R
 fn parse_target_audience(reader: &mut Reader<&[u8]>, record: &mut Record) -> Result<()> {
     let text = read_text(reader)?;
     if !text.is_empty() {
-        let mut field = Field::new("521".to_string(), ' ', ' ');
+        let mut field = Field::new("521", ' ', ' ');
         field.add_subfield('a', text);
         record.add_field(field);
     }
@@ -1491,7 +1491,7 @@ mod tests {
     #[test]
     fn test_title_extraction() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title".to_string());
         record.add_field(field);
 
@@ -1502,7 +1502,7 @@ mod tests {
     #[test]
     fn test_title_with_subtitle() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Main Title".to_string());
         field.add_subfield('b', "Subtitle".to_string());
         record.add_field(field);
@@ -1515,7 +1515,7 @@ mod tests {
     #[test]
     fn test_personal_name() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("100".to_string(), '1', ' ');
+        let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John".to_string());
         field.add_subfield('d', "1920-2000".to_string());
         record.add_field(field);
@@ -1529,7 +1529,7 @@ mod tests {
     #[test]
     fn test_corporate_name() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("110".to_string(), '2', ' ');
+        let mut field = Field::new("110", '2', ' ');
         field.add_subfield('a', "Library of Congress".to_string());
         record.add_field(field);
 
@@ -1541,7 +1541,7 @@ mod tests {
     #[test]
     fn test_origin_info() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("260".to_string(), ' ', ' ');
+        let mut field = Field::new("260", ' ', ' ');
         field.add_subfield('a', "New York :".to_string());
         field.add_subfield('b', "Penguin Books,".to_string());
         field.add_subfield('c', "2020.".to_string());
@@ -1557,7 +1557,7 @@ mod tests {
     #[test]
     fn test_physical_description() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("300".to_string(), ' ', ' ');
+        let mut field = Field::new("300", ' ', ' ');
         field.add_subfield('a', "300 pages :".to_string());
         field.add_subfield('b', "illustrations ;".to_string());
         field.add_subfield('c', "24 cm".to_string());
@@ -1572,7 +1572,7 @@ mod tests {
     #[test]
     fn test_subject_topical() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Science Fiction".to_string());
         record.add_field(field);
 
@@ -1584,7 +1584,7 @@ mod tests {
     #[test]
     fn test_subject_geographic() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("651".to_string(), ' ', '0');
+        let mut field = Field::new("651", ' ', '0');
         field.add_subfield('a', "United States".to_string());
         record.add_field(field);
 
@@ -1596,7 +1596,7 @@ mod tests {
     #[test]
     fn test_isbn() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("020".to_string(), ' ', ' ');
+        let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780142424346".to_string());
         record.add_field(field);
 
@@ -1607,7 +1607,7 @@ mod tests {
     #[test]
     fn test_xml_escaping() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title with <brackets> & ampersand".to_string());
         record.add_field(field);
 
@@ -2019,28 +2019,28 @@ mod tests {
     fn test_mods_roundtrip() {
         // Build a MARC record, write to MODS, read back
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test123".to_string());
+        record.add_control_field("001", "test123".to_string());
 
-        let mut f245 = Field::new("245".to_string(), '1', '0');
+        let mut f245 = Field::new("245", '1', '0');
         f245.add_subfield('a', "Test Title".to_string());
         f245.add_subfield('b', "A Subtitle".to_string());
         record.add_field(f245);
 
-        let mut f100 = Field::new("100".to_string(), '1', ' ');
+        let mut f100 = Field::new("100", '1', ' ');
         f100.add_subfield('a', "Smith, Jane".to_string());
         record.add_field(f100);
 
-        let mut f260 = Field::new("260".to_string(), ' ', ' ');
+        let mut f260 = Field::new("260", ' ', ' ');
         f260.add_subfield('a', "New York :".to_string());
         f260.add_subfield('b', "Penguin,".to_string());
         f260.add_subfield('c', "2020.".to_string());
         record.add_field(f260);
 
-        let mut f020 = Field::new("020".to_string(), ' ', ' ');
+        let mut f020 = Field::new("020", ' ', ' ');
         f020.add_subfield('a', "9780142424346".to_string());
         record.add_field(f020);
 
-        let mut f650 = Field::new("650".to_string(), ' ', '0');
+        let mut f650 = Field::new("650", ' ', '0');
         f650.add_subfield('a', "Rust programming".to_string());
         record.add_field(f650);
 

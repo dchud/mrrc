@@ -503,7 +503,7 @@ impl PyField {
 
         Ok(PyField {
             inner: Field {
-                tag: tag.to_string(),
+                tag: tag.into(),
                 indicator1: ind1,
                 indicator2: ind2,
                 subfields: sfs,
@@ -513,8 +513,8 @@ impl PyField {
 
     /// Field tag (3 digits)
     #[getter]
-    pub fn tag(&self) -> String {
-        self.inner.tag.clone()
+    pub fn tag(&self) -> &str {
+        &self.inner.tag
     }
 
     /// First indicator
@@ -1009,7 +1009,11 @@ impl PyRecord {
         self.inner
             .control_fields
             .iter()
-            .flat_map(|(tag, values)| values.iter().map(move |value| (tag.clone(), value.clone())))
+            .flat_map(|(tag, values)| {
+                values
+                    .iter()
+                    .map(move |value| (tag.to_string(), value.clone()))
+            })
             .collect()
     }
 

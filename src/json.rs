@@ -10,7 +10,7 @@
 //! use mrrc::{Record, Field, Leader, json};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -38,7 +38,7 @@ use serde_json::{Value, json};
 /// use mrrc::{Record, Field, Leader, json};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Test".to_string());
 /// record.add_field(field);
 ///
@@ -61,7 +61,7 @@ pub fn record_to_json(record: &Record) -> Result<Value> {
     for (tag, values) in &record.control_fields {
         for value in values {
             fields.push(json!({
-                tag: value
+                tag.as_str(): value
             }));
         }
     }
@@ -84,7 +84,7 @@ pub fn record_to_json(record: &Record) -> Result<Value> {
             });
 
             let mut tag_obj = serde_json::Map::new();
-            tag_obj.insert(tag.clone(), field_obj);
+            tag_obj.insert(tag.to_string(), field_obj);
             fields.push(Value::Object(tag_obj));
         }
     }
@@ -102,7 +102,7 @@ pub fn record_to_json(record: &Record) -> Result<Value> {
 /// use mrrc::{Record, Field, Leader, json};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Test".to_string());
 /// record.add_field(field);
 ///
@@ -157,7 +157,7 @@ pub fn json_to_record(json: &Value) -> Result<Record> {
             // Check if it's a control field (001-009)
             if tag.as_str() < "010" {
                 if let Some(str_value) = value.as_str() {
-                    record.add_control_field(tag.clone(), str_value.to_string());
+                    record.add_control_field(tag.as_str(), str_value.to_string());
                 }
             } else {
                 // Data field
@@ -177,7 +177,7 @@ pub fn json_to_record(json: &Value) -> Result<Record> {
                     .and_then(|s| s.chars().next())
                     .ok_or_else(|| MarcError::invalid_field_msg("Missing ind2".to_string()))?;
 
-                let mut field = Field::new(tag.clone(), ind1, ind2);
+                let mut field = Field::new(tag.as_str(), ind1, ind2);
 
                 if let Some(subfields_obj) = field_obj.get("subfields").and_then(|v| v.as_object())
                 {
@@ -224,9 +224,9 @@ mod tests {
     #[test]
     fn test_record_to_json() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -240,9 +240,9 @@ mod tests {
     #[test]
     fn test_json_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
@@ -260,7 +260,7 @@ mod tests {
     fn test_json_with_multiple_subfields() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject".to_string());
         field.add_subfield('v', "Subdivision".to_string());
         field.add_subfield('x', "General subdivision".to_string());
@@ -280,7 +280,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }

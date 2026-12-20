@@ -5,6 +5,7 @@
 
 use crate::leader::Leader;
 use crate::record::Field;
+use crate::tag::Tag;
 
 /// Common trait for all MARC record types.
 ///
@@ -59,7 +60,7 @@ pub trait MarcRecord {
     /// let mut record = Record::new(Leader::default());
     /// stamp_id(&mut record);
     /// ```
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>);
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>);
 
     /// Get the value of a control field.
     ///
@@ -79,7 +80,7 @@ pub trait MarcRecord {
     /// }
     ///
     /// let mut record = Record::new(Leader::default());
-    /// record.add_control_field("001".to_string(), "12345".to_string());
+    /// record.add_control_field("001", "12345".to_string());
     /// assert_eq!(id_of(&record), Some("12345"));
     /// ```
     fn get_control_field(&self, tag: &str) -> Option<&str>;

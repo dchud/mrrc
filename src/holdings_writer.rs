@@ -8,6 +8,7 @@ use crate::encoding::MarcEncoding;
 use crate::error::{MarcError, Result};
 use crate::holdings_record::HoldingsRecord;
 use crate::iso2709::{check_directory_field_length, push_zero_padded, validate_directory_tag};
+use crate::tag::Tag;
 use std::io::Write;
 
 const FIELD_TERMINATOR: u8 = 0x1E;
@@ -45,7 +46,7 @@ impl<W: Write> HoldingsMarcWriter<W> {
         let mut data = Vec::new();
 
         // Helper to add a field to directory and data
-        let add_field = |tag: &str,
+        let add_field = |tag: &Tag,
                          indicators: Option<(char, char)>,
                          value: Option<&str>,
                          subfields: Option<&[crate::record::Subfield]>,
@@ -209,9 +210,9 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001".to_string(), "ocm00098765".to_string());
+        record.add_control_field("001", "ocm00098765".to_string());
         record.add_control_field(
-            "008".to_string(),
+            "008",
             "0000001pzzzzzzzz1                       ".to_string(),
         );
 
@@ -228,7 +229,7 @@ mod tests {
         let mut record = HoldingsRecord::new(leader);
 
         let location = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -251,10 +252,10 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001".to_string(), "ocm00098765".to_string());
+        record.add_control_field("001", "ocm00098765".to_string());
 
         let location = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -265,7 +266,7 @@ mod tests {
         record.add_location(location);
 
         let textual = Field {
-            tag: "866".to_string(),
+            tag: "866".into(),
             indicator1: '4',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {

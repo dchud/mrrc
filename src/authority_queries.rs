@@ -311,7 +311,7 @@ mod tests {
         let mut record = AuthorityRecord::new(make_test_leader());
 
         // Add heading field (150 - Topical Term)
-        let mut heading_field = Field::new("150".to_string(), ' ', ' ');
+        let mut heading_field = Field::new("150", ' ', ' ');
         heading_field.subfields.push(Subfield {
             code: 'a',
             value: "Computer science".to_string(),
@@ -319,7 +319,7 @@ mod tests {
         record.set_heading(heading_field);
 
         // Add see-from tracing (450)
-        let mut see_from_field = Field::new("450".to_string(), ' ', ' ');
+        let mut see_from_field = Field::new("450", ' ', ' ');
         see_from_field.subfields.push(Subfield {
             code: 'a',
             value: "Computing".to_string(),
@@ -327,7 +327,7 @@ mod tests {
         record.add_see_from_tracing(see_from_field);
 
         // Add see-also tracing (550)
-        let mut see_also_field = Field::new("550".to_string(), ' ', ' ');
+        let mut see_also_field = Field::new("550", ' ', ' ');
         see_also_field.subfields.push(Subfield {
             code: 'a',
             value: "Information technology".to_string(),
@@ -335,7 +335,7 @@ mod tests {
         record.add_see_also_tracing(see_also_field);
 
         // Add relationship field (750)
-        let mut rel_field = Field::new("750".to_string(), ' ', ' ');
+        let mut rel_field = Field::new("750", ' ', ' ');
         rel_field.subfields.push(Subfield {
             code: 'a',
             value: "Algorithms".to_string(),
@@ -388,7 +388,7 @@ mod tests {
 
     #[test]
     fn test_extract_authority_label() {
-        let mut field = Field::new("150".to_string(), ' ', ' ');
+        let mut field = Field::new("150", ' ', ' ');
         field.subfields.push(Subfield {
             code: 'a',
             value: "Computer science".to_string(),
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn test_get_subdivisions() {
-        let mut field = Field::new("650".to_string(), ' ', ' ');
+        let mut field = Field::new("650", ' ', ' ');
         field.subfields.push(Subfield {
             code: 'a',
             value: "Computers".to_string(),

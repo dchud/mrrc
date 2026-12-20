@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sudoc`, and `uniformtitle` are `format_field()` text; `isbn` is digits only; `issnl` reads
   022 `$l`; `pubyear` is `$c` as cataloged. `subjects`, `notes`, `series`, `location`,
   `physicaldescription`, and `addedentries` return lists of `Field` with pymarc's tags.
+- Rust: field tags are `mrrc::Tag` (in `Field::tag` and as the keys of a record's field maps),
+  which stores a three-character tag without a heap allocation, derefs to `str`, and compares
+  with strings. `Field::new`, `Field::builder`, and `add_control_field` take `impl Into<Tag>`, so
+  `Field::new("245", '1', '0')` needs no `.to_string()`.
 
 ### Fixed
 
@@ -87,6 +91,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python: reading through a field obtained from a record (`field['a']`, `field.value()`, and
   the like) no longer copies the field out of the record when the record's fields have not
   changed since the field was last read or written, which makes such reads 20-30% faster.
+- Reading ISO 2709 takes about 15-20% less time and makes a third fewer allocations, because
+  field tags are stored inline. Writing takes 15-30% less time: the writer no longer looks up
+  the record's control number for every field.
 
 ### Documentation
 

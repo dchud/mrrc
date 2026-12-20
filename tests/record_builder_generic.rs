@@ -59,7 +59,7 @@ fn test_generic_builder_mutable_access() {
     // Modify via mutable reference for record-specific methods
     builder
         .record_mut()
-        .add_control_field("003".to_string(), "test".to_string());
+        .add_control_field("003", "test".to_string());
 
     let record = builder.build();
 

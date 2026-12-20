@@ -55,7 +55,7 @@ fn create_record() -> mrrc::Result<Record> {
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
         .control_field_str("001", "123456789")
         .field(
-            Field::builder("245".to_string(), '1', '0')
+            Field::builder("245", '1', '0')
                 .subfield_str('a', "My Book Title")
                 .subfield_str('c', "by Author Name")
                 .build(),

@@ -575,7 +575,7 @@ fn exercise_writer(case: &Case) -> TriggerOutcome {
             // length past the ISO 2709 99999-byte ceiling.
             let big_value = "x".repeat(100_000);
             let field = Field {
-                tag: "999".to_string(),
+                tag: "999".into(),
                 indicator1: ' ',
                 indicator2: ' ',
                 subfields: smallvec::smallvec![Subfield {
@@ -597,7 +597,7 @@ fn exercise_writer(case: &Case) -> TriggerOutcome {
             // 2-byte tag fails validate_directory_tag's "exactly 3
             // ASCII bytes" check on serialization.
             let field = Field {
-                tag: "12".to_string(),
+                tag: "12".into(),
                 indicator1: ' ',
                 indicator2: ' ',
                 subfields: smallvec::smallvec![Subfield {

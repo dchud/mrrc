@@ -179,8 +179,8 @@ mod tests {
             reserved: "4500".to_string(),
         };
         let mut record = Record::new(leader);
-        record.add_control_field("001".to_string(), control_number.to_string());
-        let field = Field::builder("245".to_string(), '1', '0')
+        record.add_control_field("001", control_number.to_string());
+        let field = Field::builder("245", '1', '0')
             .subfield_str('a', "Title")
             .build();
         record.add_field(field);

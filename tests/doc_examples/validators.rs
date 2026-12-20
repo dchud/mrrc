@@ -56,7 +56,7 @@ fn encoding_validator(record: Record) -> mrrc::Result<()> {
 }
 
 fn field_245() -> Field {
-    Field::builder("245".to_string(), '1', '0')
+    Field::builder("245", '1', '0')
         .subfield_str('a', "Title")
         .build()
 }

@@ -36,6 +36,7 @@ use crate::iso2709_skeleton::{Iso2709Builder, ParseOptions, parse_iso2709_record
 use crate::leader::Leader;
 use crate::record::Field;
 use crate::recovery::{RecoveryCap, RecoveryMode, ValidationLevel};
+use crate::tag::Tag;
 use std::io::Read;
 
 /// Reader for ISO 2709 binary MARC Authority records.
@@ -275,7 +276,7 @@ impl Iso2709Builder for AuthorityBuilder {
         }
     }
 
-    fn add_control_field(&mut self, tag: String, value: String) {
+    fn add_control_field(&mut self, tag: Tag, value: String) {
         self.record.add_control_field(tag, value);
     }
 

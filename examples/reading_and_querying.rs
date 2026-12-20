@@ -46,29 +46,29 @@ fn create_sample_record() -> Record {
         .control_field_str("001", "ocm12345678")
         .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(
-            Field::builder("245".to_string(), '1', '0')
+            Field::builder("245", '1', '0')
                 .subfield_str('a', "Advanced Rust patterns /")
                 .subfield_str('c', "Jane Smith.")
                 .build(),
         )
         .field(
-            Field::builder("650".to_string(), ' ', '0')
+            Field::builder("650", ' ', '0')
                 .subfield_str('a', "Rust (Computer program language)")
                 .build(),
         )
         .field(
-            Field::builder("650".to_string(), ' ', '0')
+            Field::builder("650", ' ', '0')
                 .subfield_str('a', "Programming languages")
                 .subfield_str('x', "Design and construction.")
                 .build(),
         )
         .field(
-            Field::builder("650".to_string(), ' ', '1')
+            Field::builder("650", ' ', '1')
                 .subfield_str('a', "Software engineering.")
                 .build(),
         )
         .field(
-            Field::builder("700".to_string(), '1', ' ')
+            Field::builder("700", '1', ' ')
                 .subfield_str('a', "Jones, Bob,")
                 .subfield_str('e', "editor.")
                 .build(),
@@ -177,7 +177,7 @@ fn advanced_queries(record: &Record) {
 
     // Count fields by tag
     println!("\nField count summary:");
-    let mut tag_counts: std::collections::BTreeMap<String, usize> =
+    let mut tag_counts: std::collections::BTreeMap<mrrc::Tag, usize> =
         std::collections::BTreeMap::new();
     for field in record.fields() {
         *tag_counts.entry(field.tag.clone()).or_insert(0) += 1;

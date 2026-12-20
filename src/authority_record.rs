@@ -8,6 +8,7 @@ use crate::leader::Leader;
 use crate::marc_record::MarcRecord;
 use crate::record::{Field, TagIndexMap};
 use crate::record_helpers::control_field_char_at;
+use crate::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 /// A MARC Authority record (Type Z, Leader/06 = 'z')
@@ -106,8 +107,11 @@ impl AuthorityRecord {
     }
 
     /// Add a control field
-    pub fn add_control_field(&mut self, tag: String, value: String) {
-        self.control_fields.entry(tag).or_default().push(value);
+    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
+        self.control_fields
+            .entry(tag.into())
+            .or_default()
+            .push(value);
     }
 
     /// Get the first control field value for a tag
@@ -351,7 +355,7 @@ impl MarcRecord for AuthorityRecord {
         &mut self.leader
     }
 
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>) {
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
         self.control_fields
             .entry(tag.into())
             .or_default()
@@ -391,7 +395,7 @@ pub struct AuthorityRecordBuilder {
 impl AuthorityRecordBuilder {
     /// Add a control field
     #[must_use]
-    pub fn control_field(mut self, tag: String, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -484,7 +488,7 @@ mod tests {
         let leader = create_test_leader();
         let record = AuthorityRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -501,7 +505,7 @@ mod tests {
 
         // Test personal name heading
         let field = Field {
-            tag: "100".to_string(),
+            tag: "100".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![],
@@ -511,7 +515,7 @@ mod tests {
 
         // Test topical term heading
         let field = Field {
-            tag: "150".to_string(),
+            tag: "150".into(),
             indicator1: ' ',
             indicator2: '0',
             subfields: smallvec::smallvec![],
@@ -530,7 +534,7 @@ mod tests {
         // 008 field is 40 chars: yymmdd (0-5) + 06 (6-7) + 07 (8-8) + 08 (9-9) + ...
         let record = AuthorityRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -542,7 +546,7 @@ mod tests {
         // Test reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| b azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -554,7 +558,7 @@ mod tests {
         // Test subdivision (position 9 = 'd')
         let record = AuthorityRecord::builder(create_test_leader())
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| d azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -581,7 +585,7 @@ mod tests {
         let field_008_str: String = field_008.iter().collect();
 
         let record = AuthorityRecord::builder(leader)
-            .control_field("008".to_string(), field_008_str)
+            .control_field("008", field_008_str)
             .build();
         assert_eq!(
             record.level_of_establishment(),
@@ -599,7 +603,7 @@ mod tests {
         let field_008_str: String = field_008.iter().collect();
 
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field("008".to_string(), field_008_str)
+            .control_field("008", field_008_str)
             .build();
         assert_eq!(
             record.level_of_establishment(),
@@ -614,7 +618,7 @@ mod tests {
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -623,7 +627,7 @@ mod tests {
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| b azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -637,7 +641,7 @@ mod tests {
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| b azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -646,7 +650,7 @@ mod tests {
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(create_test_leader())
             .control_field(
-                "008".to_string(),
+                "008",
                 "850101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -657,7 +661,7 @@ mod tests {
     fn test_add_tracings() {
         let leader = create_test_leader();
         let see_from = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -667,7 +671,7 @@ mod tests {
         };
 
         let see_also = Field {
-            tag: "500".to_string(),
+            tag: "500".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -689,7 +693,7 @@ mod tests {
     fn test_add_notes() {
         let leader = create_test_leader();
         let source_note = Field {
-            tag: "670".to_string(),
+            tag: "670".into(),
             indicator1: ' ',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -711,8 +715,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
 
-        record.add_control_field("001".to_string(), "n79021800".to_string());
-        record.add_control_field("005".to_string(), "19850104".to_string());
+        record.add_control_field("001", "n79021800".to_string());
+        record.add_control_field("005", "19850104".to_string());
 
         assert_eq!(record.get_control_field("001"), Some("n79021800"));
         assert_eq!(record.get_control_field("005"), Some("19850104"));
@@ -723,7 +727,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
         let field_a = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -732,7 +736,7 @@ mod tests {
             }],
         };
         let field_b = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -759,7 +763,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
         let field = Field {
-            tag: "100".to_string(),
+            tag: "100".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -777,7 +781,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
-        record.add_control_field("001".to_string(), "n79021800".to_string());
+        record.add_control_field("001", "n79021800".to_string());
 
         let err = record
             .get_field_or_err("999")

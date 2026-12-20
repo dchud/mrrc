@@ -30,39 +30,39 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut record = Record::new(leader);
 
     // Add control fields
-    record.add_control_field("001".to_string(), "example-001".to_string());
+    record.add_control_field("001", "example-001".to_string());
     record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2023    xxu           000 0 eng  ".to_string(),
     );
 
     // Add ISBN
-    let mut f020 = Field::new("020".to_string(), ' ', ' ');
+    let mut f020 = Field::new("020", ' ', ' ');
     f020.add_subfield('a', "9780123456789".to_string());
     record.add_field(f020);
 
     // Add title
-    let mut f245 = Field::new("245".to_string(), '1', '0');
+    let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Introduction to MARC /".to_string());
     f245.add_subfield('c', "by Jane Smith.".to_string());
     record.add_field(f245);
 
     // Add author
-    let mut f100 = Field::new("100".to_string(), '1', ' ');
+    let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Smith, Jane,".to_string());
     f100.add_subfield('d', "1970-".to_string());
     f100.add_subfield('4', "aut".to_string());
     record.add_field(f100);
 
     // Add publication info
-    let mut f260 = Field::new("260".to_string(), ' ', ' ');
+    let mut f260 = Field::new("260", ' ', ' ');
     f260.add_subfield('a', "New York :".to_string());
     f260.add_subfield('b', "Academic Press,".to_string());
     f260.add_subfield('c', "2023.".to_string());
     record.add_field(f260);
 
     // Add subject
-    let mut f650 = Field::new("650".to_string(), ' ', '0');
+    let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "MARC (Computer record format)".to_string());
     f650.add_subfield('x', "Cataloging.".to_string());
     record.add_field(f650);

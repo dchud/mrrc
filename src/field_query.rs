@@ -461,7 +461,7 @@ mod tests {
     use crate::record::Field;
 
     fn create_test_field(tag: &str, ind1: char, ind2: char, subfields: &[(char, &str)]) -> Field {
-        let mut field = Field::new(tag.to_string(), ind1, ind2);
+        let mut field = Field::new(tag, ind1, ind2);
         for &(code, value) in subfields {
             field.add_subfield_str(code, value);
         }
