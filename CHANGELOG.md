@@ -94,7 +94,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   subfield value, in Rust too. Python `get_subfields()` returns values in field order,
   `field[code] = value` keeps the subfield's position, and `str()` of a control field writes
   spaces as backslashes.
-
 - MARCXML and MARC-in-JSON records whose leader leaves the record length, base address, or
   indicator and subfield code counts blank are read, as in pymarc; one such record made
   `xml_to_records` fail for the whole collection. Blank lengths read as 0 and blank counts as 2,
@@ -119,7 +118,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the 120 previously ignored examples now build under `cargo test --doc`. Several of them
   documented methods that do not exist or take different arguments than shown; those are
   corrected.
-
 - The Rust code on the documentation site is compiled by `cargo test`, and run where the test
   fixtures allow: pages include it from `tests/doc_examples/`, and a lint rejects inline Rust code
   blocks outside the design proposals. The README's Rust example is compiled as a doctest.
@@ -131,38 +129,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump actions/checkout from 7.0.0 to 7.0.1
 - Bump actions/deploy-pages from 5.0.0 to 5.0.1
 - Bump actions/download-artifact from 8.0.1 to 8.0.2
-- Bump actions/setup-python from 6.3.0 to 7.0.0
+- Bump actions/setup-python from 6.3.0 to 7.1.0
 - Bump actions/upload-artifact from 7.0.1 to 7.0.2
-- Bump anyhow from 1.0.103 to 1.0.104
-- Bump astral-sh/setup-uv from 8.3.2 to 10.3.0
-- Bump CodSpeedHQ/action from 4.18.5 to 5.4.2
+- Bump anyhow from 1.0.103 to 1.0.105
+- Bump astral-sh/setup-uv from 8.3.2 to 10.4.2
+- Bump certifi from 2026.4.22 to 2026.10.19
+- Bump CodSpeedHQ/action from 4.18.5 to 5.8.1
 - Bump crossbeam-channel from 0.5.16 to 0.5.17
 - Bump docker/setup-qemu-action from 4.2.0 to 4.4.0
-- Bump flate2 from 1.1.9 to 1.1.10
+- Bump flate2 from 1.1.9 to 1.1.11
 - Remove indexmap and foldhash, which held the per-tag field maps
 - Bump insta from 1.48.0 to 1.49.0
 - Bump mkdocs-material from 9.7.6 to 9.7.7
 - Bump mkdocstrings from 1.0.4 to 1.0.8 (1.0.6 on Python 3.10)
-- Bump mypy from 2.3.0 to 2.4.0
-- Bump oxrdf from 0.3.3 to 0.3.4
-- Bump oxrdfio from 0.2.5 to 0.2.6
+- Bump mypy from 2.3.0 to 2.4.1
+- Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
+- Bump oxrdf from 0.3.3 to 0.3.5
+- Bump oxrdfio from 0.2.5 to 0.2.7
 - Bump proptest from 1.11.0 to 1.12.0
-- Bump pymdown-extensions from 11.0.1 to 12.1
-- Bump pyo3 from 0.29.0 to 0.29.3
-- Bump pypa/gh-action-pypi-publish from 1.14.0 to 1.14.2
+- Bump pymarc from 5.4.0 to 5.4.1
+- Bump pymdown-extensions from 11.0.1 to 12.3
+- Bump pyo3 from 0.29.0 to 0.30.1
+- Bump pypa/gh-action-pypi-publish from 1.14.0 to 1.14.3
 - Bump pyright from 1.1.411 to 1.1.414
-- Bump pytest-benchmark from 5.2.3 to 5.3.0
+- Bump pytest from 9.1.1 to 9.2.0
+- Bump pytest-benchmark from 5.2.3 to 5.3.1
+- Add pytest-codspeed 5.0.4 to the `benchmark` extra
 - Bump quick-xml from 0.41.0 to 0.42.0
-- Bump regex from 1.13.0 to 1.13.1
-- Bump ruff from 0.15.21 to 0.16.10
+- Bump regex from 1.13.0 to 1.13.2
+- Bump ruff from 0.15.21 to 0.17.6
 - Bump serde from 1.0.228 to 1.0.230
 - Bump serde_json from 1.0.150 to 1.0.157
-- Bump smallvec from 1.15.2 to 1.16.3
-- Bump softprops/action-gh-release from 3.0.2 to 3.0.3
+- Bump smallvec from 1.15.2 to 1.16.6
+- Bump softprops/action-gh-release from 3.0.2 to 3.0.6
 - Pin Swatinem/rust-cache to the v2.9.3 release
 - Bump syrupy from 5.5.3 to 6.1.1
 - Bump thiserror from 2.0.18 to 2.0.21
 - Bump toml from 1.1.2+spec-1.1.0 to 1.1.6+spec-1.1.0
+- Bump unicode-normalization from 0.1.25 to 0.1.26
 - Bump urllib3 from 2.7.0 to 2.8.0
 
 ## [0.9.2] - 2026-07-27
