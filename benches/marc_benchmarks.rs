@@ -137,7 +137,7 @@ const LOOKUP_TAGS: &[&str] = &[
 ];
 
 /// Look up every tag in [`LOOKUP_TAGS`] on every record, the way a
-/// converter does, through `get_field`, `fields_by_tag`, and
+/// converter does, through `get_field`, `get_fields`, and
 /// `get_control_field`.
 fn lookup_tags(records: &[Record]) -> usize {
     let mut found = 0;

@@ -16,7 +16,7 @@ programmatic comparison.
 
 | Target | Covers |
 |---|---|
-| `marc_benchmarks` | ISO 2709 reading of every fixture below (and of the 1k and 10k fixtures from a path), writing, tag lookups (`get_field`, `fields_by_tag`, `get_control_field`), JSON and MARCXML serialization, MARCXML parsing |
+| `marc_benchmarks` | ISO 2709 reading of every fixture below (and of the 1k and 10k fixtures from a path), writing, tag lookups (`get_field`, `get_fields`, `get_control_field`), JSON and MARCXML serialization, MARCXML parsing |
 | `format_benchmarks` | CSV, MARC-in-JSON, MODS, Dublin Core, and BIBFRAME conversion, including MARCXML, MODS, Dublin Core, and BIBFRAME conversion of the realistic and large-record fixtures; the single-thread parser-pool path |
 | `error_handling_benchmarks` | Strict parsing of clean records and lenient parsing of malformed ones |
 | `parallel_benchmarks` | Multi-threaded reading, wall-clock only (see [Parallel throughput](#parallel-throughput-wall-clock)) |

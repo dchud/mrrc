@@ -757,10 +757,10 @@ pub struct PyRecord {
     /// version at which it last read or wrote its field, and re-reads the
     /// field only when the version has changed since.
     pub version: u64,
-    /// The `version` of the most recent field removal. A removal can shift
-    /// occurrence indices, so a handle that last synced before it refuses
-    /// to operate and can never silently read or write a field other than
-    /// the one it was obtained for.
+    /// The `version` of the most recent change that shifted field indices:
+    /// a removal, or an insertion before the end. A handle that last synced
+    /// before it refuses to operate and can never silently read or write a
+    /// field other than the one it was obtained for.
     pub removed_at: u64,
 }
 
@@ -775,8 +775,9 @@ impl From<Record> for PyRecord {
 }
 
 impl PyRecord {
-    /// Record a removal: occurrence indices may have shifted, so every
-    /// outstanding field handle is invalidated.
+    /// Record a change that shifted field indices (a removal, or an
+    /// insertion before the end): every outstanding field handle is
+    /// invalidated.
     fn invalidate_handles(&mut self) {
         self.mark_edited();
         self.removed_at = self.version;

@@ -11,7 +11,8 @@ Complete Python API reference for MRRC.
 
 ### Record
 
-A MARC bibliographic record containing a leader, control fields, and data fields.
+A MARC bibliographic record: a leader and a list of fields, control and data,
+in the order they were read or added, as in pymarc.
 
 ```python
 from mrrc import Record, Field, Leader, Subfield
@@ -59,9 +60,11 @@ record["005"].data = "20260603120000.0"  # control fields too
 
 Two caveats. Handles to the same field are distinct objects
 (`record["245"] is record["245"]` is `False`) that share underlying
-state — don't compare fields with `is` or `id()`. And removing fields
-invalidates all outstanding handles for that record: any later use
-raises [`StaleFieldError`](#exceptions); re-fetch the field and retry.
+state — don't compare fields with `is` or `id()`. And removing fields,
+or inserting one before the end with `add_ordered_field` or
+`add_grouped_field`, invalidates all outstanding handles for that
+record: any later use raises [`StaleFieldError`](#exceptions); re-fetch
+the field and retry. Appending with `add_field` leaves handles valid.
 Query results (`fields_matching`, `fields_by_indicator`,
 `fields_in_range`, and related) are snapshots, not handles — edits to
 them do not write back.
@@ -560,7 +563,8 @@ except MrrcException as e:
 `MrrcException` is the base class for all mrrc errors; per-error-code subclasses
 (`RecordLeaderInvalid`, `TruncatedRecord`, `FatalReaderError`, …) let you catch
 specific failures, and `StaleFieldError` signals that a live field handle was
-invalidated by field removal (re-fetch the field from the record and retry).
+invalidated by a field removal or an insertion before the end (re-fetch the
+field from the record and retry).
 
 See the [error handling reference](error-handling.md) for the full exception
 hierarchy, pymarc name mapping, and guidance on choosing what to catch.

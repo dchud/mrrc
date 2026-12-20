@@ -1859,7 +1859,7 @@ mod tests {
     }
 
     #[test]
-    fn test_record_fields_by_tag_iterator() {
+    fn test_record_get_fields_iterator() {
         let mut record = Record::new(make_leader());
 
         for i in 0..3 {

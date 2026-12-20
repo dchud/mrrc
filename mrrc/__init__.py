@@ -1235,7 +1235,7 @@ class Record:
         """Remove one or more fields from the record (pymarc compatibility).
 
         A Field argument removes exactly that field: a live handle
-        obtained from this record removes its precise occurrence; a
+        obtained from this record removes its own field; a
         detached field removes the first value-equal field, raising
         ValueError when nothing matches (as pymarc does). A tag string
         removes all fields with that tag, control tags included.

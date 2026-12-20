@@ -44,7 +44,7 @@ fn test_holdings_record_implements_marc_record() {
 }
 
 #[test]
-fn test_control_fields_iter_all_types() {
+fn test_control_fields_all_types() {
     // Test Record
     let mut record = Record::new(make_leader());
     record.add_control_field("001", "id1");

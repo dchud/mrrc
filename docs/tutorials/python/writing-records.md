@@ -131,10 +131,12 @@ to the same underlying field. Edits through any handle are visible
 through every other, but `record["245"] is record["245"]` is `False` —
 don't use `is` or `id()` to compare fields.
 
-**Removal invalidates handles.** pymarc field objects survive record
-changes; mrrc handles refuse to operate once any field has been removed
-from their record, raising `mrrc.StaleFieldError` instead of guessing
-which field you meant. Re-fetch and retry:
+**Removals and insertions invalidate handles.** pymarc field objects
+survive record changes; mrrc handles refuse to operate once a field has
+been removed from their record, or inserted before the end with
+`add_ordered_field` or `add_grouped_field`, raising
+`mrrc.StaleFieldError` instead of guessing which field you meant.
+Appending with `add_field` leaves handles valid. Re-fetch and retry:
 
 ```python
 subjects = record.get_fields("650")
