@@ -725,6 +725,34 @@ class ControlField(Field):
         super().__init__(tag, data=value)
 
 
+def _fill_blank_leader_numbers(leader: str) -> str:
+    """Replace blanks in the numeric positions of a 24-character leader.
+
+    Those positions describe the layout of an ISO 2709 file, so leaders from
+    other formats may leave them blank. A blank record length (00-04) or base
+    address (12-16) becomes 0, a blank indicator or subfield code count (10,
+    11) becomes 2, and a number padded with spaces is padded with zeros. The
+    MARCXML and MARC-in-JSON readers do the same. Other characters are left
+    for the property setters to reject.
+    """
+    if len(leader) != 24:
+        return leader
+
+    def number(text: str) -> str:
+        if text.strip(" 0123456789"):
+            return text
+        digits = text.strip()
+        return digits.zfill(5) if digits.isdigit() else "00000"
+
+    return (
+        number(leader[0:5])
+        + leader[5:10]
+        + leader[10:12].replace(" ", "2")
+        + number(leader[12:17])
+        + leader[17:]
+    )
+
+
 class Leader:
     """Enhanced Leader wrapper with pymarc-compatible API.
 
@@ -902,6 +930,10 @@ class Leader:
     def __init__(self, leader: str | None = None):
         """Create a new Leader, optionally from a 24-character string.
 
+        Blank numeric positions, as in many MARCXML records, are read as 0
+        (record length, base address) or 2 (indicator and subfield code
+        counts).
+
         Example:
             ```python
             Leader()                              # default values
@@ -909,7 +941,7 @@ class Leader:
             ```
         """
         if leader is not None:
-            self._update_leader_from_string(leader)
+            self._update_leader_from_string(_fill_blank_leader_numbers(leader))
 
     def __new__(cls, leader: str | None = None):
         """Create instance - actually returns a Rust Leader with aliases."""

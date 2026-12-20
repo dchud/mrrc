@@ -561,6 +561,37 @@ def test_leader_numeric_position_rejects_int_like_pymarc(name) -> None:
     assert str(ours) == str(theirs) == _LEADER
 
 
+@pytest.mark.parametrize(
+    "leader",
+    [
+        "     cam a22      c 4500",
+        "     cam a2200049 c 4500",
+        "00062cam a22      c 4500",
+    ],
+    ids=["both", "record_length", "base_address"],
+)
+def test_marcxml_leader_with_blank_lengths_reads_like_pymarc(leader) -> None:
+    """A MARCXML leader may leave the two lengths blank. Both libraries read
+    the record, and write the same ISO 2709 bytes with the real lengths."""
+    pymarc = pytest.importorskip("pymarc")
+    xml = (
+        '<record xmlns="http://www.loc.gov/MARC21/slim">'
+        f"<leader>{leader}</leader>"
+        '<controlfield tag="001">1</controlfield>'
+        '<datafield tag="245" ind1="0" ind2="0">'
+        '<subfield code="a">Title</subfield></datafield></record>'
+    )
+    ours = mrrc.xml_to_record(xml)
+    (theirs,) = pymarc.parse_xml_to_array(io.BytesIO(xml.encode()))
+    assert ours.as_marc() == theirs.as_marc()
+    assert ours.as_marc()[:24] == b"00062cam a2200049 c 4500"
+
+    # mrrc stores the lengths as numbers, so the blanks read as zeros.
+    assert str(ours.leader) == leader.replace("     ", "00000")
+    assert str(ours.leader)[5:12] == str(theirs.leader)[5:12]
+    assert len(mrrc.xml_to_records(f"<collection>{xml * 3}</collection>")) == 3
+
+
 def _record(field_245: bytes, coding: bytes = b" ") -> bytes:
     """One-field ISO 2709 record whose leader position 09 is ``coding``."""
     field = b"10\x1fa" + field_245 + b"\x1e"

@@ -941,9 +941,40 @@ class TestLeaderNumericPositions:
             setattr(leader, name, value)
         assert str(leader) == NUMERIC_LEADER
 
-    def test_constructor_rejects_non_digits_in_numeric_positions(self):
+    @pytest.mark.parametrize(
+        ("text", "name"),
+        [
+            ("x0714cjm a2200205 i 4500", "record_length"),
+            ("  x14cjm a2200205 i 4500", "record_length"),
+            ("00714cjm ax200205 i 4500", "indicator_count"),
+            ("00714cjm a2x00205 i 4500", "subfield_code_count"),
+            ("00714cjm a22  x05 i 4500", "data_base_address"),
+        ],
+    )
+    def test_constructor_rejects_other_characters(self, text, name):
+        with pytest.raises(ValueError, match=name):
+            Leader(text)
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("     cjm a22      i 4500", "00000cjm a2200000 i 4500"),
+            ("  714cjm a22  205 i 4500", "00714cjm a2200205 i 4500"),
+            ("00714cjm a  00205 i 4500", "00714cjm a2200205 i 4500"),
+            ("00714cjm a2200205 i     ", "00714cjm a2200205 i     "),
+        ],
+    )
+    def test_leader_string_may_leave_numbers_blank(self, text, expected):
+        assert str(Leader(text)) == expected
+        record = Record()
+        record.leader = text
+        assert str(record.leader) == expected
+
+    def test_position_edit_rejects_blank(self):
+        leader = Leader(NUMERIC_LEADER)
         with pytest.raises(ValueError, match="record_length"):
-            Leader("  714cjm a2200205 i 4500")
+            leader[0] = " "
+        assert str(leader) == NUMERIC_LEADER
 
     def test_position_edit_rejects_non_digit(self):
         leader = Leader(NUMERIC_LEADER)

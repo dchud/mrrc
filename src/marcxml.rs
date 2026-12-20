@@ -508,7 +508,7 @@ pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
 
 /// Internal helper: convert a deserialized `MarcxmlRecord` into a `Record`.
 fn marcxml_record_to_record(xml_record: MarcxmlRecord) -> Result<Record> {
-    let leader = Leader::from_bytes(xml_record.leader.as_bytes())?;
+    let leader = Leader::from_text(&xml_record.leader)?;
     let mut record = Record::new(leader);
 
     for cf in xml_record.controlfield {
@@ -854,6 +854,38 @@ mod tests {
                 <controlfield tag="001">ok-{seq:03}</controlfield>
             </record>"#
         )
+    }
+
+    #[test]
+    fn marcxml_to_records_reads_leaders_with_blank_lengths() {
+        // The form K10plus sends over SRU: both lengths blank.
+        let blank = r#"<record>
+                <leader>     cam a22      c 4500</leader>
+                <controlfield tag="001">blank-002</controlfield>
+                <datafield tag="245" ind1="0" ind2="0"><subfield code="a">Title</subfield></datafield>
+            </record>"#;
+        let xml = format!(
+            "<collection>{}{blank}{}</collection>",
+            xml_record_ok(1),
+            xml_record_ok(3),
+        );
+        let records = marcxml_to_records(&xml).unwrap();
+        assert_eq!(records.len(), 3);
+        assert_eq!(records[1].get_control_field("001"), Some("blank-002"));
+        assert_eq!(records[1].leader.cataloging_form, 'c');
+        assert!(
+            record_to_marcxml(&records[1])
+                .unwrap()
+                .contains("<leader>00000cam a2200000 c 4500</leader>")
+        );
+
+        // Written as ISO 2709, the record gets its real lengths.
+        let mut bytes = Vec::new();
+        crate::writer::MarcWriter::new(&mut bytes)
+            .write_record(&records[1])
+            .unwrap();
+        assert_eq!(&bytes[..5], format!("{:05}", bytes.len()).as_bytes());
+        assert_ne!(&bytes[12..17], b"00000");
     }
 
     #[test]
