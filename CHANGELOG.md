@@ -130,8 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump quick-xml from 0.41.0 to 0.42.0
 - Bump regex from 1.13.0 to 1.13.1
 - Bump ruff from 0.15.21 to 0.16.10
-- Bump serde from 1.0.228 to 1.0.229
-- Bump serde_json from 1.0.150 to 1.0.154
+- Bump serde from 1.0.228 to 1.0.230
+- Bump serde_json from 1.0.150 to 1.0.157
 - Bump smallvec from 1.15.2 to 1.16.3
 - Bump softprops/action-gh-release from 3.0.2 to 3.0.3
 - Bump Swatinem/rust-cache to a newer v2 commit
