@@ -551,7 +551,8 @@ fn parse_record_body<B: Iso2709Builder>(
             pos += 12;
             continue;
         }
-        let tag = Tag::from(std::str::from_utf8(tag_bytes).expect("ASCII bytes are valid UTF-8"));
+        let tag_str = std::str::from_utf8(tag_bytes).expect("ASCII bytes are valid UTF-8");
+        let tag = Tag::from(tag_str);
         // parse_4digits / parse_5digits build MarcError::InvalidField (E106)
         // for any non-digit byte. In the directory-walker context the
         // offending bytes describe a structurally invalid directory entry,
@@ -565,7 +566,7 @@ fn parse_record_body<B: Iso2709Builder>(
         let field_length = match parse_4digits(&entry_chunk[3..7]) {
             Ok(n) => n,
             Err(parse_err) => {
-                ctx.current_field_tag = tag.as_bytes().try_into().ok();
+                ctx.current_field_tag = Some(*tag_bytes);
                 ctx.stream_byte_offset = record_data_offset + pos + 3;
                 let err = if keep_invalid_field {
                     parse_err
@@ -588,7 +589,7 @@ fn parse_record_body<B: Iso2709Builder>(
         let start_position = match parse_5digits(&entry_chunk[7..12]) {
             Ok(n) => n,
             Err(parse_err) => {
-                ctx.current_field_tag = tag.as_bytes().try_into().ok();
+                ctx.current_field_tag = Some(*tag_bytes);
                 ctx.stream_byte_offset = record_data_offset + pos + 7;
                 let err = if keep_invalid_field {
                     parse_err
@@ -612,7 +613,7 @@ fn parse_record_body<B: Iso2709Builder>(
 
         let end_position = start_position + field_length;
         if end_position > data.len() {
-            ctx.current_field_tag = tag.as_bytes().try_into().ok();
+            ctx.current_field_tag = Some(*tag_bytes);
             let err = ctx.err_invalid_field(format!(
                 "Field {tag} exceeds data area (end {end_position} > {})",
                 data.len()
@@ -629,17 +630,20 @@ fn parse_record_body<B: Iso2709Builder>(
             if available_end > start_position {
                 let field_data = &data[start_position..available_end];
                 if tag != "LDR" {
-                    if is_control_field_tag(&tag) {
-                        if let Ok(value) =
-                            B::decode_control_field_value(field_data, &tag, ctx, data_field_config)
-                        {
+                    if is_control_field_tag(tag_str) {
+                        if let Ok(value) = B::decode_control_field_value(
+                            field_data,
+                            tag_str,
+                            ctx,
+                            data_field_config,
+                        ) {
                             if tag == "001" {
                                 ctx.record_control_number = Some(value.clone());
                             }
                             builder.add_control_field(tag, value);
                         }
-                    } else if B::validate_data_field_bytes(field_data, &tag, ctx).is_ok() {
-                        ctx.current_field_tag = tag.as_bytes().try_into().ok();
+                    } else if B::validate_data_field_bytes(field_data, tag_str, ctx).is_ok() {
+                        ctx.current_field_tag = Some(*tag_bytes);
                         ctx.stream_byte_offset = record_data_offset + data_start + start_position;
                         if let Ok(field) = parse_data_field(field_data, tag, data_field_config, ctx)
                         {
@@ -658,9 +662,9 @@ fn parse_record_body<B: Iso2709Builder>(
             continue;
         }
 
-        if is_control_field_tag(&tag) {
+        if is_control_field_tag(tag_str) {
             let value =
-                match B::decode_control_field_value(field_data, &tag, ctx, data_field_config) {
+                match B::decode_control_field_value(field_data, tag_str, ctx, data_field_config) {
                     Ok(v) => v,
                     Err(e) => {
                         if recovery_mode == RecoveryMode::Strict {
@@ -684,11 +688,11 @@ fn parse_record_body<B: Iso2709Builder>(
         // position, not the directory entry) and the correct field_tag. The
         // same state also feeds parse_data_field below for hex-dump caret
         // alignment.
-        ctx.current_field_tag = tag.as_bytes().try_into().ok();
+        ctx.current_field_tag = Some(*tag_bytes);
         ctx.stream_byte_offset = record_data_offset + data_start + start_position;
 
         // Per-reader minimum-bytes guard (authority's `< 2`, holdings' `< 3`).
-        if let Err(e) = B::validate_data_field_bytes(field_data, &tag, ctx) {
+        if let Err(e) = B::validate_data_field_bytes(field_data, tag_str, ctx) {
             // Clear field context so it doesn't leak into the next iteration
             // on the lenient skip-continue path (mirrors the reset below).
             ctx.current_field_tag = None;

@@ -598,11 +598,11 @@ pub(crate) fn push_zero_padded(buf: &mut Vec<u8>, value: usize, width: usize) {
 /// `record_index` and `record_control_number` if no per-record context
 /// is available.
 pub fn validate_directory_tag(
-    tag: &str,
+    tag: &Tag,
     record_index: Option<usize>,
     record_control_number: Option<&str>,
 ) -> Result<()> {
-    if tag.len() == 3 && tag.as_bytes().iter().all(u8::is_ascii) {
+    if tag.is_inline() {
         return Ok(());
     }
     Err(MarcError::WriterError {
@@ -682,7 +682,7 @@ pub const ISO2709_MAX_DIRECTORY_FIELD_LEN: usize = 9_999;
 /// context (`record_index`, `record_control_number`) and a `message` naming
 /// the offending tag and length.
 pub fn check_directory_field_length(
-    tag: &str,
+    tag: &Tag,
     field_length: usize,
     record_index: Option<usize>,
     record_control_number: Option<&str>,
@@ -1214,13 +1214,13 @@ mod tests {
 
     #[test]
     fn check_directory_field_length_accepts_up_to_9999() {
-        assert!(check_directory_field_length("245", 9_999, None, None).is_ok());
-        assert!(check_directory_field_length("245", 1, None, None).is_ok());
+        assert!(check_directory_field_length(&Tag::from("245"), 9_999, None, None).is_ok());
+        assert!(check_directory_field_length(&Tag::from("245"), 1, None, None).is_ok());
     }
 
     #[test]
     fn check_directory_field_length_rejects_over_9999() {
-        let err = check_directory_field_length("245", 10_000, Some(2), Some("ctrl-1"))
+        let err = check_directory_field_length(&Tag::from("245"), 10_000, Some(2), Some("ctrl-1"))
             .expect_err("a field over 9999 bytes must be rejected");
         match err {
             MarcError::WriterError {

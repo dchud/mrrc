@@ -54,6 +54,12 @@ impl Tag {
         }
     }
 
+    /// Whether the tag is three ASCII characters, the only tags an ISO 2709
+    /// directory entry can hold.
+    pub(crate) fn is_inline(&self) -> bool {
+        matches!(self.0, Repr::Inline(_))
+    }
+
     /// The inline form of `tag`, if it has one.
     fn inline(tag: &str) -> Option<Self> {
         let bytes: [u8; 3] = tag.as_bytes().try_into().ok()?;

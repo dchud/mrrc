@@ -154,12 +154,11 @@ impl<W: Write> MarcWriter<W> {
             });
         }
 
-        // Snapshot the 1-based output index up front for error context. The
-        // 001 control number is fetched lazily (`rcn()`) only on the error
-        // paths that need it, so the happy path does not allocate a String
-        // per record just to leave it unused.
+        // Snapshot the 1-based output index and the 001 control number up
+        // front for error context. The control number is borrowed, and copied
+        // into an error only when one is raised.
         let record_index = Some(self.records_written.saturating_add(1));
-        let rcn = || crate::RecordHelpers::control_number(record).map(String::from);
+        let rcn = crate::RecordHelpers::control_number(record);
 
         // Reuse the per-writer scratch buffers across records: clear keeps the
         // backing capacity, so a bulk write does not reallocate (or grow from
@@ -172,17 +171,12 @@ impl<W: Write> MarcWriter<W> {
 
         // Write control fields first (001-009)
         for (tag, values) in &record.control_fields {
-            if tag.as_str() < "010" {
+            if tag.as_bytes() < b"010".as_slice() {
                 for value in values {
-                    validate_directory_tag(tag, record_index, rcn().as_deref())?;
+                    validate_directory_tag(tag, record_index, rcn)?;
                     let field_data = value.as_bytes();
                     let field_length = field_data.len() + 1; // +1 for terminator
-                    check_directory_field_length(
-                        tag,
-                        field_length,
-                        record_index,
-                        rcn().as_deref(),
-                    )?;
+                    check_directory_field_length(tag, field_length, record_index, rcn)?;
 
                     // Add directory entry
                     directory.extend_from_slice(tag.as_bytes());
@@ -202,7 +196,7 @@ impl<W: Write> MarcWriter<W> {
         // rather than building it in a fresh per-field `Vec` and copying it in.
         for (tag, fields) in &record.fields {
             for field in fields {
-                validate_directory_tag(tag, record_index, rcn().as_deref())?;
+                validate_directory_tag(tag, record_index, rcn)?;
                 let field_start = data_area.len();
                 data_area.push(field.indicator1 as u8);
                 data_area.push(field.indicator2 as u8);
@@ -215,7 +209,7 @@ impl<W: Write> MarcWriter<W> {
 
                 data_area.push(FIELD_TERMINATOR);
                 let field_length = data_area.len() - field_start;
-                check_directory_field_length(tag, field_length, record_index, rcn().as_deref())?;
+                check_directory_field_length(tag, field_length, record_index, rcn)?;
 
                 // Add directory entry
                 directory.extend_from_slice(tag.as_bytes());
@@ -232,12 +226,7 @@ impl<W: Write> MarcWriter<W> {
         let base_address = 24 + directory.len();
         let record_length = base_address + data_area.len() + 1; // +1 for record terminator
 
-        crate::iso2709::check_iso2709_size(
-            record_length,
-            base_address,
-            record_index,
-            rcn().as_deref(),
-        )?;
+        crate::iso2709::check_iso2709_size(record_length, base_address, record_index, rcn)?;
 
         // Update leader with correct values.
         //
@@ -253,13 +242,13 @@ impl<W: Write> MarcWriter<W> {
         leader.record_length =
             u32::try_from(record_length).map_err(|_| MarcError::WriterError {
                 record_index,
-                record_control_number: rcn(),
+                record_control_number: rcn.map(String::from),
                 message: format!("Record length exceeds 4GB limit ({record_length} bytes)"),
             })?;
         leader.data_base_address =
             u32::try_from(base_address).map_err(|_| MarcError::WriterError {
                 record_index,
-                record_control_number: rcn(),
+                record_control_number: rcn.map(String::from),
                 message: format!("Base address exceeds 4GB limit ({base_address} bytes)"),
             })?;
         // Field values are written as UTF-8 bytes above, so declare UTF-8

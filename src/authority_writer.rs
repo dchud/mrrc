@@ -8,6 +8,7 @@ use crate::authority_record::AuthorityRecord;
 use crate::encoding::MarcEncoding;
 use crate::error::{MarcError, Result};
 use crate::iso2709::{check_directory_field_length, push_zero_padded, validate_directory_tag};
+use crate::tag::Tag;
 use std::io::Write;
 
 const FIELD_TERMINATOR: u8 = 0x1E;
@@ -45,7 +46,7 @@ impl<W: Write> AuthorityMarcWriter<W> {
         let mut data = Vec::new();
 
         // Helper to add a field to directory and data
-        let add_field = |tag: &str,
+        let add_field = |tag: &Tag,
                          indicators: Option<(char, char)>,
                          value: Option<&str>,
                          subfields: Option<&[crate::record::Subfield]>,
