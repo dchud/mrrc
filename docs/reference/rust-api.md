@@ -45,7 +45,7 @@ A MARC data field with tag, indicators, and subfields.
 
 | Member | Type / Returns | Description |
 |--------|----------------|-------------|
-| `tag` *(field)* | `String` | 3-character field tag |
+| `tag` *(field)* | `Tag` | 3-character field tag; derefs to `str` and compares with strings |
 | `indicator1` *(field)* | `char` | First indicator |
 | `indicator2` *(field)* | `char` | Second indicator |
 | `get_subfield(code)` | `Option<&str>` | Get first subfield value |
