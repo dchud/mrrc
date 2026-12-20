@@ -274,6 +274,34 @@ impl Leader {
         })
     }
 
+    /// Parse a leader from a format other than ISO 2709 (MARCXML,
+    /// MARC-in-JSON).
+    ///
+    /// The numeric positions describe the layout of an ISO 2709 file and mean
+    /// nothing in these formats, so a writer may leave them blank, as the
+    /// MARCXML schema allows. A blank record length (00-04) or base address
+    /// (12-16) reads as 0, a blank indicator or subfield code count (10, 11)
+    /// as 2, and a number padded with spaces as that number.
+    ///
+    /// # Errors
+    ///
+    /// Returns the errors of [`Leader::from_bytes`] for a leader that is too
+    /// short or has anything but digits and spaces in a numeric position.
+    pub(crate) fn from_text(text: &str) -> Result<Self> {
+        let Some(leader) = text.as_bytes().first_chunk::<24>() else {
+            return Self::from_bytes(text.as_bytes());
+        };
+        let mut leader = *leader;
+        fill_blank_number(&mut leader[0..5]);
+        fill_blank_number(&mut leader[12..17]);
+        for count in &mut leader[10..12] {
+            if *count == b' ' {
+                *count = b'2';
+            }
+        }
+        Self::from_bytes(&leader)
+    }
+
     /// Validate that the leader is suitable for binary record reading.
     ///
     /// Checks structural invariants between the leader's `record_length` and
@@ -462,6 +490,20 @@ fn parse_digits(bytes: &[u8]) -> Option<u32> {
         return None;
     }
     std::str::from_utf8(bytes).ok()?.parse::<u32>().ok()
+}
+
+/// Rewrite a 5-byte field of digits and spaces as zero-padded digits: the
+/// number it holds, or 0 when it holds none. A field with any other byte is
+/// left as it is, for [`Leader::from_bytes`] to report.
+fn fill_blank_number(field: &mut [u8]) {
+    if !field.contains(&b' ') || !field.iter().all(|b| b.is_ascii_digit() || *b == b' ') {
+        return;
+    }
+    let number = std::str::from_utf8(field)
+        .ok()
+        .and_then(|text| text.trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    field.copy_from_slice(format!("{number:05}").as_bytes());
 }
 
 #[cfg(test)]
@@ -689,6 +731,59 @@ mod tests {
             "expected BaseAddressNotFound, got: {err:?}"
         );
         assert_eq!(err.code(), "E004");
+    }
+
+    #[test]
+    fn test_from_text_reads_blank_numbers() {
+        // (leader, the 24 characters it reads as)
+        let cases = [
+            ("     cam a22      c 4500", "00000cam a2200000 c 4500"),
+            ("     cam a2200049 c 4500", "00000cam a2200049 c 4500"),
+            ("00062cam a22      c 4500", "00062cam a2200000 c 4500"),
+            ("00062cam a  00049 c 4500", "00062cam a2200049 c 4500"),
+            ("   62cam a2249    c 4500", "00062cam a2200049 c 4500"),
+            ("6  2 cam a2200049 c 4500", "00000cam a2200049 c 4500"),
+            ("00062cam a2200049 c     ", "00062cam a2200049 c     "),
+            ("00062cam a2200049 c 4500", "00062cam a2200049 c 4500"),
+        ];
+        for (text, expected) in cases {
+            let leader = Leader::from_text(text).unwrap();
+            assert_eq!(leader.as_bytes().unwrap(), expected.as_bytes(), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn test_from_text_rejects_other_characters() {
+        // (leader, error code)
+        let cases = [
+            ("X0062cam a2200049 c 4500", "E001"),
+            ("   X cam a2200049 c 4500", "E001"),
+            ("00062cam aX200049 c 4500", "E002"),
+            ("00062cam a2X00049 c 4500", "E002"),
+            ("00062cam a22  X   c 4500", "E003"),
+            ("     cam a22", "E002"),
+            ("", "E002"),
+        ];
+        for (text, code) in cases {
+            assert_eq!(
+                Leader::from_text(text).unwrap_err().code(),
+                code,
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_from_bytes_rejects_blank_numbers() {
+        // An ISO 2709 reader needs the two lengths to find the fields.
+        let cases: [(&[u8], &str); 3] = [
+            (b"     cam a2200049 c 4500", "E001"),
+            (b"00062cam a  00049 c 4500", "E002"),
+            (b"00062cam a22      c 4500", "E003"),
+        ];
+        for (bytes, code) in cases {
+            assert_eq!(Leader::from_bytes(bytes).unwrap_err().code(), code);
+        }
     }
 
     #[test]

@@ -118,7 +118,7 @@ pub fn marcjson_to_record(json: &Value) -> Result<Record> {
         .and_then(|v| v.as_str())
         .ok_or_else(|| MarcError::invalid_field_msg("Missing leader field".to_string()))?;
 
-    let leader = Leader::from_bytes(leader_str.as_bytes()).map_err(|e| e.with_position(&ctx))?;
+    let leader = Leader::from_text(leader_str).map_err(|e| e.with_position(&ctx))?;
     let mut record = Record::new(leader);
 
     // Process remaining fields
@@ -297,6 +297,20 @@ mod tests {
         assert_eq!(fields[0].indicator1, ' ');
         assert_eq!(fields[0].indicator2, ' ');
         assert_eq!(fields[0].get_subfield('a'), Some("General note"));
+    }
+
+    #[test]
+    fn marcjson_to_record_reads_a_leader_with_blank_lengths() {
+        let json = serde_json::json!([
+            { "leader": "     cam a22      c 4500" },
+            { "001": "001-value" }
+        ]);
+        let record = marcjson_to_record(&json).unwrap();
+        assert_eq!(
+            record.leader.as_bytes().unwrap(),
+            b"00000cam a2200000 c 4500"
+        );
+        assert_eq!(record.get_control_field("001"), Some("001-value"));
     }
 
     #[test]

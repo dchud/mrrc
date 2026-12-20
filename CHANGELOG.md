@@ -73,6 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `field[code] = value` keeps the subfield's position, and `str()` of a control field writes
   spaces as backslashes.
 
+- MARCXML and MARC-in-JSON records whose leader leaves the record length, base address, or
+  indicator and subfield code counts blank are read, as in pymarc; one such record made
+  `xml_to_records` fail for the whole collection. Blank lengths read as 0 and blank counts as 2,
+  also in Python's `Leader("...")` and `record.leader = "..."` (#540).
+
 ### Performance
 
 - Python: records are freed as soon as nothing refers to them. A record and its leader referred
