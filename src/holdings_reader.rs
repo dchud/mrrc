@@ -21,7 +21,7 @@
 //! let mut reader = HoldingsMarcReader::new(file);
 //!
 //! while let Some(record) = reader.read_record()? {
-//!     println!("Holdings locations: {}", record.locations().len());
+//!     println!("Holdings locations: {}", record.locations().count());
 //! }
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -193,9 +193,7 @@ impl<R: Read> HoldingsMarcReader<R> {
 }
 
 /// Adapter for the holdings reader's per-record state. Wraps a
-/// [`HoldingsRecord`] and dispatches data fields by tag into the
-/// record's semantic slots (locations, captions, enumeration, textual
-/// holdings, item information).
+/// [`HoldingsRecord`] and appends each parsed field to it.
 struct HoldingsBuilder {
     record: HoldingsRecord,
 }
@@ -229,9 +227,9 @@ impl Iso2709Builder for HoldingsBuilder {
         crate::RecordStructureValidator::validate_leader_holdings(leader)
     }
 
-    fn new_for(leader: Leader) -> Self {
+    fn new_for(leader: Leader, field_capacity: usize) -> Self {
         HoldingsBuilder {
-            record: HoldingsRecord::new(leader),
+            record: HoldingsRecord::with_capacity(leader, field_capacity),
         }
     }
 
@@ -264,20 +262,7 @@ impl Iso2709Builder for HoldingsBuilder {
     }
 
     fn add_data_field(&mut self, field: Field) {
-        match field.tag.as_str() {
-            "852" => self.record.add_location(field),
-            "853" => self.record.add_captions_basic(field),
-            "854" => self.record.add_captions_supplements(field),
-            "855" => self.record.add_captions_indexes(field),
-            "863" => self.record.add_enumeration_basic(field),
-            "864" => self.record.add_enumeration_supplements(field),
-            "865" => self.record.add_enumeration_indexes(field),
-            "866" => self.record.add_textual_holdings_basic(field),
-            "867" => self.record.add_textual_holdings_supplements(field),
-            "868" => self.record.add_textual_holdings_indexes(field),
-            "876" | "877" | "878" => self.record.add_item_information(field),
-            _ => self.record.add_field(field),
-        }
+        self.record.add_field(field);
     }
 
     fn finalize(self) -> HoldingsRecord {
@@ -326,7 +311,7 @@ mod tests {
                 value: "Main Library".to_string(),
             }],
         };
-        record.add_location(location);
+        record.add_field(location);
 
         // Write it
         let mut buffer = Vec::new();
@@ -346,7 +331,7 @@ mod tests {
         let parsed = parsed.unwrap();
         assert_eq!(parsed.leader.record_type, 'x');
         assert_eq!(parsed.get_control_field("001"), Some("ocm00098765"));
-        assert_eq!(parsed.locations().len(), 1);
+        assert_eq!(parsed.locations().count(), 1);
     }
 
     #[test]

@@ -179,100 +179,82 @@ pub fn record_to_dublin_core_xml(record: &Record) -> Result<String> {
 }
 
 fn extract_titles(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields_245) = record.fields.get("245") {
-        for field in fields_245 {
-            let mut title_parts = Vec::new();
-            for subfield in &field.subfields {
-                match subfield.code {
-                    'a' | 'b' | 'c' => title_parts.push(subfield.value.clone()),
-                    _ => {},
-                }
+    for field in record.get_fields("245") {
+        let mut title_parts = Vec::new();
+        for subfield in &field.subfields {
+            match subfield.code {
+                'a' | 'b' | 'c' => title_parts.push(subfield.value.clone()),
+                _ => {},
             }
-            if !title_parts.is_empty() {
-                dc.title.push(title_parts.join(" "));
-            }
+        }
+        if !title_parts.is_empty() {
+            dc.title.push(title_parts.join(" "));
         }
     }
 }
 
 fn extract_creators(record: &Record, dc: &mut DublinCoreRecord) {
     // Main entry - personal name (100)
-    if let Some(fields) = record.fields.get("100") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.creator.push(subfield.value.clone());
-            }
+    for field in record.get_fields("100") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.creator.push(subfield.value.clone());
         }
     }
 
     // Main entry - corporate name (110)
-    if let Some(fields) = record.fields.get("110") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.creator.push(subfield.value.clone());
-            }
+    for field in record.get_fields("110") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.creator.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_subjects(record: &Record, dc: &mut DublinCoreRecord) {
     // Subject - personal name (600)
-    if let Some(fields) = record.fields.get("600") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.subject.push(subfield.value.clone());
-            }
+    for field in record.get_fields("600") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.subject.push(subfield.value.clone());
         }
     }
 
     // Subject - corporate name (610)
-    if let Some(fields) = record.fields.get("610") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.subject.push(subfield.value.clone());
-            }
+    for field in record.get_fields("610") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.subject.push(subfield.value.clone());
         }
     }
 
     // Subject - topical term (650)
-    if let Some(fields) = record.fields.get("650") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.subject.push(subfield.value.clone());
-            }
+    for field in record.get_fields("650") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.subject.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_descriptions(record: &Record, dc: &mut DublinCoreRecord) {
     // Summary (520)
-    if let Some(fields) = record.fields.get("520") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.description.push(subfield.value.clone());
-            }
+    for field in record.get_fields("520") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.description.push(subfield.value.clone());
         }
     }
 
     // General note (500)
-    if let Some(fields) = record.fields.get("500") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.description.push(subfield.value.clone());
-            }
+    for field in record.get_fields("500") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.description.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_publishers_and_dates(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields) = record.fields.get("260") {
-        for field in fields {
-            for subfield in &field.subfields {
-                match subfield.code {
-                    'a' => dc.publisher.push(subfield.value.clone()),
-                    'c' => dc.date.push(subfield.value.clone()),
-                    _ => {},
-                }
+    for field in record.get_fields("260") {
+        for subfield in &field.subfields {
+            match subfield.code {
+                'a' => dc.publisher.push(subfield.value.clone()),
+                'c' => dc.date.push(subfield.value.clone()),
+                _ => {},
             }
         }
     }
@@ -280,50 +262,42 @@ fn extract_publishers_and_dates(record: &Record, dc: &mut DublinCoreRecord) {
 
 fn extract_contributors(record: &Record, dc: &mut DublinCoreRecord) {
     // Added entry - personal name (700)
-    if let Some(fields) = record.fields.get("700") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.contributor.push(subfield.value.clone());
-            }
+    for field in record.get_fields("700") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.contributor.push(subfield.value.clone());
         }
     }
 
     // Added entry - corporate name (710)
-    if let Some(fields) = record.fields.get("710") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.contributor.push(subfield.value.clone());
-            }
+    for field in record.get_fields("710") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.contributor.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_identifiers(record: &Record, dc: &mut DublinCoreRecord) {
     // ISBN (020)
-    if let Some(fields) = record.fields.get("020") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.identifier.push(format!("ISBN: {}", subfield.value));
-            }
+    for field in record.get_fields("020") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.identifier.push(format!("ISBN: {}", subfield.value));
         }
     }
 
     // Control number (001)
-    if let Some(control_001) = record.control_fields.get("001").and_then(|v| v.first()) {
+    if let Some(control_001) = record.get_control_field("001") {
         dc.identifier.push(format!("Control#: {control_001}"));
     }
 }
 
 fn extract_language(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields) = record.fields.get("041") {
-        for field in fields {
-            for subfield in &field.subfields {
-                if subfield.code == 'a' {
-                    let langs: Vec<&str> = subfield.value.split_whitespace().collect();
-                    for lang in langs {
-                        if !lang.is_empty() {
-                            dc.language.push(lang.to_string());
-                        }
+    for field in record.get_fields("041") {
+        for subfield in &field.subfields {
+            if subfield.code == 'a' {
+                let langs: Vec<&str> = subfield.value.split_whitespace().collect();
+                for lang in langs {
+                    if !lang.is_empty() {
+                        dc.language.push(lang.to_string());
                     }
                 }
             }
@@ -332,31 +306,25 @@ fn extract_language(record: &Record, dc: &mut DublinCoreRecord) {
 }
 
 fn extract_formats(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields) = record.fields.get("300") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.format.push(subfield.value.clone());
-            }
+    for field in record.get_fields("300") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.format.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_coverage(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields) = record.fields.get("651") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.coverage.push(subfield.value.clone());
-            }
+    for field in record.get_fields("651") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.coverage.push(subfield.value.clone());
         }
     }
 }
 
 fn extract_rights(record: &Record, dc: &mut DublinCoreRecord) {
-    if let Some(fields) = record.fields.get("540") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                dc.rights.push(subfield.value.clone());
-            }
+    for field in record.get_fields("540") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            dc.rights.push(subfield.value.clone());
         }
     }
 }

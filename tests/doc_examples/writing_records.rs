@@ -7,8 +7,8 @@ fn creating_a_record() -> mrrc::Result<Record> {
     use mrrc::{Field, Leader, Record};
 
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
-        .control_field_str("001", "12345")
-        .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("001", "12345")
+        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "The Great Gatsby /")
@@ -109,8 +109,8 @@ mod complete_example {
         leader.character_coding = 'a';
 
         let mut builder = Record::builder(leader)
-            .control_field_str("001", &format!("mrrc-{isbn}"))
-            .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||");
+            .control_field("001", format!("mrrc-{isbn}"))
+            .control_field("008", "200101s2020    xxu||||||||||||||||eng||");
 
         // ISBN
         builder = builder.field(
@@ -180,7 +180,7 @@ mod complete_example {
         MarcWriter::new(&mut bytes).write_record(&record).unwrap();
         let parsed = MarcReader::new(&bytes[..]).read_record().unwrap().unwrap();
         assert_eq!(parsed.title(), Some("Introduction to MARC"));
-        assert_eq!(parsed.fields_by_tag("650").count(), 2);
+        assert_eq!(parsed.get_fields("650").count(), 2);
     }
 }
 

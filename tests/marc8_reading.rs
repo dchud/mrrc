@@ -212,7 +212,10 @@ fn holdings_reader_decodes_marc8() {
         .read_record()
         .unwrap()
         .unwrap();
-    assert_eq!(record.locations()[0].get_subfield('a'), Some(CAFE));
+    assert_eq!(
+        record.locations().next().unwrap().get_subfield('a'),
+        Some(CAFE)
+    );
 }
 
 #[test]
@@ -223,5 +226,8 @@ fn holdings_reader_honours_character_coding() {
         .read_record()
         .unwrap()
         .unwrap();
-    assert_eq!(record.locations()[0].get_subfield('a'), Some(CAFE));
+    assert_eq!(
+        record.locations().next().unwrap().get_subfield('a'),
+        Some(CAFE)
+    );
 }

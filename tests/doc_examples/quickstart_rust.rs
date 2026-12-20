@@ -34,7 +34,7 @@ fn access_fields(record: Record) {
     }
 
     // Get all fields with a tag
-    for field in record.fields_by_tag("650") {
+    for field in record.get_fields("650") {
         if let Some(subject) = field.get_subfield('a') {
             println!("Subject: {subject}");
         }
@@ -53,7 +53,7 @@ fn create_record() -> mrrc::Result<Record> {
 
     // Create a new record with builder pattern
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
-        .control_field_str("001", "123456789")
+        .control_field("001", "123456789")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "My Book Title")

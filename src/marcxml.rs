@@ -94,6 +94,20 @@ pub struct MarcxmlSubfield {
     pub value: String,
 }
 
+/// A field read from a MARCXML `<record>`, before conversion. The reader
+/// keeps control and data fields in one list so their document order
+/// survives.
+enum ParsedField {
+    Control(MarcxmlControlField),
+    Data(MarcxmlDataField),
+}
+
+/// A MARCXML `<record>` as read, with its fields in document order.
+struct ParsedRecord {
+    leader: String,
+    fields: Vec<ParsedField>,
+}
+
 /// MARCXML collection wrapper for multiple records.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename = "collection")]
@@ -140,18 +154,17 @@ fn strip_marcxml_ns(xml: &str) -> String {
 // The write path still uses serde; quick-xml's serializer emits whitespace
 // correctly.
 
-/// Drive the event reader, filling a `MarcxmlRecord` from the start-tag of
+/// Drive the event reader, filling a `ParsedRecord` from the start-tag of
 /// the `<record>` element (inclusive) through its end tag (exclusive of
-/// anything after).
+/// anything after). Fields are kept in document order.
 fn read_marcxml_record<B: std::io::BufRead>(
     reader: &mut quick_xml::reader::Reader<B>,
     ctx: &ParseContext,
-) -> Result<MarcxmlRecord> {
+) -> Result<ParsedRecord> {
     let mut buf = Vec::new();
-    let mut record = MarcxmlRecord {
+    let mut record = ParsedRecord {
         leader: String::new(),
-        controlfield: Vec::new(),
-        datafield: Vec::new(),
+        fields: Vec::new(),
     };
     let mut current_df: Option<MarcxmlDataField> = None;
 
@@ -170,7 +183,9 @@ fn read_marcxml_record<B: std::io::BufRead>(
                     "controlfield" => {
                         let tag = attr_value(e, "tag").unwrap_or_default();
                         let value = read_leaf_text(reader, name, ctx)?;
-                        record.controlfield.push(MarcxmlControlField { tag, value });
+                        record
+                            .fields
+                            .push(ParsedField::Control(MarcxmlControlField { tag, value }));
                     },
                     "datafield" => {
                         current_df = Some(MarcxmlDataField {
@@ -194,7 +209,7 @@ fn read_marcxml_record<B: std::io::BufRead>(
                 let name = e.name().into_inner();
                 if name == "datafield" {
                     if let Some(df) = current_df.take() {
-                        record.datafield.push(df);
+                        record.fields.push(ParsedField::Data(df));
                     }
                 } else if name == "record" {
                     return Ok(record);
@@ -206,10 +221,12 @@ fn read_marcxml_record<B: std::io::BufRead>(
                 let name = e.name().into_inner();
                 match name {
                     "controlfield" => {
-                        record.controlfield.push(MarcxmlControlField {
-                            tag: attr_value(e, "tag").unwrap_or_default(),
-                            value: String::new(),
-                        });
+                        record
+                            .fields
+                            .push(ParsedField::Control(MarcxmlControlField {
+                                tag: attr_value(e, "tag").unwrap_or_default(),
+                                value: String::new(),
+                            }));
                     },
                     "subfield" => {
                         if let Some(df) = current_df.as_mut() {
@@ -220,12 +237,12 @@ fn read_marcxml_record<B: std::io::BufRead>(
                         }
                     },
                     "datafield" => {
-                        record.datafield.push(MarcxmlDataField {
+                        record.fields.push(ParsedField::Data(MarcxmlDataField {
                             tag: attr_value(e, "tag").unwrap_or_default(),
                             ind1: attr_value(e, "ind1").unwrap_or_default(),
                             ind2: attr_value(e, "ind2").unwrap_or_default(),
                             subfield: Vec::new(),
-                        });
+                        }));
                     },
                     _ => {},
                 }
@@ -358,35 +375,32 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
     let leader_bytes = record.leader.as_bytes()?;
     let leader_str = String::from_utf8_lossy(&leader_bytes).to_string();
 
-    let mut controlfields = Vec::new();
-    for (tag, values) in &record.control_fields {
-        for value in values {
-            controlfields.push(MarcxmlControlField {
-                tag: tag.to_string(),
-                value: value.clone(),
-            });
-        }
-    }
+    // The MARCXML schema puts every control field before the data fields,
+    // so each kind is written in record order, control fields first.
+    let controlfields = record
+        .control_fields()
+        .map(|field| MarcxmlControlField {
+            tag: field.tag.to_string(),
+            value: field.value.clone(),
+        })
+        .collect();
 
-    let mut datafields = Vec::new();
-    for (tag, field_list) in &record.fields {
-        for field in field_list {
-            let mut subfields = Vec::new();
-            for subfield in &field.subfields {
-                subfields.push(MarcxmlSubfield {
+    let datafields = record
+        .data_fields()
+        .map(|field| MarcxmlDataField {
+            tag: field.tag.to_string(),
+            ind1: field.indicator1.to_string(),
+            ind2: field.indicator2.to_string(),
+            subfield: field
+                .subfields
+                .iter()
+                .map(|subfield| MarcxmlSubfield {
                     code: subfield.code.to_string(),
                     value: subfield.value.clone(),
-                });
-            }
-
-            datafields.push(MarcxmlDataField {
-                tag: tag.to_string(),
-                ind1: field.indicator1.to_string(),
-                ind2: field.indicator2.to_string(),
-                subfield: subfields,
-            });
-        }
-    }
+                })
+                .collect(),
+        })
+        .collect();
 
     let xml_record = MarcxmlRecord {
         leader: leader_str,
@@ -506,30 +520,31 @@ pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
     }
 }
 
-/// Internal helper: convert a deserialized `MarcxmlRecord` into a `Record`.
-fn marcxml_record_to_record(xml_record: MarcxmlRecord) -> Result<Record> {
+/// Internal helper: convert a parsed MARCXML record into a `Record`, keeping
+/// its fields in document order.
+fn marcxml_record_to_record(xml_record: ParsedRecord) -> Result<Record> {
     let leader = Leader::from_text(&xml_record.leader)?;
-    let mut record = Record::new(leader);
+    let mut record = Record::with_capacity(leader, xml_record.fields.len());
 
-    for cf in xml_record.controlfield {
-        record.add_control_field(cf.tag, cf.value);
-    }
+    for xml_field in xml_record.fields {
+        match xml_field {
+            ParsedField::Control(cf) => record.add_control_field(cf.tag, cf.value),
+            ParsedField::Data(df) => {
+                let ind1 = df.ind1.chars().next().unwrap_or(' ');
+                let ind2 = df.ind2.chars().next().unwrap_or(' ');
 
-    for df in xml_record.datafield {
-        let ind1 = df.ind1.chars().next().unwrap_or(' ');
-        let ind2 = df.ind2.chars().next().unwrap_or(' ');
+                let mut field = Field::new(df.tag, ind1, ind2);
 
-        let mut field = Field::new(df.tag, ind1, ind2);
+                for sf in df.subfield {
+                    let code = sf.code.chars().next().ok_or_else(|| {
+                        MarcError::invalid_field_msg("Missing subfield code".to_string())
+                    })?;
+                    field.add_subfield(code, sf.value);
+                }
 
-        for sf in df.subfield {
-            let code =
-                sf.code.chars().next().ok_or_else(|| {
-                    MarcError::invalid_field_msg("Missing subfield code".to_string())
-                })?;
-            field.add_subfield(code, sf.value);
+                record.add_field(field);
+            },
         }
-
-        record.add_field(field);
     }
 
     Ok(record)
@@ -593,7 +608,7 @@ mod tests {
         let restored = marcxml_to_record(&xml).unwrap();
 
         assert_eq!(restored.get_control_field("001"), Some("12345"));
-        let fields = restored.get_fields("245").unwrap();
+        let fields = restored.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Test title"));
         assert_eq!(fields[0].get_subfield('c'), Some("Author"));
     }
@@ -610,7 +625,7 @@ mod tests {
 
         let record = marcxml_to_record(xml).unwrap();
         assert_eq!(record.get_control_field("001"), Some("12345"));
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Test title"));
     }
 
@@ -626,7 +641,7 @@ mod tests {
 
         let record = marcxml_to_record(xml).unwrap();
         assert_eq!(record.get_control_field("001"), Some("99999"));
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Namespaced title"));
     }
 
@@ -642,7 +657,7 @@ mod tests {
 
         let record = marcxml_to_record(xml).unwrap();
         assert_eq!(record.get_control_field("001"), Some("88888"));
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Prefixed title"));
     }
 
@@ -697,7 +712,7 @@ mod tests {
         let xml = record_to_marcxml(&record).unwrap();
         let restored = marcxml_to_record(&xml).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Subject"));
         assert_eq!(fields[0].get_subfield('v'), Some("Subdivision"));
         assert_eq!(fields[0].get_subfield('x'), Some("General subdivision"));
@@ -716,7 +731,7 @@ mod tests {
         let xml = record_to_marcxml(&record).unwrap();
         let restored = marcxml_to_record(&xml).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields.len(), 3);
     }
 
@@ -748,7 +763,7 @@ mod tests {
         let xml = record_to_marcxml(&record).unwrap();
         let restored = marcxml_to_record(&xml).unwrap();
 
-        let fields = restored.get_fields("245").unwrap();
+        let fields = restored.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some(" "));
     }
 
@@ -768,7 +783,7 @@ mod tests {
                 </record>"
             );
             let record = marcxml_to_record(&xml).unwrap();
-            let fields = record.get_fields("500").unwrap();
+            let fields = record.get_fields("500").collect::<Vec<_>>();
             assert_eq!(fields[0].get_subfield('a'), Some(expected));
         }
 
@@ -790,7 +805,7 @@ mod tests {
         let xml = record_to_marcxml(&record).unwrap();
         let restored = marcxml_to_record(&xml).unwrap();
 
-        let fields = restored.get_fields("500").unwrap();
+        let fields = restored.get_fields("500").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("first\nsecond"));
     }
 
@@ -820,7 +835,7 @@ mod tests {
         let record = marcxml_to_record(xml).unwrap();
         assert_eq!(record.get_control_field("001"), Some("92005291"));
 
-        let title_fields = record.get_fields("245").unwrap();
+        let title_fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(
             title_fields[0].get_subfield('a'),
             Some("Introduction to algorithms /")
@@ -830,7 +845,7 @@ mod tests {
             Some("Thomas H. Cormen ... [et al.].")
         );
 
-        let subjects = record.get_fields("650").unwrap();
+        let subjects = record.get_fields("650").collect::<Vec<_>>();
         assert_eq!(subjects.len(), 2);
         assert_eq!(subjects[0].get_subfield('a'), Some("Computer programming."));
         assert_eq!(subjects[1].get_subfield('a'), Some("Computer algorithms."));

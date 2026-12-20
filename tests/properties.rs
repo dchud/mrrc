@@ -22,9 +22,10 @@
 //! invocation. Only `*.pending` files are gitignored (see `.gitignore`).
 
 use mrrc::{
-    AuthorityMarcReader, AuthorityMarcWriter, AuthorityRecord, Field, HoldingsMarcReader,
-    HoldingsMarcWriter, HoldingsRecord, Leader, MarcError, MarcReader, MarcWriter, Record,
-    RecoveryMode, Subfield, ValidationLevel, marcjson, marcxml,
+    AuthorityMarcReader, AuthorityMarcWriter, AuthorityRecord, ControlField, Field,
+    HoldingsMarcReader, HoldingsMarcWriter, HoldingsRecord, Leader, MarcError, MarcReader,
+    MarcRecord, MarcWriter, Record, RecoveryMode, Subfield, ValidationLevel, VariableField,
+    marcjson, marcxml,
 };
 use proptest::prelude::*;
 use smallvec::SmallVec;
@@ -234,33 +235,92 @@ fn arb_control_value_xml() -> BoxedStrategy<String> {
     arb_control_value().boxed()
 }
 
+/// Data tags that field sequences draw from often, so that a tag recurs
+/// with other tags between its occurrences.
+const RECURRING_DATA_TAGS: [&str; 5] = ["100", "245", "423", "650", "701"];
+
+/// Generate a field sequence of the given length: control and data fields
+/// in any order. Most data fields take a tag from [`RECURRING_DATA_TAGS`],
+/// the rest any tag in 010-999.
+fn arb_field_sequence(
+    subfield_value: BoxedStrategy<String>,
+    control_value: BoxedStrategy<String>,
+    len: std::ops::RangeInclusive<usize>,
+) -> BoxedStrategy<Vec<VariableField>> {
+    let control = (arb_control_tag(), control_value)
+        .prop_map(|(tag, value)| VariableField::from(ControlField::new(tag, value)));
+    let data = (
+        arb_data_field_with(subfield_value),
+        prop::option::weighted(0.6, prop::sample::select(&RECURRING_DATA_TAGS[..])),
+    )
+        .prop_map(|(mut field, tag)| {
+            if let Some(tag) = tag {
+                field.tag = tag.into();
+            }
+            VariableField::from(field)
+        });
+    prop::collection::vec(prop_oneof![1 => control, 3 => data], len).boxed()
+}
+
+/// Append every field of `fields` to `record`, keeping their order.
+fn push_fields<R: MarcRecord>(record: &mut R, fields: Vec<VariableField>) {
+    for field in fields {
+        match field {
+            VariableField::Control(control) => record.add_control_field(control.tag, control.value),
+            VariableField::Data(data) => record.add_field(data),
+        }
+    }
+}
+
+/// True when some tag occurs twice with a different tag between the two
+/// occurrences.
+fn has_interleaved_repeat(fields: &[VariableField]) -> bool {
+    fields.iter().enumerate().any(|(i, first)| {
+        fields[i + 1..]
+            .iter()
+            .position(|later| later.tag() == first.tag())
+            .is_some_and(|offset| offset > 0)
+    })
+}
+
 /// Generate a structurally valid MARC record using the given subfield-value
 /// and control-value strategies.
 ///
-/// Ranges cover the structural edge cases: `0..=3` control fields
-/// (including zero, so the no-001 / no-record-control-number case is
-/// exercised) and `0..=10` data fields (including zero, so control-only
-/// records are exercised).
+/// Records hold `0..=13` fields, control and data fields mixed in any
+/// order and repeated tags allowed. The range includes zero fields and
+/// records without a 001 or without data fields.
 fn arb_record_with(
     subfield_value: BoxedStrategy<String>,
     control_value: BoxedStrategy<String>,
 ) -> BoxedStrategy<Record> {
     (
         arb_leader(),
-        prop::collection::vec((arb_control_tag(), control_value), 0..=3),
-        prop::collection::vec(arb_data_field_with(subfield_value), 0..=10),
+        arb_field_sequence(subfield_value, control_value, 0..=13),
     )
-        .prop_map(|(leader, control_fields, data_fields)| {
+        .prop_map(|(leader, fields)| {
             let mut record = Record::new(leader);
-            let mut seen_tags = std::collections::HashSet::new();
-            for (tag, value) in control_fields {
-                if seen_tags.insert(tag.clone()) {
-                    record.add_control_field(tag, value);
-                }
-            }
-            for field in data_fields {
-                record.add_field(field);
-            }
+            push_fields(&mut record, fields);
+            record
+        })
+        .boxed()
+}
+
+/// Generate a record in which at least one tag recurs with a different tag
+/// between its occurrences, such as `423 701 423 701`.
+fn arb_interleaved_record_with(
+    subfield_value: BoxedStrategy<String>,
+    control_value: BoxedStrategy<String>,
+) -> BoxedStrategy<Record> {
+    (
+        arb_leader(),
+        arb_field_sequence(subfield_value, control_value, 4..=16)
+            .prop_filter("a tag recurs after a different tag", |fields| {
+                has_interleaved_repeat(fields)
+            }),
+    )
+        .prop_map(|(leader, fields)| {
+            let mut record = Record::new(leader);
+            push_fields(&mut record, fields);
             record
         })
         .boxed()
@@ -280,6 +340,11 @@ fn arb_record_xml() -> BoxedStrategy<Record> {
 /// Record strategy for MARCJSON round-trips.
 fn arb_record_json() -> BoxedStrategy<Record> {
     arb_record_with(arb_subfield_value_json(), arb_control_value().boxed())
+}
+
+/// Tags of a record's fields, in record order.
+fn field_tags(fields: &[VariableField]) -> Vec<String> {
+    fields.iter().map(|field| field.tag().to_string()).collect()
 }
 
 // ============================================================================
@@ -505,32 +570,8 @@ proptest! {
         prop_assert_eq!(record.leader.multipart_level, parsed.leader.multipart_level);
         prop_assert_eq!(&record.leader.reserved, &parsed.leader.reserved);
 
-        // Compare control fields
-        prop_assert_eq!(record.control_fields.len(), parsed.control_fields.len());
-        for (tag, value) in &record.control_fields {
-            let parsed_value = parsed.control_fields.get(tag);
-            prop_assert_eq!(Some(value), parsed_value,
-                "control field {} mismatch", tag);
-        }
-
-        // Compare data fields
-        let orig_fields: Vec<&Field> = record.fields().collect();
-        let parsed_fields: Vec<&Field> = parsed.fields().collect();
-        prop_assert_eq!(orig_fields.len(), parsed_fields.len(),
-            "field count mismatch");
-
-        for (orig, roundtripped) in orig_fields.iter().zip(parsed_fields.iter()) {
-            prop_assert_eq!(&orig.tag, &roundtripped.tag);
-            prop_assert_eq!(orig.indicator1, roundtripped.indicator1);
-            prop_assert_eq!(orig.indicator2, roundtripped.indicator2);
-            prop_assert_eq!(orig.subfields.len(), roundtripped.subfields.len(),
-                "subfield count mismatch in field {}", orig.tag);
-
-            for (orig_sf, parsed_sf) in orig.subfields.iter().zip(roundtripped.subfields.iter()) {
-                prop_assert_eq!(orig_sf.code, parsed_sf.code);
-                prop_assert_eq!(&orig_sf.value, &parsed_sf.value);
-            }
-        }
+        // Compare every field, control and data, in record order.
+        prop_assert_eq!(record.fields(), parsed.fields());
 
         // Verify no more records in the buffer
         let next = reader.read_record().expect("read should succeed");
@@ -563,7 +604,7 @@ proptest! {
                 .read_record()
                 .expect("read should succeed")
                 .expect("should get a record");
-            let fields = parsed.get_fields("245").expect("245 should be present");
+            let fields = parsed.get_fields("245").collect::<Vec<_>>();
             fields[0].get_subfield('a').map(String::from)
         })?;
     }
@@ -648,6 +689,53 @@ proptest! {
         let parsed = marcjson::marcjson_to_record(&json).expect("MARCJSON parse");
         assert_records_equal(&record, &parsed)?;
     }
+
+    /// ISO 2709 keeps field order: the directory lists the fields in record
+    /// order, reading gives them back in that order, and writing the parsed
+    /// record again reproduces the input bytes exactly.
+    #[test]
+    fn binary_preserves_interleaved_field_order(
+        record in arb_interleaved_record_with(arb_subfield_value(), arb_control_value().boxed())
+    ) {
+        let buffer = emit_binary(&record);
+        let directory_tags: Vec<String> =
+            parse_directory(&buffer).into_iter().map(|entry| entry.tag).collect();
+        prop_assert_eq!(directory_tags, field_tags(record.fields()));
+
+        let parsed = MarcReader::new(Cursor::new(&buffer))
+            .read_record()
+            .expect("read should succeed")
+            .expect("should get a record");
+        prop_assert_eq!(record.fields(), parsed.fields());
+        prop_assert_eq!(emit_binary(&parsed), buffer);
+    }
+
+    /// MARCXML keeps field order within each kind: the schema places every
+    /// control field before the data fields, so the parsed record holds the
+    /// control fields in record order followed by the data fields in record
+    /// order.
+    #[test]
+    fn marcxml_preserves_interleaved_field_order(
+        record in arb_interleaved_record_with(arb_subfield_value_xml(), arb_control_value_xml())
+    ) {
+        let xml = marcxml::record_to_marcxml(&record).expect("MARCXML serialize");
+        let parsed = marcxml::marcxml_to_record(&xml).expect("MARCXML parse");
+        let (control, data): (Vec<VariableField>, Vec<VariableField>) =
+            record.fields().iter().cloned().partition(VariableField::is_control);
+        let expected: Vec<VariableField> = control.into_iter().chain(data).collect();
+        prop_assert_eq!(parsed.fields(), expected.as_slice());
+    }
+
+    /// MARCJSON keeps field order: the `fields` array lists every field in
+    /// record order and parsing restores that order.
+    #[test]
+    fn marcjson_preserves_interleaved_field_order(
+        record in arb_interleaved_record_with(arb_subfield_value_json(), arb_control_value().boxed())
+    ) {
+        let json = marcjson::record_to_marcjson(&record).expect("MARCJSON serialize");
+        let parsed = marcjson::marcjson_to_record(&json).expect("MARCJSON parse");
+        prop_assert_eq!(record.fields(), parsed.fields());
+    }
 }
 
 /// Compare two records for structural equality, ignoring leader fields the
@@ -662,40 +750,16 @@ fn assert_records_equal(orig: &Record, parsed: &Record) -> Result<(), TestCaseEr
     prop_assert_eq!(orig.leader.character_coding, parsed.leader.character_coding);
     prop_assert_eq!(&orig.leader.reserved, &parsed.leader.reserved);
 
-    prop_assert_eq!(orig.control_fields.len(), parsed.control_fields.len());
-    for (tag, values) in &orig.control_fields {
-        let parsed_values = parsed.control_fields.get(tag);
-        prop_assert_eq!(
-            Some(values),
-            parsed_values,
-            "control field {} mismatch",
-            tag
-        );
-    }
+    // Compare control fields and data fields as two sequences, each in
+    // record order. MARCXML writes every control field before the data
+    // fields, so only the order within each kind is preserved.
+    let orig_control: Vec<&ControlField> = orig.control_fields().collect();
+    let parsed_control: Vec<&ControlField> = parsed.control_fields().collect();
+    prop_assert_eq!(orig_control, parsed_control);
 
-    let orig_fields: Vec<&Field> = orig.fields().collect();
-    let parsed_fields: Vec<&Field> = parsed.fields().collect();
-    prop_assert_eq!(
-        orig_fields.len(),
-        parsed_fields.len(),
-        "field count mismatch"
-    );
-
-    for (orig_f, parsed_f) in orig_fields.iter().zip(parsed_fields.iter()) {
-        prop_assert_eq!(&orig_f.tag, &parsed_f.tag);
-        prop_assert_eq!(orig_f.indicator1, parsed_f.indicator1);
-        prop_assert_eq!(orig_f.indicator2, parsed_f.indicator2);
-        prop_assert_eq!(
-            orig_f.subfields.len(),
-            parsed_f.subfields.len(),
-            "subfield count in {} mismatch",
-            orig_f.tag
-        );
-        for (orig_sf, parsed_sf) in orig_f.subfields.iter().zip(parsed_f.subfields.iter()) {
-            prop_assert_eq!(orig_sf.code, parsed_sf.code);
-            prop_assert_eq!(&orig_sf.value, &parsed_sf.value);
-        }
-    }
+    let orig_fields: Vec<&Field> = orig.data_fields().collect();
+    let parsed_fields: Vec<&Field> = parsed.data_fields().collect();
+    prop_assert_eq!(orig_fields, parsed_fields);
 
     Ok(())
 }
@@ -1361,23 +1425,16 @@ fn arb_holdings_leader() -> impl Strategy<Value = Leader> {
         )
 }
 
-/// Generate a structurally valid authority record: `0..=3` control fields
-/// (repeated tags allowed — `AuthorityRecord` stores multiple values per
-/// control tag) and `0..=10` data fields.
+/// Generate a structurally valid authority record: `0..=13` fields, control
+/// and data fields mixed in any order, repeated tags allowed.
 fn arb_authority_record() -> BoxedStrategy<AuthorityRecord> {
     (
         arb_authority_leader(),
-        prop::collection::vec((arb_control_tag(), arb_control_value()), 0..=3),
-        prop::collection::vec(arb_data_field_with(arb_subfield_value()), 0..=10),
+        arb_field_sequence(arb_subfield_value(), arb_control_value().boxed(), 0..=13),
     )
-        .prop_map(|(leader, control_fields, data_fields)| {
+        .prop_map(|(leader, fields)| {
             let mut record = AuthorityRecord::new(leader);
-            for (tag, value) in control_fields {
-                record.add_control_field(tag, value);
-            }
-            for field in data_fields {
-                record.add_field(field);
-            }
+            push_fields(&mut record, fields);
             record
         })
         .boxed()
@@ -1388,17 +1445,11 @@ fn arb_authority_record() -> BoxedStrategy<AuthorityRecord> {
 fn arb_holdings_record() -> BoxedStrategy<HoldingsRecord> {
     (
         arb_holdings_leader(),
-        prop::collection::vec((arb_control_tag(), arb_control_value()), 0..=3),
-        prop::collection::vec(arb_data_field_with(arb_subfield_value()), 0..=10),
+        arb_field_sequence(arb_subfield_value(), arb_control_value().boxed(), 0..=13),
     )
-        .prop_map(|(leader, control_fields, data_fields)| {
+        .prop_map(|(leader, fields)| {
             let mut record = HoldingsRecord::new(leader);
-            for (tag, value) in control_fields {
-                record.add_control_field(tag, value);
-            }
-            for field in data_fields {
-                record.add_field(field);
-            }
+            push_fields(&mut record, fields);
             record
         })
         .boxed()
@@ -1460,8 +1511,7 @@ proptest! {
             leader_ignoring_computed(&record.leader),
             leader_ignoring_computed(&parsed.leader)
         );
-        prop_assert_eq!(&record.control_fields, &parsed.control_fields);
-        prop_assert_eq!(&record.fields, &parsed.fields);
+        prop_assert_eq!(record.fields(), parsed.fields());
 
         let next = reader.read_record().expect("read should succeed");
         prop_assert!(next.is_none(), "expected exactly one record in buffer");
@@ -1492,8 +1542,7 @@ proptest! {
             leader_ignoring_computed(&record.leader),
             leader_ignoring_computed(&parsed.leader)
         );
-        prop_assert_eq!(&record.control_fields, &parsed.control_fields);
-        prop_assert_eq!(&record.fields, &parsed.fields);
+        prop_assert_eq!(record.fields(), parsed.fields());
 
         let next = reader.read_record().expect("read should succeed");
         prop_assert!(next.is_none(), "expected exactly one record in buffer");
@@ -1531,7 +1580,7 @@ proptest! {
                 .read_record()
                 .expect("read should succeed")
                 .expect("should get a record");
-            let fields = parsed.get_fields("100").expect("100 should be present");
+            let fields = parsed.get_fields("100").collect::<Vec<_>>();
             fields[0].get_subfield('a').map(String::from)
         })?;
     }
@@ -1559,7 +1608,7 @@ proptest! {
                 .read_record()
                 .expect("read should succeed")
                 .expect("should get a record");
-            let fields = parsed.get_fields("852").expect("852 should be present");
+            let fields = parsed.get_fields("852").collect::<Vec<_>>();
             fields[0].get_subfield('a').map(String::from)
         })?;
     }

@@ -148,7 +148,7 @@ fn lookup_tags(records: &[Record]) -> usize {
             if let Some(field) = record.get_field(tag) {
                 found += field.subfields().count();
             }
-            found += record.fields_by_tag(tag).count();
+            found += record.get_fields(tag).count();
         }
     }
     found

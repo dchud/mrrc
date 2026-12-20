@@ -12,7 +12,7 @@
 use crate::error::{MarcError, Result};
 use crate::iso2709::ParseContext;
 use crate::leader::Leader;
-use crate::record::{Field, Record};
+use crate::record::{Field, Record, VariableField};
 use serde_json::{Value, json};
 
 /// Convert a MARC record to MARCJSON format.
@@ -49,43 +49,41 @@ pub fn record_to_marcjson(record: &Record) -> Result<Value> {
         "leader": leader_str
     }));
 
-    // Add control fields (001-009)
-    for (tag, values) in &record.control_fields {
-        for value in values {
-            let mut field = serde_json::Map::new();
-            field.insert(tag.to_string(), Value::String(value.clone()));
-            fields.push(Value::Object(field));
-        }
-    }
-
-    // Add data fields (010+)
-    for (tag, field_list) in &record.fields {
-        for field in field_list {
-            let mut subfields = Vec::new();
-            for subfield in &field.subfields {
-                let mut sf = serde_json::Map::new();
-                sf.insert(
-                    subfield.code.to_string(),
-                    Value::String(subfield.value.clone()),
+    // Add the fields, in record order
+    for field in record.fields() {
+        let mut field_obj = serde_json::Map::new();
+        match field {
+            VariableField::Control(control) => {
+                field_obj.insert(
+                    control.tag.to_string(),
+                    Value::String(control.value.clone()),
                 );
-                subfields.push(Value::Object(sf));
-            }
+            },
+            VariableField::Data(field) => {
+                let mut subfields = Vec::new();
+                for subfield in &field.subfields {
+                    let mut sf = serde_json::Map::new();
+                    sf.insert(
+                        subfield.code.to_string(),
+                        Value::String(subfield.value.clone()),
+                    );
+                    subfields.push(Value::Object(sf));
+                }
 
-            let mut field_data = serde_json::Map::new();
-            field_data.insert(
-                "ind1".to_string(),
-                Value::String(field.indicator1.to_string()),
-            );
-            field_data.insert(
-                "ind2".to_string(),
-                Value::String(field.indicator2.to_string()),
-            );
-            field_data.insert("subfields".to_string(), Value::Array(subfields));
-
-            let mut field_obj = serde_json::Map::new();
-            field_obj.insert(tag.to_string(), Value::Object(field_data));
-            fields.push(Value::Object(field_obj));
+                let mut field_data = serde_json::Map::new();
+                field_data.insert(
+                    "ind1".to_string(),
+                    Value::String(field.indicator1.to_string()),
+                );
+                field_data.insert(
+                    "ind2".to_string(),
+                    Value::String(field.indicator2.to_string()),
+                );
+                field_data.insert("subfields".to_string(), Value::Array(subfields));
+                field_obj.insert(field.tag.to_string(), Value::Object(field_data));
+            },
         }
+        fields.push(Value::Object(field_obj));
     }
 
     Ok(Value::Array(fields))
@@ -119,7 +117,7 @@ pub fn marcjson_to_record(json: &Value) -> Result<Record> {
         .ok_or_else(|| MarcError::invalid_field_msg("Missing leader field".to_string()))?;
 
     let leader = Leader::from_text(leader_str).map_err(|e| e.with_position(&ctx))?;
-    let mut record = Record::new(leader);
+    let mut record = Record::with_capacity(leader, array.len() - 1);
 
     // Process remaining fields
     for item in &array[1..] {
@@ -241,7 +239,7 @@ mod tests {
         let restored = marcjson_to_record(&json).unwrap();
 
         assert_eq!(restored.get_control_field("001"), Some("12345"));
-        let fields = restored.get_fields("245").unwrap();
+        let fields = restored.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Test title"));
         assert_eq!(fields[0].get_subfield('c'), Some("Author"));
     }
@@ -259,7 +257,7 @@ mod tests {
         let json = record_to_marcjson(&record).unwrap();
         let restored = marcjson_to_record(&json).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Subject"));
         assert_eq!(fields[0].get_subfield('v'), Some("Subdivision"));
         assert_eq!(fields[0].get_subfield('x'), Some("General subdivision"));
@@ -278,7 +276,7 @@ mod tests {
         let json = record_to_marcjson(&record).unwrap();
         let restored = marcjson_to_record(&json).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields.len(), 3);
     }
 
@@ -293,7 +291,7 @@ mod tests {
         let json = record_to_marcjson(&record).unwrap();
         let restored = marcjson_to_record(&json).unwrap();
 
-        let fields = restored.get_fields("500").unwrap();
+        let fields = restored.get_fields("500").collect::<Vec<_>>();
         assert_eq!(fields[0].indicator1, ' ');
         assert_eq!(fields[0].indicator2, ' ');
         assert_eq!(fields[0].get_subfield('a'), Some("General note"));

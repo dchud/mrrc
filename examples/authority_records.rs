@@ -41,21 +41,21 @@ fn working_with_authority_records() {
         .control_field("001", "n79021850".to_string())
         .control_field("008", "840117n| acannaabn          |a ana".to_string())
         // Heading - main entry (1XX)
-        .heading(
+        .add_field(
             Field::builder("100", '1', ' ')
                 .subfield_str('a', "Twain, Mark,")
                 .subfield_str('d', "1835-1910.")
                 .build(),
         )
         // See from tracings - variant names (4XX)
-        .add_see_from(
+        .add_field(
             Field::builder("400", '1', ' ')
                 .subfield_str('a', "Clemens, Samuel Langhorne,")
                 .subfield_str('d', "1835-1910.")
                 .build(),
         )
         // See also from tracings - related headings (5XX)
-        .add_see_also(
+        .add_field(
             Field::builder("500", '1', ' ')
                 .subfield_str('a', "Clemens, Olivia Langdon,")
                 .subfield_str('d', "1845-1904.")
@@ -63,18 +63,18 @@ fn working_with_authority_records() {
                 .build(),
         )
         // Source data found note (670)
-        .add_note(
+        .add_field(
             Field::builder("670", ' ', ' ')
                 .subfield_str('a', "His Tom Sawyer abroad, 1894.")
                 .build(),
         )
-        .add_note(
+        .add_field(
             Field::builder("670", ' ', ' ')
                 .subfield_str('a', "His Following the equator, 1897.")
                 .build(),
         )
         // General note (680)
-        .add_note(
+        .add_field(
             Field::builder("680", ' ', ' ')
                 .subfield_str('a', "American writer and humorist.")
                 .build(),
@@ -165,9 +165,7 @@ fn working_with_holdings_records() {
     println!("Holdings Record Type: {}", record.leader.record_type);
 
     // Access location and call number (852 field)
-    if let Some(fields) = record.get_fields("852")
-        && let Some(field) = fields.first()
-    {
+    if let Some(field) = record.get_field("852") {
         println!("\nLocation Information:");
         if let Some(inst) = field.get_subfield('a') {
             println!("  Institution: {inst}");
@@ -182,24 +180,22 @@ fn working_with_holdings_records() {
 
     // Access item information (876 field)
     println!("\nItem Information:");
-    if let Some(fields) = record.get_fields("876") {
-        for field in fields {
-            if let Some(id) = field.get_subfield('a') {
-                println!("  Item ID: {id}");
-            }
-            if let Some(copy) = field.get_subfield('p') {
-                println!("  Copy: {copy}");
-            }
-            if let Some(status) = field.get_subfield('x') {
-                println!("  Status: {status}");
-            }
+    for field in record.get_fields("876") {
+        if let Some(id) = field.get_subfield('a') {
+            println!("  Item ID: {id}");
+        }
+        if let Some(copy) = field.get_subfield('p') {
+            println!("  Copy: {copy}");
+        }
+        if let Some(status) = field.get_subfield('x') {
+            println!("  Status: {status}");
         }
     }
 
     // Access textual notes (866 field)
-    if let Some(fields) = record.get_fields("866")
-        && let Some(field) = fields.first()
-        && let Some(note) = field.get_subfield('a')
+    if let Some(note) = record
+        .get_field("866")
+        .and_then(|field| field.get_subfield('a'))
     {
         println!("\nHoldings Note: {note}");
     }

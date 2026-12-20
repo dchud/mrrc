@@ -18,8 +18,8 @@ fn create_realistic_record() -> Record {
     let mut record = Record::new(make_leader());
 
     // Control fields
-    record.add_control_field_str("001", "ocm43089250");
-    record.add_control_field_str("008", "970616s1997    enka   j      000 0 eng d");
+    record.add_control_field("001", "ocm43089250");
+    record.add_control_field("008", "970616s1997    enka   j      000 0 eng d");
 
     // Title
     let mut field_245 = Field::new("245", '1', '0');

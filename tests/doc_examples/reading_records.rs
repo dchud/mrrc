@@ -50,14 +50,14 @@ mod accessing_fields {
         }
 
         // Get all fields with a tag
-        for field in record.fields_by_tag("650") {
+        for field in record.get_fields("650") {
             if let Some(subject) = field.get_subfield('a') {
                 println!("Subject: {subject}");
             }
         }
 
         // Iterate over all fields
-        for field in record.fields() {
+        for field in record.data_fields() {
             println!("Field {}: {} subfields", field.tag, field.subfields.len());
         }
     }
@@ -161,7 +161,7 @@ mod working_with_subfields {
     #[test]
     fn runs_against_fixtures() {
         for record in crate::fixtures::records() {
-            for field in record.fields() {
+            for field in record.data_fields() {
                 process_field(field);
             }
         }
@@ -191,7 +191,7 @@ mod working_with_indicators {
     #[test]
     fn runs_against_fixtures() {
         for record in crate::fixtures::records() {
-            for field in record.fields() {
+            for field in record.data_fields() {
                 check_indicators(field);
             }
         }

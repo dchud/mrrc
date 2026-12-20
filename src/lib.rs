@@ -187,7 +187,9 @@ pub use producer_consumer_pipeline::{PipelineConfig, PipelineError, ProducerCons
 #[doc(hidden)]
 pub use reader::parse_record_from_shared_bytes_with_options;
 pub use reader::{MarcReader, parse_record_from_bytes, parse_record_from_shared_bytes};
-pub use record::{Field, FieldBuilder, Record, RecordBuilder, Subfield};
+pub use record::{
+    ControlField, Field, FieldBuilder, Record, RecordBuilder, Subfield, VariableField,
+};
 pub use record_builder_generic::GenericRecordBuilder;
 pub use record_helpers::RecordHelpers;
 pub use record_validation::RecordStructureValidator;

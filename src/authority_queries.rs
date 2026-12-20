@@ -178,13 +178,10 @@ pub trait AuthorityQueries {
     /// ```
     /// # use mrrc::{AuthorityQueries, AuthorityRecord, Leader};
     /// let auth_record = AuthorityRecord::new(Leader::default());
-    /// if let Some(fields) = auth_record.get_fields("650") {
-    ///     for field in fields {
-    ///         let subdivisions =
-    ///             <AuthorityRecord as AuthorityQueries>::get_subdivisions(field);
-    ///         for sub in subdivisions {
-    ///             println!("Subdivision: {}", sub);
-    ///         }
+    /// for field in auth_record.get_fields("650") {
+    ///     let subdivisions = <AuthorityRecord as AuthorityQueries>::get_subdivisions(field);
+    ///     for sub in subdivisions {
+    ///         println!("Subdivision: {}", sub);
     ///     }
     /// }
     /// ```
@@ -222,13 +219,14 @@ impl AuthorityQueries for AuthorityRecord {
         // 450 - See From Tracing—Topical Term
         // 451 - See From Tracing—Geographic Name
         // 455 - See From Tracing—Genre/Form Term
-        let mut results = Vec::new();
-        for tag in &["400", "410", "411", "430", "448", "450", "451", "455"] {
-            if let Some(fields) = self.get_fields(tag) {
-                results.extend(fields.iter());
-            }
-        }
-        results
+        self.data_fields()
+            .filter(|field| {
+                matches!(
+                    field.tag.as_bytes(),
+                    b"400" | b"410" | b"411" | b"430" | b"448" | b"450" | b"451" | b"455"
+                )
+            })
+            .collect()
     }
 
     fn get_see_also_headings(&self) -> Vec<&Field> {
@@ -241,13 +239,14 @@ impl AuthorityQueries for AuthorityRecord {
         // 550 - See Also Tracing—Topical Term
         // 551 - See Also Tracing—Geographic Name
         // 555 - See Also Tracing—Genre/Form Term
-        let mut results = Vec::new();
-        for tag in &["500", "510", "511", "530", "548", "550", "551", "555"] {
-            if let Some(fields) = self.get_fields(tag) {
-                results.extend(fields.iter());
-            }
-        }
-        results
+        self.data_fields()
+            .filter(|field| {
+                matches!(
+                    field.tag.as_bytes(),
+                    b"500" | b"510" | b"511" | b"530" | b"548" | b"550" | b"551" | b"555"
+                )
+            })
+            .collect()
     }
 
     fn get_relationship_fields(&self) -> Vec<&Field> {
@@ -260,13 +259,14 @@ impl AuthorityQueries for AuthorityRecord {
         // 750 - Established Heading Linking Entry—Topical Term
         // 751 - Established Heading Linking Entry—Geographic Name
         // 755 - Established Heading Linking Entry—Genre/Form Term
-        let mut results = Vec::new();
-        for tag in &["700", "710", "711", "730", "748", "750", "751", "755"] {
-            if let Some(fields) = self.get_fields(tag) {
-                results.extend(fields.iter());
-            }
-        }
-        results
+        self.data_fields()
+            .filter(|field| {
+                matches!(
+                    field.tag.as_bytes(),
+                    b"700" | b"710" | b"711" | b"730" | b"748" | b"750" | b"751" | b"755"
+                )
+            })
+            .collect()
     }
 
     fn get_authority_references(&self) -> Vec<&Field> {
@@ -316,7 +316,7 @@ mod tests {
             code: 'a',
             value: "Computer science".to_string(),
         });
-        record.set_heading(heading_field);
+        record.add_field(heading_field);
 
         // Add see-from tracing (450)
         let mut see_from_field = Field::new("450", ' ', ' ');
@@ -324,7 +324,7 @@ mod tests {
             code: 'a',
             value: "Computing".to_string(),
         });
-        record.add_see_from_tracing(see_from_field);
+        record.add_field(see_from_field);
 
         // Add see-also tracing (550)
         let mut see_also_field = Field::new("550", ' ', ' ');
@@ -332,7 +332,7 @@ mod tests {
             code: 'a',
             value: "Information technology".to_string(),
         });
-        record.add_see_also_tracing(see_also_field);
+        record.add_field(see_also_field);
 
         // Add relationship field (750)
         let mut rel_field = Field::new("750", ' ', ' ');

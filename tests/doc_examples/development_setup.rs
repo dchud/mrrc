@@ -14,7 +14,7 @@ use mrrc::Result;
 /// ```
 /// # use mrrc::{Record, Leader};
 /// let record = Record::builder(Leader::default()).build();
-/// assert_eq!(record.fields().count(), 0);
+/// assert_eq!(record.data_fields().count(), 0);
 /// ```
 ///
 /// # Errors

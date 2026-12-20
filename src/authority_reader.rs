@@ -199,8 +199,7 @@ impl<R: Read> AuthorityMarcReader<R> {
 }
 
 /// Adapter for the authority reader's per-record state. Wraps an
-/// [`AuthorityRecord`] and dispatches data fields by tag into the
-/// record's semantic slots (heading, tracings, notes, linking entries).
+/// [`AuthorityRecord`] and appends each parsed field to it.
 struct AuthorityBuilder {
     record: AuthorityRecord,
 }
@@ -234,9 +233,9 @@ impl Iso2709Builder for AuthorityBuilder {
         crate::RecordStructureValidator::validate_leader_authority(leader)
     }
 
-    fn new_for(leader: Leader) -> Self {
+    fn new_for(leader: Leader, field_capacity: usize) -> Self {
         AuthorityBuilder {
-            record: AuthorityRecord::new(leader),
+            record: AuthorityRecord::with_capacity(leader, field_capacity),
         }
     }
 
@@ -281,33 +280,7 @@ impl Iso2709Builder for AuthorityBuilder {
     }
 
     fn add_data_field(&mut self, field: Field) {
-        match field.tag.as_str() {
-            // 1XX — the main heading
-            "100" | "110" | "111" | "130" | "148" | "150" | "151" | "155" => {
-                self.record.set_heading(field);
-            },
-            // 4XX — see from tracings
-            "400" | "410" | "411" | "430" | "448" | "450" | "451" | "455" => {
-                self.record.add_see_from_tracing(field);
-            },
-            // 5XX — see also from tracings
-            "500" | "510" | "511" | "530" | "548" | "550" | "551" | "555" => {
-                self.record.add_see_also_tracing(field);
-            },
-            // 66X–68X — notes
-            "660" | "661" | "662" | "663" | "664" | "665" | "666" | "667" | "668" | "669"
-            | "670" | "671" | "672" | "673" | "674" | "675" | "676" | "677" | "678" | "679"
-            | "680" | "681" | "682" | "683" | "684" | "685" | "686" | "687" | "688" | "689" => {
-                self.record.add_note(field);
-            },
-            // 7XX — heading linking entries
-            "700" | "710" | "711" | "730" | "748" | "750" | "751" | "755" => {
-                self.record.add_linking_entry(field);
-            },
-            _ => {
-                self.record.add_field(field);
-            },
-        }
+        self.record.add_field(field);
     }
 
     fn finalize(self) -> AuthorityRecord {

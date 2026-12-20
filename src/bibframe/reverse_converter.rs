@@ -366,9 +366,7 @@ impl<'a> BibframeToMarcConverter<'a> {
                         && let RdfNode::Literal { value, .. } = obj
                     {
                         // Add to existing 245 if present
-                        if let Some(fields) = record.fields.get_mut("245")
-                            && let Some(field) = fields.first_mut()
-                        {
+                        if let Some(field) = record.get_field_mut("245") {
                             field.add_subfield('c', value);
                         }
                     }
@@ -1155,8 +1153,8 @@ mod tests {
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
         // Check that title is preserved
-        assert!(result.fields.contains_key("245"));
-        let titles = result.fields.get("245").unwrap();
+        assert!(result.get_field("245").is_some());
+        let titles = result.get_fields("245").collect::<Vec<_>>();
         assert!(!titles.is_empty());
         assert!(
             titles[0]
@@ -1181,7 +1179,7 @@ mod tests {
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
         // Check that creator is preserved (as 100)
-        assert!(result.fields.contains_key("100"));
+        assert!(result.get_field("100").is_some());
     }
 
     #[test]
@@ -1197,7 +1195,7 @@ mod tests {
         let graph = marc_to_bibframe(&record, &config);
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
-        assert!(result.fields.contains_key("650"));
+        assert!(result.get_field("650").is_some());
     }
 
     #[test]
@@ -1213,8 +1211,8 @@ mod tests {
         let graph = marc_to_bibframe(&record, &config);
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
-        assert!(result.fields.contains_key("020"));
-        let isbns = result.fields.get("020").unwrap();
+        assert!(result.get_field("020").is_some());
+        let isbns = result.get_fields("020").collect::<Vec<_>>();
         assert!(
             isbns[0]
                 .subfields
@@ -1238,7 +1236,7 @@ mod tests {
         let graph = marc_to_bibframe(&record, &config);
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
-        assert!(result.fields.contains_key("264"));
+        assert!(result.get_field("264").is_some());
     }
 
     #[test]
@@ -1283,8 +1281,8 @@ mod tests {
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
         // Should have series field
-        assert!(result.fields.contains_key("830"));
-        let series = result.fields.get("830").unwrap();
+        assert!(result.get_field("830").is_some());
+        let series = result.get_fields("830").collect::<Vec<_>>();
         assert!(
             series[0]
                 .subfields
@@ -1309,8 +1307,8 @@ mod tests {
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
         // Should have linking entry
-        assert!(result.fields.contains_key("780"));
-        let linking = result.fields.get("780").unwrap();
+        assert!(result.get_field("780").is_some());
+        let linking = result.get_fields("780").collect::<Vec<_>>();
         assert!(
             linking[0]
                 .subfields
@@ -1341,8 +1339,8 @@ mod tests {
         let result = convert_bibframe_to_marc(&graph).unwrap();
 
         // Should have series statement
-        assert!(result.fields.contains_key("490"));
-        let series = result.fields.get("490").unwrap();
+        assert!(result.get_field("490").is_some());
+        let series = result.get_fields("490").collect::<Vec<_>>();
         assert!(
             series[0]
                 .subfields

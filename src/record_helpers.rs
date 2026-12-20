@@ -91,8 +91,8 @@ pub trait RecordHelpers: MarcRecord {
     #[must_use]
     fn authors(&self) -> Vec<&str> {
         self.get_fields("700")
-            .map(|fields| fields.iter().filter_map(|f| f.get_subfield('a')).collect())
-            .unwrap_or_default()
+            .filter_map(|f| f.get_subfield('a'))
+            .collect()
     }
 
     /// Get the corporate body (publisher or organization) from field 110, subfield 'a'
@@ -110,12 +110,9 @@ pub trait RecordHelpers: MarcRecord {
         self.get_field("260")
             .and_then(|f| f.get_subfield('b'))
             .or_else(|| {
-                self.get_fields("264").and_then(|fields| {
-                    fields
-                        .iter()
-                        .find(|f| f.indicator2 == '1')
-                        .and_then(|f| f.get_subfield('b'))
-                })
+                self.get_fields("264")
+                    .find(|f| f.indicator2 == '1')
+                    .and_then(|f| f.get_subfield('b'))
             })
     }
 
@@ -128,12 +125,9 @@ pub trait RecordHelpers: MarcRecord {
         self.get_field("260")
             .and_then(|f| f.get_subfield('c'))
             .or_else(|| {
-                self.get_fields("264").and_then(|fields| {
-                    fields
-                        .iter()
-                        .find(|f| f.indicator2 == '1')
-                        .and_then(|f| f.get_subfield('c'))
-                })
+                self.get_fields("264")
+                    .find(|f| f.indicator2 == '1')
+                    .and_then(|f| f.get_subfield('c'))
             })
             .or_else(|| {
                 self.get_control_field("008").and_then(|field_008| {
@@ -166,8 +160,8 @@ pub trait RecordHelpers: MarcRecord {
     #[must_use]
     fn isbns(&self) -> Vec<&str> {
         self.get_fields("020")
-            .map(|fields| fields.iter().filter_map(|f| f.get_subfield('a')).collect())
-            .unwrap_or_default()
+            .filter_map(|f| f.get_subfield('a'))
+            .collect()
     }
 
     /// Get the ISSN from field 022, subfield 'a'
@@ -180,19 +174,13 @@ pub trait RecordHelpers: MarcRecord {
     ///
     /// Covers the same tags as pymarc's `subjects()`: 600, 610, 611, 630, 648,
     /// 650, 651, 653, 654, 655, 656, 657, 658, 662, 690, 691, 696, 697, 698, 699.
+    /// The headings are in record order.
     #[must_use]
     fn subjects(&self) -> Vec<&str> {
-        let mut result = Vec::new();
-        for tag in SUBJECT_TAGS {
-            if let Some(fields) = self.get_fields(tag) {
-                for field in fields {
-                    if let Some(val) = field.get_subfield('a') {
-                        result.push(val);
-                    }
-                }
-            }
-        }
-        result
+        self.data_fields()
+            .filter(|field| SUBJECT_TAGS.contains(&field.tag.as_str()))
+            .filter_map(|field| field.get_subfield('a'))
+            .collect()
     }
 
     /// Get the language code from field 008 (positions 35-37)
@@ -284,10 +272,9 @@ pub trait RecordHelpers: MarcRecord {
     /// ```
     #[must_use]
     fn publication_info(&self) -> Option<PublicationInfo> {
-        let field = self.get_field("260").or_else(|| {
-            self.get_fields("264")
-                .and_then(|fields| fields.iter().find(|f| f.indicator2 == '1'))
-        });
+        let field = self
+            .get_field("260")
+            .or_else(|| self.get_fields("264").find(|f| f.indicator2 == '1'));
         field.map(|f| {
             PublicationInfo::new(
                 f.get_subfield('a').map(ToString::to_string),
@@ -337,12 +324,9 @@ pub trait RecordHelpers: MarcRecord {
         self.get_field("260")
             .and_then(|f| f.get_subfield('a'))
             .or_else(|| {
-                self.get_fields("264").and_then(|fields| {
-                    fields
-                        .iter()
-                        .find(|f| f.indicator2 == '1')
-                        .and_then(|f| f.get_subfield('a'))
-                })
+                self.get_fields("264")
+                    .find(|f| f.indicator2 == '1')
+                    .and_then(|f| f.get_subfield('a'))
             })
     }
 
@@ -353,28 +337,22 @@ pub trait RecordHelpers: MarcRecord {
     #[must_use]
     fn location(&self) -> Vec<&str> {
         self.get_fields("852")
-            .map(|fields| fields.iter().filter_map(|f| f.get_subfield('a')).collect())
-            .unwrap_or_default()
+            .filter_map(|f| f.get_subfield('a'))
+            .collect()
     }
 
     /// Get all note fields (all 5xx fields)
     ///
     /// Returns a vector of all general note, bibliography, etc. fields.
-    /// This includes fields 500-599.
+    /// This includes fields 500-599, in record order.
     #[must_use]
     fn notes(&self) -> Vec<&str> {
-        let mut result = Vec::new();
-        for tag_num in 500..=599 {
-            let tag = format!("{tag_num:03}");
-            if let Some(fields) = self.get_fields(&tag) {
-                for field in fields {
-                    if let Some(note) = field.get_subfield('a') {
-                        result.push(note);
-                    }
-                }
-            }
-        }
-        result
+        self.data_fields()
+            .filter(|field| {
+                matches!(field.tag.as_bytes(), [b'5', a, b] if a.is_ascii_digit() && b.is_ascii_digit())
+            })
+            .filter_map(|field| field.get_subfield('a'))
+            .collect()
     }
 
     /// Get the uniform title from field 130, subfield 'a'

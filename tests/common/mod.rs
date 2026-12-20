@@ -157,13 +157,13 @@ mod tests {
     #[test]
     fn test_create_test_record_valid() {
         let record = create_test_record();
-        assert_eq!(record.fields().count(), 0);
+        assert_eq!(record.data_fields().count(), 0);
     }
 
     #[test]
     fn test_create_realistic_record_has_expected_fields() {
         let record = create_realistic_record();
         // Should have 245, 650 (2x), 651, 600, 700, 710 = 7 fields
-        assert_eq!(record.fields().count(), 7);
+        assert_eq!(record.data_fields().count(), 7);
     }
 }

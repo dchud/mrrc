@@ -70,7 +70,7 @@ fn test_roundtrip_title_preservation() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Title might be reconstructed or present
-    let has_title = result_record.fields().any(|f| f.tag.starts_with("24"));
+    let has_title = result_record.data_fields().any(|f| f.tag.starts_with("24"));
 
     assert!(has_title, "Title should be preserved through round-trip");
 }
@@ -94,7 +94,7 @@ fn test_roundtrip_creator_preservation() {
 
     // Creator information should be in result (1XX or 7XX)
     let has_creator = result_record
-        .fields()
+        .data_fields()
         .any(|f| f.tag == "100" || f.tag == "700");
 
     assert!(
@@ -121,7 +121,7 @@ fn test_roundtrip_subject_preservation() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Subject should be preserved (6XX fields)
-    let has_subject = result_record.fields().any(|f| f.tag.starts_with('6'));
+    let has_subject = result_record.data_fields().any(|f| f.tag.starts_with('6'));
 
     assert!(
         has_subject,
@@ -147,7 +147,7 @@ fn test_roundtrip_identifier_preservation() {
 
     // Identifier should be preserved (020, 022, 024, etc.)
     let has_identifier = result_record
-        .fields()
+        .data_fields()
         .any(|f| f.tag == "020" || f.tag == "022" || f.tag == "024" || f.tag == "035");
 
     assert!(
@@ -217,13 +217,13 @@ fn test_roundtrip_complex_book() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Check that essential data types are preserved
-    let has_title = result_record.fields().any(|f| f.tag.starts_with("24"));
+    let has_title = result_record.data_fields().any(|f| f.tag.starts_with("24"));
     let has_creator = result_record
-        .fields()
+        .data_fields()
         .any(|f| f.tag == "100" || f.tag == "700");
-    let has_subject = result_record.fields().any(|f| f.tag.starts_with('6'));
+    let has_subject = result_record.data_fields().any(|f| f.tag.starts_with('6'));
     let has_identifier = result_record
-        .fields()
+        .data_fields()
         .any(|f| f.tag == "020" || f.tag == "024");
 
     assert!(has_title, "Title should be preserved");
@@ -271,7 +271,7 @@ fn test_roundtrip_record_type_serial() {
     // Serial indicator should be preserved or reconstructed
     assert!(
         result_record.leader.bibliographic_level == 's'
-            || result_record.fields().any(|f| f.tag == "490"),
+            || result_record.data_fields().any(|f| f.tag == "490"),
         "Serial record should preserve series/serial info"
     );
 }
@@ -302,7 +302,7 @@ fn test_roundtrip_notes_handling() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Notes may be consolidated into 500 fields (acceptable loss of note type distinction)
-    let has_notes = result_record.fields().any(|f| f.tag.starts_with('5'));
+    let has_notes = result_record.data_fields().any(|f| f.tag.starts_with('5'));
 
     assert!(
         has_notes,
@@ -402,7 +402,7 @@ fn test_roundtrip_special_characters() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Title should survive round-trip
-    let has_title = result_record.fields().any(|f| f.tag == "245");
+    let has_title = result_record.data_fields().any(|f| f.tag == "245");
 
     assert!(has_title, "Title with special characters should survive");
 }
@@ -428,7 +428,7 @@ fn test_roundtrip_many_subjects() {
 
     // Subjects should be preserved (may not all be present but some should)
     let subject_count = result_record
-        .fields()
+        .data_fields()
         .filter(|f| f.tag.starts_with('6'))
         .count();
 
@@ -468,7 +468,7 @@ fn test_documented_loss_non_filing_indicators() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Title should be preserved, but indicator information lost
-    let title_preserved = result_record.fields().any(|f| f.tag == "245");
+    let title_preserved = result_record.data_fields().any(|f| f.tag == "245");
 
     assert!(
         title_preserved,
@@ -495,7 +495,7 @@ fn test_documented_loss_authority_links() {
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
 
     // Author name should be preserved
-    let author_preserved = result_record.fields().any(|f| f.tag == "700");
+    let author_preserved = result_record.data_fields().any(|f| f.tag == "700");
 
     assert!(
         author_preserved,

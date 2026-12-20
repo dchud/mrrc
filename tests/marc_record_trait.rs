@@ -49,21 +49,21 @@ fn test_control_fields_iter_all_types() {
     let mut record = Record::new(make_leader());
     record.add_control_field("001", "id1".to_string());
     record.add_control_field("003", "source".to_string());
-    let cf_count: usize = record.control_fields_iter().count();
+    let cf_count: usize = record.control_fields().count();
     assert_eq!(cf_count, 2);
 
     // Test AuthorityRecord
     let mut auth = AuthorityRecord::new(make_leader());
     auth.add_control_field("001", "id2".to_string());
     auth.add_control_field("003", "source2".to_string());
-    let cf_count: usize = auth.control_fields_iter().count();
+    let cf_count: usize = auth.control_fields().count();
     assert_eq!(cf_count, 2);
 
     // Test HoldingsRecord
     let mut holdings = HoldingsRecord::new(make_leader());
     holdings.add_control_field("001", "id3".to_string());
     holdings.add_control_field("003", "source3".to_string());
-    let cf_count: usize = holdings.control_fields_iter().count();
+    let cf_count: usize = holdings.control_fields().count();
     assert_eq!(cf_count, 2);
 }
 

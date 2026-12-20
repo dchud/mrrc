@@ -42,7 +42,7 @@
 use std::fmt::Write;
 
 use crate::error::Result;
-use crate::record::Record;
+use crate::record::{Record, VariableField};
 
 /// Convert a single MARC record to CSV format.
 ///
@@ -117,35 +117,7 @@ pub fn records_to_csv(records: &[Record]) -> Result<String> {
     writeln!(output, "tag,ind1,ind2,subfield_code,value").ok();
 
     for record in records {
-        // Write control fields
-        for (tag, values) in &record.control_fields {
-            for value in values {
-                // Escape value if needed
-                let escaped_value = escape_csv_value(value);
-                writeln!(output, "{tag},,,{escaped_value}").ok();
-            }
-        }
-
-        // Write data fields with subfields
-        for (tag, field_list) in &record.fields {
-            for field in field_list {
-                if field.subfields.is_empty() {
-                    // Write field row without subfields
-                    writeln!(output, "{tag},{},{},", field.indicator1, field.indicator2).ok();
-                } else {
-                    // Write one row per subfield
-                    for subfield in &field.subfields {
-                        let escaped_value = escape_csv_value(&subfield.value);
-                        writeln!(
-                            output,
-                            "{tag},{},{},{},{}",
-                            field.indicator1, field.indicator2, subfield.code, escaped_value
-                        )
-                        .ok();
-                    }
-                }
-            }
-        }
+        write_record_rows(&mut output, record, |_| true);
     }
 
     Ok(output)
@@ -189,39 +161,47 @@ where
     writeln!(output, "tag,ind1,ind2,subfield_code,value").ok();
 
     for record in records {
-        // Write control fields
-        for (tag, values) in &record.control_fields {
-            if filter(tag) {
-                for value in values {
-                    let escaped_value = escape_csv_value(value);
-                    writeln!(output, "{tag},,,{escaped_value}").ok();
-                }
-            }
-        }
-
-        // Write data fields with subfields
-        for (tag, field_list) in &record.fields {
-            if filter(tag) {
-                for field in field_list {
-                    if field.subfields.is_empty() {
-                        writeln!(output, "{tag},{},{},", field.indicator1, field.indicator2).ok();
-                    } else {
-                        for subfield in &field.subfields {
-                            let escaped_value = escape_csv_value(&subfield.value);
-                            writeln!(
-                                output,
-                                "{tag},{},{},{},{}",
-                                field.indicator1, field.indicator2, subfield.code, escaped_value
-                            )
-                            .ok();
-                        }
-                    }
-                }
-            }
-        }
+        write_record_rows(&mut output, record, &filter);
     }
 
     Ok(output)
+}
+
+/// Write one row for each control field and one row for each subfield of
+/// each data field (or one row for a data field with no subfields), in
+/// record order, for the fields whose tag `filter` accepts.
+fn write_record_rows(output: &mut String, record: &Record, filter: impl Fn(&str) -> bool) {
+    for field in record.fields() {
+        match field {
+            VariableField::Control(control) => {
+                if filter(&control.tag) {
+                    let escaped_value = escape_csv_value(&control.value);
+                    writeln!(output, "{},,,{escaped_value}", control.tag).ok();
+                }
+            },
+            VariableField::Data(field) => {
+                if !filter(&field.tag) {
+                    continue;
+                }
+                let tag = &field.tag;
+                if field.subfields.is_empty() {
+                    // Write field row without subfields
+                    writeln!(output, "{tag},{},{},", field.indicator1, field.indicator2).ok();
+                } else {
+                    // Write one row per subfield
+                    for subfield in &field.subfields {
+                        let escaped_value = escape_csv_value(&subfield.value);
+                        writeln!(
+                            output,
+                            "{tag},{},{},{},{}",
+                            field.indicator1, field.indicator2, subfield.code, escaped_value
+                        )
+                        .ok();
+                    }
+                }
+            },
+        }
+    }
 }
 
 /// Escape a value for CSV output.

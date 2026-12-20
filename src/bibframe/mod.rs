@@ -190,7 +190,7 @@ mod tests {
         let graph = RdfGraph::new();
         let record = bibframe_to_marc(&graph).expect("conversion failed");
         // Currently just returns empty record
-        assert!(record.fields.is_empty());
+        assert!(record.data_fields().next().is_none());
     }
 
     #[test]

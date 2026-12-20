@@ -29,7 +29,7 @@
 //! };
 //!
 //! let record = Record::builder(leader)
-//!     .control_field_str("001", "12345")
+//!     .control_field("001", "12345")
 //!     .field(
 //!         Field::builder("245", '1', '0')
 //!             .subfield_str('a', "Title")
@@ -43,7 +43,7 @@
 //! ```
 //! # use mrrc::{Leader, Record};
 //! # let record = Record::new(Leader::default());
-//! for field in record.fields_by_tag("650") {
+//! for field in record.get_fields("650") {
 //!     for value in field.subfields_by_code('a') {
 //!         println!("Subject: {}", value);
 //!     }
@@ -51,38 +51,33 @@
 //! ```
 
 use crate::leader::Leader;
-use crate::marc_record::MarcRecord;
+use crate::marc_record::{MarcRecord, sealed::FieldStorage};
 use crate::tag::Tag;
-use foldhash::fast::FixedState;
-use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 use std::collections::BTreeMap;
 use std::ops::Index;
 
-/// Insertion-ordered map from a 3-byte MARC tag to its values, used for the
-/// control-field and data-field maps of every record type.
-///
-/// Hashed with `foldhash`'s fixed-seed hasher rather than the default
-/// `SipHash`: MARC tags are short, trusted keys for which a cryptographic hash
-/// is needless overhead. [`IndexMap`] preserves insertion order independent of
-/// the hasher, so record field ordering is unchanged.
-pub type TagIndexMap<V> = IndexMap<Tag, V, FixedState>;
-
 /// A MARC bibliographic record
 ///
-/// Fields are stored in insertion order using `IndexMap`, preserving the order
-/// in which fields were added to the record. This ensures round-trip fidelity
-/// when serializing and deserializing records.
+/// A record holds its leader and one list of fields, control fields and data
+/// fields together, in record order: the order the fields appear in the
+/// input when the record is read, and the order of insertion when it is
+/// built. A tag that
+/// repeats keeps its place relative to the fields around it. Writers write
+/// the fields in this order, except where a format fixes the order: MARCXML
+/// writes every control field before the data fields.
+///
+/// [`add_field`](Self::add_field) and
+/// [`add_control_field`](Self::add_control_field) append to the list;
+/// [`insert_field`](Self::insert_field) and
+/// [`remove_field`](Self::remove_field) work by position.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Record {
     /// Record leader (24 bytes)
     pub leader: Leader,
-    /// Control fields (000-009) - tag -> values, preserves insertion order
-    /// Multiple values per tag are supported (e.g., repeated 006/007 fields)
-    pub control_fields: TagIndexMap<Vec<String>>,
-    /// Data fields (010+) - tag -> fields, preserves insertion order
-    pub fields: TagIndexMap<Vec<Field>>,
+    /// Every field, in record order.
+    fields: Vec<VariableField>,
     /// Non-fatal errors accumulated while parsing this record. Always
     /// empty in `RecoveryMode::Strict` (the parser returns `Err` on the
     /// first error before the record is yielded). Populated in
@@ -117,14 +112,164 @@ pub struct Subfield {
     pub value: String,
 }
 
+/// A control field (tags 001-009): a tag and a value, with no indicators or
+/// subfields.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ControlField {
+    /// Field tag
+    pub tag: Tag,
+    /// Field value
+    pub value: String,
+}
+
+impl ControlField {
+    /// Create a control field.
+    #[must_use]
+    pub fn new(tag: impl Into<Tag>, value: impl Into<String>) -> Self {
+        ControlField {
+            tag: tag.into(),
+            value: value.into(),
+        }
+    }
+}
+
+/// One field of a record: a control field or a data field.
+///
+/// MARC calls every field after the leader and the directory a variable
+/// field. A record's [`fields`](MarcRecord::fields) list holds both kinds in
+/// record order.
+///
+/// # Examples
+///
+/// ```
+/// use mrrc::{Field, Leader, Record, VariableField};
+///
+/// let mut record = Record::new(Leader::default());
+/// record.add_control_field("001", "12345");
+/// record.add_field(Field::new("245", '1', '0'));
+///
+/// for field in record.fields() {
+///     match field {
+///         VariableField::Control(control) => println!("{} {}", control.tag, control.value),
+///         VariableField::Data(data) => println!("{} {}{}", data.tag, data.indicator1, data.indicator2),
+///     }
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum VariableField {
+    /// A control field.
+    Control(ControlField),
+    /// A data field.
+    Data(Field),
+}
+
+impl VariableField {
+    /// The field's tag.
+    #[must_use]
+    pub fn tag(&self) -> &Tag {
+        match self {
+            VariableField::Control(field) => &field.tag,
+            VariableField::Data(field) => &field.tag,
+        }
+    }
+
+    /// Whether this is a control field.
+    #[must_use]
+    pub fn is_control(&self) -> bool {
+        matches!(self, VariableField::Control(_))
+    }
+
+    /// The data field, if this is one.
+    #[must_use]
+    pub fn as_data(&self) -> Option<&Field> {
+        match self {
+            VariableField::Data(field) => Some(field),
+            VariableField::Control(_) => None,
+        }
+    }
+
+    /// The data field, mutably, if this is one.
+    pub fn as_data_mut(&mut self) -> Option<&mut Field> {
+        match self {
+            VariableField::Data(field) => Some(field),
+            VariableField::Control(_) => None,
+        }
+    }
+
+    /// The control field, if this is one.
+    #[must_use]
+    pub fn as_control(&self) -> Option<&ControlField> {
+        match self {
+            VariableField::Control(field) => Some(field),
+            VariableField::Data(_) => None,
+        }
+    }
+
+    /// The control field, mutably, if this is one.
+    pub fn as_control_mut(&mut self) -> Option<&mut ControlField> {
+        match self {
+            VariableField::Control(field) => Some(field),
+            VariableField::Data(_) => None,
+        }
+    }
+
+    /// The data field, if this is one.
+    #[must_use]
+    pub fn into_data(self) -> Option<Field> {
+        match self {
+            VariableField::Data(field) => Some(field),
+            VariableField::Control(_) => None,
+        }
+    }
+
+    /// The control field, if this is one.
+    #[must_use]
+    pub fn into_control(self) -> Option<ControlField> {
+        match self {
+            VariableField::Control(field) => Some(field),
+            VariableField::Data(_) => None,
+        }
+    }
+}
+
+impl From<Field> for VariableField {
+    fn from(field: Field) -> Self {
+        VariableField::Data(field)
+    }
+}
+
+impl From<ControlField> for VariableField {
+    fn from(field: ControlField) -> Self {
+        VariableField::Control(field)
+    }
+}
+
+impl FieldStorage for Record {
+    #[inline]
+    fn storage(&self) -> &Vec<VariableField> {
+        &self.fields
+    }
+
+    #[inline]
+    fn storage_mut(&mut self) -> &mut Vec<VariableField> {
+        &mut self.fields
+    }
+}
+
 impl Record {
     /// Create a new MARC record with the given leader
     #[must_use]
     pub fn new(leader: Leader) -> Self {
+        Record::with_capacity(leader, 0)
+    }
+
+    /// Create a new MARC record with room for `capacity` fields before its
+    /// field list reallocates.
+    #[must_use]
+    pub fn with_capacity(leader: Leader, capacity: usize) -> Self {
         Record {
             leader,
-            control_fields: TagIndexMap::default(),
-            fields: TagIndexMap::default(),
+            fields: Vec::with_capacity(capacity),
             errors: crate::error::empty_errors_arc(),
         }
     }
@@ -153,7 +298,7 @@ impl Record {
     /// };
     ///
     /// let record = Record::builder(leader)
-    ///     .control_field_str("001", "12345")
+    ///     .control_field("001", "12345")
     ///     .field(Field::builder("245", '1', '0')
     ///         .subfield_str('a', "Title")
     ///         .build())
@@ -162,126 +307,11 @@ impl Record {
     #[must_use]
     pub fn builder(leader: Leader) -> RecordBuilder {
         RecordBuilder {
-            record: Record {
-                leader,
-                control_fields: TagIndexMap::default(),
-                fields: TagIndexMap::default(),
-                errors: crate::error::empty_errors_arc(),
-            },
+            record: Record::new(leader),
         }
     }
 
-    /// Add a control field (000-009)
-    ///
-    /// Multiple values per tag are supported (e.g., repeated 006/007 fields).
-    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value);
-    }
-
-    /// Add a control field using string slices
-    ///
-    /// Convenience method that converts &str arguments to String automatically.
-    pub fn add_control_field_str(&mut self, tag: &str, value: &str) {
-        self.add_control_field(tag, value.to_string());
-    }
-
-    /// Get the first control field value for a tag
-    ///
-    /// For tags that may have repeated values (e.g., 006, 007), access
-    /// `control_fields` directly to retrieve all values.
-    #[must_use]
-    pub fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
-    }
-
-    /// Add a data field
-    pub fn add_field(&mut self, field: Field) {
-        // Look up by the field's own tag before allocating a key clone: the
-        // common read-path case is a tag already present (repeated 6xx/8xx
-        // fields), where `entry(field.tag.clone())` would clone the tag string
-        // on every call only to discard it. Clone only when inserting a new
-        // tag, which genuinely needs an owned key.
-        if let Some(existing) = self.fields.get_mut(&field.tag) {
-            existing.push(field);
-        } else {
-            self.fields.insert(field.tag.clone(), vec![field]);
-        }
-    }
-
-    /// Get all fields with a given tag
-    #[must_use]
-    pub fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(std::vec::Vec::as_slice)
-    }
-
-    /// Get first field with a given tag
-    #[must_use]
-    pub fn get_field(&self, tag: &str) -> Option<&Field> {
-        self.fields.get(tag).and_then(|v| v.first())
-    }
-
-    /// Get the first field with the given tag, returning
-    /// [`crate::MarcError::FieldNotFound`] (E105) when the tag is not
-    /// present.
-    ///
-    /// Inherent shim that delegates to the [`MarcRecord`] trait's
-    /// default `get_field_or_err`; the typed error carries
-    /// `field_tag` and `record_control_number` (read from the 001
-    /// control field) for diagnostic context.
-    ///
-    /// `get_field` returns `Option<&Field>` for pymarc-compatible
-    /// callers that want a `None` sentinel; this `*_or_err` variant
-    /// is for callers who want the typed E105 error.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`crate::MarcError::FieldNotFound`] when no field with
-    /// `tag` is present in the record.
-    pub fn get_field_or_err(&self, tag: &str) -> crate::error::Result<&Field> {
-        MarcRecord::get_field_or_err(self, tag)
-    }
-
-    /// Iterate over all fields in tag order
-    pub fn fields(&self) -> impl Iterator<Item = &Field> {
-        self.fields.values().flat_map(|v| v.iter())
-    }
-
-    /// Iterate over fields matching a specific tag
-    ///
-    /// Returns an iterator over all fields with the given tag.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use mrrc::{Leader, Record};
-    /// # let record = Record::new(Leader::default());
-    /// for field in record.fields_by_tag("650") {
-    ///     if let Some(subject) = field.get_subfield('a') {
-    ///         println!("Subject: {}", subject);
-    ///     }
-    /// }
-    /// ```
-    pub fn fields_by_tag(&self, tag: &str) -> impl Iterator<Item = &Field> + use<'_> {
-        self.fields.get(tag).map(|v| v.iter()).into_iter().flatten()
-    }
-
-    /// Iterate over all control fields
-    ///
-    /// Returns an iterator of (tag, value) tuples, yielding one entry per
-    /// value. Repeated tags (e.g., two 007 fields) produce multiple entries.
-    pub fn control_fields_iter(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.control_fields.iter().flat_map(|(tag, values)| {
-            values
-                .iter()
-                .map(move |value| (tag.as_str(), value.as_str()))
-        })
-    }
+    crate::marc_record::record_field_methods!();
 
     // ============================================================================
     // Advanced field queries
@@ -311,7 +341,7 @@ impl Record {
         indicator1: Option<char>,
         indicator2: Option<char>,
     ) -> impl Iterator<Item = &Field> + use<'_> {
-        self.fields_by_tag(tag).filter(move |field| {
+        self.get_fields(tag).filter(move |field| {
             if let Some(ind1) = indicator1
                 && field.indicator1 != ind1
             {
@@ -326,7 +356,8 @@ impl Record {
         })
     }
 
-    /// Iterate over fields within a tag range (inclusive).
+    /// Iterate over the data fields whose tags fall in a range (inclusive),
+    /// in record order.
     ///
     /// # Arguments
     ///
@@ -350,10 +381,8 @@ impl Record {
     ) -> impl Iterator<Item = &Field> + use<'_> {
         let start = Tag::from(start_tag);
         let end = Tag::from(end_tag);
-        self.fields
-            .iter()
-            .filter(move |(tag, _)| *tag >= &start && *tag <= &end)
-            .flat_map(|(_, fields)| fields.iter())
+        self.data_fields()
+            .filter(move |field| field.tag >= start && field.tag <= end)
     }
 
     /// Iterate over fields that have a specific subfield code.
@@ -373,7 +402,7 @@ impl Record {
         tag: &str,
         code: char,
     ) -> impl Iterator<Item = &Field> + use<'_> {
-        self.fields_by_tag(tag)
+        self.get_fields(tag)
             .filter(move |field| field.get_subfield(code).is_some())
     }
 
@@ -394,7 +423,7 @@ impl Record {
         tag: &'a str,
         codes: &'a [char],
     ) -> impl Iterator<Item = &'a Field> + 'a {
-        self.fields_by_tag(tag)
+        self.get_fields(tag)
             .filter(move |field| codes.iter().all(|&code| field.get_subfield(code).is_some()))
     }
 
@@ -420,7 +449,7 @@ impl Record {
         &'a self,
         query: &'a crate::field_query::FieldQuery,
     ) -> impl Iterator<Item = &'a Field> + 'a {
-        self.fields().filter(move |field| query.matches(field))
+        self.data_fields().filter(move |field| query.matches(field))
     }
 
     /// Iterate over fields matching a tag range query.
@@ -476,7 +505,7 @@ impl Record {
         &'a self,
         query: &'a crate::field_query::SubfieldPatternQuery,
     ) -> impl Iterator<Item = &'a Field> + 'a {
-        self.fields_by_tag(&query.tag)
+        self.get_fields(&query.tag)
             .filter(move |field| query.matches(field))
     }
 
@@ -509,7 +538,7 @@ impl Record {
         &'a self,
         query: &'a crate::field_query::SubfieldValueQuery,
     ) -> impl Iterator<Item = &'a Field> + 'a {
-        self.fields_by_tag(&query.tag)
+        self.get_fields(&query.tag)
             .filter(move |field| query.matches(field))
     }
 
@@ -558,7 +587,7 @@ impl Record {
 
         // Find all 880 fields
         let mut found = None;
-        for field_880 in self.fields_by_tag("880") {
+        for field_880 in self.get_fields("880") {
             if let Some(sf6) = field_880.get_subfield('6')
                 && let Some(linkage_880) = crate::field_linkage::LinkageInfo::parse(sf6)
             {
@@ -591,7 +620,7 @@ impl Record {
         };
 
         let mut results = Vec::new();
-        for field_880 in self.fields_by_tag("880") {
+        for field_880 in self.get_fields("880") {
             if let Some(sf6) = field_880.get_subfield('6')
                 && let Some(linkage_880) = crate::field_linkage::LinkageInfo::parse(sf6)
                 && linkage_880.occurrence == linkage.occurrence
@@ -635,7 +664,7 @@ impl Record {
         let original_tag = &linkage.tag;
 
         // Find the original field with matching tag and occurrence
-        for field_orig in self.fields_by_tag(original_tag) {
+        for field_orig in self.get_fields(original_tag) {
             if let Some(sf6_orig) = field_orig.get_subfield('6')
                 && let Some(linkage_orig) = crate::field_linkage::LinkageInfo::parse(sf6_orig)
             {
@@ -662,7 +691,7 @@ impl Record {
     /// ```
     #[must_use]
     pub fn get_all_880_fields(&self) -> Vec<&Field> {
-        self.fields_by_tag("880").collect()
+        self.get_fields("880").collect()
     }
 
     /// Get field pairs of original fields with their linked 880 counterparts.
@@ -693,7 +722,7 @@ impl Record {
     pub fn get_field_pairs(&self, tag: &str) -> Vec<(&Field, Option<&Field>)> {
         let mut pairs = Vec::new();
 
-        for orig_field in self.fields_by_tag(tag) {
+        for orig_field in self.get_fields(tag) {
             let linked = self.get_linked_field(orig_field);
             pairs.push((orig_field, linked));
         }
@@ -724,7 +753,7 @@ impl Record {
         let mut results = Vec::new();
 
         // Search all fields
-        for field in self.fields() {
+        for field in self.data_fields() {
             if let Some(sf6) = field.get_subfield('6')
                 && let Some(linkage) = crate::field_linkage::LinkageInfo::parse(sf6)
                 && linkage.occurrence == occurrence
@@ -737,66 +766,12 @@ impl Record {
     }
 
     // ============================================================================
-    // Mutable field operations
-    // ============================================================================
-
-    /// Get mutable reference to first field with a given tag
-    pub fn get_field_mut(&mut self, tag: &str) -> Option<&mut Field> {
-        self.fields.get_mut(tag).and_then(|v| v.first_mut())
-    }
-
-    /// Get mutable slice of fields with a given tag
-    pub fn get_fields_mut(&mut self, tag: &str) -> Option<&mut [Field]> {
-        self.fields.get_mut(tag).map(std::vec::Vec::as_mut_slice)
-    }
-
-    /// Iterate mutably over all fields
-    pub fn fields_mut(&mut self) -> impl Iterator<Item = &mut Field> {
-        self.fields.values_mut().flat_map(|v| v.iter_mut())
-    }
-
-    /// Iterate mutably over fields matching a specific tag
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use mrrc::{Leader, Record};
-    /// # let mut record = Record::new(Leader::default());
-    /// for field in record.fields_by_tag_mut("650") {
-    ///     field.indicator2 = '0';
-    /// }
-    /// ```
-    pub fn fields_by_tag_mut(&mut self, tag: &str) -> impl Iterator<Item = &mut Field> + use<'_> {
-        let tag_str = tag.to_string();
-        self.fields
-            .get_mut(tag_str.as_str())
-            .map(|v| v.iter_mut())
-            .into_iter()
-            .flatten()
-    }
-
-    // ============================================================================
     // Batch field operations
     // ============================================================================
 
-    /// Remove all fields with a given tag
+    /// Remove the data fields that match a predicate
     ///
-    /// Returns the removed fields.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use mrrc::{Leader, Record};
-    /// # let mut record = Record::new(Leader::default());
-    /// let removed = record.remove_fields_by_tag("852");  // Remove holdings
-    /// ```
-    pub fn remove_fields_by_tag(&mut self, tag: &str) -> Vec<Field> {
-        self.fields.shift_remove(tag).unwrap_or_default()
-    }
-
-    /// Remove fields matching a predicate
-    ///
-    /// Returns the removed fields.
+    /// Returns the removed fields, in record order.
     ///
     /// # Examples
     ///
@@ -809,23 +784,13 @@ impl Record {
     where
         F: Fn(&Field) -> bool,
     {
-        let mut removed = Vec::new();
-        for fields in self.fields.values_mut() {
-            fields.retain(|f| {
-                if predicate(f) {
-                    removed.push(f.clone());
-                    false
-                } else {
-                    true
-                }
-            });
-        }
-        // Clean up empty tag entries
-        self.fields.retain(|_, v| !v.is_empty());
-        removed
+        self.fields
+            .extract_if(.., |field| field.as_data().is_some_and(&predicate))
+            .filter_map(VariableField::into_data)
+            .collect()
     }
 
-    /// Update fields matching a predicate
+    /// Update the data fields that match a predicate
     ///
     /// Applies the given operation to each matching field.
     ///
@@ -844,11 +809,9 @@ impl Record {
         F: Fn(&Field) -> bool,
         G: FnMut(&mut Field),
     {
-        for fields in self.fields.values_mut() {
-            for field in fields.iter_mut() {
-                if predicate(field) {
-                    operation(field);
-                }
+        for field in self.data_fields_mut() {
+            if predicate(field) {
+                operation(field);
             }
         }
     }
@@ -864,12 +827,10 @@ impl Record {
     /// record.update_subfield_values("650", 'd', "updated-value");
     /// ```
     pub fn update_subfield_values(&mut self, tag: &str, subfield_code: char, new_value: &str) {
-        if let Some(fields) = self.fields.get_mut(tag) {
-            for field in fields {
-                for subfield in &mut field.subfields {
-                    if subfield.code == subfield_code {
-                        subfield.value = new_value.to_string();
-                    }
+        for field in self.get_fields_mut(tag) {
+            for subfield in &mut field.subfields {
+                if subfield.code == subfield_code {
+                    subfield.value = new_value.to_string();
                 }
             }
         }
@@ -892,27 +853,15 @@ impl Record {
     where
         F: Fn(&Field) -> bool,
     {
-        for fields in self.fields.values_mut() {
-            for field in fields {
-                if field_pred(field) {
-                    for subfield in &mut field.subfields {
-                        if subfield.code == subfield_code {
-                            subfield.value = new_value.to_string();
-                        }
+        for field in self.data_fields_mut() {
+            if field_pred(field) {
+                for subfield in &mut field.subfields {
+                    if subfield.code == subfield_code {
+                        subfield.value = new_value.to_string();
                     }
                 }
             }
         }
-    }
-
-    /// Remove all fields from the record
-    pub fn clear_fields(&mut self) {
-        self.fields.clear();
-    }
-
-    /// Clear all control fields from the record
-    pub fn clear_control_fields(&mut self) {
-        self.control_fields.clear();
     }
 }
 
@@ -924,36 +873,6 @@ impl MarcRecord for Record {
     fn leader_mut(&mut self) -> &mut Leader {
         &mut self.leader
     }
-
-    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value.into());
-    }
-
-    fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
-    }
-
-    fn control_fields_iter(&self) -> Box<dyn Iterator<Item = (&str, &str)> + '_> {
-        Box::new(self.control_fields.iter().flat_map(|(tag, values)| {
-            values
-                .iter()
-                .map(move |value| (tag.as_str(), value.as_str()))
-        }))
-    }
-
-    fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(std::vec::Vec::as_slice)
-    }
-
-    fn get_field(&self, tag: &str) -> Option<&Field> {
-        self.fields.get(tag).and_then(|v| v.first())
-    }
 }
 
 impl crate::field_query_helpers::FieldQueryHelpers for Record {
@@ -961,13 +880,13 @@ impl crate::field_query_helpers::FieldQueryHelpers for Record {
         &self,
         query: &crate::field_query::SubfieldPatternQuery,
     ) -> Vec<&Field> {
-        self.fields_by_tag(&query.tag)
+        self.get_fields(&query.tag)
             .filter(|field| query.matches(field))
             .collect()
     }
 
     fn fields_matching_value(&self, query: &crate::field_query::SubfieldValueQuery) -> Vec<&Field> {
-        self.fields_by_tag(&query.tag)
+        self.get_fields(&query.tag)
             .filter(|field| query.matches(field))
             .collect()
     }
@@ -988,13 +907,11 @@ impl crate::field_query_helpers::FieldQueryHelpers for Record {
         }
 
         // Check added entry authors (700)
-        if let Some(fields) = self.get_fields("700") {
-            for field in fields {
-                if let Some(name) = field.get_subfield('a')
-                    && let Some(dates) = field.get_subfield('d')
-                {
-                    results.push((name, dates));
-                }
+        for field in self.get_fields("700") {
+            if let Some(name) = field.get_subfield('a')
+                && let Some(dates) = field.get_subfield('d')
+            {
+                results.push((name, dates));
             }
         }
 
@@ -1033,7 +950,7 @@ impl Index<&str> for Record {
 /// use mrrc::{Record, Leader, Field};
 ///
 /// let record = Record::builder(Leader::default())
-///     .control_field_str("001", "12345")
+///     .control_field("001", "12345")
 ///     .field(Field::builder("245", '1', '0')
 ///         .subfield_str('a', "The Great Gatsby")
 ///         .subfield_str('c', "F. Scott Fitzgerald")
@@ -1048,15 +965,8 @@ pub struct RecordBuilder {
 impl RecordBuilder {
     /// Add a control field to the record being built
     #[must_use]
-    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: impl Into<String>) -> Self {
         self.record.add_control_field(tag, value);
-        self
-    }
-
-    /// Add a control field using string slices
-    #[must_use]
-    pub fn control_field_str(mut self, tag: &str, value: &str) -> Self {
-        self.record.add_control_field_str(tag, value);
         self
     }
 
@@ -1496,8 +1406,8 @@ mod tests {
         let leader = make_leader();
         let record = Record::new(leader.clone());
         assert_eq!(record.leader, leader);
-        assert!(record.control_fields.is_empty());
-        assert!(record.fields.is_empty());
+        assert!(record.control_fields().next().is_none());
+        assert!(record.fields().is_empty());
     }
 
     #[test]
@@ -1530,9 +1440,7 @@ mod tests {
         field.add_subfield('a', "Test Title".to_string());
         record.add_field(field);
 
-        let fields = record.get_fields("245");
-        assert!(fields.is_some());
-        assert_eq!(fields.unwrap().len(), 1);
+        assert_eq!(record.get_fields("245").count(), 1);
     }
 
     #[test]
@@ -1546,8 +1454,7 @@ mod tests {
             record.add_field(field);
         }
 
-        let fields = record.get_fields("650");
-        assert_eq!(fields.unwrap().len(), 3);
+        assert_eq!(record.get_fields("650").count(), 3);
     }
 
     // ============================================================================
@@ -1913,7 +1820,7 @@ mod tests {
     #[test]
     fn test_record_builder() {
         let record = Record::builder(make_leader())
-            .control_field_str("001", "12345")
+            .control_field("001", "12345")
             .field(
                 Field::builder("245", '1', '0')
                     .subfield_str('a', "Test Title")
@@ -1962,7 +1869,7 @@ mod tests {
         }
 
         let subjects: Vec<&str> = record
-            .fields_by_tag("650")
+            .get_fields("650")
             .filter_map(|f| f.get_subfield('a'))
             .collect();
 
@@ -1972,17 +1879,11 @@ mod tests {
     #[test]
     fn test_record_control_fields_iterator() {
         let mut record = Record::new(make_leader());
-        record.add_control_field_str("001", "id1");
-        record.add_control_field_str("003", "source");
+        record.add_control_field("001", "id1");
+        record.add_control_field("003", "source");
 
-        let mut found = 0;
-        for (tag, _value) in record.control_fields_iter() {
-            if tag == "001" || tag == "003" {
-                found += 1;
-            }
-        }
-
-        assert_eq!(found, 2);
+        let tags: Vec<&str> = record.control_fields().map(|f| f.tag.as_str()).collect();
+        assert_eq!(tags, ["001", "003"]);
     }
 
     // =======================================================================
@@ -2600,93 +2501,97 @@ mod tests {
 
     #[test]
     fn test_field_insertion_order_preserved() {
-        let leader = crate::leader::Leader {
-            record_length: 0,
-            record_status: 'n',
-            record_type: 'a',
-            bibliographic_level: 'm',
-            control_record_type: 'a',
-            character_coding: ' ',
-            indicator_count: 2,
-            subfield_code_count: 2,
-            data_base_address: 0,
-            encoding_level: ' ',
-            cataloging_form: ' ',
-            multipart_level: ' ',
-            reserved: "4500".to_string(),
-        };
-
-        let mut record = Record::new(leader);
+        let mut record = Record::new(make_leader());
 
         record.add_field(Field::new("650", ' ', '0'));
         record.add_field(Field::new("245", '1', '0'));
         record.add_field(Field::new("001", ' ', ' '));
         record.add_field(Field::new("650", ' ', '1'));
 
-        let tags: Vec<&str> = record.fields().map(|f| f.tag.as_str()).collect();
-
-        assert_eq!(tags, vec!["650", "650", "245", "001"]);
+        let tags: Vec<&str> = record.data_fields().map(|f| f.tag.as_str()).collect();
+        assert_eq!(tags, ["650", "245", "001", "650"]);
+        let indicators: Vec<char> = record.get_fields("650").map(|f| f.indicator2).collect();
+        assert_eq!(indicators, ['0', '1']);
     }
 
     #[test]
     fn test_control_field_insertion_order_preserved() {
-        let leader = crate::leader::Leader {
-            record_length: 0,
-            record_status: 'n',
-            record_type: 'a',
-            bibliographic_level: 'm',
-            control_record_type: 'a',
-            character_coding: ' ',
-            indicator_count: 2,
-            subfield_code_count: 2,
-            data_base_address: 0,
-            encoding_level: ' ',
-            cataloging_form: ' ',
-            multipart_level: ' ',
-            reserved: "4500".to_string(),
-        };
+        let mut record = Record::new(make_leader());
 
-        let mut record = Record::new(leader);
+        record.add_control_field("008", "Fixed length data");
+        record.add_control_field("001", "Control number");
+        record.add_control_field("005", "Date time");
+        record.add_control_field("007", "first");
+        record.add_control_field("007", "second");
 
-        record.add_control_field_str("008", "Fixed length data");
-        record.add_control_field_str("001", "Control number");
-        record.add_control_field_str("005", "Date time");
-
-        let tags: Vec<&str> = record.control_fields_iter().map(|(tag, _)| tag).collect();
-
-        assert_eq!(tags, vec!["008", "001", "005"]);
+        let tags: Vec<&str> = record.control_fields().map(|f| f.tag.as_str()).collect();
+        assert_eq!(tags, ["008", "001", "005", "007", "007"]);
+        let values: Vec<&str> = record.get_control_fields("007").collect();
+        assert_eq!(values, ["first", "second"]);
     }
 
     #[test]
     fn test_mixed_field_insertion_order_preserved() {
-        let leader = crate::leader::Leader {
-            record_length: 0,
-            record_status: 'n',
-            record_type: 'a',
-            bibliographic_level: 'm',
-            control_record_type: 'a',
-            character_coding: ' ',
-            indicator_count: 2,
-            subfield_code_count: 2,
-            data_base_address: 0,
-            encoding_level: ' ',
-            cataloging_form: ' ',
-            multipart_level: ' ',
-            reserved: "4500".to_string(),
-        };
+        let mut record = Record::new(make_leader());
 
-        let mut record = Record::new(leader);
-
-        record.add_control_field_str("001", "id1");
+        record.add_control_field("001", "id1");
         record.add_field(Field::new("650", ' ', '0'));
         record.add_field(Field::new("245", '1', '0'));
-        record.add_control_field_str("008", "fixed");
+        record.add_control_field("008", "fixed");
         record.add_field(Field::new("100", '1', ' '));
 
-        let control_tags: Vec<&str> = record.control_fields_iter().map(|(tag, _)| tag).collect();
-        assert_eq!(control_tags, vec!["001", "008"]);
+        let tags: Vec<&str> = record.fields().iter().map(|f| f.tag().as_str()).collect();
+        assert_eq!(tags, ["001", "650", "245", "008", "100"]);
+        let kinds: Vec<bool> = record
+            .fields()
+            .iter()
+            .map(VariableField::is_control)
+            .collect();
+        assert_eq!(kinds, [true, false, false, true, false]);
+    }
 
-        let field_tags: Vec<&str> = record.fields().map(|f| f.tag.as_str()).collect();
-        assert_eq!(field_tags, vec!["650", "245", "100"]);
+    #[test]
+    fn test_insert_and_remove_by_position() {
+        let mut record = Record::new(make_leader());
+        record.add_control_field("001", "id1");
+        record.add_field(Field::new("245", '1', '0'));
+        record.add_field(Field::new("650", ' ', '0'));
+
+        record.insert_field(1, Field::new("100", '1', ' '));
+        record.insert_field(0, ControlField::new("003", "DLC"));
+        let tags: Vec<&str> = record.fields().iter().map(|f| f.tag().as_str()).collect();
+        assert_eq!(tags, ["003", "001", "100", "245", "650"]);
+
+        let removed = record.remove_field(2);
+        assert_eq!(removed.tag(), "100");
+        assert!(removed.as_data().is_some());
+        let removed = record.remove_field(0);
+        assert_eq!(
+            removed.into_control().map(|f| f.value).as_deref(),
+            Some("DLC")
+        );
+        let tags: Vec<&str> = record.fields().iter().map(|f| f.tag().as_str()).collect();
+        assert_eq!(tags, ["001", "245", "650"]);
+    }
+
+    #[test]
+    fn test_remove_fields_by_tag_and_clear() {
+        let mut record = Record::new(make_leader());
+        record.add_field(Field::new("650", ' ', '0'));
+        record.add_control_field("001", "id1");
+        record.add_field(Field::new("245", '1', '0'));
+        record.add_field(Field::new("650", ' ', '7'));
+
+        let removed = record.remove_fields_by_tag("650");
+        assert_eq!(removed.len(), 2);
+        let tags: Vec<&str> = record.fields().iter().map(|f| f.tag().as_str()).collect();
+        assert_eq!(tags, ["001", "245"]);
+
+        let removed = record.remove_fields_where(|f| f.tag == "245");
+        assert_eq!(removed.len(), 1);
+        assert_eq!(record.fields().len(), 1);
+
+        record.clear_fields();
+        assert!(record.fields().is_empty());
     }
 }

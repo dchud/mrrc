@@ -22,7 +22,7 @@
 //! ```
 
 use crate::error::Result;
-use crate::record::{Field, Record};
+use crate::record::{Field, Record, VariableField};
 use serde_json::{Value, json};
 
 /// Convert a MARC record to JSON.
@@ -57,36 +57,33 @@ pub fn record_to_json(record: &Record) -> Result<Value> {
         "leader": String::from_utf8_lossy(&record.leader.as_bytes()?).to_string()
     }));
 
-    // Add control fields
-    for (tag, values) in &record.control_fields {
-        for value in values {
-            fields.push(json!({
-                tag.as_str(): value
-            }));
-        }
-    }
+    // Add the fields, in record order
+    for field in record.fields() {
+        let field = match field {
+            VariableField::Control(control) => json!({
+                control.tag.as_str(): control.value
+            }),
+            VariableField::Data(field) => {
+                let mut subfield_map = serde_json::Map::new();
+                for subfield in &field.subfields {
+                    subfield_map.insert(
+                        subfield.code.to_string(),
+                        Value::String(subfield.value.clone()),
+                    );
+                }
 
-    // Add data fields
-    for (tag, field_list) in &record.fields {
-        for field in field_list {
-            let mut subfield_map = serde_json::Map::new();
-            for subfield in &field.subfields {
-                subfield_map.insert(
-                    subfield.code.to_string(),
-                    Value::String(subfield.value.clone()),
-                );
-            }
+                let field_obj = json!({
+                    "ind1": field.indicator1.to_string(),
+                    "ind2": field.indicator2.to_string(),
+                    "subfields": subfield_map
+                });
 
-            let field_obj = json!({
-                "ind1": field.indicator1.to_string(),
-                "ind2": field.indicator2.to_string(),
-                "subfields": subfield_map
-            });
-
-            let mut tag_obj = serde_json::Map::new();
-            tag_obj.insert(tag.to_string(), field_obj);
-            fields.push(Value::Object(tag_obj));
-        }
+                let mut tag_obj = serde_json::Map::new();
+                tag_obj.insert(field.tag.to_string(), field_obj);
+                Value::Object(tag_obj)
+            },
+        };
+        fields.push(field);
     }
 
     Ok(Value::Array(fields))
@@ -141,7 +138,7 @@ pub fn json_to_record(json: &Value) -> Result<Record> {
         .ok_or_else(|| MarcError::invalid_field_msg("Missing leader field".to_string()))?;
 
     let leader = Leader::from_text(leader_str).map_err(|e| e.with_position(&ctx))?;
-    let mut record = Record::new(leader);
+    let mut record = Record::with_capacity(leader, array.len() - 1);
 
     // Process remaining fields
     for item in &array[1..] {
@@ -251,7 +248,7 @@ mod tests {
         let restored = json_to_record(&json).unwrap();
 
         assert_eq!(restored.get_control_field("001"), Some("12345"));
-        let fields = restored.get_fields("245").unwrap();
+        let fields = restored.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Test title"));
         assert_eq!(fields[0].get_subfield('c'), Some("Author"));
     }
@@ -269,7 +266,7 @@ mod tests {
         let json = record_to_json(&record).unwrap();
         let restored = json_to_record(&json).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Subject"));
         assert_eq!(fields[0].get_subfield('v'), Some("Subdivision"));
         assert_eq!(fields[0].get_subfield('x'), Some("General subdivision"));
@@ -288,7 +285,7 @@ mod tests {
         let json = record_to_json(&record).unwrap();
         let restored = json_to_record(&json).unwrap();
 
-        let fields = restored.get_fields("650").unwrap();
+        let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields.len(), 3);
     }
 

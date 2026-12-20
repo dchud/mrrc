@@ -50,7 +50,7 @@ pub trait BibliographicQueries {
     ///
     /// # Returns
     ///
-    /// Vector of all subject fields in the record.
+    /// Vector of all subject fields in the record, in record order.
     ///
     /// # Examples
     ///
@@ -123,7 +123,7 @@ pub trait BibliographicQueries {
     ///
     /// # Returns
     ///
-    /// Vector of all name fields in the record.
+    /// Vector of all name fields in the record, in record order.
     ///
     /// # Examples
     ///
@@ -195,41 +195,37 @@ pub trait BibliographicQueries {
 
 impl BibliographicQueries for Record {
     fn get_titles(&self) -> Vec<&Field> {
-        self.get_fields("245")
-            .map(|f| f.iter().collect())
-            .unwrap_or_default()
+        self.get_fields("245").collect()
     }
 
     fn get_all_subjects(&self) -> Vec<&Field> {
-        let mut results = Vec::new();
-        for tag in &["600", "610", "611", "630", "648", "650", "651", "655"] {
-            if let Some(fields) = self.get_fields(tag) {
-                results.extend(fields.iter());
-            }
-        }
-        results
+        self.data_fields()
+            .filter(|field| {
+                matches!(
+                    field.tag.as_bytes(),
+                    b"600" | b"610" | b"611" | b"630" | b"648" | b"650" | b"651" | b"655"
+                )
+            })
+            .collect()
     }
 
     fn get_topical_subjects(&self) -> Vec<&Field> {
-        self.get_fields("650")
-            .map(|f| f.iter().collect())
-            .unwrap_or_default()
+        self.get_fields("650").collect()
     }
 
     fn get_geographic_subjects(&self) -> Vec<&Field> {
-        self.get_fields("651")
-            .map(|f| f.iter().collect())
-            .unwrap_or_default()
+        self.get_fields("651").collect()
     }
 
     fn get_all_names(&self) -> Vec<&Field> {
-        let mut results = Vec::new();
-        for tag in &["100", "600", "610", "611", "700", "710", "711"] {
-            if let Some(fields) = self.get_fields(tag) {
-                results.extend(fields.iter());
-            }
-        }
-        results
+        self.data_fields()
+            .filter(|field| {
+                matches!(
+                    field.tag.as_bytes(),
+                    b"100" | b"600" | b"610" | b"611" | b"700" | b"710" | b"711"
+                )
+            })
+            .collect()
     }
 
     fn get_linked_field_pairs(&self, tag: &str) -> Vec<(&Field, Option<&Field>)> {
@@ -342,17 +338,15 @@ impl AuthoritySpecificQueries for AuthorityRecord {
     }
 
     fn get_variant_headings(&self) -> Vec<&Field> {
-        self.see_from_tracings()
+        self.see_from_tracings().collect()
     }
 
     fn get_broader_related_headings(&self) -> Vec<&Field> {
-        self.see_also_tracings()
+        self.see_also_tracings().collect()
     }
 
     fn get_scope_note(&self) -> Option<&str> {
-        self.get_fields("680")
-            .and_then(|fields| fields.first())
-            .and_then(|f| f.get_subfield('a'))
+        self.get_field("680").and_then(|f| f.get_subfield('a'))
     }
 }
 
@@ -426,36 +420,20 @@ pub trait HoldingsSpecificQueries {
 impl HoldingsSpecificQueries for HoldingsRecord {
     fn get_call_number(&self) -> Option<&str> {
         // Try local call number first (090), then LC call number (050)
-        self.get_fields("090")
-            .and_then(|f| f.first())
+        self.get_field("090")
             .and_then(|f| f.get_subfield('a'))
-            .or_else(|| {
-                self.get_fields("050")
-                    .and_then(|f| f.first())
-                    .and_then(|f| f.get_subfield('a'))
-            })
+            .or_else(|| self.get_field("050").and_then(|f| f.get_subfield('a')))
     }
 
     fn get_holding_location(&self) -> Option<&str> {
-        self.get_fields("852")
-            .and_then(|f| f.first())
-            .and_then(|f| f.get_subfield('b'))
+        self.get_field("852").and_then(|f| f.get_subfield('b'))
     }
 
     fn get_holding_notes(&self) -> Vec<&str> {
-        let mut notes = Vec::new();
-        for tag in &[
-            "500", "501", "502", "503", "504", "505", "506", "507", "508", "509",
-        ] {
-            if let Some(fields) = self.get_fields(tag) {
-                for field in fields {
-                    if let Some(note) = field.get_subfield('a') {
-                        notes.push(note);
-                    }
-                }
-            }
-        }
-        notes
+        self.data_fields()
+            .filter(|field| matches!(field.tag.as_bytes(), [b'5', b'0', d] if d.is_ascii_digit()))
+            .filter_map(|field| field.get_subfield('a'))
+            .collect()
     }
 }
 
@@ -584,7 +562,7 @@ mod tests {
             code: 'a',
             value: "Computer science".to_string(),
         });
-        record.set_heading(heading);
+        record.add_field(heading);
 
         assert!(record.get_preferred_heading().is_some());
     }
@@ -597,7 +575,7 @@ mod tests {
             code: 'a',
             value: "Computing".to_string(),
         });
-        record.add_see_from_tracing(variant);
+        record.add_field(variant);
 
         let variants = record.get_variant_headings();
         assert_eq!(variants.len(), 1);

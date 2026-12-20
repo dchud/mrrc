@@ -43,8 +43,8 @@ fn default_leader() -> Leader {
 
 fn create_sample_record() -> Record {
     Record::builder(default_leader())
-        .control_field_str("001", "ocm12345678")
-        .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("001", "ocm12345678")
+        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Advanced Rust patterns /")
@@ -80,12 +80,10 @@ fn basic_field_access(record: &Record) {
     println!("Getting fields by tag:");
 
     // Get all 650 (subject) fields
-    if let Some(subjects) = record.get_fields("650") {
-        println!("Found {} subject fields", subjects.len());
-        for field in subjects {
-            if let Some(value) = field.get_subfield('a') {
-                println!("  Subject: {value}");
-            }
+    println!("Found {} subject fields", record.get_fields("650").count());
+    for field in record.get_fields("650") {
+        if let Some(value) = field.get_subfield('a') {
+            println!("  Subject: {value}");
         }
     }
 
@@ -106,7 +104,7 @@ fn filter_by_indicators(record: &Record) {
 
     // Get only LCSH (indicator 2 = '0') subjects
     let lcsh_subjects: Vec<_> = record
-        .fields_by_tag("650")
+        .get_fields("650")
         .filter(|f| f.indicator2 == '0')
         .collect();
 
@@ -119,7 +117,7 @@ fn filter_by_indicators(record: &Record) {
 
     // Get non-LCSH subjects
     let other_subjects: Vec<_> = record
-        .fields_by_tag("650")
+        .get_fields("650")
         .filter(|f| f.indicator2 != '0')
         .collect();
 
@@ -139,7 +137,7 @@ fn working_with_subfields(record: &Record) {
 
     // Get all values for subfield 'a' in 650 fields
     let all_subjects: Vec<&str> = record
-        .fields_by_tag("650")
+        .get_fields("650")
         .filter_map(|f| f.get_subfield('a'))
         .collect();
 
@@ -150,7 +148,7 @@ fn working_with_subfields(record: &Record) {
 
     // Get 650 fields with subfield 'x' (topical subdivision)
     println!("\n650 fields with topical subdivisions:");
-    for field in record.fields_by_tag("650") {
+    for field in record.get_fields("650") {
         if let Some(main) = field.get_subfield('a')
             && let Some(subd) = field.get_subfield('x')
         {
@@ -179,7 +177,7 @@ fn advanced_queries(record: &Record) {
     println!("\nField count summary:");
     let mut tag_counts: std::collections::BTreeMap<mrrc::Tag, usize> =
         std::collections::BTreeMap::new();
-    for field in record.fields() {
+    for field in record.data_fields() {
         *tag_counts.entry(field.tag.clone()).or_insert(0) += 1;
     }
 

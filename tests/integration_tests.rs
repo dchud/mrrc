@@ -17,7 +17,7 @@ fn test_read_simple_book_record() {
     assert_eq!(record.leader.bibliographic_level, 'm'); // Monograph
 
     // Check title field
-    let title_fields = record.get_fields("245").expect("No title field");
+    let title_fields = record.get_fields("245").collect::<Vec<_>>();
     assert!(!title_fields.is_empty());
     assert_eq!(title_fields[0].get_subfield('a'), Some("The Great Gatsby"));
     assert_eq!(
@@ -26,7 +26,7 @@ fn test_read_simple_book_record() {
     );
 
     // Check author field
-    let author_fields = record.get_fields("100").expect("No author field");
+    let author_fields = record.get_fields("100").collect::<Vec<_>>();
     assert!(!author_fields.is_empty());
     assert_eq!(
         author_fields[0].get_subfield('a'),
@@ -46,7 +46,7 @@ fn test_read_music_record() {
     assert_eq!(record.leader.record_type, 'c'); // Musical notation
 
     // Check title
-    let title_fields = record.get_fields("245").expect("No title field");
+    let title_fields = record.get_fields("245").collect::<Vec<_>>();
     assert_eq!(
         title_fields[0].get_subfield('a'),
         Some("Beethovens Ninth Symphony")
@@ -123,12 +123,12 @@ fn test_roundtrip_book_record() {
         restored.leader.bibliographic_level
     );
 
-    let orig_title = original.get_fields("245").unwrap()[0].get_subfield('a');
-    let restored_title = restored.get_fields("245").unwrap()[0].get_subfield('a');
+    let orig_title = original.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
+    let restored_title = restored.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
     assert_eq!(orig_title, restored_title);
 
-    let orig_author = original.get_fields("100").unwrap()[0].get_subfield('a');
-    let restored_author = restored.get_fields("100").unwrap()[0].get_subfield('a');
+    let orig_author = original.get_fields("100").collect::<Vec<_>>()[0].get_subfield('a');
+    let restored_author = restored.get_fields("100").collect::<Vec<_>>()[0].get_subfield('a');
     assert_eq!(orig_author, restored_author);
 }
 
@@ -199,8 +199,8 @@ fn test_marcjson_serialization_with_file_data() {
     // Verify data
     assert_eq!(record.leader.record_type, restored.leader.record_type);
 
-    let orig_title = record.get_fields("245").unwrap()[0].get_subfield('a');
-    let restored_title = restored.get_fields("245").unwrap()[0].get_subfield('a');
+    let orig_title = record.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
+    let restored_title = restored.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
     assert_eq!(orig_title, restored_title);
 }
 

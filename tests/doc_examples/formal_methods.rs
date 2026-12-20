@@ -71,8 +71,8 @@ mod property_test {
             let bytes = serialize(&record);
             let parsed = MarcReader::new(Cursor::new(&bytes[..]))
                 .read_record().unwrap().unwrap();
-            let original: Vec<_> = record.fields().collect();
-            let round_tripped: Vec<_> = parsed.fields().collect();
+            let original: Vec<_> = record.data_fields().collect();
+            let round_tripped: Vec<_> = parsed.data_fields().collect();
             prop_assert_eq!(original, round_tripped);
         }
     }

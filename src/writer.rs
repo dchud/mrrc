@@ -45,12 +45,11 @@
 use crate::encoding::MarcEncoding;
 use crate::error::{MarcError, Result};
 use crate::formats::FormatWriter;
-use crate::iso2709::{check_directory_field_length, push_zero_padded, validate_directory_tag};
+use crate::iso2709::write_fields;
 use crate::record::Record;
 use std::io::Write;
 
 const FIELD_TERMINATOR: u8 = 0x1E;
-const SUBFIELD_DELIMITER: u8 = 0x1F;
 const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC format.
@@ -167,57 +166,9 @@ impl<W: Write> MarcWriter<W> {
         let directory = &mut self.directory;
         data_area.clear();
         directory.clear();
-        let mut current_position = 0;
-
-        // Write control fields first (001-009)
-        for (tag, values) in &record.control_fields {
-            if tag.as_bytes() < b"010".as_slice() {
-                for value in values {
-                    validate_directory_tag(tag, record_index, rcn)?;
-                    let field_data = value.as_bytes();
-                    let field_length = field_data.len() + 1; // +1 for terminator
-                    check_directory_field_length(tag, field_length, record_index, rcn)?;
-
-                    // Add directory entry
-                    directory.extend_from_slice(tag.as_bytes());
-                    push_zero_padded(directory, field_length, 4);
-                    push_zero_padded(directory, current_position, 5);
-
-                    // Add data
-                    data_area.extend_from_slice(field_data);
-                    data_area.push(FIELD_TERMINATOR);
-                    current_position += field_length;
-                }
-            }
-        }
-
-        // Write data fields (010+). Serialize each field straight into the
-        // shared data area and recover its length from the buffer's growth,
-        // rather than building it in a fresh per-field `Vec` and copying it in.
-        for (tag, fields) in &record.fields {
-            for field in fields {
-                validate_directory_tag(tag, record_index, rcn)?;
-                let field_start = data_area.len();
-                data_area.push(field.indicator1 as u8);
-                data_area.push(field.indicator2 as u8);
-
-                for subfield in &field.subfields {
-                    data_area.push(SUBFIELD_DELIMITER);
-                    data_area.push(subfield.code as u8);
-                    data_area.extend_from_slice(subfield.value.as_bytes());
-                }
-
-                data_area.push(FIELD_TERMINATOR);
-                let field_length = data_area.len() - field_start;
-                check_directory_field_length(tag, field_length, record_index, rcn)?;
-
-                // Add directory entry
-                directory.extend_from_slice(tag.as_bytes());
-                push_zero_padded(directory, field_length, 4);
-                push_zero_padded(directory, current_position, 5);
-                current_position += field_length;
-            }
-        }
+        // Serialize each field straight into the shared data area, in
+        // record order.
+        write_fields(record.fields(), directory, data_area, record_index, rcn)?;
 
         // Finalize directory
         directory.push(FIELD_TERMINATOR);
@@ -395,7 +346,7 @@ mod tests {
         // Verify fields
         assert_eq!(read_record.get_control_field("001"), Some("12345"));
 
-        let fields = read_record.get_fields("245").unwrap();
+        let fields = read_record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].indicator1, '1');
         assert_eq!(fields[0].indicator2, '0');
         assert_eq!(fields[0].get_subfield('a'), Some("Test title"));
@@ -423,7 +374,7 @@ mod tests {
         let mut reader = MarcReader::new(cursor);
         let read_record = reader.read_record().unwrap().unwrap();
 
-        let fields = read_record.get_fields("650").unwrap();
+        let fields = read_record.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Subject 1"));
         assert_eq!(fields[0].get_subfield('v'), Some("subdivision"));
     }
@@ -450,7 +401,7 @@ mod tests {
         let mut reader = MarcReader::new(cursor);
         let read_record = reader.read_record().unwrap().unwrap();
 
-        let fields = read_record.get_fields("650").unwrap();
+        let fields = read_record.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields.len(), 3);
         assert_eq!(fields[0].get_subfield('a'), Some("Subject 1"));
         assert_eq!(fields[1].get_subfield('a'), Some("Subject 2"));
@@ -521,7 +472,7 @@ mod tests {
         let mut reader = crate::reader::MarcReader::new(cursor);
         for i in 0..3 {
             let record = reader.read_record().unwrap().unwrap();
-            let fields = record.get_fields("245").unwrap();
+            let fields = record.get_fields("245").collect::<Vec<_>>();
             assert_eq!(
                 fields[0].get_subfield('a'),
                 Some(format!("Title {i}").as_str())
@@ -592,7 +543,7 @@ mod tests {
         }
         let mut reader = MarcReader::new(Cursor::new(buffer));
         let read = reader.read_record().unwrap().unwrap();
-        let fields = read.get_fields("245").unwrap();
+        let fields = read.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some(value.as_str()));
     }
 }

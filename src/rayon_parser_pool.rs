@@ -221,7 +221,7 @@ mod tests {
 
         assert_eq!(records.len(), 1);
         assert_eq!(records[0].get_control_field("001"), Some("rec0001"));
-        let fields = records[0].get_fields("245").expect("245 field present");
+        let fields = records[0].get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Title"));
     }
 
