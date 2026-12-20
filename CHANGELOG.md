@@ -137,7 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump crossbeam-channel from 0.5.16 to 0.5.17
 - Bump docker/setup-qemu-action from 4.2.0 to 4.4.0
 - Bump flate2 from 1.1.9 to 1.1.10
-- Bump indexmap from 2.14.0 to 2.14.2
+- Remove indexmap and foldhash, which held the per-tag field maps
 - Bump insta from 1.48.0 to 1.49.0
 - Bump mkdocs-material from 9.7.6 to 9.7.7
 - Bump mkdocstrings from 1.0.4 to 1.0.8 (1.0.6 on Python 3.10)
