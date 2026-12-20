@@ -184,13 +184,13 @@ impl<'a> BibframeToMarcConverter<'a> {
         if let Some(ref instance_key) = self.instance_node
             && let Some(control_num) = self.find_control_number(instance_key)
         {
-            record.add_control_field("001".to_string(), control_num);
+            record.add_control_field("001", control_num);
         }
 
         // Create minimal 008 field
         // Format: date entered (6) + type of date + dates + country + ...
         let field_008 = self.create_008_field();
-        record.add_control_field("008".to_string(), field_008);
+        record.add_control_field("008", field_008);
     }
 
     /// Finds control number from identifiers.
@@ -380,7 +380,7 @@ impl<'a> BibframeToMarcConverter<'a> {
     /// Creates a title field from title properties.
     #[allow(clippy::unused_self)]
     fn create_title_field(&self, tag: &str, props: &[(String, RdfNode)]) -> Field {
-        let mut field = Field::new(tag.to_string(), '0', '0');
+        let mut field = Field::new(tag, '0', '0');
 
         for (pred, obj) in props {
             if let RdfNode::Literal { value, .. } = obj {
@@ -492,7 +492,7 @@ impl<'a> BibframeToMarcConverter<'a> {
             _ => "700",
         };
 
-        let mut field = Field::new(tag.to_string(), '1', ' ');
+        let mut field = Field::new(tag, '1', ' ');
 
         // Extract agent label
         for (pred, obj) in agent_props {
@@ -560,7 +560,7 @@ impl<'a> BibframeToMarcConverter<'a> {
             }
         }
 
-        let mut field = Field::new(tag.to_string(), ' ', '0');
+        let mut field = Field::new(tag, ' ', '0');
 
         // Extract label
         for (pred, obj) in subject_props {
@@ -613,7 +613,7 @@ impl<'a> BibframeToMarcConverter<'a> {
             }
         }
 
-        let mut field = Field::new(tag.to_string(), ' ', ' ');
+        let mut field = Field::new(tag, ' ', ' ');
 
         // Extract value
         for (pred, obj) in id_props {
@@ -653,7 +653,7 @@ impl<'a> BibframeToMarcConverter<'a> {
                     if pred == copyright_prop
                         && let RdfNode::Literal { value, .. } = obj
                     {
-                        let mut field = Field::new("264".to_string(), ' ', '4');
+                        let mut field = Field::new("264", ' ', '4');
                         field.add_subfield('c', value);
                         record.add_field(field);
                     }
@@ -677,7 +677,7 @@ impl<'a> BibframeToMarcConverter<'a> {
             }
         }
 
-        let mut field = Field::new("264".to_string(), ' ', ind2);
+        let mut field = Field::new("264", ' ', ind2);
 
         // Extract place, agent, date
         for (pred, obj) in activity_props {
@@ -745,7 +745,7 @@ impl<'a> BibframeToMarcConverter<'a> {
             let dimensions_prop = format!("{BF}{}", properties::DIMENSIONS);
 
             if let Some(props) = self.subject_index.get(instance_key) {
-                let mut field = Field::new("300".to_string(), ' ', ' ');
+                let mut field = Field::new("300", ' ', ' ');
 
                 for (pred, obj) in props {
                     if pred == &extent_prop
@@ -778,14 +778,14 @@ impl<'a> BibframeToMarcConverter<'a> {
                     if pred == &note_prop
                         && let RdfNode::Literal { value, .. } = obj
                     {
-                        let mut field = Field::new("500".to_string(), ' ', ' ');
+                        let mut field = Field::new("500", ' ', ' ');
                         field.add_subfield('a', value.clone());
                         record.add_field(field);
                     }
                     if pred == &summary_prop
                         && let RdfNode::Literal { value, .. } = obj
                     {
-                        let mut field = Field::new("520".to_string(), ' ', ' ');
+                        let mut field = Field::new("520", ' ', ' ');
                         field.add_subfield('a', value.clone());
                         record.add_field(field);
                     }
@@ -836,7 +836,7 @@ impl<'a> BibframeToMarcConverter<'a> {
 
                             if !title.is_empty() {
                                 // Create 830 field (traced series)
-                                let mut field = Field::new("830".to_string(), ' ', '0');
+                                let mut field = Field::new("830", ' ', '0');
                                 field.add_subfield('a', title);
                                 record.add_field(field);
                             }
@@ -870,7 +870,7 @@ impl<'a> BibframeToMarcConverter<'a> {
 
                 // Create 490 field if we have a series statement
                 if let Some(stmt) = series_statement {
-                    let mut field = Field::new("490".to_string(), '0', ' ');
+                    let mut field = Field::new("490", '0', ' ');
                     field.add_subfield('a', stmt);
                     if let Some(vol) = enumeration {
                         field.add_subfield('v', vol);
@@ -921,7 +921,7 @@ impl<'a> BibframeToMarcConverter<'a> {
     fn create_linking_field(&self, tag: &str, related_key: &str) -> Option<Field> {
         let related_props = self.subject_index.get(related_key)?;
 
-        let mut field = Field::new(tag.to_string(), '0', ' ');
+        let mut field = Field::new(tag, '0', ' ');
 
         // Extract title
         for (pred, obj) in related_props {

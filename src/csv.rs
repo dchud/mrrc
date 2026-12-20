@@ -16,7 +16,7 @@
 //! use mrrc::{Record, Field, Leader, csv};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -30,7 +30,7 @@
 //! use mrrc::{Record, Field, Leader, csv};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -61,9 +61,9 @@ use crate::record::Record;
 /// use mrrc::{Record, Field, Leader, csv};
 ///
 /// let mut record = Record::new(Leader::default());
-/// record.add_control_field("001".to_string(), "12345".to_string());
+/// record.add_control_field("001", "12345".to_string());
 ///
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
 /// field.add_subfield('b', "Subtitle".to_string());
 /// record.add_field(field);
@@ -96,9 +96,9 @@ pub fn record_to_csv(record: &Record) -> Result<String> {
 /// use mrrc::{Record, Field, Leader, csv};
 ///
 /// let mut record = Record::new(Leader::default());
-/// record.add_control_field("001".to_string(), "12345".to_string());
+/// record.add_control_field("001", "12345".to_string());
 ///
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
 /// field.add_subfield('b', "Subtitle".to_string());
 /// record.add_field(field);
@@ -167,7 +167,7 @@ pub fn records_to_csv(records: &[Record]) -> Result<String> {
 /// use mrrc::{Record, Field, Leader, csv};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
 /// record.add_field(field);
 ///

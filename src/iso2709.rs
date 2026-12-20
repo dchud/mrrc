@@ -23,6 +23,7 @@ use crate::encoding::{MarcEncoding, Utf8Handling};
 use crate::error::{BytesNear, MarcError, Result};
 use crate::record::{Field, Subfield};
 use crate::recovery::RecoveryMode;
+use crate::tag::Tag;
 use crate::validation::IndicatorValidator;
 use smallvec::SmallVec;
 use std::io::Read;
@@ -469,7 +470,7 @@ pub fn read_record_data<R: Read>(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DirectoryEntry {
     /// Three-character field tag (e.g., `"245"`).
-    pub tag: String,
+    pub tag: Tag,
     /// Field length in bytes, including indicators, subfields, and field terminator.
     pub length: usize,
     /// Field start position, relative to the start of the record's data area.
@@ -491,7 +492,7 @@ pub fn parse_directory_entry(entry: &[u8]) -> Result<DirectoryEntry> {
     }
     let tag = std::str::from_utf8(&entry[0..3])
         .map_err(|_| MarcError::invalid_field_msg("Invalid tag encoding".to_string()))?
-        .to_string();
+        .into();
     let length = parse_4digits(&entry[3..7])?;
     let start = parse_5digits(&entry[7..12])?;
     Ok(DirectoryEntry { tag, length, start })
@@ -925,7 +926,7 @@ impl DataFieldParseConfig {
 #[inline(always)]
 pub fn parse_data_field(
     field_data: &[u8],
-    tag: String,
+    tag: Tag,
     config: DataFieldParseConfig,
     ctx: &ParseContext,
 ) -> Result<Field> {
@@ -956,9 +957,6 @@ pub fn parse_data_field(
             }
         }
     }
-    // Move the already-owned tag into the field instead of re-allocating; the
-    // skeleton's directory-walk tag is no longer needed after this call (data
-    // builders read the tag from `field.tag`).
     let mut field = Field::new(tag, i1 as char, i2 as char);
     let subfields = parse_subfields(&field_data[2..], config, ctx)?;
     field.subfields = subfields;

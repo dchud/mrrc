@@ -38,6 +38,7 @@ use crate::iso2709::{
 use crate::leader::Leader;
 use crate::record::Field;
 use crate::recovery::{RecoveryCap, RecoveryMode, ValidationLevel};
+use crate::tag::Tag;
 use std::io::Read;
 
 /// A reader's parse settings, passed through the skeleton to the decode
@@ -108,7 +109,7 @@ pub trait Iso2709Builder: Sized {
     fn new_for(leader: Leader) -> Self;
 
     /// File a parsed control field (00X tag) into the in-progress output.
-    fn add_control_field(&mut self, tag: String, value: String);
+    fn add_control_field(&mut self, tag: Tag, value: String);
 
     /// File a parsed data field (non-00X tag) into the in-progress output.
     /// Authority and holdings dispatch by tag here (read from `field.tag`) to
@@ -550,10 +551,7 @@ fn parse_record_body<B: Iso2709Builder>(
             pos += 12;
             continue;
         }
-        // SAFETY: every byte is ASCII, hence valid UTF-8.
-        let tag = std::str::from_utf8(tag_bytes)
-            .expect("ASCII bytes are valid UTF-8")
-            .to_string();
+        let tag = Tag::from(std::str::from_utf8(tag_bytes).expect("ASCII bytes are valid UTF-8"));
         // parse_4digits / parse_5digits build MarcError::InvalidField (E106)
         // for any non-digit byte. In the directory-walker context the
         // offending bytes describe a structurally invalid directory entry,
@@ -638,7 +636,7 @@ fn parse_record_body<B: Iso2709Builder>(
                             if tag == "001" {
                                 ctx.record_control_number = Some(value.clone());
                             }
-                            builder.add_control_field(tag.clone(), value);
+                            builder.add_control_field(tag, value);
                         }
                     } else if B::validate_data_field_bytes(field_data, &tag, ctx).is_ok() {
                         ctx.current_field_tag = tag.as_bytes().try_into().ok();
@@ -702,8 +700,7 @@ fn parse_record_body<B: Iso2709Builder>(
             continue;
         }
 
-        // Data field. Move the owned tag into the parser (and thence the
-        // field) rather than re-allocating it there.
+        // Data field.
         let parsed = parse_data_field(field_data, tag, data_field_config, ctx);
         ctx.current_field_tag = None;
         match parsed {

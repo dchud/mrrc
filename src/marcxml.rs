@@ -17,7 +17,7 @@
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -342,7 +342,7 @@ fn attr_value(start: &quick_xml::events::BytesStart, name: &str) -> Option<Strin
 /// # use mrrc::{Record, Field, Leader, marcxml};
 /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Test Title".to_string());
 /// record.add_field(field);
 /// let xml = marcxml::record_to_marcxml(&record)?;
@@ -362,7 +362,7 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
     for (tag, values) in &record.control_fields {
         for value in values {
             controlfields.push(MarcxmlControlField {
-                tag: tag.clone(),
+                tag: tag.to_string(),
                 value: value.clone(),
             });
         }
@@ -380,7 +380,7 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
             }
 
             datafields.push(MarcxmlDataField {
-                tag: tag.clone(),
+                tag: tag.to_string(),
                 ind1: field.indicator1.to_string(),
                 ind2: field.indicator2.to_string(),
                 subfield: subfields,

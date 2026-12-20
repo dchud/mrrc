@@ -42,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sudoc`, and `uniformtitle` are `format_field()` text; `isbn` is digits only; `issnl` reads
   022 `$l`; `pubyear` is `$c` as cataloged. `subjects`, `notes`, `series`, `location`,
   `physicaldescription`, and `addedentries` return lists of `Field` with pymarc's tags.
+- Rust: field tags are `mrrc::Tag` (in `Field::tag` and as the keys of a record's field maps),
+  which stores a three-character tag without a heap allocation, derefs to `str`, and compares
+  with strings. `Field::new`, `Field::builder`, and `add_control_field` take `impl Into<Tag>`, so
+  `Field::new("245", '1', '0')` needs no `.to_string()`.
 
 ### Fixed
 

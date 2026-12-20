@@ -5,6 +5,7 @@
 //! across `RecordBuilder`, `AuthorityRecordBuilder`, and `HoldingsRecordBuilder`.
 
 use crate::marc_record::MarcRecord;
+use crate::tag::Tag;
 
 /// Generic builder for constructing MARC records of any type.
 ///
@@ -63,7 +64,7 @@ impl<T: MarcRecord> GenericRecordBuilder<T> {
     ///     .control_field("003", "OCoLC");
     /// ```
     #[must_use]
-    pub fn control_field(mut self, tag: impl Into<String>, value: impl Into<String>) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: impl Into<String>) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -78,7 +79,7 @@ impl<T: MarcRecord> GenericRecordBuilder<T> {
     /// ```
     /// use mrrc::{GenericRecordBuilder, Record, Leader, Field};
     ///
-    /// let field = Field::new("245".to_string(), '1', '0');
+    /// let field = Field::new("245", '1', '0');
     /// let mut builder = GenericRecordBuilder::new(Record::new(Leader::default()))
     ///     .control_field("001", "12345");
     /// builder.record_mut().add_field(field);

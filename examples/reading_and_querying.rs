@@ -177,7 +177,7 @@ fn advanced_queries(record: &Record) {
 
     // Count fields by tag
     println!("\nField count summary:");
-    let mut tag_counts: std::collections::BTreeMap<String, usize> =
+    let mut tag_counts: std::collections::BTreeMap<mrrc::Tag, usize> =
         std::collections::BTreeMap::new();
     for field in record.fields() {
         *tag_counts.entry(field.tag.clone()).or_insert(0) += 1;

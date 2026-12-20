@@ -31,7 +31,7 @@
 //! let record = Record::builder(leader)
 //!     .control_field_str("001", "12345")
 //!     .field(
-//!         Field::builder("245".to_string(), '1', '0')
+//!         Field::builder("245", '1', '0')
 //!             .subfield_str('a', "Title")
 //!             .build()
 //!     )
@@ -52,6 +52,7 @@
 
 use crate::leader::Leader;
 use crate::marc_record::MarcRecord;
+use crate::tag::Tag;
 use foldhash::fast::FixedState;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -66,7 +67,7 @@ use std::ops::Index;
 /// `SipHash`: MARC tags are short, trusted keys for which a cryptographic hash
 /// is needless overhead. [`IndexMap`] preserves insertion order independent of
 /// the hasher, so record field ordering is unchanged.
-pub type TagIndexMap<V> = IndexMap<String, V, FixedState>;
+pub type TagIndexMap<V> = IndexMap<Tag, V, FixedState>;
 
 /// A MARC bibliographic record
 ///
@@ -98,7 +99,7 @@ pub struct Record {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Field {
     /// Field tag (3 digits)
-    pub tag: String,
+    pub tag: Tag,
     /// First indicator
     pub indicator1: char,
     /// Second indicator
@@ -153,7 +154,7 @@ impl Record {
     ///
     /// let record = Record::builder(leader)
     ///     .control_field_str("001", "12345")
-    ///     .field(Field::builder("245".to_string(), '1', '0')
+    ///     .field(Field::builder("245", '1', '0')
     ///         .subfield_str('a', "Title")
     ///         .build())
     ///     .build();
@@ -173,15 +174,18 @@ impl Record {
     /// Add a control field (000-009)
     ///
     /// Multiple values per tag are supported (e.g., repeated 006/007 fields).
-    pub fn add_control_field(&mut self, tag: String, value: String) {
-        self.control_fields.entry(tag).or_default().push(value);
+    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
+        self.control_fields
+            .entry(tag.into())
+            .or_default()
+            .push(value);
     }
 
     /// Add a control field using string slices
     ///
     /// Convenience method that converts &str arguments to String automatically.
     pub fn add_control_field_str(&mut self, tag: &str, value: &str) {
-        self.add_control_field(tag.to_string(), value.to_string());
+        self.add_control_field(tag, value.to_string());
     }
 
     /// Get the first control field value for a tag
@@ -344,8 +348,8 @@ impl Record {
         start_tag: &str,
         end_tag: &str,
     ) -> impl Iterator<Item = &Field> + use<'_> {
-        let start = start_tag.to_string();
-        let end = end_tag.to_string();
+        let start = Tag::from(start_tag);
+        let end = Tag::from(end_tag);
         self.fields
             .iter()
             .filter(move |(tag, _)| *tag >= &start && *tag <= &end)
@@ -535,7 +539,7 @@ impl Record {
     /// ```
     /// # use mrrc::{Field, Leader, Record};
     /// # let mut record = Record::new(Leader::default());
-    /// # let mut heading = Field::new("100".to_string(), '1', ' ');
+    /// # let mut heading = Field::new("100", '1', ' ');
     /// # heading.add_subfield('a', "Tolstoy, Leo".to_string());
     /// # record.add_field(heading);
     /// let field_100 = record.get_field("100").unwrap();
@@ -921,7 +925,7 @@ impl MarcRecord for Record {
         &mut self.leader
     }
 
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>) {
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
         self.control_fields
             .entry(tag.into())
             .or_default()
@@ -1008,7 +1012,7 @@ impl crate::field_query_helpers::FieldQueryHelpers for Record {
 /// ```
 /// # use mrrc::{Field, Leader, Record};
 /// # let mut record = Record::new(Leader::default());
-/// # let mut title = Field::new("245".to_string(), '1', '0');
+/// # let mut title = Field::new("245", '1', '0');
 /// # title.add_subfield('a', "The Great Gatsby".to_string());
 /// # record.add_field(title);
 /// let field = &record["245"];
@@ -1030,7 +1034,7 @@ impl Index<&str> for Record {
 ///
 /// let record = Record::builder(Leader::default())
 ///     .control_field_str("001", "12345")
-///     .field(Field::builder("245".to_string(), '1', '0')
+///     .field(Field::builder("245", '1', '0')
 ///         .subfield_str('a', "The Great Gatsby")
 ///         .subfield_str('c', "F. Scott Fitzgerald")
 ///         .build())
@@ -1044,7 +1048,7 @@ pub struct RecordBuilder {
 impl RecordBuilder {
     /// Add a control field to the record being built
     #[must_use]
-    pub fn control_field(mut self, tag: String, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -1073,9 +1077,9 @@ impl RecordBuilder {
 impl Field {
     /// Create a new data field
     #[must_use]
-    pub fn new(tag: String, indicator1: char, indicator2: char) -> Self {
+    pub fn new(tag: impl Into<Tag>, indicator1: char, indicator2: char) -> Self {
         Field {
-            tag,
+            tag: tag.into(),
             indicator1,
             indicator2,
             subfields: SmallVec::new(),
@@ -1089,20 +1093,15 @@ impl Field {
     /// ```
     /// use mrrc::Field;
     ///
-    /// let field = Field::builder("245".to_string(), '1', '0')
+    /// let field = Field::builder("245", '1', '0')
     ///     .subfield('a', "The Great Gatsby".to_string())
     ///     .subfield('c', "F. Scott Fitzgerald".to_string())
     ///     .build();
     /// ```
     #[must_use]
-    pub fn builder(tag: String, indicator1: char, indicator2: char) -> FieldBuilder {
+    pub fn builder(tag: impl Into<Tag>, indicator1: char, indicator2: char) -> FieldBuilder {
         FieldBuilder {
-            field: Field {
-                tag,
-                indicator1,
-                indicator2,
-                subfields: SmallVec::new(),
-            },
+            field: Field::new(tag, indicator1, indicator2),
         }
     }
 
@@ -1143,7 +1142,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// for subfield in field.subfields() {
     ///     println!("Code: {}, Value: {}", subfield.code, subfield.value);
@@ -1159,7 +1158,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("100".to_string(), '1', ' ');
+    /// # let mut field = Field::new("100", '1', ' ');
     /// # field.add_subfield('a', "Fitzgerald, F. Scott".to_string());
     /// for value in field.subfields_by_code('a') {
     ///     println!("Author: {}", value);
@@ -1181,7 +1180,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// let values = field.get_subfields(&['a', 'b', 'c']);
     /// ```
@@ -1204,7 +1203,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// let subfields = field.subfields_as_dict();
     /// for (code, values) in subfields {
@@ -1235,7 +1234,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// let mut field = Field::new("245".to_string(), '1', '0');
+    /// let mut field = Field::new("245", '1', '0');
     /// field.add_subfield_str('a', "The Great Gatsby /");
     /// field.add_subfield_str('c', " F. Scott Fitzgerald. ");
     /// assert_eq!(field.value(), "The Great Gatsby / F. Scott Fitzgerald.");
@@ -1267,7 +1266,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// let mut field = Field::new("650".to_string(), ' ', '0');
+    /// let mut field = Field::new("650", ' ', '0');
     /// field.add_subfield_str('6', "880-01");
     /// field.add_subfield_str('a', "Cats");
     /// field.add_subfield_str('x', "Behavior");
@@ -1371,7 +1370,7 @@ impl Field {
     ///
     /// ```
     /// # use mrrc::Field;
-    /// # let mut field = Field::new("245".to_string(), '1', '0');
+    /// # let mut field = Field::new("245", '1', '0');
     /// # field.add_subfield('a', "The Great Gatsby".to_string());
     /// field.update_subfield_values('a', "new value");
     /// ```
@@ -1410,7 +1409,7 @@ impl Field {
 ///
 /// ```
 /// # use mrrc::Field;
-/// # let mut field = Field::new("245".to_string(), '1', '0');
+/// # let mut field = Field::new("245", '1', '0');
 /// # field.add_subfield('a', "The Great Gatsby".to_string());
 /// let title = &field['a'];
 /// ```
@@ -1436,7 +1435,7 @@ fn is_python_whitespace(c: char) -> bool {
 /// ```
 /// use mrrc::Field;
 ///
-/// let field = Field::builder("245".to_string(), '1', '0')
+/// let field = Field::builder("245", '1', '0')
 ///     .subfield('a', "Title".to_string())
 ///     .subfield('b', "Subtitle".to_string())
 ///     .build();

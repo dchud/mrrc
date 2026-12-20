@@ -8,6 +8,7 @@ use crate::leader::Leader;
 use crate::marc_record::MarcRecord;
 use crate::record::{Field, TagIndexMap};
 use crate::record_helpers::control_field_char_at;
+use crate::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 /// A MARC Authority record (Type Z, Leader/06 = 'z')
@@ -106,8 +107,11 @@ impl AuthorityRecord {
     }
 
     /// Add a control field
-    pub fn add_control_field(&mut self, tag: String, value: String) {
-        self.control_fields.entry(tag).or_default().push(value);
+    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
+        self.control_fields
+            .entry(tag.into())
+            .or_default()
+            .push(value);
     }
 
     /// Get the first control field value for a tag
@@ -351,7 +355,7 @@ impl MarcRecord for AuthorityRecord {
         &mut self.leader
     }
 
-    fn add_control_field(&mut self, tag: impl Into<String>, value: impl Into<String>) {
+    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
         self.control_fields
             .entry(tag.into())
             .or_default()
@@ -391,7 +395,7 @@ pub struct AuthorityRecordBuilder {
 impl AuthorityRecordBuilder {
     /// Add a control field
     #[must_use]
-    pub fn control_field(mut self, tag: String, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
@@ -501,7 +505,7 @@ mod tests {
 
         // Test personal name heading
         let field = Field {
-            tag: "100".to_string(),
+            tag: "100".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![],
@@ -511,7 +515,7 @@ mod tests {
 
         // Test topical term heading
         let field = Field {
-            tag: "150".to_string(),
+            tag: "150".into(),
             indicator1: ' ',
             indicator2: '0',
             subfields: smallvec::smallvec![],
@@ -657,7 +661,7 @@ mod tests {
     fn test_add_tracings() {
         let leader = create_test_leader();
         let see_from = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -667,7 +671,7 @@ mod tests {
         };
 
         let see_also = Field {
-            tag: "500".to_string(),
+            tag: "500".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -689,7 +693,7 @@ mod tests {
     fn test_add_notes() {
         let leader = create_test_leader();
         let source_note = Field {
-            tag: "670".to_string(),
+            tag: "670".into(),
             indicator1: ' ',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -723,7 +727,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
         let field_a = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -732,7 +736,7 @@ mod tests {
             }],
         };
         let field_b = Field {
-            tag: "400".to_string(),
+            tag: "400".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {
@@ -759,7 +763,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
         let field = Field {
-            tag: "100".to_string(),
+            tag: "100".into(),
             indicator1: '1',
             indicator2: ' ',
             subfields: smallvec::smallvec![Subfield {

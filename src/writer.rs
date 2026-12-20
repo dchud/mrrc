@@ -17,7 +17,7 @@
 //! let mut writer = MarcWriter::new(&mut file);
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -131,7 +131,7 @@ impl<W: Write> MarcWriter<W> {
     /// {
     ///     let mut writer = MarcWriter::new(&mut buffer);
     ///     let mut record = Record::new(Leader::default());
-    ///     let mut field = Field::new("245".to_string(), '1', '0');
+    ///     let mut field = Field::new("245", '1', '0');
     ///     field.add_subfield('a', "Title".to_string());
     ///     record.add_field(field);
     ///     writer.write_record(&record)?;

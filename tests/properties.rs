@@ -219,7 +219,7 @@ fn arb_data_field_with(value: BoxedStrategy<String>) -> BoxedStrategy<Field> {
         prop::collection::vec(arb_subfield_with(value), 1..=5),
     )
         .prop_map(|(tag, ind1, ind2, subfields)| Field {
-            tag,
+            tag: tag.into(),
             indicator1: ind1,
             indicator2: ind2,
             subfields: SmallVec::from_vec(subfields),
@@ -862,7 +862,7 @@ fn arb_record_with_bad_subfield_code() -> BoxedStrategy<Vec<u8>> {
             };
             let mut record = Record::new(leader);
             record.add_field(Field {
-                tag: "020".to_string(),
+                tag: "020".into(),
                 indicator1: ' ',
                 indicator2: ' ',
                 subfields: SmallVec::from_vec(vec![Subfield { code: 'a', value }]),

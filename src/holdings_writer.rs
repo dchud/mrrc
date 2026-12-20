@@ -228,7 +228,7 @@ mod tests {
         let mut record = HoldingsRecord::new(leader);
 
         let location = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -254,7 +254,7 @@ mod tests {
         record.add_control_field("001".to_string(), "ocm00098765".to_string());
 
         let location = Field {
-            tag: "852".to_string(),
+            tag: "852".into(),
             indicator1: ' ',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {
@@ -265,7 +265,7 @@ mod tests {
         record.add_location(location);
 
         let textual = Field {
-            tag: "866".to_string(),
+            tag: "866".into(),
             indicator1: '4',
             indicator2: '1',
             subfields: smallvec::smallvec![Subfield {

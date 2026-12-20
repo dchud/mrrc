@@ -34,7 +34,7 @@
 //! use mrrc::{Record, Field, Leader, dublin_core};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -48,7 +48,7 @@
 //! use mrrc::{Record, Field, Leader, dublin_core};
 //!
 //! let mut record = Record::new(Leader::default());
-//! let mut field = Field::new("245".to_string(), '1', '0');
+//! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Title".to_string());
 //! record.add_field(field);
 //!
@@ -111,7 +111,7 @@ pub struct DublinCoreRecord {
 /// use mrrc::{Record, Field, Leader, dublin_core};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "My Book".to_string());
 /// record.add_field(field);
 ///
@@ -156,7 +156,7 @@ pub fn record_to_dublin_core(record: &Record) -> Result<DublinCoreRecord> {
 /// use mrrc::{Record, Field, Leader, dublin_core};
 ///
 /// let mut record = Record::new(Leader::default());
-/// let mut field = Field::new("245".to_string(), '1', '0');
+/// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "My Book".to_string());
 /// record.add_field(field);
 ///
