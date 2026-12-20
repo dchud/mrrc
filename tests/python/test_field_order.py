@@ -201,6 +201,32 @@ class TestLookupsKeepRecordOrder:
         assert record.get_field("500")["a"] == expected.get("500")["a"]
 
 
+class TestTagLookupsCoverBothKinds:
+    """``in``, ``record[tag]``, and ``remove_fields`` find a field by its
+    tag, whether it is a control field or a data field."""
+
+    def test_control_field_with_a_data_field_tag(self):
+        record = Record(fields=[_mrrc_field("245", "Title")])
+        record.add_control_field("010", "control")
+
+        assert "010" in record
+        assert record["010"].data == "control"
+        record.remove_fields("010")
+        assert "010" not in record
+        assert [f.tag for f in record.get_fields()] == ["245"]
+
+    def test_data_field_with_a_control_field_tag(self):
+        record = Record(
+            fields=[Field("001", " ", " ", subfields=[Subfield("a", "x")])]
+        )
+
+        assert "001" in record
+        assert record["001"]["a"] == "x"
+        record.remove_field("001")
+        assert "001" not in record
+        assert record.get_fields() == []
+
+
 class TestOrderedAndGroupedInsertion:
     @pytest.mark.parametrize(
         "method", ["add_ordered_field", "add_grouped_field"]

@@ -109,14 +109,6 @@ __version__ = _mrrc.__version__
 __author__ = "MRRC Contributors"
 
 
-def _is_control_tag(tag: str) -> bool:
-    """Check if a tag is a control field tag (001-009).
-
-    Matches pymarc's logic: tag < '010' and tag.isdigit().
-    """
-    return tag < "010" and tag.isdigit()
-
-
 class StaleFieldError(MrrcException):
     """A field handle was invalidated by record modification.
 
@@ -1154,10 +1146,8 @@ class Record:
         return str(self._inner)
 
     def __contains__(self, tag: str) -> bool:
-        """Check if a field with given tag exists in record."""
-        if _is_control_tag(tag):
-            return self._inner.control_field(tag) is not None
-        return self.get_field(tag) is not None
+        """Whether the record has a field with ``tag``, control or data."""
+        return self._inner.first_entry(tag) is not None
 
     def __iter__(self):
         """Iterate over all fields (control and data) as live handles.
@@ -1272,11 +1262,9 @@ class Record:
         return _wrap_field(self._inner.remove_field_at(tag, occurrence))
 
     def _remove_tag(self, tag: str) -> None:
-        """Remove all fields with the given tag, control tags included."""
-        if _is_control_tag(tag):
-            self._inner.remove_control_field(tag)
-        else:
-            self._inner.remove_field(tag)
+        """Remove all fields with the given tag, control and data fields."""
+        self._inner.remove_control_field(tag)
+        self._inner.remove_field(tag)
 
     def _remove_one(self, field: "Field") -> None:
         """Remove exactly one field.
