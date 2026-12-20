@@ -91,6 +91,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python: reading through a field obtained from a record (`field['a']`, `field.value()`, and
   the like) no longer copies the field out of the record when the record's fields have not
   changed since the field was last read or written, which makes such reads 20-30% faster.
+- Reading ISO 2709 takes about 15-20% less time and makes a third fewer allocations, because
+  field tags are stored inline. Writing takes 15-30% less time: the writer no longer looks up
+  the record's control number for every field.
 
 ### Documentation
 
