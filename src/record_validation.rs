@@ -524,9 +524,9 @@ mod tests {
     #[test]
     fn test_validate_record_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001".to_string(), "12345".to_string())
+            .control_field("001", "12345".to_string())
             .control_field(
-                "008".to_string(),
+                "008",
                 "000000s0000    xx u          00  0 eng d".to_string(),
             )
             .build();
@@ -537,7 +537,7 @@ mod tests {
     fn test_validate_record_missing_001() {
         let record = Record::builder(create_test_leader())
             .control_field(
-                "008".to_string(),
+                "008",
                 "000000s0000    xx u          00  0 eng d".to_string(),
             )
             .build();
@@ -547,7 +547,7 @@ mod tests {
     #[test]
     fn test_validate_record_missing_008() {
         let record = Record::builder(create_test_leader())
-            .control_field("001".to_string(), "12345".to_string())
+            .control_field("001", "12345".to_string())
             .build();
         assert!(RecordStructureValidator::validate_record(&record).is_err());
     }
@@ -555,9 +555,9 @@ mod tests {
     #[test]
     fn test_is_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001".to_string(), "12345".to_string())
+            .control_field("001", "12345".to_string())
             .control_field(
-                "008".to_string(),
+                "008",
                 "000000s0000    xx u          00  0 eng d".to_string(),
             )
             .build();
@@ -567,9 +567,9 @@ mod tests {
     #[test]
     fn test_validate_directory_structure_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001".to_string(), "12345".to_string())
+            .control_field("001", "12345".to_string())
             .control_field(
-                "008".to_string(),
+                "008",
                 "000000s0000    xx u          00  0 eng d".to_string(),
             )
             .build();
@@ -741,9 +741,9 @@ mod tests {
         let mut leader = create_test_leader();
         leader.record_length = 100_000; // Exceeds max
         let record = Record::builder(leader)
-            .control_field("001".to_string(), "12345".to_string())
+            .control_field("001", "12345".to_string())
             .control_field(
-                "008".to_string(),
+                "008",
                 "000000s0000    xx u          00  0 eng d".to_string(),
             )
             .build();

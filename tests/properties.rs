@@ -550,7 +550,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = Record::new(leader);
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 
@@ -1518,7 +1518,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = AuthorityRecord::new(leader);
-        let mut field = Field::new("100".to_string(), '1', '0');
+        let mut field = Field::new("100", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 
@@ -1546,7 +1546,7 @@ proptest! {
     ) {
         let value = "a".repeat(value_len);
         let mut record = HoldingsRecord::new(leader);
-        let mut field = Field::new("852".to_string(), '1', '0');
+        let mut field = Field::new("852", '1', '0');
         field.add_subfield('a', value.clone());
         record.add_field(field);
 

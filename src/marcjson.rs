@@ -204,9 +204,9 @@ mod tests {
     #[test]
     fn test_record_to_marcjson() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -230,9 +230,9 @@ mod tests {
     #[test]
     fn test_marcjson_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
@@ -250,7 +250,7 @@ mod tests {
     fn test_marcjson_with_multiple_subfields() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject".to_string());
         field.add_subfield('v', "Subdivision".to_string());
         field.add_subfield('x', "General subdivision".to_string());
@@ -270,7 +270,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -286,7 +286,7 @@ mod tests {
     fn test_marcjson_with_space_indicators() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("500".to_string(), ' ', ' ');
+        let mut field = Field::new("500", ' ', ' ');
         field.add_subfield('a', "General note".to_string());
         record.add_field(field);
 

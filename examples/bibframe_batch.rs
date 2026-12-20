@@ -57,14 +57,14 @@ fn main() {
         let mut record = Record::new(leader);
 
         // Add control fields
-        record.add_control_field("001".to_string(), (*control_num).to_string());
+        record.add_control_field("001", (*control_num).to_string());
         record.add_control_field(
-            "008".to_string(),
+            "008",
             "040520s2023    xxu           000 0 eng  ".to_string(),
         );
 
         // Add title
-        let mut f245 = Field::new("245".to_string(), '1', '0');
+        let mut f245 = Field::new("245", '1', '0');
         f245.add_subfield('a', format!("{title} /"));
         f245.add_subfield('c', "by Various Authors.".to_string());
         record.add_field(f245);

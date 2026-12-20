@@ -535,7 +535,7 @@ mod tests {
         let leader = create_test_leader();
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "000101n| a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -574,7 +574,7 @@ mod tests {
         // Received and complete (position 6 = '1')
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001011 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -586,7 +586,7 @@ mod tests {
         // On order (position 6 = '2')
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001012 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -598,7 +598,7 @@ mod tests {
         // Received and incomplete (position 6 = '3')
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "0001013 a azannaabn          |a aaa      ".to_string(),
             )
             .build();
@@ -614,10 +614,7 @@ mod tests {
 
         // Purchase (position 7 = 'p')
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1pzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1pzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -626,10 +623,7 @@ mod tests {
 
         // Gift (position 7 = 'g')
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008".to_string(),
-                "00010n1gzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1gzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -644,7 +638,7 @@ mod tests {
         // Create a 40-character 008 field with position 16 = '1' (Complete)
         let field_008_str = "0000001pzzzzzzzz1                       ".to_string();
         let record = HoldingsRecord::builder(leader)
-            .control_field("008".to_string(), field_008_str)
+            .control_field("008", field_008_str)
             .build();
         assert_eq!(record.completeness(), Some(Completeness::Complete));
     }
@@ -697,8 +691,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001".to_string(), "ocm00123456".to_string());
-        record.add_control_field("005".to_string(), "20250101".to_string());
+        record.add_control_field("001", "ocm00123456".to_string());
+        record.add_control_field("005", "20250101".to_string());
 
         assert_eq!(record.get_control_field("001"), Some("ocm00123456"));
         assert_eq!(record.get_control_field("005"), Some("20250101"));
@@ -714,7 +708,7 @@ mod tests {
 
         // 008 field too short
         let record = HoldingsRecord::builder(leader)
-            .control_field("008".to_string(), "000".to_string())
+            .control_field("008", "000".to_string())
             .build();
         assert_eq!(record.acquisition_status(), None);
     }
@@ -725,10 +719,7 @@ mod tests {
 
         // Unknown
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1uzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1uzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -737,10 +728,7 @@ mod tests {
 
         // Free
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1fzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1fzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -749,10 +737,7 @@ mod tests {
 
         // Legal deposit
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1lzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1lzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -761,10 +746,7 @@ mod tests {
 
         // Membership
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008".to_string(),
-                "00010n1mzannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1mzannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -773,10 +755,7 @@ mod tests {
 
         // Exchange
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008".to_string(),
-                "00010n1ezannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "00010n1ezannaabn          |a aaa      ".to_string())
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -791,7 +770,7 @@ mod tests {
         // Incomplete
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz2                       ".to_string(),
             )
             .build();
@@ -800,7 +779,7 @@ mod tests {
         // Scattered
         let record = HoldingsRecord::builder(leader.clone())
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz3                       ".to_string(),
             )
             .build();
@@ -809,7 +788,7 @@ mod tests {
         // Not applicable
         let record = HoldingsRecord::builder(leader)
             .control_field(
-                "008".to_string(),
+                "008",
                 "0000001pzzzzzzzz4                       ".to_string(),
             )
             .build();
@@ -982,7 +961,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
-        record.add_control_field("001".to_string(), "h00123456".to_string());
+        record.add_control_field("001", "h00123456".to_string());
 
         let err = record
             .get_field_or_err("999")

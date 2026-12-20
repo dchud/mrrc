@@ -1141,9 +1141,9 @@ mod tests {
     fn test_basic_roundtrip() {
         // Create a MARC record
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test123".to_string());
+        record.add_control_field("001", "test123".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title".to_string());
         record.add_field(field);
 
@@ -1169,9 +1169,9 @@ mod tests {
     #[test]
     fn test_creator_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test456".to_string());
+        record.add_control_field("001", "test456".to_string());
 
-        let mut field = Field::new("100".to_string(), '1', ' ');
+        let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John".to_string());
         field.add_subfield('4', "aut".to_string());
         record.add_field(field);
@@ -1187,9 +1187,9 @@ mod tests {
     #[test]
     fn test_subject_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test789".to_string());
+        record.add_control_field("001", "test789".to_string());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Computer science".to_string());
         record.add_field(field);
 
@@ -1203,9 +1203,9 @@ mod tests {
     #[test]
     fn test_identifier_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "testabc".to_string());
+        record.add_control_field("001", "testabc".to_string());
 
-        let mut field = Field::new("020".to_string(), ' ', ' ');
+        let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780123456789".to_string());
         record.add_field(field);
 
@@ -1226,9 +1226,9 @@ mod tests {
     #[test]
     fn test_publication_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "testdef".to_string());
+        record.add_control_field("001", "testdef".to_string());
 
-        let mut field = Field::new("264".to_string(), ' ', '1');
+        let mut field = Field::new("264", ' ', '1');
         field.add_subfield('a', "New York".to_string());
         field.add_subfield('b', "Publisher".to_string());
         field.add_subfield('c', "2020".to_string());
@@ -1271,10 +1271,10 @@ mod tests {
     #[test]
     fn test_series_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "series_test".to_string());
+        record.add_control_field("001", "series_test".to_string());
 
         // Add 830 - Series added entry
-        let mut field_830 = Field::new("830".to_string(), ' ', '0');
+        let mut field_830 = Field::new("830", ' ', '0');
         field_830.add_subfield('a', "Computer science series".to_string());
         record.add_field(field_830);
 
@@ -1296,10 +1296,10 @@ mod tests {
     #[test]
     fn test_linking_entry_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "linking_test".to_string());
+        record.add_control_field("001", "linking_test".to_string());
 
         // Add 780 - Preceding entry
-        let mut field_780 = Field::new("780".to_string(), '0', '0');
+        let mut field_780 = Field::new("780", '0', '0');
         field_780.add_subfield('t', "Previous Title".to_string());
         field_780.add_subfield('x', "1234-5678".to_string());
         record.add_field(field_780);
@@ -1328,10 +1328,10 @@ mod tests {
     #[test]
     fn test_series_statement_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "series490_test".to_string());
+        record.add_control_field("001", "series490_test".to_string());
 
         // Add 490 - Series statement
-        let mut field_490 = Field::new("490".to_string(), '0', ' ');
+        let mut field_490 = Field::new("490", '0', ' ');
         field_490.add_subfield('a', "Library science series".to_string());
         field_490.add_subfield('v', "vol. 5".to_string());
         record.add_field(field_490);

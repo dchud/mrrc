@@ -1491,7 +1491,7 @@ mod tests {
     #[test]
     fn test_title_extraction() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title".to_string());
         record.add_field(field);
 
@@ -1502,7 +1502,7 @@ mod tests {
     #[test]
     fn test_title_with_subtitle() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Main Title".to_string());
         field.add_subfield('b', "Subtitle".to_string());
         record.add_field(field);
@@ -1515,7 +1515,7 @@ mod tests {
     #[test]
     fn test_personal_name() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("100".to_string(), '1', ' ');
+        let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John".to_string());
         field.add_subfield('d', "1920-2000".to_string());
         record.add_field(field);
@@ -1529,7 +1529,7 @@ mod tests {
     #[test]
     fn test_corporate_name() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("110".to_string(), '2', ' ');
+        let mut field = Field::new("110", '2', ' ');
         field.add_subfield('a', "Library of Congress".to_string());
         record.add_field(field);
 
@@ -1541,7 +1541,7 @@ mod tests {
     #[test]
     fn test_origin_info() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("260".to_string(), ' ', ' ');
+        let mut field = Field::new("260", ' ', ' ');
         field.add_subfield('a', "New York :".to_string());
         field.add_subfield('b', "Penguin Books,".to_string());
         field.add_subfield('c', "2020.".to_string());
@@ -1557,7 +1557,7 @@ mod tests {
     #[test]
     fn test_physical_description() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("300".to_string(), ' ', ' ');
+        let mut field = Field::new("300", ' ', ' ');
         field.add_subfield('a', "300 pages :".to_string());
         field.add_subfield('b', "illustrations ;".to_string());
         field.add_subfield('c', "24 cm".to_string());
@@ -1572,7 +1572,7 @@ mod tests {
     #[test]
     fn test_subject_topical() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Science Fiction".to_string());
         record.add_field(field);
 
@@ -1584,7 +1584,7 @@ mod tests {
     #[test]
     fn test_subject_geographic() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("651".to_string(), ' ', '0');
+        let mut field = Field::new("651", ' ', '0');
         field.add_subfield('a', "United States".to_string());
         record.add_field(field);
 
@@ -1596,7 +1596,7 @@ mod tests {
     #[test]
     fn test_isbn() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("020".to_string(), ' ', ' ');
+        let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780142424346".to_string());
         record.add_field(field);
 
@@ -1607,7 +1607,7 @@ mod tests {
     #[test]
     fn test_xml_escaping() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title with <brackets> & ampersand".to_string());
         record.add_field(field);
 
@@ -2019,28 +2019,28 @@ mod tests {
     fn test_mods_roundtrip() {
         // Build a MARC record, write to MODS, read back
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test123".to_string());
+        record.add_control_field("001", "test123".to_string());
 
-        let mut f245 = Field::new("245".to_string(), '1', '0');
+        let mut f245 = Field::new("245", '1', '0');
         f245.add_subfield('a', "Test Title".to_string());
         f245.add_subfield('b', "A Subtitle".to_string());
         record.add_field(f245);
 
-        let mut f100 = Field::new("100".to_string(), '1', ' ');
+        let mut f100 = Field::new("100", '1', ' ');
         f100.add_subfield('a', "Smith, Jane".to_string());
         record.add_field(f100);
 
-        let mut f260 = Field::new("260".to_string(), ' ', ' ');
+        let mut f260 = Field::new("260", ' ', ' ');
         f260.add_subfield('a', "New York :".to_string());
         f260.add_subfield('b', "Penguin,".to_string());
         f260.add_subfield('c', "2020.".to_string());
         record.add_field(f260);
 
-        let mut f020 = Field::new("020".to_string(), ' ', ' ');
+        let mut f020 = Field::new("020", ' ', ' ');
         f020.add_subfield('a', "9780142424346".to_string());
         record.add_field(f020);
 
-        let mut f650 = Field::new("650".to_string(), ' ', '0');
+        let mut f650 = Field::new("650", ' ', '0');
         f650.add_subfield('a', "Rust programming".to_string());
         record.add_field(f650);
 

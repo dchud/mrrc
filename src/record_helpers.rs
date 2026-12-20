@@ -446,9 +446,9 @@ mod tests {
             reserved: "4500".to_string(),
         });
 
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut title_field = Field::new("245".to_string(), '1', '0');
+        let mut title_field = Field::new("245", '1', '0');
         title_field.subfields.push(Subfield {
             code: 'a',
             value: "Test Title".to_string(),
@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn test_trait_location() {
         let mut record = create_test_record();
-        let mut location_field = Field::new("852".to_string(), ' ', ' ');
+        let mut location_field = Field::new("852", ' ', ' ');
         location_field.subfields.push(Subfield {
             code: 'a',
             value: "Main Library".to_string(),
@@ -503,7 +503,7 @@ mod tests {
     #[test]
     fn test_trait_notes() {
         let mut record = create_test_record();
-        let mut notes_field = Field::new("500".to_string(), ' ', ' ');
+        let mut notes_field = Field::new("500", ' ', ' ');
         notes_field.subfields.push(Subfield {
             code: 'a',
             value: "General note".to_string(),
@@ -525,7 +525,7 @@ mod tests {
     #[test]
     fn test_trait_uniform_title() {
         let mut record = create_test_record();
-        let mut uniform_title_field = Field::new("130".to_string(), ' ', ' ');
+        let mut uniform_title_field = Field::new("130", ' ', ' ');
         uniform_title_field.subfields.push(Subfield {
             code: 'a',
             value: "Standardized Title".to_string(),
@@ -538,7 +538,7 @@ mod tests {
     #[test]
     fn test_trait_sudoc() {
         let mut record = create_test_record();
-        let mut sudoc_field = Field::new("086".to_string(), ' ', ' ');
+        let mut sudoc_field = Field::new("086", ' ', ' ');
         sudoc_field.subfields.push(Subfield {
             code: 'a',
             value: "I 19.2:En 3".to_string(),
@@ -551,7 +551,7 @@ mod tests {
     #[test]
     fn test_trait_issn_title() {
         let mut record = create_test_record();
-        let mut issn_title_field = Field::new("222".to_string(), ' ', ' ');
+        let mut issn_title_field = Field::new("222", ' ', ' ');
         issn_title_field.subfields.push(Subfield {
             code: 'a',
             value: "Key Title".to_string(),
@@ -564,7 +564,7 @@ mod tests {
     #[test]
     fn test_trait_issnl() {
         let mut record = create_test_record();
-        let mut issnl_field = Field::new("024".to_string(), ' ', ' ');
+        let mut issnl_field = Field::new("024", ' ', ' ');
         issnl_field.subfields.push(Subfield {
             code: 'a',
             value: "1234-5678".to_string(),
@@ -577,7 +577,7 @@ mod tests {
     #[test]
     fn test_publisher_from_260() {
         let mut record = create_test_record();
-        let mut f260 = Field::new("260".to_string(), ' ', ' ');
+        let mut f260 = Field::new("260", ' ', ' ');
         f260.subfields.push(Subfield {
             code: 'b',
             value: "Addison-Wesley,".to_string(),
@@ -591,7 +591,7 @@ mod tests {
     fn test_publisher_from_264_rda() {
         let mut record = create_test_record();
         // 264 with ind2='1' (publication)
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'b',
             value: "The MIT Press,".to_string(),
@@ -604,14 +604,14 @@ mod tests {
     #[test]
     fn test_publisher_prefers_260_over_264() {
         let mut record = create_test_record();
-        let mut f260 = Field::new("260".to_string(), ' ', ' ');
+        let mut f260 = Field::new("260", ' ', ' ');
         f260.subfields.push(Subfield {
             code: 'b',
             value: "Old Publisher,".to_string(),
         });
         record.add_field(f260);
 
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'b',
             value: "New Publisher,".to_string(),
@@ -625,7 +625,7 @@ mod tests {
     fn test_publisher_ignores_264_non_publication() {
         let mut record = create_test_record();
         // 264 with ind2='3' (manufacture), should be ignored
-        let mut f264_mfg = Field::new("264".to_string(), ' ', '3');
+        let mut f264_mfg = Field::new("264", ' ', '3');
         f264_mfg.subfields.push(Subfield {
             code: 'b',
             value: "Some Printer,".to_string(),
@@ -638,7 +638,7 @@ mod tests {
     #[test]
     fn test_place_of_publication_from_264_rda() {
         let mut record = create_test_record();
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'a',
             value: "Cambridge, Massachusetts :".to_string(),
@@ -654,7 +654,7 @@ mod tests {
     #[test]
     fn test_publication_date_from_264_rda() {
         let mut record = create_test_record();
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'c',
             value: "[2022]".to_string(),
@@ -667,7 +667,7 @@ mod tests {
     #[test]
     fn test_publication_info_from_264_rda() {
         let mut record = create_test_record();
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'a',
             value: "Cambridge, Massachusetts :".to_string(),
@@ -692,7 +692,7 @@ mod tests {
     #[test]
     fn test_publication_year_from_264_rda() {
         let mut record = create_test_record();
-        let mut f264 = Field::new("264".to_string(), ' ', '1');
+        let mut f264 = Field::new("264", ' ', '1');
         f264.subfields.push(Subfield {
             code: 'c',
             value: "[2022]".to_string(),
@@ -707,7 +707,7 @@ mod tests {
         let mut record = create_test_record();
 
         // 600 — Personal Name Subject
-        let mut f600 = Field::new("600".to_string(), '1', '0');
+        let mut f600 = Field::new("600", '1', '0');
         f600.subfields.push(Subfield {
             code: 'a',
             value: "Maimonides, Moses,".to_string(),
@@ -715,7 +715,7 @@ mod tests {
         record.add_field(f600);
 
         // 650 — Topical Term
-        let mut f650 = Field::new("650".to_string(), ' ', '0');
+        let mut f650 = Field::new("650", ' ', '0');
         f650.subfields.push(Subfield {
             code: 'a',
             value: "Jewish law.".to_string(),
@@ -723,7 +723,7 @@ mod tests {
         record.add_field(f650);
 
         // 655 — Genre/Form
-        let mut f655 = Field::new("655".to_string(), ' ', '7');
+        let mut f655 = Field::new("655", ' ', '7');
         f655.subfields.push(Subfield {
             code: 'a',
             value: "Commentaries.".to_string(),
@@ -731,7 +731,7 @@ mod tests {
         record.add_field(f655);
 
         // 690 — Local Subject
-        let mut f690 = Field::new("690".to_string(), ' ', ' ');
+        let mut f690 = Field::new("690", ' ', ' ');
         f690.subfields.push(Subfield {
             code: 'a',
             value: "Local topic".to_string(),

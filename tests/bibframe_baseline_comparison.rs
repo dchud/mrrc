@@ -247,31 +247,31 @@ fn compare_baseline_with_record(
 /// Build a record equivalent to simple-record.xml baseline.
 fn build_simple_record() -> Record {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001".to_string(), "13600108".to_string());
+    record.add_control_field("001", "13600108".to_string());
     record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2001    dk a   j      000 1 dan  ".to_string(),
     );
 
     // 010 - LCCN
-    let mut f010 = Field::new("010".to_string(), ' ', ' ');
+    let mut f010 = Field::new("010", ' ', ' ');
     f010.add_subfield('a', "2004436018".to_string());
     record.add_field(f010);
 
     // 020 - ISBN
-    let mut f020 = Field::new("020".to_string(), ' ', ' ');
+    let mut f020 = Field::new("020", ' ', ' ');
     f020.add_subfield('a', "8759517352".to_string());
     record.add_field(f020);
 
     // 100 - Main entry
-    let mut f100 = Field::new("100".to_string(), '1', ' ');
+    let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Andersen, H. C.".to_string());
     f100.add_subfield('q', "(Hans Christian),".to_string());
     f100.add_subfield('d', "1805-1875.".to_string());
     record.add_field(f100);
 
     // 245 - Title
-    let mut f245 = Field::new("245".to_string(), '1', '0');
+    let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Ole Lukøie /".to_string());
     f245.add_subfield(
         'c',
@@ -280,26 +280,26 @@ fn build_simple_record() -> Record {
     record.add_field(f245);
 
     // 260 - Publication
-    let mut f260 = Field::new("260".to_string(), ' ', ' ');
+    let mut f260 = Field::new("260", ' ', ' ');
     f260.add_subfield('a', "[København?] :".to_string());
     f260.add_subfield('b', "Lindhardt og Ringhof,".to_string());
     f260.add_subfield('c', "c2001.".to_string());
     record.add_field(f260);
 
     // 300 - Physical description
-    let mut f300 = Field::new("300".to_string(), ' ', ' ');
+    let mut f300 = Field::new("300", ' ', ' ');
     f300.add_subfield('a', "1 v. (unpaged) :".to_string());
     f300.add_subfield('b', "col. ill. ;".to_string());
     f300.add_subfield('c', "23 cm.".to_string());
     record.add_field(f300);
 
     // 500 - Note
-    let mut f500 = Field::new("500".to_string(), ' ', ' ');
+    let mut f500 = Field::new("500", ' ', ' ');
     f500.add_subfield('a', "Text based on the original work.".to_string());
     record.add_field(f500);
 
     // 700 - Added entry
-    let mut f700 = Field::new("700".to_string(), '1', ' ');
+    let mut f700 = Field::new("700", '1', ' ');
     f700.add_subfield('a', "Dickmeiss, Otto,".to_string());
     f700.add_subfield('e', "ill.".to_string());
     record.add_field(f700);
@@ -352,13 +352,13 @@ fn test_baseline_simple_record() {
 fn test_baseline_titles() {
     // Build a record with various title fields
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001".to_string(), "1".to_string());
+    record.add_control_field("001", "1".to_string());
     record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2001    xxu           000 0 eng  ".to_string(),
     );
 
-    let mut f245 = Field::new("245".to_string(), '1', '0');
+    let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Test title /".to_string());
     f245.add_subfield('b', "subtitle ;".to_string());
     f245.add_subfield('c', "by Author.".to_string());
@@ -380,19 +380,19 @@ fn test_baseline_titles() {
 fn test_baseline_names_agents() {
     // Build a record with name entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001".to_string(), "1".to_string());
+    record.add_control_field("001", "1".to_string());
     record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2001    xxu           000 0 eng  ".to_string(),
     );
 
-    let mut f100 = Field::new("100".to_string(), '1', ' ');
+    let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Smith, John,".to_string());
     f100.add_subfield('d', "1950-".to_string());
     f100.add_subfield('4', "aut".to_string());
     record.add_field(f100);
 
-    let mut f700 = Field::new("700".to_string(), '1', ' ');
+    let mut f700 = Field::new("700", '1', ' ');
     f700.add_subfield('a', "Jones, Mary,".to_string());
     f700.add_subfield('e', "editor.".to_string());
     record.add_field(f700);
@@ -414,13 +414,13 @@ fn test_baseline_names_agents() {
 fn test_baseline_subjects() {
     // Build a record with subject entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001".to_string(), "1".to_string());
+    record.add_control_field("001", "1".to_string());
     record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2001    xxu           000 0 eng  ".to_string(),
     );
 
-    let mut f650 = Field::new("650".to_string(), ' ', '0');
+    let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "Computer science".to_string());
     f650.add_subfield('x', "Study and teaching.".to_string());
     record.add_field(f650);
@@ -441,18 +441,18 @@ fn test_baseline_subjects() {
 fn test_baseline_linking_entries() {
     // Build a record with linking entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001".to_string(), "1".to_string());
+    record.add_control_field("001", "1".to_string());
 
-    let mut f245 = Field::new("245".to_string(), '0', '0');
+    let mut f245 = Field::new("245", '0', '0');
     f245.add_subfield('a', "College English.".to_string());
     record.add_field(f245);
 
-    let mut f780 = Field::new("780".to_string(), '0', '0');
+    let mut f780 = Field::new("780", '0', '0');
     f780.add_subfield('t', "Previous title".to_string());
     f780.add_subfield('x', "1234-5678".to_string());
     record.add_field(f780);
 
-    let mut f785 = Field::new("785".to_string(), '0', '0');
+    let mut f785 = Field::new("785", '0', '0');
     f785.add_subfield('t', "Later title".to_string());
     record.add_field(f785);
 

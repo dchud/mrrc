@@ -33,7 +33,7 @@ impl ExampleRecord {
 #[test]
 fn test_macro_generates_add_method() {
     let mut record = ExampleRecord::new(make_leader());
-    let field = Field::new("245".to_string(), '1', '0');
+    let field = Field::new("245", '1', '0');
 
     record.add_first_field(field);
     assert_eq!(record.first_fields().len(), 1);
@@ -42,8 +42,8 @@ fn test_macro_generates_add_method() {
 #[test]
 fn test_macro_generates_get_method() {
     let mut record = ExampleRecord::new(make_leader());
-    let field1 = Field::new("245".to_string(), '1', '0');
-    let field2 = Field::new("650".to_string(), ' ', '0');
+    let field1 = Field::new("245", '1', '0');
+    let field2 = Field::new("650", ' ', '0');
 
     record.add_first_field(field1);
     record.add_first_field(field2);
@@ -58,8 +58,8 @@ fn test_macro_generates_get_method() {
 fn test_macro_multiple_collections() {
     let mut record = ExampleRecord::new(make_leader());
 
-    let field1 = Field::new("100".to_string(), '1', ' ');
-    let field2 = Field::new("700".to_string(), '1', ' ');
+    let field1 = Field::new("100", '1', ' ');
+    let field2 = Field::new("700", '1', ' ');
 
     record.add_first_field(field1);
     record.add_second_field(field2);
@@ -94,7 +94,7 @@ fn test_macro_method_chaining() {
 #[test]
 fn test_macro_get_method_returns_slice() {
     let mut record = ExampleRecord::new(make_leader());
-    let field = Field::new("245".to_string(), '1', '0');
+    let field = Field::new("245", '1', '0');
     record.add_first_field(field);
 
     // Test that we can use slice operations

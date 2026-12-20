@@ -30,25 +30,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut original_record = Record::new(leader);
 
     // Add control fields
-    original_record.add_control_field("001".to_string(), "roundtrip-001".to_string());
+    original_record.add_control_field("001", "roundtrip-001".to_string());
     original_record.add_control_field(
-        "008".to_string(),
+        "008",
         "040520s2023    xxu           000 0 eng  ".to_string(),
     );
 
     // Add ISBN
-    let mut f020 = Field::new("020".to_string(), ' ', ' ');
+    let mut f020 = Field::new("020", ' ', ' ');
     f020.add_subfield('a', "9780123456789".to_string());
     original_record.add_field(f020);
 
     // Add title
-    let mut f245 = Field::new("245".to_string(), '1', '0');
+    let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "MARC Roundtrip Test /".to_string());
     f245.add_subfield('c', "by Test Author.".to_string());
     original_record.add_field(f245);
 
     // Add author
-    let mut f100 = Field::new("100".to_string(), '1', ' ');
+    let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Author, Test,".to_string());
     f100.add_subfield('4', "aut".to_string());
     original_record.add_field(f100);

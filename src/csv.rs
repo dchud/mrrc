@@ -263,7 +263,7 @@ mod tests {
     #[test]
     fn test_control_field_csv() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
         let csv = records_to_csv(&[record]).expect("Failed to generate CSV");
 
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn test_data_field_with_subfields() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title".to_string());
         field.add_subfield('b', "Subtitle".to_string());
         record.add_field(field);
@@ -288,7 +288,7 @@ mod tests {
     #[test]
     fn test_csv_escaping() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title, with comma".to_string());
         record.add_field(field);
 
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn test_csv_quote_escaping() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title \"quoted\"".to_string());
         record.add_field(field);
 
@@ -312,13 +312,13 @@ mod tests {
     #[test]
     fn test_csv_filtered() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title".to_string());
         record.add_field(field);
 
-        let mut field2 = Field::new("650".to_string(), ' ', '0');
+        let mut field2 = Field::new("650", ' ', '0');
         field2.add_subfield('a', "Subject".to_string());
         record.add_field(field2);
 
@@ -334,10 +334,10 @@ mod tests {
     #[test]
     fn test_multiple_records() {
         let mut record1 = Record::new(make_test_leader());
-        record1.add_control_field("001".to_string(), "11111".to_string());
+        record1.add_control_field("001", "11111".to_string());
 
         let mut record2 = Record::new(make_test_leader());
-        record2.add_control_field("001".to_string(), "22222".to_string());
+        record2.add_control_field("001", "22222".to_string());
 
         let csv = records_to_csv(&[record1, record2]).expect("Failed to generate CSV");
 

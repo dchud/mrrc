@@ -10,7 +10,7 @@ fn record() -> mrrc::Result<()> {
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
         .control_field_str("001", "123456789")
         .field(
-            Field::builder("245".to_string(), '1', '0')
+            Field::builder("245", '1', '0')
                 .subfield_str('a', "Title")
                 .build(),
         )
@@ -50,14 +50,14 @@ fn field() {
     use mrrc::Field;
 
     // Create with builder
-    let field = Field::builder("245".to_string(), '1', '0')
+    let field = Field::builder("245", '1', '0')
         .subfield_str('a', "Main title :")
         .subfield_str('b', "subtitle /")
         .subfield_str('c', "by Author.")
         .build();
 
     // Create directly
-    let mut field = Field::new("650".to_string(), ' ', '0');
+    let mut field = Field::new("650", ' ', '0');
     field.add_subfield('a', "Subject heading".to_string());
 
     // Access data
@@ -137,9 +137,9 @@ fn authority_record() -> mrrc::Result<()> {
     use mrrc::{AuthorityRecord, Field, Leader};
 
     let record = AuthorityRecord::builder(Leader::from_bytes(b"00000nz  a2200000n  4500")?)
-        .control_field("001".to_string(), "n12345678".to_string())
+        .control_field("001", "n12345678".to_string())
         .heading(
-            Field::builder("100".to_string(), '1', ' ')
+            Field::builder("100", '1', ' ')
                 .subfield_str('a', "Smith, John")
                 .build(),
         )
@@ -154,9 +154,9 @@ fn holdings_record() -> mrrc::Result<()> {
     use mrrc::{Field, HoldingsRecord, Leader};
 
     let record = HoldingsRecord::builder(Leader::from_bytes(b"00000nx  a2200000   4500")?)
-        .control_field("001".to_string(), "h12345".to_string())
+        .control_field("001", "h12345".to_string())
         .location(
-            Field::builder("852".to_string(), ' ', ' ')
+            Field::builder("852", ' ', ' ')
                 .subfield_str('a', "Main Library")
                 .build(),
         )
@@ -300,10 +300,10 @@ fn parallel_processing() -> mrrc::Result<()> {
 fn fragments_run_against_fixtures() {
     record().unwrap();
     let leader_value = Leader::from_bytes(b"00000nam a2200000 i 4500").unwrap();
-    let title_field = Field::builder("245".to_string(), '1', '0')
+    let title_field = Field::builder("245", '1', '0')
         .subfield_str('a', "Title")
         .build();
-    let author_field = Field::builder("100".to_string(), '1', ' ')
+    let author_field = Field::builder("100", '1', ' ')
         .subfield_str('a', "Author")
         .build();
     let built = record_builder(leader_value.clone(), title_field, author_field);

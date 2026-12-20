@@ -335,7 +335,7 @@ mod tests {
     fn test_write_simple_record() {
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -357,7 +357,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.character_coding = ' ';
         let mut record = Record::new(leader);
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Café".to_string());
         record.add_field(field);
 
@@ -373,12 +373,12 @@ mod tests {
 
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
 
-        record.add_control_field("001".to_string(), "12345".to_string());
+        record.add_control_field("001", "12345".to_string());
 
         // Write to buffer
         let mut buffer = Vec::new();
@@ -408,7 +408,7 @@ mod tests {
 
         let mut record = Record::new(make_test_leader());
 
-        let mut field = Field::new("650".to_string(), ' ', '0');
+        let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Subject 1".to_string());
         field.add_subfield('v', "subdivision".to_string());
         record.add_field(field);
@@ -435,7 +435,7 @@ mod tests {
         let mut record = Record::new(make_test_leader());
 
         for i in 1..=3 {
-            let mut field = Field::new("650".to_string(), ' ', '0');
+            let mut field = Field::new("650", ' ', '0');
             field.add_subfield('a', format!("Subject {i}"));
             record.add_field(field);
         }
@@ -460,7 +460,7 @@ mod tests {
     #[test]
     fn test_format_writer_trait() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
         record.add_field(field);
 
@@ -500,7 +500,7 @@ mod tests {
         let records: Vec<Record> = (0..3)
             .map(|i| {
                 let mut record = Record::new(make_test_leader());
-                let mut field = Field::new("245".to_string(), '1', '0');
+                let mut field = Field::new("245", '1', '0');
                 field.add_subfield('a', format!("Title {i}"));
                 record.add_field(field);
                 record
@@ -533,7 +533,7 @@ mod tests {
     #[test]
     fn test_writer_cannot_write_after_finish() {
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test".to_string());
         record.add_field(field);
 
@@ -554,7 +554,7 @@ mod tests {
         // corrupt directory. The record-level size guard does not catch this
         // (the whole record is still well under the 99999 leader limit).
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         // field_length = 2 indicators + (delimiter + code + value) + terminator
         //              = 2 + (1 + 1 + 9995) + 1 = 10000 > 9999.
         field.add_subfield('a', "x".repeat(9995));
@@ -578,7 +578,7 @@ mod tests {
         // 4-digit directory field holds) must still serialize and round-trip:
         // 2 indicators + (delimiter + code + 9994-byte value) + terminator.
         let mut record = Record::new(make_test_leader());
-        let mut field = Field::new("245".to_string(), '1', '0');
+        let mut field = Field::new("245", '1', '0');
         let value = "y".repeat(9994);
         field.add_subfield('a', value.clone());
         record.add_field(field);

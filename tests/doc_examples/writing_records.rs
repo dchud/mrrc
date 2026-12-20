@@ -10,7 +10,7 @@ fn creating_a_record() -> mrrc::Result<Record> {
         .control_field_str("001", "12345")
         .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(
-            Field::builder("245".to_string(), '1', '0')
+            Field::builder("245", '1', '0')
                 .subfield_str('a', "The Great Gatsby /")
                 .subfield_str('c', "F. Scott Fitzgerald.")
                 .build(),
@@ -25,14 +25,14 @@ fn building_fields() {
     use mrrc::Field;
 
     // Using builder
-    let title = Field::builder("245".to_string(), '1', '0')
+    let title = Field::builder("245", '1', '0')
         .subfield_str('a', "Main title :")
         .subfield_str('b', "subtitle /")
         .subfield_str('c', "by Author.")
         .build();
 
     // Direct construction
-    let mut author = Field::new("100".to_string(), '1', ' ');
+    let mut author = Field::new("100", '1', ' ');
     author.add_subfield('a', "Fitzgerald, F. Scott,".to_string());
     author.add_subfield('d', "1896-1940.".to_string());
     // --8<-- [end:building-fields]
@@ -114,7 +114,7 @@ mod complete_example {
 
         // ISBN
         builder = builder.field(
-            Field::builder("020".to_string(), ' ', ' ')
+            Field::builder("020", ' ', ' ')
                 .subfield_str('a', isbn)
                 .build(),
         );
@@ -122,7 +122,7 @@ mod complete_example {
         // Author
         if !author.is_empty() {
             builder = builder.field(
-                Field::builder("100".to_string(), '1', ' ')
+                Field::builder("100", '1', ' ')
                     .subfield_str('a', author)
                     .build(),
             );
@@ -130,7 +130,7 @@ mod complete_example {
 
         // Title
         let ind1 = if author.is_empty() { '0' } else { '1' };
-        let mut title_field = Field::builder("245".to_string(), ind1, '0').subfield_str('a', title);
+        let mut title_field = Field::builder("245", ind1, '0').subfield_str('a', title);
         if !author.is_empty() {
             title_field = title_field.subfield_str('c', &format!("by {author}"));
         }
@@ -139,7 +139,7 @@ mod complete_example {
         // Subjects
         for subject in subjects {
             builder = builder.field(
-                Field::builder("650".to_string(), ' ', '0')
+                Field::builder("650", ' ', '0')
                     .subfield_str('a', subject)
                     .build(),
             );

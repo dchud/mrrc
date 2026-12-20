@@ -10,9 +10,9 @@ use mrrc::{AuthorityRecord, Field, HoldingsRecord, Record, RecordHelpers, Subfie
 
 fn create_test_record_with_title() -> Record {
     let mut record = Record::new(create_test_leader());
-    record.add_control_field("001".to_string(), "12345".to_string());
+    record.add_control_field("001", "12345".to_string());
 
-    let mut title_field = Field::new("245".to_string(), '1', '0');
+    let mut title_field = Field::new("245", '1', '0');
     title_field.subfields.push(Subfield {
         code: 'a',
         value: "The Great Gatsby".to_string(),
@@ -57,7 +57,7 @@ fn test_record_helpers_with_isbn() {
     let mut record = Record::new(create_test_leader());
 
     // Add ISBN field 020
-    let mut isbn_field = Field::new("020".to_string(), ' ', ' ');
+    let mut isbn_field = Field::new("020", ' ', ' ');
     isbn_field.subfields.push(Subfield {
         code: 'a',
         value: "978-0-7432-7356-5".to_string(),
@@ -67,7 +67,7 @@ fn test_record_helpers_with_isbn() {
     assert_eq!(record.isbn(), Some("978-0-7432-7356-5"));
 
     // Test isbns() for multiple ISBNs
-    let mut second_isbn = Field::new("020".to_string(), ' ', ' ');
+    let mut second_isbn = Field::new("020", ' ', ' ');
     second_isbn.subfields.push(Subfield {
         code: 'a',
         value: "0-7432-7356-1".to_string(),
@@ -85,14 +85,14 @@ fn test_record_helpers_with_subjects() {
     let mut record = Record::new(create_test_leader());
 
     // Add subject headings
-    let mut subject1 = Field::new("650".to_string(), ' ', '0');
+    let mut subject1 = Field::new("650", ' ', '0');
     subject1.subfields.push(Subfield {
         code: 'a',
         value: "Literary fiction".to_string(),
     });
     record.add_field(subject1);
 
-    let mut subject2 = Field::new("650".to_string(), ' ', '0');
+    let mut subject2 = Field::new("650", ' ', '0');
     subject2.subfields.push(Subfield {
         code: 'a',
         value: "American fiction, 20th century".to_string(),
@@ -110,7 +110,7 @@ fn test_record_helpers_with_authors() {
     let mut record = Record::new(create_test_leader());
 
     // Primary author in 100
-    let mut author_100 = Field::new("100".to_string(), '1', ' ');
+    let mut author_100 = Field::new("100", '1', ' ');
     author_100.subfields.push(Subfield {
         code: 'a',
         value: "Fitzgerald, F. Scott".to_string(),
@@ -118,14 +118,14 @@ fn test_record_helpers_with_authors() {
     record.add_field(author_100);
 
     // Secondary authors in 700
-    let mut author_700_1 = Field::new("700".to_string(), '1', ' ');
+    let mut author_700_1 = Field::new("700", '1', ' ');
     author_700_1.subfields.push(Subfield {
         code: 'a',
         value: "Smith, John".to_string(),
     });
     record.add_field(author_700_1);
 
-    let mut author_700_2 = Field::new("700".to_string(), '1', ' ');
+    let mut author_700_2 = Field::new("700", '1', ' ');
     author_700_2.subfields.push(Subfield {
         code: 'a',
         value: "Doe, Jane".to_string(),
@@ -145,7 +145,7 @@ fn test_record_helpers_with_publication_info() {
     let mut record = Record::new(create_test_leader());
 
     // Add publication field 260
-    let mut pub_field = Field::new("260".to_string(), ' ', '1');
+    let mut pub_field = Field::new("260", ' ', '1');
     pub_field.subfields.push(Subfield {
         code: 'a',
         value: "New York :".to_string(),
@@ -185,7 +185,7 @@ fn test_record_helpers_with_language() {
         40,
         "008 field must be exactly 40 characters"
     );
-    record.add_control_field("008".to_string(), field_008);
+    record.add_control_field("008", field_008);
 
     assert_eq!(record.language(), Some("eng"));
 }
@@ -193,7 +193,7 @@ fn test_record_helpers_with_language() {
 #[test]
 fn test_record_helpers_with_authority_record() {
     let mut auth_record = AuthorityRecord::new(create_test_leader());
-    auth_record.add_control_field("001".to_string(), "auth12345".to_string());
+    auth_record.add_control_field("001", "auth12345".to_string());
 
     // Even though AuthorityRecord doesn't have the same field structure,
     // the trait methods should still be callable (they'll return None if fields don't exist)
@@ -209,7 +209,7 @@ fn test_record_helpers_with_holdings_record() {
     holdings_leader.record_type = 'x';
 
     let mut holdings = HoldingsRecord::new(holdings_leader);
-    holdings.add_control_field("001".to_string(), "hold12345".to_string());
+    holdings.add_control_field("001", "hold12345".to_string());
 
     // HoldingsRecord should also support RecordHelpers methods
     assert_eq!(holdings.control_number(), Some("hold12345"));
@@ -242,7 +242,7 @@ fn test_record_helpers_is_audiovisual() {
 fn test_record_helpers_physical_description() {
     let mut record = Record::new(create_test_leader());
 
-    let mut phys_field = Field::new("300".to_string(), ' ', ' ');
+    let mut phys_field = Field::new("300", ' ', ' ');
     phys_field.subfields.push(Subfield {
         code: 'a',
         value: "416 pages :".to_string(),
@@ -256,7 +256,7 @@ fn test_record_helpers_physical_description() {
 fn test_record_helpers_series() {
     let mut record = Record::new(create_test_leader());
 
-    let mut series_field = Field::new("490".to_string(), '1', ' ');
+    let mut series_field = Field::new("490", '1', ' ');
     series_field.subfields.push(Subfield {
         code: 'a',
         value: "The Classic Library".to_string(),
@@ -270,7 +270,7 @@ fn test_record_helpers_series() {
 fn test_record_helpers_issn() {
     let mut record = Record::new(create_test_leader());
 
-    let mut issn_field = Field::new("022".to_string(), ' ', ' ');
+    let mut issn_field = Field::new("022", ' ', ' ');
     issn_field.subfields.push(Subfield {
         code: 'a',
         value: "0028-0836".to_string(),
@@ -284,7 +284,7 @@ fn test_record_helpers_issn() {
 fn test_record_helpers_lccn() {
     let mut record = Record::new(create_test_leader());
 
-    let mut lccn_field = Field::new("010".to_string(), ' ', ' ');
+    let mut lccn_field = Field::new("010", ' ', ' ');
     lccn_field.subfields.push(Subfield {
         code: 'a',
         value: "2004051930".to_string(),
@@ -303,9 +303,9 @@ fn test_record_helpers_trait_available_on_all_types() {
     let mut auth = AuthorityRecord::new(create_test_leader());
     let mut hold = HoldingsRecord::new(create_test_leader());
 
-    bib.add_control_field("001".to_string(), "bib001".to_string());
-    auth.add_control_field("001".to_string(), "auth001".to_string());
-    hold.add_control_field("001".to_string(), "hold001".to_string());
+    bib.add_control_field("001", "bib001".to_string());
+    auth.add_control_field("001", "auth001".to_string());
+    hold.add_control_field("001", "hold001".to_string());
 
     // All should have RecordHelpers methods available
     assert_eq!(bib.control_number(), Some("bib001"));

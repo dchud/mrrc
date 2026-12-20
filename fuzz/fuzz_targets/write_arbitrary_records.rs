@@ -89,7 +89,7 @@ fn arb_fields(u: &mut Unstructured) -> arbitrary::Result<(Vec<(String, String)>,
 fn build_fields(data: &[FieldSpec]) -> Vec<Field> {
     data.iter()
         .map(|f| {
-            let mut field = Field::new(f.tag.clone(), f.ind1, f.ind2);
+            let mut field = Field::new(f.tag.as_str(), f.ind1, f.ind2);
             for (code, value) in &f.subfields {
                 field.add_subfield(*code, value.clone());
             }
