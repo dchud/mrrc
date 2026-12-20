@@ -126,7 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump serde_json from 1.0.150 to 1.0.154
 - Bump smallvec from 1.15.2 to 1.16.3
 - Bump softprops/action-gh-release from 3.0.2 to 3.0.3
-- Bump Swatinem/rust-cache to a newer v2 commit
+- Pin Swatinem/rust-cache to the v2.9.3 release
 - Bump syrupy from 5.5.3 to 6.1.1
 - Bump thiserror from 2.0.18 to 2.0.21
 - Bump toml from 1.1.2+spec-1.1.0 to 1.1.6+spec-1.1.0
