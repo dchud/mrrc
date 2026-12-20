@@ -37,6 +37,13 @@ use quick_xml::events::Event;
 use crate::error::{MarcError, Result};
 use crate::leader::Leader;
 use crate::record::{Field, Record};
+use crate::tag_groups::{TagGroups, TagList};
+
+/// The data-field tags the MODS conversion reads.
+static MODS_TAGS: TagList = TagList::new(&[
+    "020", "022", "041", "100", "110", "245", "260", "300", "500", "520", "650", "651", "700",
+    "710",
+]);
 
 /// Convert a MARC record to MODS XML format.
 ///
@@ -77,22 +84,23 @@ pub fn record_to_mods_xml(record: &Record) -> Result<String> {
     xml.push_str("xmlns:mods=\"http://www.loc.gov/mods/v3\" ");
     xml.push_str("xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n");
 
-    write_titles(&mut xml, record);
-    write_names(&mut xml, record);
+    let fields = TagGroups::new(record.fields(), &MODS_TAGS);
+    write_titles(&mut xml, &fields);
+    write_names(&mut xml, &fields);
     write_type_of_resource(&mut xml, record);
-    write_origin_info(&mut xml, record);
-    write_physical_description(&mut xml, record);
-    write_abstract(&mut xml, record);
-    write_subjects(&mut xml, record);
-    write_identifiers(&mut xml, record);
-    write_language(&mut xml, record);
+    write_origin_info(&mut xml, &fields);
+    write_physical_description(&mut xml, &fields);
+    write_abstract(&mut xml, &fields);
+    write_subjects(&mut xml, &fields);
+    write_identifiers(&mut xml, &fields, record);
+    write_language(&mut xml, &fields);
 
     xml.push_str("</mods>\n");
     Ok(xml)
 }
 
-fn write_titles(xml: &mut String, record: &Record) {
-    for field in record.get_fields("245") {
+fn write_titles(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("245") {
         xml.push_str("  <mods:titleInfo>\n");
 
         // Title (subfield a)
@@ -119,10 +127,10 @@ fn write_titles(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_names(xml: &mut String, record: &Record) {
+fn write_names(xml: &mut String, fields: &TagGroups) {
     // Personal names (100, 700)
     for tag in &["100", "700"] {
-        for field in record.get_fields(tag) {
+        for field in fields.get(tag) {
             if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
                 xml.push_str("  <mods:name type=\"personal\">\n");
                 writeln!(
@@ -163,7 +171,7 @@ fn write_names(xml: &mut String, record: &Record) {
 
     // Corporate names (110, 710)
     for tag in &["110", "710"] {
-        for field in record.get_fields(tag) {
+        for field in fields.get(tag) {
             if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
                 xml.push_str("  <mods:name type=\"corporate\">\n");
                 writeln!(
@@ -208,8 +216,8 @@ fn write_type_of_resource(xml: &mut String, record: &Record) {
     .ok();
 }
 
-fn write_origin_info(xml: &mut String, record: &Record) {
-    for field in record.get_fields("260") {
+fn write_origin_info(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("260") {
         xml.push_str("  <mods:originInfo>\n");
 
         // Place of publication (subfield a)
@@ -246,8 +254,8 @@ fn write_origin_info(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_physical_description(xml: &mut String, record: &Record) {
-    for field in record.get_fields("300") {
+fn write_physical_description(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("300") {
         xml.push_str("  <mods:physicalDescription>\n");
 
         // Extent (subfield a)
@@ -284,9 +292,9 @@ fn write_physical_description(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_abstract(xml: &mut String, record: &Record) {
+fn write_abstract(xml: &mut String, fields: &TagGroups) {
     // Summary/Abstract (520)
-    for field in record.get_fields("520") {
+    for field in fields.get("520") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             writeln!(
                 xml,
@@ -298,7 +306,7 @@ fn write_abstract(xml: &mut String, record: &Record) {
     }
 
     // General notes (500)
-    for field in record.get_fields("500") {
+    for field in fields.get("500") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             writeln!(
                 xml,
@@ -310,9 +318,9 @@ fn write_abstract(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_subjects(xml: &mut String, record: &Record) {
+fn write_subjects(xml: &mut String, fields: &TagGroups) {
     // Topical subjects (650)
-    for field in record.get_fields("650") {
+    for field in fields.get("650") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             xml.push_str("  <mods:subject>\n");
             writeln!(
@@ -326,7 +334,7 @@ fn write_subjects(xml: &mut String, record: &Record) {
     }
 
     // Geographic subjects (651)
-    for field in record.get_fields("651") {
+    for field in fields.get("651") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             xml.push_str("  <mods:subject>\n");
             writeln!(
@@ -340,9 +348,9 @@ fn write_subjects(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_identifiers(xml: &mut String, record: &Record) {
+fn write_identifiers(xml: &mut String, fields: &TagGroups, record: &Record) {
     // ISBN (020)
-    for field in record.get_fields("020") {
+    for field in fields.get("020") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             writeln!(
                 xml,
@@ -354,7 +362,7 @@ fn write_identifiers(xml: &mut String, record: &Record) {
     }
 
     // ISSN (022)
-    for field in record.get_fields("022") {
+    for field in fields.get("022") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             writeln!(
                 xml,
@@ -376,8 +384,8 @@ fn write_identifiers(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_language(xml: &mut String, record: &Record) {
-    for field in record.get_fields("041") {
+fn write_language(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("041") {
         for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
             xml.push_str("  <mods:language>\n");
             let langs: Vec<&str> = subfield.value.split_whitespace().collect();

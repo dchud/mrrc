@@ -62,6 +62,7 @@ use std::fmt::Write;
 
 use crate::error::Result;
 use crate::record::Record;
+use crate::tag_groups::{TagGroups, TagList};
 
 /// Dublin Core metadata record
 #[derive(Debug, Clone, Default)]
@@ -98,6 +99,12 @@ pub struct DublinCoreRecord {
     pub rights: Vec<String>,
 }
 
+/// The data-field tags the Dublin Core conversion reads.
+static DUBLIN_CORE_TAGS: TagList = TagList::new(&[
+    "020", "041", "100", "110", "245", "260", "300", "500", "520", "540", "600", "610", "650",
+    "651", "700", "710",
+]);
+
 /// Convert a MARC record to Dublin Core metadata.
 ///
 /// Maps MARC fields to Dublin Core elements based on standard crosswalks.
@@ -130,17 +137,18 @@ pub struct DublinCoreRecord {
 pub fn record_to_dublin_core(record: &Record) -> Result<DublinCoreRecord> {
     let mut dc = DublinCoreRecord::default();
 
-    extract_titles(record, &mut dc);
-    extract_creators(record, &mut dc);
-    extract_subjects(record, &mut dc);
-    extract_descriptions(record, &mut dc);
-    extract_publishers_and_dates(record, &mut dc);
-    extract_contributors(record, &mut dc);
-    extract_identifiers(record, &mut dc);
-    extract_language(record, &mut dc);
-    extract_formats(record, &mut dc);
-    extract_coverage(record, &mut dc);
-    extract_rights(record, &mut dc);
+    let fields = TagGroups::new(record.fields(), &DUBLIN_CORE_TAGS);
+    extract_titles(&fields, &mut dc);
+    extract_creators(&fields, &mut dc);
+    extract_subjects(&fields, &mut dc);
+    extract_descriptions(&fields, &mut dc);
+    extract_publishers_and_dates(&fields, &mut dc);
+    extract_contributors(&fields, &mut dc);
+    extract_identifiers(&fields, record, &mut dc);
+    extract_language(&fields, &mut dc);
+    extract_formats(&fields, &mut dc);
+    extract_coverage(&fields, &mut dc);
+    extract_rights(&fields, &mut dc);
 
     Ok(dc)
 }
@@ -178,8 +186,8 @@ pub fn record_to_dublin_core_xml(record: &Record) -> Result<String> {
     Ok(dublin_core_to_xml(&dc))
 }
 
-fn extract_titles(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("245") {
+fn extract_titles(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("245") {
         let mut title_parts = Vec::new();
         for subfield in &field.subfields {
             match subfield.code {
@@ -193,63 +201,63 @@ fn extract_titles(record: &Record, dc: &mut DublinCoreRecord) {
     }
 }
 
-fn extract_creators(record: &Record, dc: &mut DublinCoreRecord) {
+fn extract_creators(fields: &TagGroups, dc: &mut DublinCoreRecord) {
     // Main entry - personal name (100)
-    for field in record.get_fields("100") {
+    for field in fields.get("100") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.creator.push(subfield.value.clone());
         }
     }
 
     // Main entry - corporate name (110)
-    for field in record.get_fields("110") {
+    for field in fields.get("110") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.creator.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_subjects(record: &Record, dc: &mut DublinCoreRecord) {
+fn extract_subjects(fields: &TagGroups, dc: &mut DublinCoreRecord) {
     // Subject - personal name (600)
-    for field in record.get_fields("600") {
+    for field in fields.get("600") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.subject.push(subfield.value.clone());
         }
     }
 
     // Subject - corporate name (610)
-    for field in record.get_fields("610") {
+    for field in fields.get("610") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.subject.push(subfield.value.clone());
         }
     }
 
     // Subject - topical term (650)
-    for field in record.get_fields("650") {
+    for field in fields.get("650") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.subject.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_descriptions(record: &Record, dc: &mut DublinCoreRecord) {
+fn extract_descriptions(fields: &TagGroups, dc: &mut DublinCoreRecord) {
     // Summary (520)
-    for field in record.get_fields("520") {
+    for field in fields.get("520") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.description.push(subfield.value.clone());
         }
     }
 
     // General note (500)
-    for field in record.get_fields("500") {
+    for field in fields.get("500") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.description.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_publishers_and_dates(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("260") {
+fn extract_publishers_and_dates(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("260") {
         for subfield in &field.subfields {
             match subfield.code {
                 'a' => dc.publisher.push(subfield.value.clone()),
@@ -260,25 +268,25 @@ fn extract_publishers_and_dates(record: &Record, dc: &mut DublinCoreRecord) {
     }
 }
 
-fn extract_contributors(record: &Record, dc: &mut DublinCoreRecord) {
+fn extract_contributors(fields: &TagGroups, dc: &mut DublinCoreRecord) {
     // Added entry - personal name (700)
-    for field in record.get_fields("700") {
+    for field in fields.get("700") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.contributor.push(subfield.value.clone());
         }
     }
 
     // Added entry - corporate name (710)
-    for field in record.get_fields("710") {
+    for field in fields.get("710") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.contributor.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_identifiers(record: &Record, dc: &mut DublinCoreRecord) {
+fn extract_identifiers(fields: &TagGroups, record: &Record, dc: &mut DublinCoreRecord) {
     // ISBN (020)
-    for field in record.get_fields("020") {
+    for field in fields.get("020") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.identifier.push(format!("ISBN: {}", subfield.value));
         }
@@ -290,8 +298,8 @@ fn extract_identifiers(record: &Record, dc: &mut DublinCoreRecord) {
     }
 }
 
-fn extract_language(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("041") {
+fn extract_language(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("041") {
         for subfield in &field.subfields {
             if subfield.code == 'a' {
                 let langs: Vec<&str> = subfield.value.split_whitespace().collect();
@@ -305,24 +313,24 @@ fn extract_language(record: &Record, dc: &mut DublinCoreRecord) {
     }
 }
 
-fn extract_formats(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("300") {
+fn extract_formats(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("300") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.format.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_coverage(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("651") {
+fn extract_coverage(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("651") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.coverage.push(subfield.value.clone());
         }
     }
 }
 
-fn extract_rights(record: &Record, dc: &mut DublinCoreRecord) {
-    for field in record.get_fields("540") {
+fn extract_rights(fields: &TagGroups, dc: &mut DublinCoreRecord) {
+    for field in fields.get("540") {
         if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
             dc.rights.push(subfield.value.clone());
         }

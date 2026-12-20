@@ -158,6 +158,7 @@ pub mod record_helpers;
 pub mod record_validation;
 pub mod recovery;
 pub mod tag;
+mod tag_groups;
 pub mod validation;
 pub mod writer;
 
