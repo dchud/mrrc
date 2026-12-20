@@ -121,22 +121,24 @@ class StaleFieldError(MrrcException):
     """A field handle was invalidated by record modification.
 
     Fields obtained from a record are live handles: reads and writes go
-    through to the record. Removing fields from the record invalidates
-    all outstanding handles; re-fetch the field from the record (e.g.,
-    ``record[tag]`` or ``record.get_fields(tag)``) and retry.
+    through to the record. A change that shifts field positions invalidates
+    all outstanding handles: removing fields, or inserting a field before
+    the end with ``add_ordered_field`` or ``add_grouped_field``. Re-fetch
+    the field from the record (e.g., ``record[tag]`` or
+    ``record.get_fields(tag)``) and retry.
     """
 
 
 def _wrap_field(
     rust_field,
     parent: "Record | None" = None,
-    occurrence: int = 0,
+    index: int = 0,
     version: int | None = None,
 ) -> "Field":
     """Wrap a Rust _Field in a Python Field wrapper.
 
-    With ``parent``, the wrapper is a live handle: ``occurrence`` is the
-    zero-based index among same-tag fields, and reads/writes go through
+    With ``parent``, the wrapper is a live handle: ``index`` is the
+    field's position in the parent record, and reads/writes go through
     to the parent record. ``version`` is the parent's current change
     counter; callers wrapping many fields read it once and pass it.
     """
@@ -144,7 +146,7 @@ def _wrap_field(
     wrapper._data = None
     wrapper._inner = rust_field
     wrapper._parent = parent
-    wrapper._occurrence = occurrence
+    wrapper._index = index
     if version is None:
         version = parent._inner.version if parent is not None else 0
     wrapper._version = version
@@ -152,14 +154,17 @@ def _wrap_field(
 
 
 def _wrap_control_field(
-    parent: "Record", tag: str, occurrence: int, value: str
+    parent: "Record", tag: str, index: int, value: str
 ) -> "Field":
-    """Create a live control-field handle bound to ``parent``."""
+    """Create a live control-field handle bound to ``parent``.
+
+    ``index`` is the field's position in the parent record.
+    """
     wrapper = Field.__new__(Field)
     wrapper._data = value
     wrapper._inner = _Field(tag, " ", " ")
     wrapper._parent = parent
-    wrapper._occurrence = occurrence
+    wrapper._index = index
     wrapper._version = parent._inner.version
     return wrapper
 
@@ -264,7 +269,7 @@ class Field:
         """
         self._data = data
         self._parent: Record | None = None
-        self._occurrence = 0
+        self._index = 0
         self._version = 0
         if data is not None:
             # Control field: create a minimal _inner for tag access only
@@ -283,8 +288,9 @@ class Field:
 
         Skips the re-read when the record's fields have not changed since
         the handle last read or wrote its field (the record's ``version``
-        is unchanged). Raises StaleFieldError if a field was removed since
-        then or the handle's position no longer resolves.
+        is unchanged). Raises StaleFieldError if a change since then shifted
+        field positions (a removal, or an insertion before the end) or the
+        handle's position no longer resolves.
         """
         parent = self._parent
         if parent is None:
@@ -299,9 +305,7 @@ class Field:
                 "record modification - re-fetch the field from the record"
             )
         if self._data is not None:
-            value = parent._inner.control_field_value_at(
-                self._inner.tag, self._occurrence
-            )
+            value = parent._inner.control_field_value_at(self._index)
             if value is None:
                 raise StaleFieldError(
                     f"control field handle for tag {self._inner.tag!r} no longer "
@@ -309,7 +313,7 @@ class Field:
                 )
             object.__setattr__(self, "_data", value)
         else:
-            fresh = parent._inner.field_at(self._inner.tag, self._occurrence)
+            fresh = parent._inner.field_at(self._index)
             if fresh is None:
                 raise StaleFieldError(
                     f"field handle for tag {self._inner.tag!r} no longer "
@@ -321,8 +325,8 @@ class Field:
     def _writeback(self) -> None:
         """Push a live handle's state back to its record; no-op when detached.
 
-        Raises StaleFieldError if a field was removed since the handle last
-        read or wrote its field.
+        Raises StaleFieldError if a change since the handle last read or
+        wrote its field shifted field positions.
         """
         parent = self._parent
         if parent is None:
@@ -334,12 +338,10 @@ class Field:
             )
         if self._data is not None:
             ok = parent._inner.set_control_field_value_at(
-                self._inner.tag, self._occurrence, self._data
+                self._index, self._data
             )
         else:
-            ok = parent._inner.replace_field_at(
-                self._inner.tag, self._occurrence, self._inner
-            )
+            ok = parent._inner.replace_field_at(self._index, self._inner)
         if not ok:
             raise StaleFieldError(
                 f"field handle for tag {self._inner.tag!r} no longer "
@@ -353,7 +355,7 @@ class Field:
             "_inner",
             "_data",
             "_parent",
-            "_occurrence",
+            "_index",
             "_version",
         ):
             raise AttributeError(name)
@@ -374,7 +376,7 @@ class Field:
         new = Field.__new__(Field)
         new._data = self._data
         new._parent = None
-        new._occurrence = 0
+        new._index = 0
         new._version = 0
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
@@ -1168,59 +1170,39 @@ class Record:
     def __getitem__(self, tag: str) -> "Field":
         """Get first field with given tag (pymarc compatibility).
 
-        Returns a Field instance for both control and data fields.
-        Raises KeyError if the tag is not present in the record.
+        Returns the first field with ``tag`` in record order, control or
+        data, as a live handle. Raises KeyError if the tag is not present in
+        the record.
         """
-        # Check if this is a control field (001-009)
-        if _is_control_tag(tag):
-            value = self._inner.control_field(tag)
-            if value is not None:
-                return _wrap_control_field(self, tag, 0, value)
+        entry = self._inner.first_entry(tag)
+        if entry is None:
             raise KeyError(tag)
-
-        # For data fields, return a live handle
-        field = self._inner.get_field(tag)
-        if field:
-            return _wrap_field(field, self, 0)
-        raise KeyError(tag)
+        index, item = entry
+        if isinstance(item, str):
+            return _wrap_control_field(self, tag, index, item)
+        return _wrap_field(item, self, index)
 
     def get_fields(self, *tags: str) -> list["Field"]:
-        """Get all fields with given tags.
+        """Get all fields with given tags, in record order, as live handles.
 
         If no tags provided, returns all fields (control + data).
-        Supports multiple tags: record.get_fields('245', '260')
+        Supports multiple tags: record.get_fields('245', '260') returns the
+        245 and 260 fields in the order they appear in the record, as
+        pymarc does.
         """
+        # One Rust call reads every matching field; a control field's item
+        # is its value, a data field's item is the Rust field.
+        version = self._inner.version
         result = []
-
-        if not tags:
-            # All control fields (one Rust call, not one per control tag),
-            # then all data fields. Repeated control tags yield one field per
-            # value; the per-tag occurrence index is tracked here.
-            version = self._inner.version
-            control_occ: dict[str, int] = {}
-            for tag, value in self._inner.control_fields():
-                i = control_occ.get(tag, 0)
-                control_occ[tag] = i + 1
-                result.append(_wrap_control_field(self, tag, i, value))
-            occurrences: dict[str, int] = {}
-            for field in self._inner.fields():
-                i = occurrences.get(field.tag, 0)
-                occurrences[field.tag] = i + 1
-                result.append(_wrap_field(field, self, i, version))
-        else:
-            # One Rust call looks up every tag; a control field's item is
-            # its value, a data field's item is the Rust field.
-            version = self._inner.version
-            for tag, i, item in self._inner.field_entries(*tags):
-                if isinstance(item, str):
-                    result.append(_wrap_control_field(self, tag, i, item))
-                else:
-                    result.append(_wrap_field(item, self, i, version))
-
+        for tag, index, item in self._inner.field_entries(*tags):
+            if isinstance(item, str):
+                result.append(_wrap_control_field(self, tag, index, item))
+            else:
+                result.append(_wrap_field(item, self, index, version))
         return result
 
     def add_field(self, *fields: "Field") -> None:
-        """Add one or more fields to the record."""
+        """Add one or more fields at the end of the record."""
         for field in fields:
             if field.is_control_field():
                 self._inner.add_control_field(field.tag, field.data or "")
@@ -1235,11 +1217,12 @@ class Record:
             return default
 
     def get_field(self, tag: str) -> Optional["Field"]:
-        """Get first field with given tag."""
-        field = self._inner.get_field(tag)
-        if field:
-            return _wrap_field(field, self, 0)
-        return None
+        """Get the first data field with given tag, in record order."""
+        entry = self._inner.first_field_entry(tag)
+        if entry is None:
+            return None
+        index, field = entry
+        return _wrap_field(field, self, index)
 
     def get_field_or_err(self, tag: str) -> "Field":
         """Get first field with given tag, raising :class:`mrrc.FieldNotFound`
@@ -1251,7 +1234,12 @@ class Record:
         ``field_tag``); use :meth:`get_field` when ``None`` is the
         expected sentinel.
         """
-        return _wrap_field(self._inner.get_field_or_err(tag), self, 0)
+        entry = self._inner.first_field_entry(tag)
+        if entry is None:
+            # Raises FieldNotFound with the record's diagnostic context.
+            return _wrap_field(self._inner.get_field_or_err(tag), self)
+        index, field = entry
+        return _wrap_field(field, self, index)
 
     def remove_field(self, *fields: Union["Field", str]) -> None:
         """Remove one or more fields from the record (pymarc compatibility).
@@ -1293,75 +1281,65 @@ class Record:
     def _remove_one(self, field: "Field") -> None:
         """Remove exactly one field.
 
-        Live handles bound to this record remove their occurrence
+        Live handles bound to this record remove their own field
         (raising StaleFieldError if the handle was invalidated).
-        Detached or foreign fields remove the first value-equal field,
-        raising ValueError when no field matches.
+        Detached or foreign fields remove the first value-equal field in
+        record order, raising ValueError when no field matches.
         """
         if field._parent is not None:
             field._refresh()
-        tag = field._inner.tag
         if field._parent is self:
-            if field.is_control_field():
-                self._inner.remove_control_field_at(tag, field._occurrence)
-            else:
-                self._inner.remove_field_at(tag, field._occurrence)
+            self._inner.remove_at(field._index)
             return
-        if field.is_control_field():
-            for i, value in enumerate(self._inner.control_field_values(tag)):
-                if value == field._data:
-                    self._inner.remove_control_field_at(tag, i)
+        tag = field._inner.tag
+        is_control = field.is_control_field()
+        wanted = field._data if is_control else _field_value_key(field._inner)
+        for _, index, item in self._inner.field_entries(tag):
+            if isinstance(item, str):
+                if is_control and item == wanted:
+                    self._inner.remove_at(index)
                     return
-        else:
-            wanted = _field_value_key(field._inner)
-            for i, candidate in enumerate(self._inner.get_fields(tag)):
-                if _field_value_key(candidate) == wanted:
-                    self._inner.remove_field_at(tag, i)
-                    return
+            elif not is_control and _field_value_key(item) == wanted:
+                self._inner.remove_at(index)
+                return
         raise ValueError(f"field not in record: {field!r}")
 
-    def _rebuild_fields(self, field_list) -> None:
-        """Replace all data fields with the given list (internal helper)."""
-        existing_tags = set(f.tag for f in self._inner.fields())
-        for tag in existing_tags:
-            self._inner.remove_field(tag)
-        for f in field_list:
-            self._inner.add_field(f)
-
     def add_ordered_field(self, *fields: "Field") -> None:
-        """Add fields maintaining tag sort order (pymarc compatibility)."""
+        """Insert fields in tag order, as pymarc does.
+
+        Each field goes before the first field whose tag is greater than
+        its own as a number, or is not all digits; with no such field it
+        goes at the end. A field whose own tag is not all digits goes at
+        the end. An insertion before the end invalidates outstanding field
+        handles, as a removal does.
+        """
         for field in fields:
             if field.is_control_field():
-                self._inner.add_control_field(field.tag, field.data or "")
+                self._inner.add_ordered_control_field(
+                    field.tag, field.data or ""
+                )
             else:
-                existing = list(self._inner.fields())
-                insert_idx = len(existing)
-                for i, f in enumerate(existing):
-                    if f.tag > field.tag:
-                        insert_idx = i
-                        break
-                existing.insert(insert_idx, field._inner)
-                self._rebuild_fields(existing)
+                self._inner.add_ordered_field(field._inner)
 
     def add_grouped_field(self, *fields: "Field") -> None:
-        """Add fields after the last field with the same tag (pymarc compatibility)."""
+        """Insert fields grouped by the first digit of the tag, as pymarc
+        does.
+
+        Each field goes before the first field whose tag's first digit is
+        greater than its own; otherwise placement follows
+        :meth:`add_ordered_field`. An insertion before the end invalidates
+        outstanding field handles, as a removal does.
+        """
         for field in fields:
             if field.is_control_field():
-                self._inner.add_control_field(field.tag, field.data or "")
-                continue
-            existing = list(self._inner.fields())
-            last_idx = None
-            for i, f in enumerate(existing):
-                if f.tag == field.tag:
-                    last_idx = i
-            if last_idx is None:
-                self.add_ordered_field(field)
+                self._inner.add_grouped_control_field(
+                    field.tag, field.data or ""
+                )
             else:
-                existing.insert(last_idx + 1, field._inner)
-                self._rebuild_fields(existing)
+                self._inner.add_grouped_field(field._inner)
 
     def add_control_field(self, tag: str, value: str) -> None:
-        """Add a control field."""
+        """Add a control field at the end of the record."""
         self._inner.add_control_field(tag, value)
 
     def control_field(self, tag: str) -> str | None:
@@ -1441,7 +1419,7 @@ class Record:
 
     def _tag_group(self, group: str) -> list["Field"]:
         """Live handles for the fields in one of pymarc's Record property
-        tag groups, in the order their tags first appear in the record."""
+        tag groups, in record order."""
         version = self._inner.version
         return [
             _wrap_field(field, self, i, version)
@@ -1816,15 +1794,16 @@ class Record:
     def as_dict(self) -> dict:
         """Return pymarc-compatible MARC-in-JSON dict (code4lib schema)."""
         fields_list: list[dict[str, Any]] = []
-        for tag, value in self._inner.control_fields():
-            fields_list.append({tag: value})
-        for field in self._inner.fields():
-            subfields_list = [{sf.code: sf.value} for sf in field.subfields()]
+        for tag, _, item in self._inner.field_entries():
+            if isinstance(item, str):
+                fields_list.append({tag: item})
+                continue
+            subfields_list = [{sf.code: sf.value} for sf in item.subfields()]
             fields_list.append(
                 {
-                    field.tag: {
-                        "ind1": field.indicator1,
-                        "ind2": field.indicator2,
+                    tag: {
+                        "ind1": item.indicator1,
+                        "ind2": item.indicator2,
                         "subfields": subfields_list,
                     }
                 }
@@ -1849,39 +1828,24 @@ class Record:
         return self.as_marc()
 
     def __eq__(self, other: Any) -> bool:
-        """Compare records by content."""
+        """Compare records by content: the same fields in the same order."""
         if not isinstance(other, Record):
             return False
-        # Compare leaders and control fields and fields
-        self_fields = self._inner.fields()
-        other_fields = other._inner.fields()
-
-        # Same number of fields
-        if len(self_fields) != len(other_fields):
+        self_entries = self._inner.field_entries()
+        other_entries = other._inner.field_entries()
+        if len(self_entries) != len(other_entries):
             return False
-
-        # Compare each field
-        for self_f, other_f in zip(self_fields, other_fields, strict=False):
-            if (
-                self_f.tag != other_f.tag
-                or self_f.indicator1 != other_f.indicator1
-                or self_f.indicator2 != other_f.indicator2
-                or len(self_f.subfields()) != len(other_f.subfields())
-            ):
+        for (self_tag, _, self_item), (other_tag, _, other_item) in zip(
+            self_entries, other_entries, strict=True
+        ):
+            if self_tag != other_tag:
                 return False
-            for self_sf, other_sf in zip(
-                self_f.subfields(), other_f.subfields(), strict=False
-            ):
-                if (
-                    self_sf.code != other_sf.code
-                    or self_sf.value != other_sf.value
-                ):
+            if isinstance(self_item, str) or isinstance(other_item, str):
+                if self_item != other_item:
                     return False
-
-        # Compare control fields
-        self_cfs = self._inner.control_fields()
-        other_cfs = other._inner.control_fields()
-        return self_cfs == other_cfs
+            elif _field_value_key(self_item) != _field_value_key(other_item):
+                return False
+        return True
 
     def __hash__(self) -> int:
         """Hash based on leader."""
