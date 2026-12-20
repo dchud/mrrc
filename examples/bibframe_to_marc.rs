@@ -30,11 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut original_record = Record::new(leader);
 
     // Add control fields
-    original_record.add_control_field("001", "roundtrip-001".to_string());
-    original_record.add_control_field(
-        "008",
-        "040520s2023    xxu           000 0 eng  ".to_string(),
-    );
+    original_record.add_control_field("001", "roundtrip-001");
+    original_record.add_control_field("008", "040520s2023    xxu           000 0 eng  ");
 
     // Add ISBN
     let mut f020 = Field::new("020", ' ', ' ');

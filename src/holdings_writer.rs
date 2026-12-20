@@ -142,11 +142,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001", "ocm00098765".to_string());
-        record.add_control_field(
-            "008",
-            "0000001pzzzzzzzz1                       ".to_string(),
-        );
+        record.add_control_field("001", "ocm00098765");
+        record.add_control_field("008", "0000001pzzzzzzzz1                       ");
 
         let mut buffer = Vec::new();
         let mut writer = HoldingsMarcWriter::new(&mut buffer);
@@ -184,7 +181,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001", "ocm00098765".to_string());
+        record.add_control_field("001", "ocm00098765");
 
         let location = Field {
             tag: "852".into(),

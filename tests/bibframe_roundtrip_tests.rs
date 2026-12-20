@@ -36,11 +36,8 @@ fn make_config() -> BibframeConfig {
 #[test]
 fn test_roundtrip_minimal_record() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "roundtrip-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "roundtrip-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Convert to BIBFRAME
     let graph = marc_to_bibframe(&record, &make_config());
@@ -55,11 +52,8 @@ fn test_roundtrip_minimal_record() {
 #[test]
 fn test_roundtrip_title_preservation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "title-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "title-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Test Title /".to_string());
@@ -78,11 +72,8 @@ fn test_roundtrip_title_preservation() {
 #[test]
 fn test_roundtrip_creator_preservation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "creator-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "creator-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Smith, John,".to_string());
@@ -106,11 +97,8 @@ fn test_roundtrip_creator_preservation() {
 #[test]
 fn test_roundtrip_subject_preservation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "subject-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "subject-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "Computer science".to_string());
@@ -132,11 +120,8 @@ fn test_roundtrip_subject_preservation() {
 #[test]
 fn test_roundtrip_identifier_preservation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "id-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "id-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f020 = Field::new("020", ' ', ' ');
     f020.add_subfield('a', "0123456789".to_string());
@@ -163,11 +148,8 @@ fn test_roundtrip_identifier_preservation() {
 #[test]
 fn test_roundtrip_complex_book() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "complex-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "complex-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Multiple identifiers
     let mut f020 = Field::new("020", ' ', ' ');
@@ -239,11 +221,8 @@ fn test_roundtrip_complex_book() {
 #[test]
 fn test_roundtrip_record_type_book() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "format-book".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "format-book");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
@@ -262,8 +241,8 @@ fn test_roundtrip_record_type_serial() {
     leader.bibliographic_level = 's';
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "format-serial".to_string());
-    record.add_control_field("008", "040520c2001    xxu          0eng  ".to_string());
+    record.add_control_field("001", "format-serial");
+    record.add_control_field("008", "040520c2001    xxu          0eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let result_record = bibframe_to_marc(&graph).expect("conversion failed");
@@ -284,11 +263,8 @@ fn test_roundtrip_record_type_serial() {
 fn test_roundtrip_notes_handling() {
     // Notes (5XX fields) are typically preserved as general notes
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "notes-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "notes-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f500 = Field::new("500", ' ', ' ');
     f500.add_subfield('a', "This is a general note.".to_string());
@@ -313,11 +289,8 @@ fn test_roundtrip_notes_handling() {
 #[test]
 fn test_roundtrip_language_field() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "lang-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 fre  ".to_string(),
-    );
+    record.add_control_field("001", "lang-rt");
+    record.add_control_field("008", "040520s2001    xxu           000 0 fre  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Le Titre.".to_string());
@@ -337,11 +310,8 @@ fn test_roundtrip_language_field() {
 #[test]
 fn test_roundtrip_publication_year() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "year-rt".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2023    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "year-rt");
+    record.add_control_field("008", "040520s2023    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Book 2023.".to_string());
@@ -365,11 +335,8 @@ fn test_roundtrip_publication_year() {
 #[test]
 fn test_roundtrip_empty_subfields() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "empty-sub".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "empty-sub");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Title".to_string());
@@ -388,11 +355,8 @@ fn test_roundtrip_empty_subfields() {
 #[test]
 fn test_roundtrip_special_characters() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "special-chars".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "special-chars");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Title with © and ® symbols /".to_string());
@@ -410,11 +374,8 @@ fn test_roundtrip_special_characters() {
 #[test]
 fn test_roundtrip_many_subjects() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "many-subj".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "many-subj");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Add many subject fields
     for i in 0..10 {
@@ -454,11 +415,8 @@ fn test_documented_loss_non_filing_indicators() {
     // BIBFRAME doesn't preserve non-filing indicator concept
     // But title text is preserved
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "loss-non-filing".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "loss-non-filing");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '2');
     f245.add_subfield('a', "A Test of Non-filing.".to_string());
@@ -480,11 +438,8 @@ fn test_documented_loss_non_filing_indicators() {
 fn test_documented_loss_authority_links() {
     // Authority record numbers ($0) are reference data, not essential bibliographic data
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "loss-authority".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "loss-authority");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f700 = Field::new("700", '1', ' ');
     f700.add_subfield('a', "Author, Name,".to_string());

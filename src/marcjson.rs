@@ -202,7 +202,7 @@ mod tests {
     #[test]
     fn test_record_to_marcjson() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());
@@ -228,7 +228,7 @@ mod tests {
     #[test]
     fn test_marcjson_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test title".to_string());

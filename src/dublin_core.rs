@@ -472,7 +472,7 @@ mod tests {
     #[test]
     fn test_control_number_identifier() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let dc = record_to_dublin_core(&record).expect("Failed to convert");
         assert!(dc.identifier.iter().any(|id| id.contains("Control#")));

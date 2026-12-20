@@ -38,8 +38,8 @@ fn working_with_authority_records() {
     leader.record_type = 'z'; // Type z = Authority record
 
     let record = AuthorityRecord::builder(leader)
-        .control_field("001", "n79021850".to_string())
-        .control_field("008", "840117n| acannaabn          |a ana".to_string())
+        .control_field("001", "n79021850")
+        .control_field("008", "840117n| acannaabn          |a ana")
         // Heading - main entry (1XX)
         .add_field(
             Field::builder("100", '1', ' ')
@@ -130,11 +130,8 @@ fn working_with_holdings_records() {
     leader.record_type = 'x'; // Type x = Single-part holdings
 
     let record = HoldingsRecord::builder(leader)
-        .control_field("001", "ocm00012345".to_string())
-        .control_field(
-            "008",
-            "050101c        8   ||| ||||||||||||eng||".to_string(),
-        )
+        .control_field("001", "ocm00012345")
+        .control_field("008", "050101c        8   ||| ||||||||||||eng||")
         // Holding institution (852)
         .add_field(
             Field::builder("852", ' ', ' ')

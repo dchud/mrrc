@@ -300,7 +300,7 @@ mod tests {
         };
 
         let mut record = HoldingsRecord::new(leader);
-        record.add_control_field("001", "ocm00098765".to_string());
+        record.add_control_field("001", "ocm00098765");
 
         let location = Field {
             tag: "852".into(),

@@ -58,10 +58,7 @@ fn main() {
 
         // Add control fields
         record.add_control_field("001", (*control_num).to_string());
-        record.add_control_field(
-            "008",
-            "040520s2023    xxu           000 0 eng  ".to_string(),
-        );
+        record.add_control_field("008", "040520s2023    xxu           000 0 eng  ");
 
         // Add title
         let mut f245 = Field::new("245", '1', '0');

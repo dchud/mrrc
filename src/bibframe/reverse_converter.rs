@@ -1139,7 +1139,7 @@ mod tests {
     fn test_basic_roundtrip() {
         // Create a MARC record
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title".to_string());
@@ -1167,7 +1167,7 @@ mod tests {
     #[test]
     fn test_creator_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test456".to_string());
+        record.add_control_field("001", "test456");
 
         let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John".to_string());
@@ -1185,7 +1185,7 @@ mod tests {
     #[test]
     fn test_subject_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test789".to_string());
+        record.add_control_field("001", "test789");
 
         let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Computer science".to_string());
@@ -1201,7 +1201,7 @@ mod tests {
     #[test]
     fn test_identifier_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "testabc".to_string());
+        record.add_control_field("001", "testabc");
 
         let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780123456789".to_string());
@@ -1224,7 +1224,7 @@ mod tests {
     #[test]
     fn test_publication_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "testdef".to_string());
+        record.add_control_field("001", "testdef");
 
         let mut field = Field::new("264", ' ', '1');
         field.add_subfield('a', "New York".to_string());
@@ -1269,7 +1269,7 @@ mod tests {
     #[test]
     fn test_series_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "series_test".to_string());
+        record.add_control_field("001", "series_test");
 
         // Add 830 - Series added entry
         let mut field_830 = Field::new("830", ' ', '0');
@@ -1294,7 +1294,7 @@ mod tests {
     #[test]
     fn test_linking_entry_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "linking_test".to_string());
+        record.add_control_field("001", "linking_test");
 
         // Add 780 - Preceding entry
         let mut field_780 = Field::new("780", '0', '0');
@@ -1326,7 +1326,7 @@ mod tests {
     #[test]
     fn test_series_statement_roundtrip() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "series490_test".to_string());
+        record.add_control_field("001", "series490_test");
 
         // Add 490 - Series statement
         let mut field_490 = Field::new("490", '0', ' ');

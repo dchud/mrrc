@@ -61,7 +61,7 @@ use crate::record::{Record, VariableField};
 /// use mrrc::{Record, Field, Leader, csv};
 ///
 /// let mut record = Record::new(Leader::default());
-/// record.add_control_field("001", "12345".to_string());
+/// record.add_control_field("001", "12345");
 ///
 /// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
@@ -96,7 +96,7 @@ pub fn record_to_csv(record: &Record) -> Result<String> {
 /// use mrrc::{Record, Field, Leader, csv};
 ///
 /// let mut record = Record::new(Leader::default());
-/// record.add_control_field("001", "12345".to_string());
+/// record.add_control_field("001", "12345");
 ///
 /// let mut field = Field::new("245", '1', '0');
 /// field.add_subfield('a', "Title".to_string());
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn test_control_field_csv() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let csv = records_to_csv(&[record]).expect("Failed to generate CSV");
 
@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn test_csv_filtered() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Title".to_string());
@@ -314,10 +314,10 @@ mod tests {
     #[test]
     fn test_multiple_records() {
         let mut record1 = Record::new(make_test_leader());
-        record1.add_control_field("001", "11111".to_string());
+        record1.add_control_field("001", "11111");
 
         let mut record2 = Record::new(make_test_leader());
-        record2.add_control_field("001", "22222".to_string());
+        record2.add_control_field("001", "22222");
 
         let csv = records_to_csv(&[record1, record2]).expect("Failed to generate CSV");
 

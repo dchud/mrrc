@@ -1415,7 +1415,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
         assert_eq!(record.get_control_field("001"), Some("12345"));
     }
 
@@ -1548,7 +1548,7 @@ mod tests {
         let mut record = Record::new(leader);
 
         // Field 008 positions 7-10 contain publication year
-        record.add_control_field("008", "200101s1925    xxu||||||||||||||||eng||".to_string());
+        record.add_control_field("008", "200101s1925    xxu||||||||||||||||eng||");
 
         assert_eq!(record.publication_date(), Some("1925"));
     }
@@ -1664,7 +1664,7 @@ mod tests {
         let leader = make_leader();
         let mut record = Record::new(leader);
 
-        record.add_control_field("001", "12345678".to_string());
+        record.add_control_field("001", "12345678");
 
         assert_eq!(record.control_number(), Some("12345678"));
     }

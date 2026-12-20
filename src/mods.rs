@@ -2003,7 +2003,7 @@ mod tests {
     fn test_mods_roundtrip() {
         // Build a MARC record, write to MODS, read back
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut f245 = Field::new("245", '1', '0');
         f245.add_subfield('a', "Test Title".to_string());

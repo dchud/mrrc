@@ -329,7 +329,7 @@ mod tests {
         field.add_subfield('c', "Author".to_string());
         record.add_field(field);
 
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         // Write to buffer
         let mut buffer = Vec::new();

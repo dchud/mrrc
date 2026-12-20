@@ -52,11 +52,8 @@ fn has_class(rdf: &str, class_name: &str) -> bool {
 #[test]
 fn test_title_245_main_title() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "The test record /".to_string());
@@ -77,11 +74,8 @@ fn test_title_245_main_title() {
 #[test]
 fn test_title_245_with_subtitle() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-002".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-002");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Main title :".to_string());
@@ -99,11 +93,8 @@ fn test_title_245_with_subtitle() {
 #[test]
 fn test_title_246_variant_title() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-003".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-003");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Primary Title.".to_string());
@@ -130,11 +121,8 @@ fn test_title_246_variant_title() {
 #[test]
 fn test_creator_100_person() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-100".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-100");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Smith, John,".to_string());
@@ -154,11 +142,8 @@ fn test_creator_100_person() {
 #[test]
 fn test_creator_100_with_relator() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-101".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-101");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Doe, Jane,".to_string());
@@ -177,11 +162,8 @@ fn test_creator_100_with_relator() {
 #[test]
 fn test_contributor_700_person() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-700".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-700");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f700 = Field::new("700", '1', ' ');
     f700.add_subfield('a', "Jones, Mary,".to_string());
@@ -204,11 +186,8 @@ fn test_contributor_700_person() {
 #[test]
 fn test_subject_650_topic() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-650".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-650");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "Computer science".to_string());
@@ -227,11 +206,8 @@ fn test_subject_650_topic() {
 #[test]
 fn test_subject_650_with_subdivisions() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-651".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-651");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f651 = Field::new("651", ' ', '0');
     f651.add_subfield('a', "United States".to_string());
@@ -250,11 +226,8 @@ fn test_subject_650_with_subdivisions() {
 #[test]
 fn test_subject_655_genre() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-655".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-655");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f655 = Field::new("655", ' ', '0');
     f655.add_subfield('a', "Science fiction.".to_string());
@@ -274,11 +247,8 @@ fn test_subject_655_genre() {
 #[test]
 fn test_identifier_020_isbn() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-020".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-020");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f020 = Field::new("020", ' ', ' ');
     f020.add_subfield('a', "0123456789".to_string());
@@ -297,11 +267,8 @@ fn test_identifier_020_isbn() {
 #[test]
 fn test_identifier_022_issn() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-022".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-022");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f022 = Field::new("022", ' ', ' ');
     f022.add_subfield('a', "1234-5678".to_string());
@@ -319,11 +286,8 @@ fn test_identifier_022_issn() {
 #[test]
 fn test_identifier_024_multiple_types() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-024".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-024");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // EAN (indicator 3)
     let mut f024 = Field::new("024", '3', ' ');
@@ -339,11 +303,8 @@ fn test_identifier_024_multiple_types() {
 #[test]
 fn test_identifier_035_system_number() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-035".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-035");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f035 = Field::new("035", ' ', ' ');
     f035.add_subfield('a', "(OCoLC)12345678".to_string());
@@ -365,11 +326,8 @@ fn test_identifier_035_system_number() {
 #[test]
 fn test_publication_260_basic() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-260".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-260");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f260 = Field::new("260", ' ', ' ');
     f260.add_subfield('a', "New York :".to_string());
@@ -389,11 +347,8 @@ fn test_publication_260_basic() {
 #[test]
 fn test_publication_264_rda() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-264".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-264");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // 264 with indicator 1='1' (publication)
     let mut f264 = Field::new("264", ' ', '1');
@@ -418,11 +373,8 @@ fn test_publication_264_rda() {
 #[test]
 fn test_physical_description_300() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-300".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-300");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f300 = Field::new("300", ' ', ' ');
     f300.add_subfield('a', "500 pages :".to_string());
@@ -446,11 +398,8 @@ fn test_physical_description_300() {
 #[test]
 fn test_note_500_general() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-500".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-500");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f500 = Field::new("500", ' ', ' ');
     f500.add_subfield(
@@ -471,11 +420,8 @@ fn test_note_500_general() {
 #[test]
 fn test_note_520_summary() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-520".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-520");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f520 = Field::new("520", ' ', ' ');
     f520.add_subfield('a', "A comprehensive overview of the subject.".to_string());
@@ -498,11 +444,8 @@ fn test_note_520_summary() {
 fn test_indicator_245_non_filing() {
     // Indicator 2 of 245 specifies non-filing characters
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-ind-245".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-ind-245");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '2');
     // Second indicator '2' means skip first 2 characters ("A ")
@@ -523,11 +466,8 @@ fn test_indicator_245_non_filing() {
 fn test_indicator_650_subject_source() {
     // Indicator 2 of 650 specifies controlled vocabulary source
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-ind-650".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-ind-650");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f650 = Field::new("650", ' ', '0');
     // Indicator 2 = '0' means LCSH
@@ -550,11 +490,8 @@ fn test_indicator_650_subject_source() {
 #[test]
 fn test_subfield_combination_100_dates() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-subfield-100".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-subfield-100");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Darwin, Charles,".to_string());
@@ -571,11 +508,8 @@ fn test_subfield_combination_100_dates() {
 #[test]
 fn test_subfield_combination_650_subdivisions() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-subfield-650".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-subfield-650");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "History".to_string());
@@ -602,11 +536,8 @@ fn test_leader_type_book() {
     leader.record_type = 'a'; // language material
     leader.bibliographic_level = 'm'; // monograph
     let mut record = Record::new(leader);
-    record.add_control_field("001", "test-type-book".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-type-book");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -623,8 +554,8 @@ fn test_leader_type_serial() {
     leader.record_type = 'a'; // language material
     leader.bibliographic_level = 's'; // serial
     let mut record = Record::new(leader);
-    record.add_control_field("001", "test-type-serial".to_string());
-    record.add_control_field("008", "040520c2001    xxu          0eng  ".to_string());
+    record.add_control_field("001", "test-type-serial");
+    record.add_control_field("008", "040520c2001    xxu          0eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -640,8 +571,8 @@ fn test_leader_type_music() {
     let mut leader = make_test_leader();
     leader.record_type = 'c'; // notated music
     let mut record = Record::new(leader);
-    record.add_control_field("001", "test-type-music".to_string());
-    record.add_control_field("008", "040520s2001    xxu  n       000 0 eng  ".to_string());
+    record.add_control_field("001", "test-type-music");
+    record.add_control_field("008", "040520s2001    xxu  n       000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -657,11 +588,8 @@ fn test_leader_type_map() {
     let mut leader = make_test_leader();
     leader.record_type = 'e'; // cartographic
     let mut record = Record::new(leader);
-    record.add_control_field("001", "test-type-map".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-type-map");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -677,11 +605,8 @@ fn test_leader_type_visual() {
     let mut leader = make_test_leader();
     leader.record_type = 'g'; // projected medium
     let mut record = Record::new(leader);
-    record.add_control_field("001", "test-type-visual".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "test-type-visual");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -714,11 +639,8 @@ fn test_empty_record() {
 #[test]
 fn test_record_with_control_fields_only() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "control-id".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "control-id");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
 
@@ -735,7 +657,7 @@ fn test_record_with_control_fields_only() {
 #[test]
 fn test_no_hub_without_240() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-no-hub".to_string());
+    record.add_control_field("001", "test-no-hub");
 
     let mut field_245 = Field::new("245", '1', '0');
     field_245.add_subfield('a', "Test Title".to_string());
@@ -760,7 +682,7 @@ fn test_no_hub_without_240() {
 #[test]
 fn test_hub_created_with_240() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-hub".to_string());
+    record.add_control_field("001", "test-hub");
 
     // Add 240 - Uniform Title
     let mut field_240 = Field::new("240", '1', '0');
@@ -797,7 +719,7 @@ fn test_hub_created_with_240() {
 #[test]
 fn test_hub_has_uniform_title() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-hub-title".to_string());
+    record.add_control_field("001", "test-hub-title");
 
     let mut field_240 = Field::new("240", '1', '0');
     field_240.add_subfield('a', "Don Quixote".to_string());
@@ -824,7 +746,7 @@ fn test_hub_has_uniform_title() {
 #[test]
 fn test_hub_uri_generation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-hub-uri".to_string());
+    record.add_control_field("001", "test-hub-uri");
 
     let mut field_240 = Field::new("240", '1', '0');
     field_240.add_subfield('a', "Works".to_string());
@@ -845,7 +767,7 @@ fn test_hub_uri_generation() {
 fn test_hub_with_music_240() {
     let mut record = Record::new(make_test_leader());
     record.leader.record_type = 'c'; // Notated music
-    record.add_control_field("001", "test-music-hub".to_string());
+    record.add_control_field("001", "test-music-hub");
 
     // 240 for music with key, arrangement
     let mut field_240 = Field::new("240", '1', '0');
@@ -872,7 +794,7 @@ fn test_hub_with_music_240() {
 #[test]
 fn test_no_item_without_holdings() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-no-item".to_string());
+    record.add_control_field("001", "test-no-item");
 
     let mut field_245 = Field::new("245", '1', '0');
     field_245.add_subfield('a', "Test Title".to_string());
@@ -891,7 +813,7 @@ fn test_no_item_without_holdings() {
 #[test]
 fn test_item_created_with_852() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-item".to_string());
+    record.add_control_field("001", "test-item");
 
     // Add 852 - Location field
     let mut field_852 = Field::new("852", '0', '0');
@@ -926,7 +848,7 @@ fn test_item_created_with_852() {
 #[test]
 fn test_item_has_call_number() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-item-callno".to_string());
+    record.add_control_field("001", "test-item-callno");
 
     let mut field_852 = Field::new("852", '0', '1');
     field_852.add_subfield('a', "MH".to_string());
@@ -947,7 +869,7 @@ fn test_item_has_call_number() {
 #[test]
 fn test_item_with_barcode() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-item-barcode".to_string());
+    record.add_control_field("001", "test-item-barcode");
 
     let mut field_852 = Field::new("852", '0', '0');
     field_852.add_subfield('a', "DLC".to_string());
@@ -971,7 +893,7 @@ fn test_item_with_barcode() {
 #[test]
 fn test_item_uri_generation() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-item-uri".to_string());
+    record.add_control_field("001", "test-item-uri");
 
     let mut field_852 = Field::new("852", '0', '0');
     field_852.add_subfield('a', "DLC".to_string());
@@ -991,7 +913,7 @@ fn test_item_uri_generation() {
 #[test]
 fn test_multiple_items_from_852() {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-multi-item".to_string());
+    record.add_control_field("001", "test-multi-item");
 
     // Add multiple 852 fields (multiple copies)
     let mut field_852a = Field::new("852", '0', '0');
@@ -1027,7 +949,7 @@ fn test_multiple_items_from_852() {
 fn test_classification_050_lcc() {
     // 050 - Library of Congress Classification
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-lcc".to_string());
+    record.add_control_field("001", "test-lcc");
 
     let mut field_050 = Field::new("050", '0', '0');
     field_050.add_subfield('a', "QA76.73".to_string());
@@ -1071,7 +993,7 @@ fn test_classification_050_lcc() {
 fn test_classification_082_dewey() {
     // 082 - Dewey Decimal Classification
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-dewey".to_string());
+    record.add_control_field("001", "test-dewey");
 
     let mut field_082 = Field::new("082", '0', '4');
     field_082.add_subfield('a', "005.133".to_string());
@@ -1092,7 +1014,7 @@ fn test_classification_082_dewey() {
 fn test_classification_060_nlm() {
     // 060 - National Library of Medicine Classification
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-nlm".to_string());
+    record.add_control_field("001", "test-nlm");
 
     let mut field_060 = Field::new("060", '1', '4');
     field_060.add_subfield('a', "WB 102".to_string());
@@ -1117,7 +1039,7 @@ fn test_classification_060_nlm() {
 fn test_classification_080_udc() {
     // 080 - Universal Decimal Classification
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-udc".to_string());
+    record.add_control_field("001", "test-udc");
 
     let mut field_080 = Field::new("080", ' ', ' ');
     field_080.add_subfield('a', "004.42".to_string());
@@ -1138,7 +1060,7 @@ fn test_classification_080_udc() {
 fn test_classification_084_other() {
     // 084 - Other Classification with source
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-other-class".to_string());
+    record.add_control_field("001", "test-other-class");
 
     let mut field_084 = Field::new("084", ' ', ' ');
     field_084.add_subfield('a', "B2430".to_string());
@@ -1166,7 +1088,7 @@ fn test_classification_084_other() {
 fn test_classification_linked_to_work() {
     // Classification should be linked to Work, not Instance
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-class-link".to_string());
+    record.add_control_field("001", "test-class-link");
 
     let mut field_050 = Field::new("050", '0', '0');
     field_050.add_subfield('a', "PS3566.A822".to_string());
@@ -1188,7 +1110,7 @@ fn test_classification_linked_to_work() {
 fn test_multiple_classifications() {
     // Record can have multiple classification fields
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "test-multi-class".to_string());
+    record.add_control_field("001", "test-multi-class");
 
     let mut field_050 = Field::new("050", '0', '0');
     field_050.add_subfield('a', "QA76.73.R87".to_string());

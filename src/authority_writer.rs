@@ -174,7 +174,7 @@ mod tests {
         };
 
         let mut record = AuthorityRecord::new(leader);
-        record.add_control_field("001", "n79021800".to_string());
+        record.add_control_field("001", "n79021800");
 
         let buffer = Vec::new();
         let mut writer = AuthorityMarcWriter::new(buffer);

@@ -2562,7 +2562,7 @@ mod tests {
     #[test]
     fn test_basic_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let config = BibframeConfig::default();
         let graph = convert_marc_to_bibframe(&record, &config);
@@ -2574,7 +2574,7 @@ mod tests {
     #[test]
     fn test_title_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title :".to_string());
@@ -2597,7 +2597,7 @@ mod tests {
     #[test]
     fn test_creator_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John,".to_string());
@@ -2620,7 +2620,7 @@ mod tests {
     #[test]
     fn test_subject_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Computer science".to_string());
@@ -2640,7 +2640,7 @@ mod tests {
     #[test]
     fn test_identifier_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780123456789".to_string());
@@ -2659,7 +2659,7 @@ mod tests {
     #[test]
     fn test_publication_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("264", ' ', '1');
         field.add_subfield('a', "New York :".to_string());
@@ -2713,7 +2713,7 @@ mod tests {
     #[test]
     fn test_base_uri_generation() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "rec123".to_string());
+        record.add_control_field("001", "rec123");
 
         let config = BibframeConfig::new().with_base_uri("http://example.org/");
         let graph = convert_marc_to_bibframe(&record, &config);
@@ -2732,7 +2732,7 @@ mod tests {
     #[test]
     fn test_880_alternate_script_title() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test880".to_string());
+        record.add_control_field("001", "test880");
 
         // Add 245 in Latin script
         let mut field_245 = Field::new("245", '0', '0');
@@ -2759,7 +2759,7 @@ mod tests {
     #[test]
     fn test_linking_entry_780_preceding() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test780".to_string());
+        record.add_control_field("001", "test780");
 
         // Add 780 - Preceding entry
         let mut field_780 = Field::new("780", '0', '0');
@@ -2781,7 +2781,7 @@ mod tests {
     #[test]
     fn test_linking_entry_785_succeeding() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test785".to_string());
+        record.add_control_field("001", "test785");
 
         // Add 785 - Succeeding entry
         let mut field_785 = Field::new("785", '0', '0');
@@ -2802,7 +2802,7 @@ mod tests {
     #[test]
     fn test_series_490_untraced() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test490".to_string());
+        record.add_control_field("001", "test490");
 
         // Add 490 - Series statement (untraced)
         let mut field_490 = Field::new("490", '0', ' ');
@@ -2824,7 +2824,7 @@ mod tests {
     #[test]
     fn test_series_830_traced() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test830".to_string());
+        record.add_control_field("001", "test830");
 
         // Add 830 - Series added entry
         let mut field_830 = Field::new("830", ' ', '0');
@@ -2845,7 +2845,7 @@ mod tests {
     #[test]
     fn test_isbn_with_qualifier() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test020q".to_string());
+        record.add_control_field("001", "test020q");
 
         // Add 020 with qualifier
         let mut field_020 = Field::new("020", ' ', ' ');
@@ -2868,7 +2868,7 @@ mod tests {
     #[test]
     fn test_isbn_invalid() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test020z".to_string());
+        record.add_control_field("001", "test020z");
 
         // Add 020 with invalid ISBN
         let mut field_020 = Field::new("020", ' ', ' ');
@@ -2888,7 +2888,7 @@ mod tests {
     #[test]
     fn test_issn_with_linking() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test022l".to_string());
+        record.add_control_field("001", "test022l");
 
         // Add 022 with linking ISSN
         let mut field_022 = Field::new("022", ' ', ' ');
@@ -2911,7 +2911,7 @@ mod tests {
     #[test]
     fn test_035_with_prefix() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test035".to_string());
+        record.add_control_field("001", "test035");
 
         // Add 035 with OCLC prefix
         let mut field_035 = Field::new("035", ' ', ' ');
@@ -2934,7 +2934,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.record_type = 'c'; // Notated music
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testmusic".to_string());
+        record.add_control_field("001", "testmusic");
 
         // Add 382 - Medium of Performance
         let mut field_382 = Field::new("382", ' ', ' ');
@@ -2964,7 +2964,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.record_type = 'e'; // Cartographic
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testmap".to_string());
+        record.add_control_field("001", "testmap");
 
         // Add 255 - Cartographic Mathematical Data
         let mut field_255 = Field::new("255", ' ', ' ');
@@ -2989,7 +2989,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.bibliographic_level = 's'; // Serial
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testserial".to_string());
+        record.add_control_field("001", "testserial");
 
         // Add 310 - Current Publication Frequency
         let mut field_310 = Field::new("310", ' ', ' ');
@@ -3016,7 +3016,7 @@ mod tests {
     #[test]
     fn test_024_with_source() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test024".to_string());
+        record.add_control_field("001", "test024");
 
         // Add 024 with ind1=7 (source in $2)
         let mut field_024 = Field::new("024", '7', ' ');

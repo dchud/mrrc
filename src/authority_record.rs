@@ -322,10 +322,7 @@ mod tests {
     fn test_authority_record_builder() {
         let leader = create_test_leader();
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
 
         assert_eq!(
@@ -368,10 +365,7 @@ mod tests {
         // Test established heading (position 9 = 'a')
         // 008 field is 40 chars: yymmdd (0-5) + 06 (6-7) + 07 (8-8) + 08 (9-9) + ...
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.kind_of_record(),
@@ -380,10 +374,7 @@ mod tests {
 
         // Test reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.kind_of_record(),
@@ -392,10 +383,7 @@ mod tests {
 
         // Test subdivision (position 9 = 'd')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| d azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| d azannaabn          |a aaa      ")
             .build();
         assert_eq!(record.kind_of_record(), Some(KindOfRecord::Subdivision));
     }
@@ -452,19 +440,13 @@ mod tests {
 
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert!(record.is_established());
 
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert!(!record.is_established());
     }
@@ -475,19 +457,13 @@ mod tests {
 
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert!(record.is_reference());
 
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert!(!record.is_reference());
     }
@@ -550,8 +526,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
 
-        record.add_control_field("001", "n79021800".to_string());
-        record.add_control_field("005", "19850104".to_string());
+        record.add_control_field("001", "n79021800");
+        record.add_control_field("005", "19850104");
 
         assert_eq!(record.get_control_field("001"), Some("n79021800"));
         assert_eq!(record.get_control_field("005"), Some("19850104"));
@@ -616,7 +592,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
-        record.add_control_field("001", "n79021800".to_string());
+        record.add_control_field("001", "n79021800");
 
         let err = record
             .get_field_or_err("999")

@@ -48,7 +48,7 @@
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let mut record = Record::new(Leader::default());
-//! record.add_control_field("001", "12345".to_string());
+//! record.add_control_field("001", "12345");
 //!
 //! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Test Title".to_string());

@@ -424,7 +424,7 @@ mod tests {
             reserved: "4500".to_string(),
         });
 
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let mut title_field = Field::new("245", '1', '0');
         title_field.subfields.push(Subfield {

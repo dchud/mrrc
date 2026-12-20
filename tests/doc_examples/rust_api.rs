@@ -137,7 +137,7 @@ fn authority_record() -> mrrc::Result<()> {
     use mrrc::{AuthorityRecord, Field, Leader};
 
     let record = AuthorityRecord::builder(Leader::from_bytes(b"00000nz  a2200000n  4500")?)
-        .control_field("001", "n12345678".to_string())
+        .control_field("001", "n12345678")
         .add_field(
             Field::builder("100", '1', ' ')
                 .subfield_str('a', "Smith, John")
@@ -154,7 +154,7 @@ fn holdings_record() -> mrrc::Result<()> {
     use mrrc::{Field, HoldingsRecord, Leader};
 
     let record = HoldingsRecord::builder(Leader::from_bytes(b"00000nx  a2200000   4500")?)
-        .control_field("001", "h12345".to_string())
+        .control_field("001", "h12345")
         .add_field(
             Field::builder("852", ' ', ' ')
                 .subfield_str('a', "Main Library")

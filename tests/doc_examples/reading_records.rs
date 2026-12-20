@@ -100,7 +100,7 @@ mod control_fields {
     #[test]
     fn short_008_does_not_panic() {
         let mut record = Record::new(mrrc::Leader::default());
-        record.add_control_field("008", "850101".to_string());
+        record.add_control_field("008", "850101");
         read_control_fields(&record);
     }
 }
