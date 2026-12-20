@@ -2,7 +2,7 @@
 
 use mrrc::{
     AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, Record, RecordHelpers, Subfield,
-    VariableField,
+    Tag, VariableField,
 };
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
@@ -811,11 +811,12 @@ impl PyRecord {
     /// Index in the record of the `occurrence`-th field with `tag` among
     /// control fields (`control` true) or data fields (`control` false).
     fn index_of(&self, tag: &str, occurrence: usize, control: bool) -> Option<usize> {
+        let tag = Tag::from(tag);
         self.inner
             .fields()
             .iter()
             .enumerate()
-            .filter(|(_, field)| field.is_control() == control && field.tag() == tag)
+            .filter(|(_, field)| field.is_control() == control && *field.tag() == tag)
             .nth(occurrence)
             .map(|(index, _)| index)
     }
@@ -1017,11 +1018,12 @@ impl PyRecord {
     /// `item` is the value for a control field and a `Field` for a data
     /// field.
     pub fn first_entry(&self, py: Python<'_>, tag: &str) -> PyResult<Option<(usize, Py<PyAny>)>> {
+        let tag = Tag::from(tag);
         self.inner
             .fields()
             .iter()
             .enumerate()
-            .find(|(_, field)| field.tag() == tag)
+            .find(|(_, field)| *field.tag() == tag)
             .map(|(index, field)| Ok((index, field_item(py, field)?)))
             .transpose()
     }
@@ -1029,6 +1031,7 @@ impl PyRecord {
     /// The first data field with `tag` as an `(index, field)` pair, or
     /// `None`. `index` is the field's position in the record.
     pub fn first_field_entry(&self, tag: &str) -> Option<(usize, PyField)> {
+        let tag = Tag::from(tag);
         self.inner
             .fields()
             .iter()
@@ -1064,14 +1067,14 @@ impl PyRecord {
             }
             return Ok(entries);
         }
-        let wanted: Vec<(String, Py<PyAny>)> = tags
-            .iter()
-            .map(|tag_obj| Ok((tag_obj.extract::<String>()?, tag_obj.unbind())))
-            .collect::<PyResult<_>>()?;
+        let mut wanted: smallvec::SmallVec<[(Tag, Bound<'_, PyAny>); 4]> =
+            smallvec::SmallVec::new();
+        for tag_obj in tags.iter() {
+            wanted.push((Tag::from(tag_obj.extract::<&str>()?), tag_obj));
+        }
         for (index, field) in self.inner.fields().iter().enumerate() {
-            let tag = field.tag().as_bytes();
-            if let Some((_, tag_obj)) = wanted.iter().find(|(name, _)| name.as_bytes() == tag) {
-                entries.push((tag_obj.clone_ref(py), index, field_item(py, field)?));
+            if let Some((_, tag_obj)) = wanted.iter().find(|(tag, _)| tag == field.tag()) {
+                entries.push((tag_obj.clone().unbind(), index, field_item(py, field)?));
             }
         }
         Ok(entries)
