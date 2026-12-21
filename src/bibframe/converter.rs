@@ -5,6 +5,7 @@
 
 use crate::record::{Field, Record};
 
+use super::authority::{UriRule, authority_uri};
 use super::config::BibframeConfig;
 use super::namespaces::{BF, BFLC, RDF, RDFS, RELATORS, classes, properties};
 use super::rdf::{RdfGraph, RdfNode};
@@ -225,6 +226,18 @@ impl<'a> MarcToBibframeConverter<'a> {
         } else {
             self.graph.new_blank_node()
         }
+    }
+
+    /// The node for the agent or subject `field` describes: its authority URI
+    /// when [`BibframeConfig::link_authorities`] is set and the field has one
+    /// (see [`authority_uri`]), else a new blank node.
+    fn authority_node(&mut self, field: &Field, rule: UriRule) -> RdfNode {
+        if self.config.link_authorities
+            && let Some(uri) = authority_uri(field, rule)
+        {
+            return RdfNode::uri(uri);
+        }
+        self.graph.new_blank_node()
     }
 
     /// Processes 240 (uniform title) field into Hub title properties.
@@ -475,7 +488,7 @@ impl<'a> MarcToBibframeConverter<'a> {
         );
 
         // Create agent node
-        let agent_node = self.graph.new_blank_node();
+        let agent_node = self.authority_node(field, UriRule::Agent);
         self.graph.add(
             agent_node.clone(),
             format!("{RDF}type"),
@@ -591,7 +604,13 @@ impl<'a> MarcToBibframeConverter<'a> {
 
     /// Adds a subject to the work.
     fn add_subject(&mut self, work: &RdfNode, field: &Field, subject_type: &str) {
-        let subject_node = self.graph.new_blank_node();
+        let rule = match subject_type {
+            classes::TOPIC | classes::GENRE_FORM => UriRule::Authority,
+            classes::PLACE => UriRule::RealWorldObject,
+            classes::WORK => UriRule::Work,
+            _ => UriRule::Agent,
+        };
+        let subject_node = self.authority_node(field, rule);
 
         // Add type
         self.graph.add(
@@ -2298,7 +2317,7 @@ impl<'a> MarcToBibframeConverter<'a> {
 
                 // For 800/810/811, add the agent (series is "by" this agent)
                 if tag != "830" {
-                    let agent_node = self.graph.new_blank_node();
+                    let agent_node = self.authority_node(field, UriRule::Agent);
                     self.graph.add(
                         agent_node.clone(),
                         format!("{RDF}type"),

@@ -36,13 +36,14 @@ use quick_xml::events::Event;
 
 use crate::error::{MarcError, Result};
 use crate::leader::Leader;
-use crate::record::{Field, Record};
+use crate::record::{Field, Record, VariableField};
+use crate::tag::Tag;
 use crate::tag_groups::{TagGroups, TagList};
 
 /// The data-field tags the MODS conversion reads.
 static MODS_TAGS: TagList = TagList::new(&[
-    "020", "022", "041", "100", "110", "245", "260", "300", "500", "520", "650", "651", "700",
-    "710",
+    "020", "022", "041", "100", "110", "111", "245", "260", "300", "500", "520", "650", "651",
+    "700", "710", "711",
 ]);
 
 /// Convert a MARC record to MODS XML format.
@@ -50,7 +51,8 @@ static MODS_TAGS: TagList = TagList::new(&[
 /// Maps MARC fields to MODS elements based on standard crosswalks.
 /// Common mappings:
 /// - 245 (Title Statement) → mods:titleInfo/mods:title
-/// - 1XX (Main Entry) → mods:name
+/// - 100/110/111 (Main Entry) → mods:name with `usage="primary"`
+/// - 700/710/711 (Added Entry) → mods:name
 /// - 6XX (Subject) → mods:subject
 /// - 520 (Summary) → mods:abstract
 /// - 260 (Publication) → mods:originInfo
@@ -127,74 +129,61 @@ fn write_titles(xml: &mut String, fields: &TagGroups) {
     }
 }
 
+/// Name fields written as `mods:name`, with the MODS name type and whether
+/// the field is the main entry. The main entry (1XX) carries
+/// `usage="primary"`, as in the Library of Congress MARC to MODS mapping.
+const NAME_FIELDS: [(&str, &str, bool); 6] = [
+    ("100", "personal", true),
+    ("110", "corporate", true),
+    ("111", "conference", true),
+    ("700", "personal", false),
+    ("710", "corporate", false),
+    ("711", "conference", false),
+];
+
 fn write_names(xml: &mut String, fields: &TagGroups) {
-    // Personal names (100, 700)
-    for tag in &["100", "700"] {
+    for (tag, name_type, primary) in NAME_FIELDS {
         for field in fields.get(tag) {
-            if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                xml.push_str("  <mods:name type=\"personal\">\n");
-                writeln!(
-                    xml,
-                    "    <mods:namePart>{}</mods:namePart>",
-                    escape_xml(&name_subfield.value)
-                )
-                .ok();
-
-                // Dates (subfield d)
-                if let Some(date_subfield) = field.subfields.iter().find(|s| s.code == 'd') {
-                    writeln!(
-                        xml,
-                        "    <mods:namePart type=\"date\">{}</mods:namePart>",
-                        escape_xml(&date_subfield.value)
-                    )
-                    .ok();
-                }
-
-                // Role (subfield e)
-                if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
-                    writeln!(
-                        xml,
-                        "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
-                        escape_xml(&role_subfield.value)
-                    )
-                    .ok();
-                } else if *tag == "100" {
-                    xml.push_str(
-                        "    <mods:role><mods:roleTerm>creator</mods:roleTerm></mods:role>\n",
-                    );
-                }
-
-                xml.push_str("  </mods:name>\n");
-            }
+            write_name(xml, field, name_type, primary);
         }
     }
+}
 
-    // Corporate names (110, 710)
-    for tag in &["110", "710"] {
-        for field in fields.get(tag) {
-            if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                xml.push_str("  <mods:name type=\"corporate\">\n");
-                writeln!(
-                    xml,
-                    "    <mods:namePart>{}</mods:namePart>",
-                    escape_xml(&name_subfield.value)
-                )
-                .ok();
+fn write_name(xml: &mut String, field: &Field, name_type: &str, primary: bool) {
+    let Some(name) = field.get_subfield('a') else {
+        return;
+    };
+    let usage = if primary { " usage=\"primary\"" } else { "" };
+    writeln!(xml, "  <mods:name type=\"{name_type}\"{usage}>").ok();
+    writeln!(
+        xml,
+        "    <mods:namePart>{}</mods:namePart>",
+        escape_xml(name)
+    )
+    .ok();
 
-                // Role (subfield e)
-                if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
-                    writeln!(
-                        xml,
-                        "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
-                        escape_xml(&role_subfield.value)
-                    )
-                    .ok();
-                }
-
-                xml.push_str("  </mods:name>\n");
-            }
-        }
+    // Dates (subfield d)
+    if let Some(date) = field.get_subfield('d') {
+        writeln!(
+            xml,
+            "    <mods:namePart type=\"date\">{}</mods:namePart>",
+            escape_xml(date)
+        )
+        .ok();
     }
+
+    // Relator term: $e in personal and corporate names, $j in meeting names
+    let role_code = if name_type == "conference" { 'j' } else { 'e' };
+    if let Some(role) = field.get_subfield(role_code) {
+        writeln!(
+            xml,
+            "    <mods:role><mods:roleTerm type=\"text\">{}</mods:roleTerm></mods:role>",
+            escape_xml(role)
+        )
+        .ok();
+    }
+
+    xml.push_str("  </mods:name>\n");
 }
 
 fn write_type_of_resource(xml: &mut String, record: &Record) {
@@ -558,7 +547,10 @@ fn next_start(reader: &mut Reader<&[u8]>) -> Result<Option<StartInfo>> {
 ///
 /// The XML should contain a single `<mods>` root element (with or without
 /// namespace prefixes). The parser maps MODS elements to MARC fields following
-/// the LOC MODS-to-MARC crosswalk.
+/// the LOC MODS-to-MARC crosswalk. Each `<name>` becomes a 700, 710, or 711
+/// field by its `type`, except the main entry, which becomes 100, 110, or
+/// 111: the first name with `usage="primary"`, or, when no name has it, the
+/// first name whose role is `creator`.
 ///
 /// # Errors
 ///
@@ -623,10 +615,7 @@ pub fn mods_xml_to_records(xml: &str) -> Result<Vec<Record>> {
 /// Parse the children of a `<mods>` element into a MARC Record.
 fn parse_mods_element(reader: &mut Reader<&[u8]>) -> Result<Record> {
     let mut record = Record::new(make_default_leader());
-    // Track whether we've assigned the primary 1XX entries
-    let mut has_100 = false;
-    let mut has_110 = false;
-    let mut has_111 = false;
+    let mut main_entry = MainEntryCandidates::default();
 
     loop {
         match reader.read_event() {
@@ -634,14 +623,7 @@ fn parse_mods_element(reader: &mut Reader<&[u8]>) -> Result<Record> {
                 let info = StartInfo::from_event(e);
                 match info.local_name.as_str() {
                     "titleInfo" => parse_title_info(reader, &info, &mut record)?,
-                    "name" => parse_name(
-                        reader,
-                        &info,
-                        &mut record,
-                        &mut has_100,
-                        &mut has_110,
-                        &mut has_111,
-                    )?,
+                    "name" => parse_name(reader, &info, &mut record, &mut main_entry)?,
                     "typeOfResource" => parse_type_of_resource(reader, &mut record)?,
                     "originInfo" => parse_origin_info(reader, &mut record)?,
                     "physicalDescription" => {
@@ -679,7 +661,38 @@ fn parse_mods_element(reader: &mut Reader<&[u8]>) -> Result<Record> {
         }
     }
 
+    if let Some(index) = main_entry.primary.or(main_entry.creator) {
+        promote_to_main_entry(&mut record, index);
+    }
+
     Ok(record)
+}
+
+/// Positions of the name fields that can become the record's main entry,
+/// collected while one `<mods>` element is read. Every name is read as an
+/// added entry (700, 710, 711); after the whole element is read, one of
+/// them becomes the main entry (100, 110, 111): the first name with
+/// `usage="primary"`, or, when no name has it, the first name whose role is
+/// `creator`, as in the Library of Congress MODS to MARC mapping.
+#[derive(Default)]
+struct MainEntryCandidates {
+    /// Position of the first name with `usage="primary"`.
+    primary: Option<usize>,
+    /// Position of the first name whose role is `creator`.
+    creator: Option<usize>,
+}
+
+/// Retag the added-entry name field at `index` as the main entry.
+fn promote_to_main_entry(record: &mut Record, index: usize) {
+    if let Some(VariableField::Data(field)) = record.fields_mut().get_mut(index) {
+        let main_tag = match field.tag.as_str() {
+            "700" => "100",
+            "710" => "110",
+            "711" => "111",
+            _ => return,
+        };
+        field.tag = Tag::from(main_tag);
+    }
 }
 
 /// Parse `<titleInfo>` → 245 or 246 depending on `@type`.
@@ -756,17 +769,17 @@ fn parse_title_info(
     Ok(())
 }
 
-/// Parse `<name>` → 100/110/111/700/710/711 depending on `@type` and role.
-#[allow(clippy::too_many_arguments)]
+/// Parse `<name>` → 700/710/711 depending on `@type`, recording in
+/// `main_entry` whether it can become the main entry (see
+/// [`MainEntryCandidates`]).
 fn parse_name(
     reader: &mut Reader<&[u8]>,
     info: &StartInfo,
     record: &mut Record,
-    has_100: &mut bool,
-    has_110: &mut bool,
-    has_111: &mut bool,
+    main_entry: &mut MainEntryCandidates,
 ) -> Result<()> {
     let name_type = info.attr("type").map(String::from);
+    let is_primary = info.attr("usage") == Some("primary");
     let mut name_parts: Vec<String> = Vec::new();
     let mut date_part: Option<String> = None;
     let mut role_term: Option<String> = None;
@@ -821,42 +834,30 @@ fn parse_name(
 
     let is_creator = role_term.as_deref() == Some("creator");
 
-    // Determine MARC tag based on name type and whether primary entry is taken
-    let (tag, ind1) = match name_type.as_deref() {
-        Some("corporate") => {
-            if is_creator && !*has_110 {
-                *has_110 = true;
-                ("110", '2')
-            } else {
-                ("710", '2')
-            }
-        },
-        Some("conference") => {
-            if is_creator && !*has_111 {
-                *has_111 = true;
-                ("111", '2')
-            } else {
-                ("711", '2')
-            }
-        },
+    // Added entry tag and first indicator by name type; the relator term is
+    // $j in meeting names and $e in the others.
+    let (tag, ind1, role_code) = match name_type.as_deref() {
+        Some("corporate") => ("710", '2', 'e'),
+        Some("conference") => ("711", '2', 'j'),
         // "personal" and unspecified types default to personal name
-        _ => {
-            if is_creator && !*has_100 {
-                *has_100 = true;
-                ("100", '1')
-            } else {
-                ("700", '1')
-            }
-        },
+        _ => ("700", '1', 'e'),
     };
+
+    let index = record.fields().len();
+    if is_primary && main_entry.primary.is_none() {
+        main_entry.primary = Some(index);
+    }
+    if is_creator && main_entry.creator.is_none() {
+        main_entry.creator = Some(index);
+    }
 
     let mut field = Field::new(tag, ind1, ' ');
     field.add_subfield('a', name_parts.join(" "));
     if let Some(d) = date_part {
         field.add_subfield('d', d);
     }
-    if let Some(ref role) = role_term {
-        field.add_subfield('e', role.clone());
+    if let Some(role) = role_term {
+        field.add_subfield(role_code, role);
     }
     record.add_field(field);
     Ok(())
@@ -1505,7 +1506,7 @@ mod tests {
         record.add_field(field);
 
         let mods = record_to_mods_xml(&record).expect("Failed to generate MODS");
-        assert!(mods.contains("<mods:name type=\"personal\">"));
+        assert!(mods.contains("<mods:name type=\"personal\" usage=\"primary\">"));
         assert!(mods.contains("Smith, John"));
         assert!(mods.contains("1920-2000"));
     }
@@ -1518,7 +1519,7 @@ mod tests {
         record.add_field(field);
 
         let mods = record_to_mods_xml(&record).expect("Failed to generate MODS");
-        assert!(mods.contains("<mods:name type=\"corporate\">"));
+        assert!(mods.contains("<mods:name type=\"corporate\" usage=\"primary\">"));
         assert!(mods.contains("Library of Congress"));
     }
 
@@ -2055,5 +2056,163 @@ mod tests {
 
         // Control number roundtrips via identifier type="local"
         assert_eq!(restored.get_control_field("001"), Some("test123"));
+    }
+
+    /// Write `record` to MODS, read it back, and return the data-field
+    /// tags with their subfields.
+    fn mods_roundtrip_fields(record: &Record) -> Vec<(String, Vec<(char, String)>)> {
+        let xml = record_to_mods_xml(record).unwrap();
+        let restored = mods_xml_to_record(&xml).unwrap();
+        restored
+            .data_fields()
+            .map(|f| {
+                (
+                    f.tag.to_string(),
+                    f.subfields
+                        .iter()
+                        .map(|sf| (sf.code, sf.value.clone()))
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    fn name_field(tag: &str, ind1: char, subfields: &[(char, &str)]) -> Field {
+        let mut field = Field::new(tag, ind1, ' ');
+        for (code, value) in subfields {
+            field.add_subfield(*code, (*value).to_string());
+        }
+        field
+    }
+
+    fn name_tags(fields: &[(String, Vec<(char, String)>)]) -> Vec<&str> {
+        fields
+            .iter()
+            .map(|(tag, _)| tag.as_str())
+            .filter(|tag| matches!(&tag[..1], "1" | "7"))
+            .collect()
+    }
+
+    #[test]
+    fn test_mods_roundtrip_main_entry_keeps_tag() {
+        let cases: [(&str, char, &[(char, &str)]); 6] = [
+            ("100", '1', &[('a', "Smith, Jane,"), ('d', "1950-")]),
+            ("100", '1', &[('a', "Smith, Jane,"), ('e', "author.")]),
+            ("110", '2', &[('a', "Library of Congress.")]),
+            (
+                "110",
+                '2',
+                &[('a', "Library of Congress."), ('e', "issuing body.")],
+            ),
+            ("111", '2', &[('a', "Symposium on Rust"), ('d', "2024")]),
+            ("111", '2', &[('a', "Symposium on Rust"), ('j', "author.")]),
+        ];
+        for (tag, ind1, subfields) in cases {
+            let mut record = Record::new(make_test_leader());
+            record.add_field(name_field(tag, ind1, subfields));
+            let mut f245 = Field::new("245", '1', '0');
+            f245.add_subfield('a', "Title".to_string());
+            record.add_field(f245);
+
+            let fields = mods_roundtrip_fields(&record);
+            let expected: Vec<(char, String)> = subfields
+                .iter()
+                .map(|(code, value)| (*code, (*value).to_string()))
+                .collect();
+            assert!(
+                fields.contains(&(tag.to_string(), expected)),
+                "{tag} {subfields:?} did not round-trip: {fields:?}",
+            );
+            assert_eq!(name_tags(&fields), vec![tag]);
+        }
+    }
+
+    #[test]
+    fn test_mods_roundtrip_main_and_added_entries_keep_tags() {
+        let mut record = Record::new(make_test_leader());
+        record.add_field(name_field(
+            "100",
+            '1',
+            &[('a', "Smith, Jane,"), ('e', "author.")],
+        ));
+        record.add_field(name_field(
+            "700",
+            '1',
+            &[('a', "Jones, Bob,"), ('e', "creator")],
+        ));
+        record.add_field(name_field("710", '2', &[('a', "University Press")]));
+        record.add_field(name_field(
+            "711",
+            '2',
+            &[('a', "Rust Conference"), ('j', "host.")],
+        ));
+
+        let fields = mods_roundtrip_fields(&record);
+        assert_eq!(name_tags(&fields), vec!["100", "700", "710", "711"]);
+        assert!(fields.contains(&(
+            "711".to_string(),
+            vec![
+                ('a', "Rust Conference".to_string()),
+                ('j', "host.".to_string())
+            ]
+        )));
+    }
+
+    #[test]
+    fn test_mods_roundtrip_added_entries_without_main_entry() {
+        let mut record = Record::new(make_test_leader());
+        record.add_field(name_field("700", '1', &[('a', "Jones, Bob")]));
+        record.add_field(name_field("710", '2', &[('a', "University Press")]));
+        record.add_field(name_field("711", '2', &[('a', "Rust Conference")]));
+
+        let fields = mods_roundtrip_fields(&record);
+        assert_eq!(name_tags(&fields), vec!["700", "710", "711"]);
+    }
+
+    #[test]
+    fn test_mods_writes_usage_primary_only_on_main_entry() {
+        let mut record = Record::new(make_test_leader());
+        record.add_field(name_field("111", '2', &[('a', "Meeting")]));
+        record.add_field(name_field("711", '2', &[('a', "Other meeting")]));
+        let mods = record_to_mods_xml(&record).unwrap();
+        assert!(mods.contains("<mods:name type=\"conference\" usage=\"primary\">"));
+        assert!(mods.contains("<mods:name type=\"conference\">"));
+        assert_eq!(mods.matches("usage=\"primary\"").count(), 1);
+        // No role is written for a name without a relator term.
+        assert!(!mods.contains("roleTerm"));
+    }
+
+    #[test]
+    fn test_mods_parse_usage_primary_is_main_entry() {
+        let xml = r#"<mods xmlns="http://www.loc.gov/mods/v3">
+            <name type="personal">
+                <namePart>Jones, Bob</namePart>
+                <role><roleTerm>creator</roleTerm></role>
+            </name>
+            <name type="corporate" usage="primary">
+                <namePart>Library of Congress</namePart>
+            </name>
+        </mods>"#;
+        let record = mods_xml_to_record(xml).unwrap();
+        let tags: Vec<&str> = record.data_fields().map(|f| f.tag.as_str()).collect();
+        // usage="primary" takes the main entry over an earlier creator role.
+        assert_eq!(tags, vec!["700", "110"]);
+    }
+
+    #[test]
+    fn test_mods_parse_one_main_entry_per_record() {
+        let xml = r#"<mods xmlns="http://www.loc.gov/mods/v3">
+            <name type="personal" usage="primary"><namePart>A</namePart></name>
+            <name type="corporate" usage="primary"><namePart>B</namePart></name>
+            <name type="conference">
+                <namePart>C</namePart>
+                <role><roleTerm>creator</roleTerm></role>
+            </name>
+        </mods>"#;
+        let record = mods_xml_to_record(xml).unwrap();
+        let tags: Vec<&str> = record.data_fields().map(|f| f.tag.as_str()).collect();
+        assert_eq!(tags, vec!["100", "710", "711"]);
+        let meeting = record.get_field("711").unwrap();
+        assert_eq!(meeting.get_subfield('j'), Some("creator"));
     }
 }

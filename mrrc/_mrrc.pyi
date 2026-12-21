@@ -1150,8 +1150,9 @@ def dublin_core_to_xml(dublin_core: dict[str, list[str]]) -> str: ...
 class BibframeConfig:
     """Configuration for BIBFRAME conversion.
 
-    Controls how MARC records are converted to BIBFRAME entities and how
-    the resulting RDF graph is serialized.
+    Controls how MARC records are converted to BIBFRAME entities. The
+    output format is chosen when the graph is serialized, with
+    ``RdfGraph.serialize(format)``.
 
     Examples:
         Default configuration::
@@ -1162,8 +1163,7 @@ class BibframeConfig:
 
             config = mrrc.BibframeConfig()
             config.set_base_uri("http://example.org/")
-            config.set_output_format("turtle")
-            config.set_authority_linking(True)
+            config.set_authority_linking(False)
     """
     def __init__(self) -> None: ...
     def __repr__(self) -> str: ...
@@ -1178,25 +1178,22 @@ class BibframeConfig:
     def base_uri(self) -> str | None:
         """Get the current base URI."""
         ...
-    def set_output_format(self, format: str) -> None:
-        """Set the output format stored on the config (default
-        ``"jsonld"``). ``RdfGraph.serialize()`` takes its format as an
-        argument and does not read this setting.
-
-        Args:
-            format: One of: "rdf-xml", "jsonld", "turtle", "ntriples"
-
-        Raises:
-            ValueError: If format is not recognized
-        """
-        ...
-    @property
-    def output_format(self) -> str:
-        """Get the current output format."""
-        ...
     def set_authority_linking(self, enabled: bool) -> None:
-        """Set the authority linking flag (default False). The conversion
-        does not read it."""
+        """Enable or disable identifying agents and subjects by their
+        authority URIs (default True).
+
+        When True, an agent from a name field (100, 110, 111, 600, 610,
+        611, 700, 710, 711, 800, 810, 811) or a subject from 630, 650,
+        651, or 655 is the URI node that its ``$0``, ``$1``, or ``$w``
+        names, chosen as the Library of Congress converter marc2bibframe2
+        chooses it, instead of a blank node. Agents and places take the
+        ``id.loc.gov/rwo/agents/`` URI for an ``id.loc.gov`` names
+        authority; FAST and GND numbers in ``$0`` become FAST and GND URIs;
+        and a ``(DLC)`` LCCN in ``$0`` is read as its ``id.loc.gov`` URI.
+        Fields without a usable identifier, and name/title fields (with
+        ``$t``), keep a blank node. See the BIBFRAME conversion guide for
+        the full rules.
+        """
         ...
     @property
     def authority_linking(self) -> bool:
@@ -1208,22 +1205,6 @@ class BibframeConfig:
     @property
     def include_bflc(self) -> bool:
         """Get the current BFLC extension setting."""
-        ...
-    def set_strict(self, enabled: bool) -> None:
-        """Set the strict flag (default False). The conversion does not
-        read it."""
-        ...
-    @property
-    def strict(self) -> bool:
-        """Get the current strict mode setting."""
-        ...
-    def set_fail_fast(self, enabled: bool) -> None:
-        """Set the fail-fast flag (default False). The conversion does not
-        read it."""
-        ...
-    @property
-    def fail_fast(self) -> bool:
-        """Get the current fail-fast setting."""
         ...
 
 @final
@@ -1261,7 +1242,9 @@ class RdfGraph:
             The serialized RDF as a string
 
         Raises:
-            ValueError: If format is not recognized or serialization fails
+            ValueError: If ``format`` is not a recognized format name.
+            InvalidField: If a node in the graph is not valid RDF, such as
+                a URI minted from a base URI or 001 that contains a space.
         """
         ...
     @staticmethod
@@ -1276,7 +1259,8 @@ class RdfGraph:
             A new RdfGraph instance
 
         Raises:
-            ValueError: If format is not recognized or parsing fails
+            ValueError: If ``format`` is not a recognized format name.
+            InvalidField: If ``data`` is not valid RDF in that format.
         """
         ...
     def triples(self) -> list[tuple[str, str, str]]:
@@ -1302,10 +1286,8 @@ def bibframe_to_marc(graph: RdfGraph) -> Record:
         graph: The BIBFRAME RDF graph to convert
 
     Returns:
-        A MARC Record representing the BIBFRAME data
-
-    Raises:
-        ValueError: If the graph cannot be converted
+        A MARC Record representing the BIBFRAME data. The conversion maps
+        what it recognizes and does not raise for a graph's content.
     """
     ...
 

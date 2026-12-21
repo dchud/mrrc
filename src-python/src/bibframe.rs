@@ -16,8 +16,9 @@ use pyo3::prelude::*;
 
 /// Configuration for BIBFRAME conversion.
 ///
-/// Controls how MARC records are converted to BIBFRAME entities and how
-/// the resulting RDF graph is serialized.
+/// Controls how MARC records are converted to BIBFRAME entities. The
+/// output format is chosen when the graph is serialized, with
+/// `RdfGraph.serialize(format)`.
 ///
 /// # Example
 ///
@@ -30,8 +31,7 @@ use pyo3::prelude::*;
 /// # Custom configuration
 /// config = mrrc.BibframeConfig()
 /// config.set_base_uri("http://example.org/")
-/// config.set_output_format("turtle")
-/// config.set_authority_linking(True)
+/// config.set_authority_linking(False)
 /// ```
 #[pyclass(name = "BibframeConfig", from_py_object)]
 #[derive(Clone, Debug)]
@@ -69,40 +69,14 @@ impl PyBibframeConfig {
         self.inner.base_uri.clone()
     }
 
-    /// Set the output format for RDF serialization.
+    /// Enable or disable identifying agents and subjects by their authority
+    /// URIs (default True).
     ///
-    /// # Arguments
-    /// * `format` - One of: "rdf-xml", "jsonld", "turtle", "ntriples"
-    ///
-    /// # Raises
-    /// `ValueError`: If format is not recognized
-    fn set_output_format(&mut self, format: &str) -> PyResult<()> {
-        self.inner.output_format = parse_rdf_format(format)?;
-        Ok(())
-    }
-
-    /// Get the current output format.
-    ///
-    /// # Returns
-    /// The format name as a string
-    #[getter]
-    fn output_format(&self) -> &'static str {
-        match self.inner.output_format {
-            RdfFormat::RdfXml => "rdf-xml",
-            RdfFormat::JsonLd => "jsonld",
-            RdfFormat::Turtle => "turtle",
-            RdfFormat::NTriples => "ntriples",
-            // RdfFormat is #[non_exhaustive]: a format added in the core
-            // crate before this getter learns its token reports as unknown
-            // rather than failing to compile.
-            _ => "unknown",
-        }
-    }
-
-    /// Enable or disable linking to external authority URIs.
-    ///
-    /// When True, agents and subjects with identifiable authority control
-    /// numbers link to external URIs like <http://id.loc.gov/authorities/names/>.
+    /// When True, an agent or subject whose field has an identifier in `$0`,
+    /// `$1`, or `$w` is the URI node it names, chosen as the Library of
+    /// Congress converter marc2bibframe2 chooses it (for example
+    /// <http://id.loc.gov/rwo/agents/n79021164> for a person with the `$0`
+    /// `(DLC)n 79021164`), instead of a blank node.
     ///
     /// # Arguments
     /// * `enabled` - Whether to enable authority linking
@@ -132,46 +106,17 @@ impl PyBibframeConfig {
         self.inner.include_bflc
     }
 
-    /// Enable or disable strict validation mode.
-    ///
-    /// When True, questionable data causes errors.
-    /// When False (default), best-effort conversion is attempted.
-    ///
-    /// # Arguments
-    /// * `enabled` - Whether to enable strict mode
-    fn set_strict(&mut self, enabled: bool) {
-        self.inner.strict = enabled;
-    }
-
-    /// Get the current strict mode setting.
-    #[getter]
-    fn strict(&self) -> bool {
-        self.inner.strict
-    }
-
-    /// Enable or disable fail-fast error handling.
-    ///
-    /// When True, conversion stops at the first error.
-    /// When False (default), errors are collected and conversion continues.
-    ///
-    /// # Arguments
-    /// * `enabled` - Whether to enable fail-fast mode
-    fn set_fail_fast(&mut self, enabled: bool) {
-        self.inner.fail_fast = enabled;
-    }
-
-    /// Get the current fail-fast setting.
-    #[getter]
-    fn fail_fast(&self) -> bool {
-        self.inner.fail_fast
-    }
-
     fn __repr__(&self) -> String {
+        let base_uri = self
+            .inner
+            .base_uri
+            .as_ref()
+            .map_or_else(|| "None".to_string(), |uri| format!("{uri:?}"));
+        let py_bool = |b: bool| if b { "True" } else { "False" };
         format!(
-            "BibframeConfig(base_uri={:?}, output_format={:?}, authority_linking={})",
-            self.inner.base_uri,
-            self.output_format(),
-            self.inner.link_authorities
+            "BibframeConfig(base_uri={base_uri}, authority_linking={}, include_bflc={})",
+            py_bool(self.inner.link_authorities),
+            py_bool(self.inner.include_bflc)
         )
     }
 }
@@ -234,7 +179,9 @@ impl PyRdfGraph {
     /// The serialized RDF as a string
     ///
     /// # Raises
-    /// `ValueError`: If format is not recognized or serialization fails
+    /// `ValueError`: If `format` is not a recognized format name.
+    /// `InvalidField`: If a node in the graph is not valid RDF, such as a URI
+    /// minted from a base URI or 001 that contains a space.
     fn serialize(&self, format: &str) -> PyResult<String> {
         let rdf_format = parse_rdf_format(format)?;
         self.inner
@@ -252,7 +199,8 @@ impl PyRdfGraph {
     /// A new `RdfGraph` instance
     ///
     /// # Raises
-    /// `ValueError`: If format is not recognized or parsing fails
+    /// `ValueError`: If `format` is not a recognized format name.
+    /// `InvalidField`: If `data` is not valid RDF in that format.
     #[staticmethod]
     fn parse(data: &str, format: &str) -> PyResult<PyRdfGraph> {
         let rdf_format = parse_rdf_format(format)?;
@@ -326,10 +274,8 @@ pub fn py_marc_to_bibframe(record: &PyRecord, config: &PyBibframeConfig) -> PyRd
 /// * `graph` - The BIBFRAME RDF graph to convert
 ///
 /// # Returns
-/// A MARC Record representing the BIBFRAME data
-///
-/// # Raises
-/// `ValueError`: If the graph cannot be converted
+/// A MARC Record representing the BIBFRAME data. The conversion maps what
+/// it recognizes and does not raise for a graph's content.
 ///
 /// # Example
 ///
@@ -411,20 +357,18 @@ mod tests {
     fn test_config_default() {
         let config = PyBibframeConfig::new();
         assert!(config.base_uri().is_none());
-        assert_eq!(config.output_format(), "jsonld");
-        assert!(!config.authority_linking());
+        assert!(config.authority_linking());
+        assert!(config.include_bflc());
     }
 
     #[test]
     fn test_config_setters() {
         let mut config = PyBibframeConfig::new();
         config.set_base_uri("http://example.org/");
-        config.set_output_format("turtle").unwrap();
-        config.set_authority_linking(true);
+        config.set_authority_linking(false);
 
         assert_eq!(config.base_uri(), Some("http://example.org/".into()));
-        assert_eq!(config.output_format(), "turtle");
-        assert!(config.authority_linking());
+        assert!(!config.authority_linking());
     }
 
     #[test]

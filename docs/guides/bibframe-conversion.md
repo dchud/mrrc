@@ -116,7 +116,81 @@ When `base_uri` is set:
 The base URI is joined to the path as given, so end it with `/`. The control
 number is the 001 value, or `unknown` when the record has no 001; `{seq}` counts
 the record's 852 fields from 0. Other entities (titles, agents, subjects,
-identifiers, provision activities, admin metadata) are blank nodes.
+identifiers, provision activities, admin metadata) are blank nodes, except
+agents and subjects identified by an authority URI (see below).
+
+### Authority Linking
+
+By default, an agent or subject whose MARC field carries an authority identifier
+is the URI node that identifier names, instead of a blank node. The URI is
+chosen as the Library of Congress converter (marc2bibframe2) chooses it. This
+covers the agents of 100, 110, 111, 700, 710, 711, 800, 810, and 811 and the
+subjects of 600, 610, 611, 630, 650, 651, and 655. The URI replaces only the
+node's identity: its type and label are the same as for a blank node.
+
+Each `$0`, `$1`, and `$w` value is read with surrounding space and a `(uri)`
+prefix removed, and with `https://id.loc.gov/` as `http://id.loc.gov/`. A
+`(DLC)` LCCN in `$0` is read as the `id.loc.gov` URI it stands for, with spaces
+removed: `(DLC)n 79021164` (prefix `n`, `nb`, `nr`, or `no`) as
+`http://id.loc.gov/authorities/names/n79021164`, `(DLC)sh 85026371` as
+`http://id.loc.gov/authorities/subjects/sh85026371`, and `(DLC)gf2014026339` as
+`http://id.loc.gov/authorities/genreForms/gf2014026339`.
+
+Then the first of these steps that applies gives the URI:
+
+| Node | Steps, in order |
+|------|-----------------|
+| Place (651) | 1. `$1` `id.loc.gov/rwo/agents/` URI. 2. `$0` `id.loc.gov/authorities/names/` URI, as the matching `id.loc.gov/rwo/agents/` URI. 3. `$1` ISNI URI, without a trailing period. 4. First `http` `$1`. |
+| Topic (650), genre/form (655) | 1. `$0` `id.loc.gov/authorities/` URI. 2. `$1` `id.loc.gov/rwo/agents/` URI, as the matching `authorities/names/` URI. 3. `$0` FAST number `(OCoLC)fst01351651`, as `http://id.worldcat.org/fast/01351651`. 4. First `http` `$0` or `$w`. 5. `$0` GND number `(DE-588)118540238`, as `https://d-nb.info/gnd/118540238`, without a trailing period. 6. `$1` Homosaurus URI. |
+| Agent (1XX, 7XX, 8XX), and person, organization, or meeting (600, 610, 611) | The place steps when the field has a `$1` or an `id.loc.gov/authorities/names/` `$0`, else the topic steps. |
+| Work (630) | 1. First `http` `$1`. 2. `$0` FAST number. 3. First `http` `$0` or `$w`. |
+
+So a person with the `$0` `http://id.loc.gov/authorities/names/n79021164` or
+`(DLC)n 79021164` is the node `http://id.loc.gov/rwo/agents/n79021164`, while a
+topic with the `$0` `(DLC)sh 85026371` is
+`http://id.loc.gov/authorities/subjects/sh85026371`. A field without a usable
+identifier keeps a blank node, and so does an agent whose field has `$t`: the
+identifiers of a name/title field name the work.
+
+`bibframe_to_marc()` writes each node URI back where the conversion reads it.
+An `id.loc.gov/rwo/agents/` URI gives both `$0` with its
+`id.loc.gov/authorities/names/` URI and `$1` with itself, since the conversion
+makes it from either. Any other URI is written as `$1` in a 651, since a place
+is read only from `$1`, and as `$0` in other fields. Converting the restored
+record again gives the same node URIs. A `(DLC)` LCCN comes back as its
+`id.loc.gov` URI, and a FAST or GND number as its FAST or GND URI.
+
+These are the remaining differences from marc2bibframe2:
+
+- marc2bibframe2 does not read `(DLC)` LCCNs.
+- For a name/title field, marc2bibframe2 can take the agent's URI from the
+  field's identifiers, which may name the work; mrrc gives the agent a blank
+  node.
+- marc2bibframe2 treats a 651 with `$v`, `$x`, or `$y` as a topic; mrrc keeps
+  it a place.
+- marc2bibframe2 reads 8XX agents without a `$1` or names `$0` with the work
+  steps, which skip GND numbers; mrrc uses the topic steps.
+- marc2bibframe2 keeps `https://id.loc.gov/` in 630 fields and uses an
+  identifier that is not a valid IRI as given; mrrc normalizes every field
+  and gives a blank node for an invalid IRI.
+- marc2bibframe2 also links 880 alternate-script fields and 830 series, and
+  gives nodes without an identifier a URI made from the record's URI
+  (`...#Agent100-1`); mrrc does neither.
+
+Turn linking off to keep every agent and subject a blank node:
+
+=== "Python"
+
+    ```python
+    config = BibframeConfig()
+    config.set_authority_linking(False)
+    ```
+
+=== "Rust"
+
+    ```rust
+    --8<-- "doc_examples/bibframe_conversion.rs:authority-linking"
+    ```
 
 ## RDF Serialization Formats
 
@@ -229,11 +303,13 @@ Check that the MARC record has required fields:
 - 245 (Title) - Core bibliographic data
 - Leader with valid record type
 
-### Serialization Errors
+### Serialization and Parsing Errors
 
-`serialize()` raises an error when a node is not valid RDF, such as a minted URI
-that contains a space because the record's 001 does. In Python the error is
-`mrrc.InvalidField`; an unknown format name raises `ValueError`:
+In Python, `serialize()` and `RdfGraph.parse()` raise `ValueError` for a format
+name they do not recognize. `serialize()` raises `mrrc.InvalidField` when a node
+is not valid RDF, such as a minted URI that contains a space because the base
+URI or the record's 001 does, and `parse()` raises `mrrc.InvalidField` when the
+data is not valid RDF in the given format:
 
 ```python
 import mrrc
@@ -243,6 +319,9 @@ try:
 except mrrc.InvalidField as exc:
     print(f"Cannot serialize: {exc}")
 ```
+
+`bibframe_to_marc()` does not raise for a graph's content: it maps the
+properties it recognizes and skips the rest.
 
 ## See Also
 

@@ -42,6 +42,16 @@ fn base_uri() {
     // --8<-- [end:base-uri]
 }
 
+fn authority_linking() {
+    // --8<-- [start:authority-linking]
+    use mrrc::bibframe::BibframeConfig;
+
+    // Agents and subjects as blank nodes, ignoring $0 and $1
+    let config = BibframeConfig::new().with_authority_linking(false);
+    // --8<-- [end:authority-linking]
+    assert!(!config.link_authorities);
+}
+
 fn serialization_formats(graph: RdfGraph) -> mrrc::Result<()> {
     // --8<-- [start:serialization-formats]
     use mrrc::bibframe::RdfFormat;
@@ -82,6 +92,7 @@ fn fragments_run_against_fixtures() {
     use mrrc::bibframe::{BibframeConfig, RdfFormat, marc_to_bibframe};
 
     base_uri();
+    authority_linking();
     for record in crate::fixtures::records() {
         let graph = marc_to_bibframe(&record, &BibframeConfig::default());
         let turtle = graph.serialize(RdfFormat::Turtle).unwrap();

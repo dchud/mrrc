@@ -2939,10 +2939,8 @@ def bibframe_to_marc(graph: RdfGraph) -> "Record":
         graph: The BIBFRAME RDF graph to convert
 
     Returns:
-        A MARC Record representing the BIBFRAME data
-
-    Raises:
-        ValueError: If the graph cannot be converted
+        A MARC Record representing the BIBFRAME data. The conversion maps
+        what it recognizes and does not raise for a graph's content.
 
     Example:
         ```pycon

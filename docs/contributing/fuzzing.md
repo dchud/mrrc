@@ -379,14 +379,17 @@ Original CI run: <URL from step 1>
 
 Branch: `fix/fuzz-<slug>`. One finding per PR unless the root cause is
 literally identical across multiple artifacts. CHANGELOG entry under
-`### Fixed` in `[Unreleased]` citing the bead ID and the CI run URL;
+`### Fixed` in `[Unreleased]` describing the bug for users, without the
+bead ID or CI run URL (those belong in the bead and the PR description);
 the `[Unreleased]` block must keep Keep-a-Changelog ordering (Breaking,
 Added, Changed, Deprecated, Removed, Fixed, Performance, Documentation,
 Security, Dependencies) — `scripts/lint-changelog.sh`, which runs in
 `.cargo/check.sh` and the CHANGELOG lint workflow, fails if a section is
 out of that order, such as `### Fixed` before `### Added`.
 
-Only close the bead after CI is green on all platforms.
+Close the bead in the fix PR: the closure rides in `.beads/issues.jsonl`
+and takes effect when the PR merges, which requires CI to pass on every
+platform. Reopen the bead if the PR is abandoned.
 
 ### Regression test harness
 
@@ -415,8 +418,8 @@ the pattern of `parse_record_regressions`:
   original bug — legitimate errors start being silently swallowed.
 - **Never skip the regression test.** Fixing the bug without a test
   means the same crash can regress silently on the next refactor.
-- **Never close the bead before CI is green on every platform.** Local
-  check.sh passing is necessary but not sufficient.
+- **Never merge a fix on a local check.sh pass alone.** The fix must pass
+  CI on every platform before it merges.
 - **Never write artifacts or test data to `/tmp` or outside the repo
   tree.** Triage belongs inside the repo so the reproducer, test, and
   fix all live together and survive a session ending.

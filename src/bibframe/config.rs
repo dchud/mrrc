@@ -1,7 +1,7 @@
 //! Configuration options for BIBFRAME conversion.
 //!
-//! This module provides the [`BibframeConfig`] struct which controls how MARC records
-//! are converted to BIBFRAME and how the resulting RDF is serialized.
+//! This module provides the [`BibframeConfig`] struct, which controls how MARC
+//! records are converted to BIBFRAME, and the [`RdfFormat`] serialization formats.
 
 use std::fmt;
 
@@ -57,26 +57,26 @@ impl RdfFormat {
 
 /// Configuration for BIBFRAME conversion.
 ///
-/// Controls how MARC records are converted to BIBFRAME entities and how the
-/// resulting RDF graph is serialized.
+/// Controls how MARC records are converted to BIBFRAME entities. The output
+/// format is chosen when the graph is serialized, with
+/// [`RdfGraph::serialize`](super::RdfGraph::serialize).
 ///
 /// # Examples
 ///
 /// ```
-/// use mrrc::bibframe::{BibframeConfig, RdfFormat};
+/// use mrrc::bibframe::BibframeConfig;
 ///
-/// // Default configuration (blank nodes, JSON-LD output)
+/// // Default configuration (blank nodes, authority links, BFLC extensions)
 /// let config = BibframeConfig::default();
 ///
 /// // Custom configuration with minted URIs
 /// let config = BibframeConfig {
 ///     base_uri: Some("http://example.org/".into()),
-///     output_format: RdfFormat::Turtle,
+///     link_authorities: false,
 ///     ..Default::default()
 /// };
 /// ```
 #[derive(Debug, Clone)]
-#[allow(clippy::struct_excessive_bools)]
 pub struct BibframeConfig {
     // === URI Generation ===
     /// Base URI for generated resources.
@@ -91,42 +91,28 @@ pub struct BibframeConfig {
     /// in generated URIs. When false, a hash-based identifier is generated.
     pub use_control_number: bool,
 
-    /// Link to external authority URIs when identifiable.
+    /// Identify agents and subjects by their authority URIs.
     ///
-    /// When true, agents and subjects with identifiable authority control
-    /// numbers will link to external URIs like `http://id.loc.gov/authorities/names/`.
-    /// When false, all entities use local URIs or blank nodes.
+    /// When true (default), an agent from a name field (100, 110, 111, 600,
+    /// 610, 611, 700, 710, 711, 800, 810, 811) or a subject from 630, 650,
+    /// 651, or 655 is the URI node its `$0`, `$1`, or `$w` names, chosen as
+    /// the Library of Congress converter marc2bibframe2 chooses it, instead
+    /// of a blank node. Agents and places take the `id.loc.gov/rwo/agents/`
+    /// URI for an `id.loc.gov` names authority; FAST and GND numbers in `$0`
+    /// become FAST and GND URIs; and a `(DLC)` LCCN in `$0` is read as its
+    /// `id.loc.gov` URI. Fields without a usable identifier, and name/title
+    /// fields (with `$t`), keep a blank node. When false, every agent and
+    /// subject is a blank node. See the BIBFRAME conversion guide for the
+    /// full rules.
     pub link_authorities: bool,
 
     // === Output Control ===
-    /// Output format for RDF serialization.
-    pub output_format: RdfFormat,
-
     /// Include BFLC (BIBFRAME Library of Congress) extensions.
     ///
     /// BFLC extensions are required for practical LOC compatibility and
     /// provide properties like `bflc:aap` (authorized access point) that
     /// enable better MARC round-trip fidelity.
     pub include_bflc: bool,
-
-    /// Include source MARC in `bf:AdminMetadata`.
-    ///
-    /// When true, the original MARC record is embedded in the output
-    /// for debugging and provenance tracking. Increases output size.
-    pub include_source: bool,
-
-    // === Error Handling ===
-    /// Stop on first conversion error.
-    ///
-    /// When true, conversion stops at the first error encountered.
-    /// When false (default), errors are collected and conversion continues.
-    pub fail_fast: bool,
-
-    /// Strict validation mode.
-    ///
-    /// When true, questionable data (e.g., invalid indicators) causes errors.
-    /// When false (default), best-effort conversion is attempted with warnings.
-    pub strict: bool,
 }
 
 impl Default for BibframeConfig {
@@ -134,12 +120,8 @@ impl Default for BibframeConfig {
         Self {
             base_uri: None,
             use_control_number: true,
-            link_authorities: false,
-            output_format: RdfFormat::default(),
+            link_authorities: true,
             include_bflc: true,
-            include_source: false,
-            fail_fast: false,
-            strict: false,
         }
     }
 }
@@ -158,31 +140,11 @@ impl BibframeConfig {
         self
     }
 
-    /// Sets the output format.
-    #[must_use]
-    pub const fn with_output_format(mut self, format: RdfFormat) -> Self {
-        self.output_format = format;
-        self
-    }
-
-    /// Enables linking to external authority URIs.
+    /// Enables or disables identifying agents and subjects by their
+    /// authority URIs (see [`Self::link_authorities`]).
     #[must_use]
     pub const fn with_authority_linking(mut self, enabled: bool) -> Self {
         self.link_authorities = enabled;
-        self
-    }
-
-    /// Enables strict validation mode.
-    #[must_use]
-    pub const fn with_strict_mode(mut self, enabled: bool) -> Self {
-        self.strict = enabled;
-        self
-    }
-
-    /// Enables fail-fast error handling.
-    #[must_use]
-    pub const fn with_fail_fast(mut self, enabled: bool) -> Self {
-        self.fail_fast = enabled;
         self
     }
 }
@@ -196,26 +158,18 @@ mod tests {
         let config = BibframeConfig::default();
         assert!(config.base_uri.is_none());
         assert!(config.use_control_number);
-        assert!(!config.link_authorities);
-        assert_eq!(config.output_format, RdfFormat::JsonLd);
+        assert!(config.link_authorities);
         assert!(config.include_bflc);
-        assert!(!config.include_source);
-        assert!(!config.fail_fast);
-        assert!(!config.strict);
     }
 
     #[test]
     fn test_builder_pattern() {
         let config = BibframeConfig::new()
             .with_base_uri("http://example.org/")
-            .with_output_format(RdfFormat::Turtle)
-            .with_authority_linking(true)
-            .with_strict_mode(true);
+            .with_authority_linking(false);
 
         assert_eq!(config.base_uri, Some("http://example.org/".into()));
-        assert_eq!(config.output_format, RdfFormat::Turtle);
-        assert!(config.link_authorities);
-        assert!(config.strict);
+        assert!(!config.link_authorities);
     }
 
     #[test]

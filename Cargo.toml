@@ -177,6 +177,10 @@ required-features = ["bibframe"]
 name = "bibframe_baseline_comparison"
 required-features = ["bibframe"]
 
+[[test]]
+name = "bibframe_authority_linking"
+required-features = ["bibframe"]
+
 # The Rust code shown on the documentation site (tests/doc_examples/), some
 # of which converts to BIBFRAME.
 [[test]]

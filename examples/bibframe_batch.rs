@@ -15,13 +15,14 @@ fn main() {
     // Configure BIBFRAME conversion with custom settings
     let config = BibframeConfig::new()
         .with_base_uri("http://library.example.org/")
-        .with_output_format(RdfFormat::JsonLd)
         .with_authority_linking(true);
+    // The output format is chosen at serialization
+    let output_format = RdfFormat::JsonLd;
 
     println!("=== Batch BIBFRAME Conversion ===\n");
     println!("Configuration:");
     println!("  Base URI: http://library.example.org/");
-    println!("  Output Format: JSON-LD");
+    println!("  Output Format: {output_format}");
     println!("  Authority Linking: Enabled\n");
 
     // Create a batch of sample records
@@ -75,7 +76,7 @@ fn main() {
             successful += 1;
 
             // Serialize to chosen format
-            match graph.serialize(config.output_format) {
+            match graph.serialize(output_format) {
                 Ok(output) => {
                     println!(
                         "✓ {control_num} ({title}): {triples} triples, {} bytes",

@@ -44,12 +44,11 @@
 //! Use [`BibframeConfig`] to control conversion behavior:
 //!
 //! ```
-//! use mrrc::bibframe::{BibframeConfig, RdfFormat};
+//! use mrrc::bibframe::BibframeConfig;
 //!
 //! let config = BibframeConfig::new()
 //!     .with_base_uri("http://example.org/")
-//!     .with_output_format(RdfFormat::Turtle)
-//!     .with_authority_linking(true);
+//!     .with_authority_linking(false);
 //! ```
 //!
 //! # Modules
@@ -58,6 +57,7 @@
 //! - `namespaces`: BIBFRAME namespace prefixes and vocabulary terms
 //! - `rdf`: RDF graph representation and serialization
 
+mod authority;
 mod config;
 mod converter;
 mod namespaces;
@@ -118,7 +118,8 @@ pub fn marc_to_bibframe(record: &Record, config: &BibframeConfig) -> RdfGraph {
 ///
 /// # Errors
 ///
-/// Returns an error if the graph cannot be converted (e.g., missing Work entity).
+/// None for any graph: the conversion maps what it recognizes and skips the
+/// rest, so a graph without a Work gives a record with a default leader.
 ///
 /// # Examples
 ///

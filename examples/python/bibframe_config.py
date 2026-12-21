@@ -4,6 +4,7 @@
 This example demonstrates:
 - Using BibframeConfig to customize conversion behavior
 - Setting custom base URIs
+- Identifying agents and subjects by their authority URIs
 - Serializing to each RDF format
 """
 
@@ -27,10 +28,11 @@ def main():
     field_245.add_subfield("c", "by Demo User.")
     record.add_field(field_245)
 
-    # Add author with authority link
+    # Add author with an authority record number (LCCN) in $0
     field_100 = mrrc.Field(tag="100", indicator1="1", indicator2=" ")
-    field_100.add_subfield("a", "User, Demo,")
-    field_100.add_subfield("0", "(OCoLC)12345678")
+    field_100.add_subfield("a", "Twain, Mark,")
+    field_100.add_subfield("d", "1835-1910.")
+    field_100.add_subfield("0", "(DLC)n  79021164")
     record.add_field(field_100)
 
     print("=== BIBFRAME Configuration Options ===\n")
@@ -73,6 +75,16 @@ def main():
         except Exception as e:
             print(f"  {fmt:12}: Error - {e}")
 
+    # Configuration 4: Authority linking (on by default)
+    print("\nConfiguration 4: Authority Linking")
+    agent_type = "<http://id.loc.gov/ontologies/bibframe/Person>"
+    for enabled in (True, False):
+        config4 = mrrc.BibframeConfig()
+        config4.set_authority_linking(enabled)
+        graph4 = mrrc.marc_to_bibframe(record, config4)
+        agents = [s for s, _, o in graph4.triples() if o == agent_type]
+        print(f"  authority_linking={enabled}: agent node {agents[0]}")
+
     print("\n=== Best Practices ===")
     print("\n1. Base URI Configuration")
     print("   - Use organization-specific base URI for consistency")
@@ -85,7 +97,15 @@ def main():
     print("   - JSON-LD: Modern web applications")
     print("   - N-Triples: Triple stores and databases")
 
-    print("\n3. BFLC Extensions")
+    print("\n3. Authority Linking")
+    print("   - On by default, as in the Library of Congress converter")
+    print("   - Agents and subjects with an identifier in $0 or $1 (a URI,")
+    print("     a (DLC) LCCN, or a FAST or GND number) become a URI node")
+    print("   - A person with an LC name authority becomes its")
+    print("     id.loc.gov/rwo/agents/ URI, as in marc2bibframe2")
+    print("   - set_authority_linking(False) keeps blank nodes")
+
+    print("\n4. BFLC Extensions")
     print("   - On by default, for Library of Congress compatibility")
     print("   - Adds admin metadata and bflc:PrimaryContribution")
     print("   - set_include_bflc(False) leaves them out")

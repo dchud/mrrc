@@ -10,6 +10,7 @@ use crate::error::Result;
 use crate::leader::Leader;
 use crate::record::{Field, Record};
 
+use super::authority::identifier_subfields;
 use super::namespaces::{BF, RDF, RDFS, RELATORS, classes, properties};
 use super::rdf::{RdfGraph, RdfNode};
 
@@ -492,13 +493,10 @@ impl<'a> BibframeToMarcConverter<'a> {
 
         let mut field = Field::new(tag, '1', ' ');
 
-        // Extract agent label
-        for (pred, obj) in agent_props {
-            if pred == &format!("{RDFS}label")
-                && let RdfNode::Literal { value, .. } = obj
-            {
-                field.add_subfield('a', value.clone());
-            }
+        // Extract agent label. An agent identified by a URI can carry the
+        // labels of every field that names it; the first is the name.
+        if let Some(value) = first_label(agent_props) {
+            field.add_subfield('a', value.to_string());
         }
 
         // Extract role
@@ -522,6 +520,8 @@ impl<'a> BibframeToMarcConverter<'a> {
                 }
             }
         }
+
+        add_authority_subfields(&mut field, &agent_key);
 
         Some(field)
     }
@@ -560,21 +560,19 @@ impl<'a> BibframeToMarcConverter<'a> {
 
         let mut field = Field::new(tag, ' ', '0');
 
-        // Extract label
-        for (pred, obj) in subject_props {
-            if pred == &format!("{RDFS}label")
-                && let RdfNode::Literal { value, .. } = obj
-            {
-                // Split on "--" for subdivisions
-                let parts: Vec<&str> = value.split("--").collect();
-                if let Some(first) = parts.first() {
-                    field.add_subfield('a', first.trim().to_string());
-                }
-                for part in parts.iter().skip(1) {
-                    field.add_subfield('x', part.trim().to_string());
-                }
+        // Extract label (the first, as for agents)
+        if let Some(value) = first_label(subject_props) {
+            // Split on "--" for subdivisions
+            let parts: Vec<&str> = value.split("--").collect();
+            if let Some(first) = parts.first() {
+                field.add_subfield('a', first.trim().to_string());
+            }
+            for part in parts.iter().skip(1) {
+                field.add_subfield('x', part.trim().to_string());
             }
         }
+
+        add_authority_subfields(&mut field, subject_key);
 
         Some(field)
     }
@@ -984,6 +982,30 @@ impl<'a> BibframeToMarcConverter<'a> {
 }
 
 /// Converts an `RdfNode` to a string key for indexing.
+/// The first `rdfs:label` literal among `props`.
+fn first_label(props: &[(String, RdfNode)]) -> Option<&str> {
+    let label = format!("{RDFS}label");
+    props.iter().find_map(|(pred, obj)| match obj {
+        RdfNode::Literal { value, .. } if *pred == label => Some(value.as_str()),
+        _ => None,
+    })
+}
+
+/// Add the `$0` and `$1` of an agent or subject identified by a URI (see
+/// [`identifier_subfields`]). `key` is the node's [`node_to_key`] form.
+/// Blank nodes add nothing, and neither do URIs with a fragment, the form
+/// converters such as marc2bibframe2 mint for local nodes
+/// (`{record}#Agent100-1`).
+fn add_authority_subfields(field: &mut Field, key: &str) {
+    if key.starts_with("_:") || key.contains('#') {
+        return;
+    }
+    let place = field.tag == "651";
+    for (code, value) in identifier_subfields(key, place) {
+        field.add_subfield(code, value);
+    }
+}
+
 fn node_to_key(node: &RdfNode) -> String {
     match node {
         RdfNode::Uri(uri) => uri.clone(),

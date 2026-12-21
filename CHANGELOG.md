@@ -116,6 +116,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
+- BIBFRAME conversion identifies an agent or subject by the URI its `$0`, `$1`, or `$w` names,
+  chosen as the Library of Congress converter chooses it (LC names become `rwo/agents` URIs for
+  agents; FAST and GND numbers become URIs), instead of a blank node; `bibframe_to_marc` writes it
+  back. The `link_authorities` setting (Python `set_authority_linking`), which did nothing,
+  controls this and is on by default.
 
 ### Removed
 
@@ -130,6 +135,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CSV export (Rust `mrrc::csv`; Python `record_to_csv`, `records_to_csv`, and
   `records_to_csv_filtered`). Its one row per subfield follows no published format and drops
   the leader.
+- `BibframeConfig`'s `output_format`, `include_source`, `strict`, and `fail_fast` (Python
+  `set_output_format`, `set_strict`, `set_fail_fast`, and their properties), which the conversion
+  never read. Pass the output format to `RdfGraph.serialize()`.
 
 ### Fixed
 
@@ -225,6 +233,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mrrc.__all__` lists the exception classes `mrrc` exports: `EncodingError`, `Marc8Error`,
   `XmlError`, `JsonError`, `WriterError`, `InvalidIndicator`, `BadSubfieldCode`, `InvalidField`,
   `TruncatedRecord`, and `BadLeaderValue`.
+- The MARC 21 indicator rules that `validation_level="strict_marc"` applies follow the current
+  Bibliographic format. It rejected valid values such as a 650 first indicator of `0`-`2` and a
+  110/610/710 first indicator of `0`, and missed or misstated the rules for 024, 028, 037, many
+  5XX notes, 8XX series, and 856. 260, 264, 300, and 655 are checked; obsolete 570 and 840 are not.
+- At `validation_level="strict_marc"`, the authority and holdings readers no longer check
+  indicators against the bibliographic per-tag rules, which rejected valid values such as an
+  authority 500 first indicator of `1`. They keep the check that each indicator is a digit or blank.
+- Converting a record to MODS and back keeps a 100, 110, or 111 main entry; it came back as a
+  700. MODS output marks the main entry `usage="primary"` and includes 111 and 711 names, and
+  the MODS reader makes the first `usage="primary"` name, else the first creator, the 1XX.
 
 ### Performance
 
@@ -271,6 +289,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rayon_poc` example, which did not use mrrc, is removed.
 - The pymarc migration guide describes how pymarc reads whitespace between records, short
   trailing bytes, and record lengths such as `+0150`.
+- The Python docstrings of `RdfGraph.serialize()`, `RdfGraph.parse()`, and `bibframe_to_marc()`
+  name the errors they raise: `ValueError` for an unknown format name and `InvalidField` for
+  malformed RDF or a node that is not valid RDF; `bibframe_to_marc()` raises none.
 
 ### Security
 
