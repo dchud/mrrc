@@ -216,8 +216,13 @@ class TestTagLookupsCoverBothKinds:
         assert [f.tag for f in record.get_fields()] == ["245"]
 
     def test_data_field_with_a_control_field_tag(self):
-        record = Record(
-            fields=[Field("001", " ", " ", subfields=[Subfield("a", "x")])]
+        # Field("001", ...) always builds a control field, as in pymarc,
+        # but MARCXML can carry a datafield with a control field tag.
+        record = mrrc.xml_to_record(
+            '<record xmlns="http://www.loc.gov/MARC21/slim">'
+            "<leader>00000nam a2200000 i 4500</leader>"
+            '<datafield tag="001" ind1=" " ind2=" ">'
+            '<subfield code="a">x</subfield></datafield></record>'
         )
 
         assert "001" in record

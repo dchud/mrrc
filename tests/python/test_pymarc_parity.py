@@ -27,6 +27,7 @@ directly comparable.
 from __future__ import annotations
 
 import io
+import itertools
 from pathlib import Path
 
 import pytest
@@ -346,6 +347,190 @@ def test_setitem_keeps_subfield_position_like_pymarc() -> None:
     ours = record["245"]
     assert str(ours) == str(theirs)
     assert ours.as_marc() == theirs.as_marc("utf-8")
+
+
+def _outcome(call):
+    """What a call gives: ("value", result) or ("raises", exception type)."""
+    try:
+        return ("value", call())
+    except Exception as exc:
+        return ("raises", type(exc))
+
+
+# Subfield codes for the subfield access parity tests: a repeated code, a
+# single one, a missing one, and codes that are not one character.
+_SUBFIELD_ACCESS_CODES = ["a", "b", "z", "ab", "", 1, None, "\ud800"]
+
+
+def _subfield_access(field, code) -> dict:
+    return {
+        "getitem": _outcome(lambda: field[code]),
+        "get": _outcome(lambda: field.get(code)),
+        "get_default": _outcome(lambda: field.get(code, "default")),
+        "contains": _outcome(lambda: code in field),
+    }
+
+
+@pytest.mark.parametrize("code", _SUBFIELD_ACCESS_CODES)
+@pytest.mark.parametrize("case", ["data", "control"])
+def test_subfield_access_matches_pymarc(case, code) -> None:
+    """field[code], field.get(code), and code in field give pymarc's
+    results: the first of repeated subfields, KeyError for a missing
+    subfield or a control field, and no match for a code that is not one
+    character. Checked on a detached field and a live handle."""
+    pymarc = pytest.importorskip("pymarc")
+    subfields = [("a", "1"), ("b", "2"), ("a", "3")]
+    if case == "data":
+        theirs = pymarc.Field(
+            tag="245",
+            indicators=pymarc.Indicators("1", "0"),
+            subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+        )
+        ours = mrrc.Field(
+            "245",
+            "1",
+            "0",
+            subfields=[mrrc.Subfield(c, v) for c, v in subfields],
+        )
+    else:
+        theirs = pymarc.Field(tag="001", data="ocm12345")
+        ours = mrrc.Field("001", data="ocm12345")
+    record = mrrc.Record()
+    record.add_field(ours)
+    expected = _subfield_access(theirs, code)
+    assert _subfield_access(ours, code) == expected
+    assert _subfield_access(record[ours.tag], code) == expected
+
+
+@pytest.mark.parametrize("code", _SUBFIELD_ACCESS_CODES)
+def test_native_field_get_matches_pymarc(code) -> None:
+    """The native Field that AuthorityRecord and HoldingsRecord return
+    has pymarc's get()."""
+    pymarc = pytest.importorskip("pymarc")
+    subfields = [("a", "1"), ("b", "2"), ("a", "3")]
+    theirs = pymarc.Field(
+        tag="245",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+    )
+    native = mrrc._mrrc.Field(
+        "245", "1", "0", subfields=[mrrc.Subfield(c, v) for c, v in subfields]
+    )
+    assert native.get(code) == theirs.get(code)
+    assert native.get(code, "default") == theirs.get(code, "default")
+
+
+@pytest.mark.parametrize("code", ["a", "z", "ab", ""])
+def test_delete_subfield_matches_pymarc(code) -> None:
+    """delete_subfield() removes the first subfield with the code, and a
+    code that is not one character removes nothing."""
+    pymarc = pytest.importorskip("pymarc")
+    subfields = [("a", "1"), ("b", "2"), ("a", "3")]
+    theirs = pymarc.Field(
+        tag="245",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+    )
+    ours = mrrc.Field(
+        "245", "1", "0", subfields=[mrrc.Subfield(c, v) for c, v in subfields]
+    )
+    assert ours.delete_subfield(code) == theirs.delete_subfield(code)
+    assert str(ours) == str(theirs)
+
+
+@pytest.mark.parametrize(
+    "linkage",
+    [
+        None,
+        "",
+        "880-01",
+        "880-01/(N",
+        "880-01/(N/r",
+        "650-01-02",
+        "880-",
+        "880-/r",
+        "-01",
+        "880/r-01",
+        "880",
+        "880/r",
+    ],
+)
+def test_linkage_occurrence_num_matches_pymarc(linkage) -> None:
+    """linkage_occurrence_num() gives pymarc's result for well-formed and
+    malformed $6 values: None without a $6 or with an empty one, the
+    text between the first and second hyphens up to any "/", and
+    IndexError for a $6 without a hyphen."""
+    pymarc = pytest.importorskip("pymarc")
+    subfields = [("a", "Title")] if linkage is None else [("6", linkage)]
+    theirs = pymarc.Field(
+        tag="880",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+    )
+    ours = mrrc.Field(
+        "880", "1", "0", subfields=[mrrc.Subfield(c, v) for c, v in subfields]
+    )
+    record = mrrc.Record()
+    record.add_field(ours)
+    expected = _outcome(theirs.linkage_occurrence_num)
+    assert _outcome(ours.linkage_occurrence_num) == expected
+    assert _outcome(record["880"].linkage_occurrence_num) == expected
+
+
+def test_control_field_linkage_occurrence_num_matches_pymarc() -> None:
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(tag="001", data="880-01")
+    ours = mrrc.Field("001", data="880-01")
+    assert ours.linkage_occurrence_num() == theirs.linkage_occurrence_num()
+
+
+def _field_kind(field) -> tuple:
+    return (
+        field.is_control_field(),
+        field.data,
+        field.value(),
+        str(field),
+        field.get("a"),
+    )
+
+
+@pytest.mark.parametrize(
+    "tag", ["000", "001", "009", "010", "00A", "0A1", "245", "FMT"]
+)
+@pytest.mark.parametrize("data", [None, "x"])
+def test_field_kind_follows_tag_like_pymarc(tag, data) -> None:
+    """A tag below 010 made of digits builds a control field, with or
+    without data; any other tag builds a data field and ignores data."""
+    pymarc = pytest.importorskip("pymarc")
+    assert _field_kind(mrrc.Field(tag, data=data)) == _field_kind(
+        pymarc.Field(tag=tag, data=data)
+    )
+
+
+def test_control_field_tags_match_pymarc() -> None:
+    """Every three-character tag over digits, letters, and the characters
+    next to them in code point order is a control field tag exactly when
+    pymarc says so."""
+    pymarc = pytest.importorskip("pymarc")
+    alphabet = "0189A /:"
+    mismatched = [
+        tag
+        for tag in map("".join, itertools.product(alphabet, repeat=3))
+        if mrrc.Field(tag).is_control_field()
+        != pymarc.Field(tag).is_control_field()
+    ]
+    assert mismatched == []
+
+
+def test_control_tag_ignores_indicators_and_subfields_like_pymarc() -> None:
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(
+        tag="001",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield("a", "x")],
+    )
+    ours = mrrc.Field("001", "1", "0", subfields=[mrrc.Subfield("a", "x")])
+    assert _field_kind(ours) == _field_kind(theirs)
 
 
 # Record shapes for the Record property parity tests: data fields as

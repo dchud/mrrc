@@ -218,11 +218,14 @@ class TestFieldSubfieldOperations:
         field = create_field("245", "1", "0", a="Title")
         assert field["a"] == "Title"
 
-    def test_field_getitem_returns_none_for_missing(self):
-        """Test Field.__getitem__ returns None for missing subfield (pymarc compatibility)."""
+    def test_field_getitem_raises_keyerror_for_missing(self):
+        """Field.__getitem__ raises KeyError for a missing subfield, as
+        pymarc 5 does; get() returns None instead."""
         field = create_field("245", "1", "0", a="Title")
-        # Should return None, not raise KeyError
-        assert field["z"] is None
+        with pytest.raises(KeyError):
+            field["z"]
+        assert field.get("z") is None
+        assert field.get("z", "default") == "default"
 
     def test_field_getitem_with_multiple_same_code(self):
         """Test Field.__getitem__ returns first value when multiple subfields have same code."""
@@ -1859,6 +1862,7 @@ class TestFieldLinkage:
         assert field.linkage_occurrence_num() is None
 
     def test_linkage_occurrence_num_no_dash(self):
+        """A $6 without a hyphen raises IndexError, as in pymarc."""
         field = Field(
             "245",
             "1",
@@ -1868,7 +1872,8 @@ class TestFieldLinkage:
                 Subfield("a", "Title"),
             ],
         )
-        assert field.linkage_occurrence_num() is None
+        with pytest.raises(IndexError):
+            field.linkage_occurrence_num()
 
 
 class TestSubfieldPositionalInsert:

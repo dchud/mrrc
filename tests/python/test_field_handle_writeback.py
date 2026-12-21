@@ -71,7 +71,7 @@ def test_get_field_delete_subfield_persists() -> None:
     field = record.get_field("245")
     assert field is not None
     field.delete_subfield("c")
-    assert record["245"]["c"] is None
+    assert "c" not in record["245"]
 
 
 def test_get_fields_iteration_edits_persist() -> None:
@@ -79,7 +79,7 @@ def test_get_fields_iteration_edits_persist() -> None:
     record = _build_record()
     for field in record.get_fields("650"):
         field.delete_subfield("9")
-    assert all(f["9"] is None for f in record.get_fields("650"))
+    assert all("9" not in f for f in record.get_fields("650"))
 
 
 def test_get_fields_index_edit_persists() -> None:

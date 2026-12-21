@@ -5,7 +5,7 @@ use mrrc::{
     Tag, VariableField,
 };
 use pyo3::prelude::*;
-use pyo3::types::PyTuple;
+use pyo3::types::{PyString, PyTuple};
 
 /// Read a value assigned to one of the leader's numeric positions
 /// (`record_length`, `indicator_count`, `subfield_code_count`,
@@ -427,6 +427,18 @@ impl PySubfield {
     }
 }
 
+/// The subfield code a Python string names: its character if it is
+/// exactly one character long, otherwise `None`. A subfield code is one
+/// character, so a longer or empty string matches no subfield, as in
+/// pymarc, which compares codes as strings.
+fn subfield_code(code: &str) -> Option<char> {
+    let mut chars = code.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    }
+}
+
 /// Python wrapper for a Field
 ///
 /// A MARC field consists of a 3-character tag, two indicators, and one or more subfields.
@@ -570,32 +582,46 @@ impl PyField {
             .collect()
     }
 
-    /// Get subfields by code
-    pub fn subfields_by_code(&self, code: &str) -> PyResult<Vec<String>> {
-        if code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Code cannot be empty",
-            ));
+    /// Get the values of the subfields with a given code, in field order.
+    /// A code that is not exactly one character matches nothing.
+    pub fn subfields_by_code(&self, code: &str) -> Vec<String> {
+        let Some(code) = subfield_code(code) else {
+            return Vec::new();
+        };
+        self.inner
+            .subfields_by_code(code)
+            .map(str::to_string)
+            .collect()
+    }
+
+    /// Get the value of the first subfield with a given code, or `default`
+    /// if there is none (pymarc's `Field.get()`). A code that is not
+    /// exactly one character, or is not a string, matches nothing.
+    #[pyo3(signature = (code, default=None))]
+    pub fn get<'py>(
+        &self,
+        py: Python<'py>,
+        code: &Bound<'py, PyAny>,
+        default: Option<Bound<'py, PyAny>>,
+    ) -> Bound<'py, PyAny> {
+        let value = code
+            .cast::<PyString>()
+            .ok()
+            .and_then(|code| code.to_str().ok().and_then(subfield_code))
+            .and_then(|code| self.inner.get_subfield(code));
+        match (value, default) {
+            (Some(value), _) => PyString::new(py, value).into_any(),
+            (None, Some(default)) => default,
+            (None, None) => py.None().into_bound(py),
         }
-        let code_char = code.chars().next().unwrap();
-        Ok(self
-            .inner
-            .subfields
-            .iter()
-            .filter(|sf| sf.code == code_char)
-            .map(|sf| sf.value.clone())
-            .collect())
     }
 
     /// Delete the first subfield with a given code, returning its value
-    pub fn delete_subfield(&mut self, code: &str) -> PyResult<Option<String>> {
-        if code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = code.chars().next().unwrap();
-        Ok(self.inner.delete_subfield(code_char))
+    /// (pymarc's `Field.delete_subfield()`). Returns `None`, deleting
+    /// nothing, if no subfield has the code; a code that is not exactly
+    /// one character matches nothing.
+    pub fn delete_subfield(&mut self, code: &str) -> Option<String> {
+        self.inner.delete_subfield(subfield_code(code)?)
     }
 
     /// Get the values of the subfields whose code is one of `codes`, in
@@ -605,13 +631,7 @@ impl PyField {
     pub fn get_subfields(&self, codes: Vec<String>) -> Vec<String> {
         let chars: Vec<char> = codes
             .iter()
-            .filter_map(|code| {
-                let mut chars = code.chars();
-                match (chars.next(), chars.next()) {
-                    (Some(c), None) => Some(c),
-                    _ => None,
-                }
-            })
+            .filter_map(|code| subfield_code(code))
             .collect();
         self.inner
             .get_subfields(&chars)

@@ -204,20 +204,30 @@ class Field:
         """Get all subfields in this field."""
         ...
     def subfields_by_code(self, code: str) -> list[str]:
-        """Get all subfield values for a given code.
+        """Get all subfield values for a given code, in field order.
+
+        A code that is not exactly one character matches nothing.
 
         Args:
             code: Subfield code to search for
 
         Returns:
             List of subfield values matching the code
+        """
+        ...
+    def get(self, code: str, default: str | None = None) -> str | None:
+        """Get the value of the first subfield with the given code, or
+        ``default`` if there is none (pymarc's ``Field.get()``).
 
-        Raises:
-            ValueError: If code is empty
+        A code that is not exactly one character, or is not a string,
+        matches nothing.
         """
         ...
     def delete_subfield(self, code: str) -> str | None:
-        """Delete the first subfield with the given code, returning its value.
+        """Delete the first subfield with the given code, returning its value
+        (pymarc's ``Field.delete_subfield()``).
+
+        A code that is not exactly one character matches nothing.
 
         Args:
             code: Subfield code (single character)
@@ -225,9 +235,6 @@ class Field:
         Returns:
             The deleted subfield's value, or None if no matching subfield was
             present.
-
-        Raises:
-            ValueError: If code is empty.
         """
         ...
     def get_subfields(self, *codes: str) -> list[str]:
