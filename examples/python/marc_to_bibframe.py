@@ -52,7 +52,7 @@ def main():
     field_650.add_subfield("x", "Cataloging.")
     record.add_field(field_650)
 
-    print("✓ Created MARC record with 6 fields\n")
+    print(f"✓ Created MARC record with {len(record.fields())} fields\n")
 
     # Convert to BIBFRAME
     config = mrrc.BibframeConfig()

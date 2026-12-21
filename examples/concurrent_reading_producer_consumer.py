@@ -4,12 +4,15 @@ Concurrent MARC file reading example using ProducerConsumerPipeline.
 
 This example demonstrates how to use ProducerConsumerPipeline for maximum
 throughput when reading a single large MARC file. It uses a producer thread
-to read from disk, a bounded channel for backpressure, and Rayon parallel
-parsing for CPU-intensive record parsing.
+to read from disk and parse each chunk's records in parallel with Rayon, and
+a bounded channel for backpressure.
 
-Performance (on 4-core system):
-- Single file with ThreadPoolExecutor: 3.0x speedup
-- Single file with ProducerConsumerPipeline: 3.74x speedup
+The pipeline yields the extension's Record objects (mrrc._mrrc.Record), not
+the pymarc-compatible mrrc.Record that MARCReader yields: on them, title()
+and author() are methods, not properties.
+
+Performance: the speedup over a sequential MARCReader depends on file size,
+the number of cores, and the build (measure with a release build).
 
 Use ProducerConsumerPipeline when:
 ✓ Processing a single large MARC file
@@ -24,13 +27,12 @@ Use ThreadPoolExecutor when:
 Architecture:
   Disk
    |
-   └─ Producer Thread (reads chunks, identifies records)
+   └─ Producer Thread (reads 512 KB chunks, finds record boundaries,
+       |                 parses each chunk's records in parallel with Rayon)
        |
-       ├─ Bounded Channel (1000-record buffer, provides backpressure)
+       ├─ Bounded Channel (holds up to 4 parsed chunks, provides backpressure)
        |
-       └─ Rayon Parallel Batch Processor (parses 100 records at a time)
-           |
-           └─ Consumer Thread (your code, receives parsed records)
+       └─ Consumer Thread (your code, receives parsed records)
 """
 
 import os
@@ -109,22 +111,23 @@ def main():
     print("-" * 70)
     
     # Create pipeline with default config
-    # Default: buffer_size=1000, batch_size=100, chunk_size=512KB
+    # Default: buffer_size=512 KB, channel_capacity=4 parsed chunks
     start = time.time()
     record_count_pc = 0
     title_count_pc = 0
     author_count_pc = 0
     
     try:
-        # Create pipeline with default config (512 KB buffer, 1000-record channel)
+        # Create pipeline with default config (512 KB buffer, 4-chunk channel)
         pipeline = ProducerConsumerPipeline.from_file(str(marc_file))
 
-        # Iterate over records from pipeline
+        # Iterate over records from pipeline. These are the extension's
+        # Record objects, where title() and author() are methods.
         for record in pipeline:
             record_count_pc += 1
-            if record.title:
+            if record.title():
                 title_count_pc += 1
-            if record.author:
+            if record.author():
                 author_count_pc += 1
         
         pc_time = time.time() - start
@@ -156,9 +159,6 @@ def main():
         
     except Exception as e:
         print(f"Error: {e}")
-        print()
-        print("Note: ProducerConsumerPipeline may not be available in all builds.")
-        print("Ensure MRRC is built with Rayon support enabled.")
     
     print()
     print("=" * 70)
@@ -170,22 +170,18 @@ PRODUCER-CONSUMER PIPELINE:
 1. Producer Thread
    - Reads file in 512 KB chunks (configurable)
    - Identifies MARC record boundaries
-   - Puts raw record data into bounded channel
+   - Parses each chunk's records in parallel with Rayon (all CPU cores)
+   - Puts each parsed chunk into the bounded channel
 
 2. Bounded Channel
-   - Default capacity: 1000 records
+   - Default capacity: 4 parsed chunks
    - Provides backpressure (producer waits if full)
-   - Decouples producer from parser
+   - Decouples parsing from your code
 
-3. Rayon Parallel Batch Parser
-   - Consumes batches of 100 records from channel
-   - Parses each batch in parallel using all CPU cores
-   - Puts parsed records back into output channel
-
-4. Consumer (Your Code)
-   - Receives fully-parsed Record objects
+3. Consumer (Your Code)
+   - Receives fully-parsed Record objects, one at a time
+   - These are mrrc._mrrc.Record: title() and author() are methods
    - No parsing overhead here
-   - Processes records at maximum throughput
 
 ADVANTAGES:
 ✓ Maximizes CPU core utilization
@@ -201,7 +197,7 @@ pipeline = ProducerConsumerPipeline.from_file(filename)
 pipeline = ProducerConsumerPipeline.from_file(
     filename,
     buffer_size=1024*1024,  # 1 MB I/O buffer (default: 512 KB)
-    channel_capacity=500    # Records in channel (default: 1000)
+    channel_capacity=8      # Parsed chunks in channel (default: 4)
 )
     """)
     

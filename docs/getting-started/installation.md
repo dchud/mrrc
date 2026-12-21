@@ -57,7 +57,7 @@ All formats (ISO 2709, JSON, XML, CSV, Dublin Core, MODS, BIBFRAME) are included
 ```bash
 git clone https://github.com/dchud/mrrc.git
 cd mrrc
-uv sync
+uv sync --all-extras
 uv run maturin develop --release
 ```
 

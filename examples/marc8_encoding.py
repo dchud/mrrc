@@ -4,9 +4,9 @@ MARC-8 Encoding Support (Python/pymarc-compatible)
 
 This example demonstrates:
 - Understanding MARC-8 vs UTF-8 character encoding
-- How encoding affects field interpretation
-- Working with multilingual records (Hebrew, Arabic, Cyrillic, etc.)
-- Proper handling of combining characters and diacritics
+- Reading the encoding from leader position 09
+- Building a UTF-8 record with a Hebrew 880 field
+- The MARC-8 character sets and their escape sequences
 
 MARC-8 is a legacy encoding system that uses escape sequences to switch
 between different character sets. Modern systems use UTF-8, but MARC-8
@@ -106,7 +106,7 @@ def create_utf8_encoded_record():
     record = Record(leader)
     
     record.add_control_field('001', 'ocm987654321')
-    record.add_control_field('008', '210115s2021    xx||||||||||||||||eng||')
+    record.add_control_field('008', '210115s2021    xx |||||||||||||||||eng||')
     
     # Title in English
     title = Field('245', '1', '0')
@@ -178,12 +178,12 @@ def marc8_character_sets():
     
     character_sets = [
         ("ASCII (G0)", "ESC ( B", "Basic Latin characters"),
-        ("Extended Latin", "ESC ( S", "Accented Latin letters"),
-        ("Greek", "ESC ( G", "Greek alphabet"),
-        ("Arabic", "ESC ) 2", "Arabic script"),
-        ("Hebrew", "ESC ) 4", "Hebrew script"),
+        ("Extended Latin (ANSEL)", "ESC ) E", "Diacritics and special Latin letters"),
+        ("Greek", "ESC ( S", "Greek alphabet"),
+        ("Arabic", "ESC ( 3", "Arabic script"),
+        ("Hebrew", "ESC ( 2", "Hebrew script"),
         ("Cyrillic", "ESC ( N", "Cyrillic alphabet"),
-        ("CJK", "ESC $ ) C", "Chinese, Japanese, Korean"),
+        ("CJK (EACC)", "ESC $ 1", "Chinese, Japanese, Korean"),
     ]
     
     for name, escape, description in character_sets:
@@ -258,16 +258,19 @@ def main():
     print("SUMMARY")
     print("=" * 70)
     print("""
-MRRC automatically detects and handles both MARC-8 and UTF-8 encoding:
+How mrrc handles the two encodings:
 
 1. MARC-8 records use escape sequences for non-ASCII characters
 2. UTF-8 records use direct Unicode representation
-3. Both are equally supported by mrrc
-4. Leader position 9 indicates which encoding is used
-5. Modern systems recommend UTF-8 for simplicity
+3. Leader position 9 indicates which encoding is used
+4. Readers decode each record by its leader: 'a' is UTF-8, any
+   other value is MARC-8; field values come back as Unicode text
+5. For UTF-8 records labelled MARC-8, pass character_coding="utf-8"
+   (or force_utf8=True) to MARCReader; for files that mix the two,
+   pass character_coding="detect"
+6. Writers write UTF-8 and set leader position 9 to 'a'
 
 When working with MARC records:
-- Don't worry about encoding internally (mrrc handles it)
 - Ensure your system supports the encoding before import
 - For modern systems, prefer UTF-8
 - Test multilingual content thoroughly

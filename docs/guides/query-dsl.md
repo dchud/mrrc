@@ -46,6 +46,10 @@ query = (FieldQuery()
 
 This is clearer than positional arguments and allows adding constraints incrementally.
 
+Each method returns a new `FieldQuery` and leaves the query it was called on
+unchanged, so chain the calls or assign the result: a bare
+`query.tag("650")` statement has no effect on `query`.
+
 ## Query Types Reference
 
 ### FieldQuery
@@ -131,6 +135,8 @@ query = SubfieldPatternQuery("020", "a", r"^97[89]-", negate=True)
 query = SubfieldPatternQuery("650", "a", r"^[A-Z]", negate=True)
 ```
 
+The pattern is tested against the first subfield with the given code; later subfields with the same code are not checked.
+
 **Negation**: Use `negate=True` to find fields where the subfield exists but does NOT match the pattern. When negated, a missing subfield returns no match (negation means "exists but doesn't match," not "is absent").
 
 **Note**: The regex uses Rust's regex syntax, which is similar to Python's `re` module but not identical. Most common patterns work the same way.
@@ -156,6 +162,8 @@ query = SubfieldValueQuery("650", "a", "History", negate=True)
 # Negated partial: find subjects NOT containing "History"
 query = SubfieldValueQuery("650", "a", "History", partial=True, negate=True)
 ```
+
+As with `SubfieldPatternQuery`, only the first subfield with the given code is compared.
 
 **Negation**: Use `negate=True` to find fields where the subfield exists but does NOT match the value. Works with both exact and partial matching. A missing subfield returns no match.
 
@@ -193,7 +201,9 @@ results = record.fields_matching_pattern(pattern_query)
 results = record.fields_matching_value(value_query)
 ```
 
-All methods return a list of `Field` objects that you can iterate over.
+All methods return a list of `Field` objects that you can iterate over. They
+are copies: unlike the fields `get_fields()` returns, editing one does not
+change the record.
 
 ## Practical Examples
 
@@ -298,7 +308,7 @@ The Query DSL handles filtering at the Rust level, which is faster than Python l
 
 ## Performance Notes
 
-- Queries are evaluated lazily where possible
+- In Rust the record methods return iterators, evaluated as you consume them; in Python they return lists
 - Tag-based filtering happens before indicator/subfield checks
 - Regex patterns are compiled once when the query is created
 - For very large files, the Query DSL is significantly faster than equivalent Python loops

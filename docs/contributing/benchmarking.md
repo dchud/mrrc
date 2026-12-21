@@ -16,7 +16,7 @@ programmatic comparison.
 
 | Target | Covers |
 |---|---|
-| `marc_benchmarks` | ISO 2709 reading of every fixture below (and of the 1k and 10k fixtures from a path), writing, tag lookups (`get_field`, `get_fields`, `get_control_field`), JSON and MARCXML serialization, MARCXML parsing |
+| `marc_benchmarks` | ISO 2709 reading of every fixture below except `5k_records.mrc` (and of the 1k and 10k fixtures from a path), reading with field access, writing, round trips, tag lookups (`get_field`, `get_fields`, `get_control_field`), JSON and MARCXML serialization, MARCXML parsing, `$6` linkage parsing |
 | `format_benchmarks` | CSV, MARC-in-JSON, MODS, Dublin Core, and BIBFRAME conversion, including MARCXML, MODS, Dublin Core, and BIBFRAME conversion of the realistic and large-record fixtures; the single-thread parser-pool path |
 | `error_handling_benchmarks` | Strict parsing of clean records and lenient parsing of malformed ones |
 | `parallel_benchmarks` | Multi-threaded reading, wall-clock only (see [Parallel throughput](#parallel-throughput-wall-clock)) |
@@ -28,8 +28,8 @@ in `scripts/` named below:
 | Fixture | Records | Shape | Generator |
 |---|---|---|---|
 | `1k_records.mrc`, `10k_records.mrc` | 1,000 and 10,000 | About 6 fields of short text per record | `generate_benchmark_fixtures.py` |
-| `5k_records.mrc` | 5,000 | The same shape | None (committed as is) |
-| `realistic.mrc` | 2,000 | 12-30 fields with real-length text | `generate_realistic_fixture.py` |
+| `5k_records.mrc` | 4,957 | The same shape | None (committed as is) |
+| `realistic.mrc` | 2,000 | 12-25 fields (about 18 on average) with real-length text | `generate_realistic_fixture.py` |
 | `realistic_marc8.mrc` | 1,000 | Realistic records in MARC-8 (leader position 09 blank) with ANSEL diacritics and Cyrillic and Greek 880 fields | `generate_marc8_fixture.py` |
 | `large_records.mrc` | 100 | 150-250 fields; repeated tags interleaved within the 5XX, 6XX, and 7XX blocks | `generate_large_fixture.py` |
 | `very_large_records.mrc` | 10 | 800-1,000 fields, interleaved the same way | `generate_large_fixture.py --preset very-large` |
@@ -46,8 +46,8 @@ Located under `tests/python/test_benchmark_*.py`. Run with
 exercise the FFI surface and surface cross-binding overhead.
 `test_benchmark_field_access.py` times `record["245"]`,
 `record["245"]["a"]`, `record.get_fields("650")`, and the field-handle loop
-`for f in record.get_fields(): f.get("a")` over the realistic and
-large-record fixtures.
+`for f in record.get_fields(): f.get("a")` over the realistic, large-record,
+and very-large-record fixtures.
 
 `test_memory_benchmarks.py` measures peak memory with `tracemalloc`, which
 sees allocations made through Python's allocator (the record and field
@@ -71,12 +71,12 @@ covers the parallel and heap measurements that Codspeed does not run.
 
 ## Heap per record
 
-`cargo bench --bench memory_profile` reads each fixture with a counting global
-allocator and prints, per record: the heap a parsed record owns (not counting
-the `Record` struct itself, whose size it prints first), the number of live
-allocations behind it, and the allocation calls made while reading it. For a
-given build the table is the same on every run, so any difference between two
-builds is real.
+`cargo bench --bench memory_profile` reads each fixture other than the 1k and
+5k files with a counting global allocator and prints, per record: the heap a
+parsed record owns (not counting the `Record` struct itself, whose size it
+prints first), the number of live allocations behind it, and the allocation
+calls made while reading it. For a given build the table is the same on every
+run, so any difference between two builds is real.
 
 ## Comparing before and after a change
 
@@ -108,10 +108,10 @@ uv run python -m pytest tests/python/ -m "benchmark and not slow" --benchmark-on
     --benchmark-compare
 ```
 
-Run `maturin develop --release` right before the Python benchmarks: the
-`check.sh` commit and push hooks rebuild the extension in dev mode. For a
-change that affects threading, also run `parallel_benchmarks` and
-`scripts/parallel_throughput.py` on both builds.
+Run `maturin develop --release` right before the Python benchmarks:
+`.cargo/check.sh`, which the pre-push hook in `.githooks/` runs, rebuilds the
+extension in dev mode. For a change that affects threading, also run
+`parallel_benchmarks` and `scripts/parallel_throughput.py` on both builds.
 
 **Know the noise floor first.** Wall-clock benchmarks on a laptop vary
 between runs of the same code. Run the base twice, comparing the second run
@@ -196,10 +196,11 @@ each column is relative to its own single-thread baseline:
 That is not free, though: the no-GIL build starts ~23% slower single-threaded
 (331,516 vs 430,999 records/sec — the biased-reference-counting tax), so in
 absolute throughput it only pulls ahead past ~3 threads. Free-threading is not
-built into the shipped wheels; to measure it, declare the module
-free-thread-safe with `#[pymodule(gil_used = false)]` and build against a
-free-threaded interpreter (`uv python install 3.14t`). PyO3 0.29 supports
-free-threading only on Python 3.14+, so 3.13t will not build.
+built into the shipped wheels. PyO3 declares a `#[pymodule]` free-thread-safe
+unless it sets `gil_used = true`, and mrrc's module does not, so to measure it,
+build the extension against a free-threaded interpreter
+(`uv python install 3.14t`). PyO3 0.30 supports free-threading only on Python
+3.14+, so 3.13t will not build.
 
 To confirm the GIL is actually released — a yes/no detector, not a throughput
 number — run:

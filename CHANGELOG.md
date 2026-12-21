@@ -153,6 +153,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blocks outside the design proposals. The README's Rust example is compiled as a doctest.
   Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
+- The documentation pages, API docstrings, and examples were checked against the code and
+  corrected where they differed. Among the fixes: MARCJSON is not described as JSON-LD or a Library
+  of Congress standard; `to_json()` is documented as keeping only the last value of a repeated
+  subfield code (MARCJSON keeps them all); reading from a file path is not described as avoiding
+  the GIL; and examples that failed or printed wrong values run correctly.
 
 ### Security
 

@@ -26,8 +26,8 @@ data, in the order they were read or added.
 | `add_field(field)` | `()` | Add a data field at the end |
 | `insert_field(index, field)` | `()` | Insert a field at a position in the field list |
 | `title()` | `Option<&str>` | Title from 245$a (`RecordHelpers`) |
-| `author()` | `Option<&str>` | Author from 100/110/111 (`RecordHelpers`) |
-| `isbns()` | `Vec<&str>` | All ISBNs (`RecordHelpers`) |
+| `author()` | `Option<&str>` | Author from 100$a (`RecordHelpers`) |
+| `isbns()` | `Vec<&str>` | All ISBNs from 020$a (`RecordHelpers`) |
 
 ### RecordBuilder
 
@@ -167,7 +167,9 @@ Query records using a fluent API.
 
 ## BIBFRAME Conversion
 
-Convert MARC to BIBFRAME 2.0 RDF:
+Convert MARC to BIBFRAME 2.0 RDF. The `bibframe` module is behind the
+`bibframe` Cargo feature, which is on by default; building with
+`--no-default-features` leaves it out.
 
 ```rust
 --8<-- "doc_examples/rust_api.rs:bibframe-conversion"

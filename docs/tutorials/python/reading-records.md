@@ -4,7 +4,7 @@ Learn to read MARC records from files and work with their contents.
 
 ## Basic Reading
 
-Pass a filename directly for best performance—this uses pure Rust I/O and fully releases Python's GIL during parsing:
+Pass a filename directly for best performance—the file is read with Rust I/O, and Python's GIL is released while records are parsed:
 
 ```python
 from mrrc import MARCReader
@@ -13,7 +13,7 @@ for record in MARCReader("records.mrc"):
     print(record.title)
 ```
 
-You can also use a file object if needed (e.g., for network streams), though this holds the GIL during I/O:
+You can also use a file object if needed (e.g., for network streams), though the reader then reads it through calls to its Python `read()` method:
 
 ```python
 with open("records.mrc", "rb") as f:
@@ -28,7 +28,7 @@ See [Threading in Python](../../guides/threading-python.md) for details on GIL b
 ```python
 # Read from bytes
 data = open("records.mrc", "rb").read()
-for record in mrrc.MARCReader(data):
+for record in MARCReader(data):
     print(record.title)
 ```
 
@@ -139,8 +139,9 @@ except FileNotFoundError:
 ### Permissive Mode
 
 When processing files that may contain malformed records, use
-`permissive=True` to skip bad records instead of raising errors.
-This matches pymarc's `permissive` flag behavior:
+`permissive=True` to get `None` for each record that fails to parse, with
+the exception in `reader.current_exception`. This matches pymarc's
+`permissive` flag behavior:
 
 ```python
 for record in MARCReader("records.mrc", permissive=True):
@@ -151,13 +152,17 @@ for record in MARCReader("records.mrc", permissive=True):
 
 ### Recovery Mode
 
-For more control over error handling, use `recovery_mode` to attempt
-salvaging valid fields from damaged records:
+Without `permissive=True`, the reader uses `recovery_mode="permissive"`: it
+salvages the valid fields of a damaged record, yields the record, and lists
+each problem in `record.errors`. `recovery_mode="lenient"` also salvages
+fields, and `recovery_mode="strict"` raises on the first problem:
 
 ```python
-# Attempt to recover partial data
+# Recover partial data and report what was wrong
 for record in MARCReader("records.mrc", recovery_mode="lenient"):
     print(f"Got {len(record.get_fields())} fields")
+    for err in record.errors:
+        print(f"  [{err.code}] {err}")
 ```
 
 See the [error handling reference](../../reference/error-handling.md#recovery-modes-and-errors)

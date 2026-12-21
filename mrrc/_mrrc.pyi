@@ -377,8 +377,8 @@ class Record:
         """Get the first data field with given tag, in record order."""
         ...
     def get_field_or_err(self, tag: str) -> Field:
-        """Get first field with given tag, raising ``mrrc.FieldNotFound``
-        (E105) when the tag is not present."""
+        """Get the first data field with given tag, raising
+        ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_fields(self, tag: str) -> list[Field]:
         """Get all data fields with given tag, in record order."""
@@ -490,7 +490,7 @@ class Record:
         """Find all 880 fields linked to a given field via subfield $6."""
         ...
     def get_linked_field(self, field: Field) -> Field | None:
-        """Find the single 880 field linked to a given field via subfield $6."""
+        """Find the first 880 field linked to a given field via subfield $6."""
         ...
     def get_original_field(self, field_880: Field) -> Field | None:
         """Find the original field linked from a given 880 field."""
@@ -612,11 +612,15 @@ class AuthorityRecord:
         ...
     def get_field(self, tag: str) -> Field | None: ...
     def get_field_or_err(self, tag: str) -> Field:
-        """Get first field with given tag, raising ``mrrc.FieldNotFound``
-        (E105) when the tag is not present."""
+        """Get the first data field with given tag, raising
+        ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str: ...
+    def to_json(self) -> str:
+        """A JSON object holding the main heading's tag, such as
+        ``{"heading": 100}``, or ``{}`` with no heading. It does not
+        serialize the record."""
+        ...
     def __repr__(self) -> str: ...
     def __str__(self) -> str: ...
 
@@ -684,11 +688,14 @@ class HoldingsRecord:
         ...
     def get_field(self, tag: str) -> Field | None: ...
     def get_field_or_err(self, tag: str) -> Field:
-        """Get first field with given tag, raising ``mrrc.FieldNotFound``
-        (E105) when the tag is not present."""
+        """Get the first data field with given tag, raising
+        ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str: ...
+    def to_json(self) -> str:
+        """A JSON object holding the number of location (852) fields, such
+        as ``{"locations": 1}``. It does not serialize the record."""
+        ...
     def __repr__(self) -> str: ...
     def __str__(self) -> str: ...
 
@@ -698,7 +705,13 @@ class HoldingsRecord:
 
 @final
 class FieldQuery:
-    """Query builder for matching fields by tag, indicators, and subfields."""
+    """Query builder for matching fields by tag, indicators, and subfields.
+
+    Each method returns a new query and leaves the one it is called on
+    unchanged, so chain the calls or assign the result:
+    ``FieldQuery().tag("650").indicator2("0")``. A subfield code that is
+    not exactly one character raises ValueError.
+    """
     def __init__(self) -> None: ...
     def tag(self, tag: str) -> FieldQuery: ...
     def indicator1(self, indicator: str | None = None) -> FieldQuery: ...
@@ -709,7 +722,11 @@ class FieldQuery:
 
 @final
 class TagRangeQuery:
-    """Query for fields within a tag range."""
+    """Query for fields within a tag range.
+
+    A required subfield code that is not exactly one character raises
+    ValueError.
+    """
     def __new__(
         cls,
         start_tag: str,
@@ -731,7 +748,11 @@ class TagRangeQuery:
 
 @final
 class SubfieldPatternQuery:
-    """Query for fields where a subfield matches a regex pattern."""
+    """Query for fields where a subfield matches a regex pattern.
+
+    Raises ValueError for a subfield code that is not exactly one
+    character, or a pattern that is not a valid regular expression.
+    """
     def __new__(
         cls,
         tag: str,
@@ -753,7 +774,11 @@ class SubfieldPatternQuery:
 
 @final
 class SubfieldValueQuery:
-    """Query for fields where a subfield matches a value."""
+    """Query for fields where a subfield matches a value.
+
+    With ``partial=True`` the value matches as a substring. A subfield
+    code that is not exactly one character raises ValueError.
+    """
     def __new__(
         cls,
         tag: str,
@@ -803,7 +828,7 @@ class MARCReader:
 
             reader = mrrc.MARCReader('records.mrc')
             for record in reader:
-                print(record.title())
+                print(record.title)
 
         Parallel processing with ThreadPoolExecutor::
 
@@ -838,7 +863,8 @@ class MARCReader:
 
         Raises:
             StopIteration: When end of file is reached
-            ValueError: If the binary data is malformed
+            mrrc.MrrcException: If the record is malformed (the subclass
+                for its error code, such as ``RecordLeaderInvalid``)
         """
         ...
     def read_record(self) -> Record | None:
@@ -848,7 +874,8 @@ class MARCReader:
             A Record instance, or None if EOF reached
 
         Raises:
-            ValueError: If the binary data is malformed
+            mrrc.MrrcException: If the record is malformed (the subclass
+                for its error code, such as ``RecordLeaderInvalid``)
             IOError: If an I/O error occurs
         """
         ...
@@ -899,8 +926,9 @@ class MARCWriter:
             record: Record instance to write
 
         Raises:
-            ValueError: If the record is invalid
-            IOError: If an I/O error occurs
+            mrrc.WriterError: If the record cannot be written as ISO 2709,
+                such as a field too long for a directory entry
+            RuntimeError: If the writer is closed or writing fails
         """
         ...
     def write(self, record: Record) -> None: ...
@@ -1011,7 +1039,9 @@ class BibframeConfig:
         """Get the current base URI."""
         ...
     def set_output_format(self, format: str) -> None:
-        """Set the output format for RDF serialization.
+        """Set the output format stored on the config (default
+        ``"jsonld"``). ``RdfGraph.serialize()`` takes its format as an
+        argument and does not read this setting.
 
         Args:
             format: One of: "rdf-xml", "jsonld", "turtle", "ntriples"
@@ -1025,28 +1055,31 @@ class BibframeConfig:
         """Get the current output format."""
         ...
     def set_authority_linking(self, enabled: bool) -> None:
-        """Enable or disable linking to external authority URIs."""
+        """Set the authority linking flag (default False). The conversion
+        does not read it."""
         ...
     @property
     def authority_linking(self) -> bool:
         """Get the current authority linking setting."""
         ...
     def set_include_bflc(self, enabled: bool) -> None:
-        """Enable or disable BFLC extensions."""
+        """Enable or disable BFLC extensions (default True)."""
         ...
     @property
     def include_bflc(self) -> bool:
         """Get the current BFLC extension setting."""
         ...
     def set_strict(self, enabled: bool) -> None:
-        """Enable or disable strict validation mode."""
+        """Set the strict flag (default False). The conversion does not
+        read it."""
         ...
     @property
     def strict(self) -> bool:
         """Get the current strict mode setting."""
         ...
     def set_fail_fast(self, enabled: bool) -> None:
-        """Enable or disable fail-fast error handling."""
+        """Set the fail-fast flag (default False). The conversion does not
+        read it."""
         ...
     @property
     def fail_fast(self) -> bool:
@@ -1154,7 +1187,16 @@ class RecordBoundaryScanner:
 
 @final
 class ProducerConsumerPipeline:
-    """Pipeline for parallel record processing."""
+    """Pipeline for parallel record processing.
+
+    Create one with ``ProducerConsumerPipeline.from_file(path)``; calling
+    the class directly raises TypeError. A background thread reads and
+    parses the file. ``next()`` blocks until a record is ready and returns
+    None at the end of the file; ``try_next()`` returns None when no record
+    is ready yet. The pipeline is also an iterator. Records are the
+    extension's ``Record``, where accessors such as ``title()`` are
+    methods.
+    """
     def __init__(self) -> None: ...
     @staticmethod
     def from_file(

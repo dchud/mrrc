@@ -38,11 +38,12 @@ The leader is exactly 24 characters containing record metadata:
 | 05 | 1 | Record status (n=new, c=corrected, d=deleted) |
 | 06 | 1 | Type of record (a=language material, e=map, etc.) |
 | 07 | 1 | Bibliographic level (m=monograph, s=serial) |
-| 08-09 | 2 | Type of control |
+| 08 | 1 | Type of control (blank, or a=archival) |
+| 09 | 1 | Character coding scheme (blank=MARC-8, a=UTF-8) |
 | 10 | 1 | Indicator count (always "2") |
 | 11 | 1 | Subfield code count (always "2") |
 | 12-16 | 5 | Base address of data |
-| 17-19 | 3 | Encoding level, descriptive form, linked record |
+| 17-19 | 3 | Encoding level, descriptive cataloging form, multipart resource record level |
 | 20-23 | 4 | Entry map (always "4500") |
 
 **Python:**
@@ -105,8 +106,8 @@ Each data field has two single-character indicators that modify the field's mean
 | Field | Ind1 | Ind2 | Meaning |
 |-------|------|------|---------|
 | 245 (Title) | 0-1 | 0-9 | Title added entry; Nonfiling characters |
-| 100 (Author) | 0-3 | (blank) | Type of name |
-| 650 (Subject) | (blank) | 0-7 | Level; Thesaurus |
+| 100 (Author) | 0, 1, 3 | (blank) | Type of name |
+| 650 (Subject) | blank, 0-2 | 0-7 | Level; Thesaurus |
 
 Example: `245 14` means:
 - Ind1=1: Title added entry
@@ -202,13 +203,13 @@ MRRC provides shortcuts for common fields:
 
 **Python:**
 ```python
-# Instead of parsing 245$a yourself:
+# Instead of joining 245$a and $b yourself:
 print(record.title)
 
 # Instead of checking 100, 110, 111:
 print(record.author)
 
-# ISBN from 020$a:
+# ISBN from 020$a, without hyphens or qualifier:
 print(record.isbn)
 ```
 

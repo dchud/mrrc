@@ -1,18 +1,16 @@
-//! Concurrent MARC file reading with Rayon
+//! Rayon patterns for processing records in parallel
 //!
-//! This example demonstrates parallel processing of MARC records using Rayon,
-//! Rust's work-stealing parallelism library. Rayon is automatically integrated
-//! into mrrc for high-performance batch processing.
+//! This example shows Rayon, Rust's work-stealing parallelism library, applied
+//! to a list of records: sequential vs `par_iter`, filter → map → reduce, and
+//! fold → reduce grouping. It does not call mrrc: the "records" are placeholder
+//! strings, ten for each `.mrc` file in `tests/data/fixtures/`. In real code,
+//! load records with `MarcReader`, or parse a whole file in parallel with
+//! `mrrc::rayon_parser_pool::parse_batch_parallel` or
+//! `mrrc::ProducerConsumerPipeline`, which use Rayon themselves.
 //!
-//! Performance characteristics (on 4-core system):
-//! - Sequential: 1x baseline
-//! - Parallel with rayon: 2.5x speedup
-//! - With producer-consumer pattern: 3.7x speedup (best for I/O-bound work)
-//!
-//! Use this when:
-//! - Processing single large MARC file with CPU-intensive per-record work
+//! Use these patterns when:
+//! - Processing records with CPU-intensive per-record work
 //! - Need all CPU cores engaged
-//! - Want zero-copy iteration patterns
 
 #![allow(
     clippy::cast_precision_loss,
@@ -37,7 +35,7 @@ fn main() {
         return;
     }
 
-    println!("Loaded {} records", records.len());
+    println!("Loaded {} placeholder records", records.len());
     println!();
 
     // Run demonstrations
@@ -129,7 +127,6 @@ fn demo_parallel_iteration(records: &[String]) {
     println!("  - Rayon divides work into chunks");
     println!("  - Threads steal tasks from each other");
     println!("  - Load balancing is automatic");
-    println!("  - No synchronization overhead");
     println!();
 }
 

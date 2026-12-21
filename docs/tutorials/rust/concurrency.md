@@ -62,14 +62,9 @@ For maximum parallelism, use batch parsing:
 
 ## Benchmarks
 
-Typical speedups on a 4-core system:
-
-| Approach | Speedup | Use Case |
-|----------|---------|----------|
-| Sequential | 1x | Baseline |
-| `par_iter()` | 3-4x | In-memory records |
-| Batch parsing | 4-5x | Large files |
-| Multiple files | Near-linear | Many files |
+Speedup depends on core count, record size, and the work done per record.
+Measure it on your own hardware with `cargo bench --bench parallel_benchmarks`;
+see [Benchmark Results](../../benchmarks/results.md#parallel-throughput).
 
 ## Next Steps
 

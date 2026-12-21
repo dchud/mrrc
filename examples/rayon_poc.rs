@@ -127,7 +127,7 @@ fn main() {
     }
 
     // 3. Speedup >1.5x for CPU-bound workload (with more records)
-    // Note: 100 records may be too small to see speedup on all machines
+    // Note: 1000 records may be too few to see a speedup on all machines
     let speedup = baseline_time as f64 / rayon_time as f64;
     println!("  Speedup:  {:.2}x", speedup);
     if speedup > 1.5 {

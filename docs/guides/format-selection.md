@@ -25,7 +25,7 @@ What's your primary goal?
 │  └─ CSV
 │
 └─ Long-term archival?
-   └─ ISO 2709 or JSON - Wide tool support
+   └─ ISO 2709 or MARCXML - Wide tool support
 ```
 
 ## Format Comparison
@@ -34,7 +34,7 @@ What's your primary goal?
 |--------|-------|------|---------------|----------|
 | **ISO 2709** | Fast | Compact | Universal | Library system interchange |
 | **JSON** | Medium | Large | Universal | Web APIs, debugging |
-| **MARCJSON** | Medium | Large | LOC Standard | Standards-compliant JSON |
+| **MARCJSON** | Medium | Large | mrrc | JSON that converts back to MARC |
 | **XML** | Slow | Very Large | Universal | MARCXML systems |
 | **CSV** | Fast | Medium | Universal | Spreadsheets, simple tools |
 | **Dublin Core** | Fast | Medium | Universal | Simple metadata exchange |
@@ -77,12 +77,18 @@ with open("output.mrc", "wb") as f:
 - Building web APIs that need human-readable responses
 - Debugging or inspecting records
 - JavaScript frontend integration
-- MARCJSON when LOC standard compliance is required
+- MARCJSON when the JSON must convert back to MARC without loss
 
 **Avoid when:**
 - Bandwidth is limited
 - Processing millions of records
 - Need binary efficiency
+
+The JSON format stores each field's subfields as an object keyed by subfield
+code, so a repeated code keeps only its last value and subfields come back in
+code order. MARCJSON stores subfields as a list and keeps them all, in order.
+For the MARC-in-JSON layout that pymarc reads and writes, use
+`record.as_json()`.
 
 ```python
 # Single record
@@ -91,6 +97,7 @@ marcjson_str = record.to_marcjson()
 
 # Parse back
 restored = mrrc.json_to_record(json_str)
+restored = mrrc.marcjson_to_record(marcjson_str)
 ```
 
 ### BIBFRAME
@@ -150,7 +157,8 @@ crosswalk is lossy, so to import harvested Dublin Core into MARC, write a
 best-effort reader for your source records.
 
 ```python
-dc_xml = record.to_dublin_core()
+dc = record.to_dublin_core()  # dict: element name -> list of values
+dc_xml = mrrc.record_to_dublin_core_xml(record)
 ```
 
 ### MODS
@@ -186,7 +194,7 @@ Traditional library systems universally support ISO 2709. Use it for:
 
 For APIs serving web or mobile clients:
 - JSON for generic integration
-- MARCJSON for LOC-compliant systems
+- MARCJSON when clients send records back to be converted to MARC
 
 ### Linked Data / Semantic Web
 
@@ -213,10 +221,10 @@ CSV works with Excel, Google Sheets, and simple data tools.
 
 ### Archival / Preservation
 
-**Recommended:** ISO 2709 or JSON
+**Recommended:** ISO 2709 or MARCXML
 
 - ISO 2709 for maximum future compatibility with library systems
-- JSON for wide tool support and human readability
+- MARCXML for XML tool support and human readability
 
 ## Next Steps
 

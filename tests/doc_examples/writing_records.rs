@@ -8,7 +8,7 @@ fn creating_a_record() -> mrrc::Result<Record> {
 
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
         .control_field("001", "12345")
-        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "The Great Gatsby /")
@@ -110,7 +110,7 @@ mod complete_example {
 
         let mut builder = Record::builder(leader)
             .control_field("001", format!("mrrc-{isbn}"))
-            .control_field("008", "200101s2020    xxu||||||||||||||||eng||");
+            .control_field("008", "200101s2020    xxu|||||||||||||||||eng||");
 
         // ISBN
         builder = builder.field(

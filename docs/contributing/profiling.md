@@ -39,7 +39,6 @@ cargo install flamegraph
 **Linux requirements:**
 
 - `perf` (usually packaged as `linux-tools` or `perf`)
-- `perl` for the flamegraph script processing
 
 ### Debug symbols
 
@@ -48,22 +47,24 @@ the debuginfo flamegraph needs for readable stacks. No extra flags required.
 
 ### Fixtures
 
-The benches read `tests/data/fixtures/` (1k / 5k / 10k record files, checked
-in). See [Benchmarking](benchmarking.md) for regenerating the larger
-gitignored fixtures.
+The benches read the fixture files checked in under `tests/data/fixtures/`:
+the 1k and 10k record files and the realistic, MARC-8, large-record, and
+very-large-record files. See [Benchmarking](benchmarking.md) for the scripts
+that generate them.
 
 ## CPU profiling with flamegraph
 
-All bench targets are criterion harnesses (`harness = false`). When invoked
-through `cargo flamegraph`, pass `--bench` after `--` so the criterion
-binary runs in benchmark mode, and `--profile-time <secs>` so it loops the
-benchmark for a fixed duration instead of spending samples on criterion's
-statistical analysis. A trailing filter narrows to one scenario.
+The bench targets other than `memory_profile` are criterion harnesses
+(`harness = false`). When invoked through `cargo flamegraph`, pass `--bench`
+after `--` so the criterion binary runs in benchmark mode, and
+`--profile-time <secs>` so it loops the benchmark for a fixed duration
+instead of spending samples on criterion's statistical analysis. A trailing
+filter narrows to one scenario.
 
 ### Single-threaded read path
 
-`marc_benchmarks` covers the core ISO 2709 read, field-access, and
-JSON/XML serialization paths:
+`marc_benchmarks` covers the core ISO 2709 read, write, field-access, tag
+lookup, and JSON/XML serialization paths:
 
 ```bash
 cargo flamegraph --bench marc_benchmarks -o flamegraphs/read_1k.svg \
@@ -71,8 +72,9 @@ cargo flamegraph --bench marc_benchmarks -o flamegraphs/read_1k.svg \
 ```
 
 Other useful scenario filters: `read_10k_records`, `read_1k_records_from_path`,
-`read_1k_with_field_access`, `serialize_1k_to_json`, `serialize_1k_to_xml`,
-`roundtrip_1k_records`.
+`read_1k_with_field_access`, `read_realistic_records`, `read_marc8_records`,
+`lookup_tags_large`, `write_1k_records`, `serialize_1k_to_json`,
+`serialize_1k_to_xml`, `roundtrip_1k_records`.
 
 ### Concurrent read path
 
@@ -86,8 +88,9 @@ cargo flamegraph --bench parallel_benchmarks -o flamegraphs/parallel_4x.svg \
 
 ### Format conversion paths
 
-`format_benchmarks` covers CSV, MARC-in-JSON, MODS, Dublin Core, and
-BIBFRAME serialization plus the parser-pool path:
+`format_benchmarks` covers CSV, MARC-in-JSON, MARCXML, MODS, Dublin Core,
+and BIBFRAME serialization, MARC-in-JSON and MODS parsing, and the
+single-thread parser-pool path:
 
 ```bash
 cargo flamegraph --bench format_benchmarks -o flamegraphs/formats.svg \
@@ -106,12 +109,12 @@ cargo flamegraph --bench error_handling_benchmarks -o flamegraphs/errors.svg \
 
 ### Sampling frequency
 
-The default sampling rate is 99 Hz. For short hot paths, raise it with
+The default sampling rate is 997 Hz. For short hot paths, raise it with
 flamegraph's `--freq` flag (before the `--`):
 
 ```bash
-cargo flamegraph --freq 1000 --bench marc_benchmarks \
-  -o flamegraphs/read_1k_1khz.svg -- --bench --profile-time 10 read_1k_records
+cargo flamegraph --freq 4999 --bench marc_benchmarks \
+  -o flamegraphs/read_1k_5khz.svg -- --bench --profile-time 10 read_1k_records
 ```
 
 ## Interpreting flamegraphs

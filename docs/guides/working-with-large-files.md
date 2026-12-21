@@ -11,7 +11,7 @@ several strategies for efficient processing:
 | Strategy                     | Memory     | Speed  | Use Case           |
 | ---------------------------- | ---------- | ------ | ------------------ |
 | **Iterator (default)**       | O(1)       | Good   | Most workloads     |
-| **Batch loading**            | O(n)       | Better | Analytics, sorting |
+| **Batch loading**            | O(n)       | Good   | Analytics, sorting |
 | **ProducerConsumerPipeline** | O(buffer)  | Best   | Large single files |
 | **Parallel file processing** | O(workers) | Best   | Multiple files     |
 
@@ -25,7 +25,8 @@ regardless of file size.
 ```python
 import mrrc
 
-# Memory-efficient: only one record in memory at a time
+# Memory-efficient: the reader holds at most one batch of parsed records
+# (up to 200 records, or about 300 KB of record data) at a time
 for record in mrrc.read("large_file.mrc"):
     process(record)
 ```
@@ -89,6 +90,11 @@ while record := pipeline.next():
     process(record)
 ```
 
+The pipeline yields the extension's record type, `mrrc._mrrc.Record`, not the
+`mrrc.Record` that `mrrc.read()` and `MARCReader` return. On it `title()` is a
+method, and pymarc conveniences such as `record['245']`, `subjects`, and
+`as_marc()` are not available.
+
 ### Configuration Options
 
 ```python
@@ -104,9 +110,10 @@ pipeline = ProducerConsumerPipeline.from_file(
 
 ### Performance Characteristics
 
-Pipeline benefits increase with file size: the producer thread overlaps file
-I/O with parsing, and parsing batches run in parallel across cores, so larger
-files amortize the pipeline's startup cost over more records. Measure the
+Pipeline benefits increase with file size: the producer thread reads and
+parses while the main thread processes records, and the records in each chunk
+are parsed in parallel across cores, so larger files amortize the pipeline's
+startup cost over more records. Measure the
 difference on your own files with the timing pattern in the
 [performance guide](performance-tuning.md).
 
@@ -180,7 +187,7 @@ files = ["file1.mrc", "file2.mrc", "file3.mrc", "file4.mrc"]
 # Sequential baseline
 total = sum(process_file(f) for f in files)
 
-# Parallel: speedup scales with cores (GIL released during parsing)
+# Parallel: parsing runs without the GIL, so the threads parse at the same time
 with ThreadPoolExecutor(max_workers=4) as executor:
     results = list(executor.map(process_file, files))
     total = sum(results)
@@ -216,7 +223,7 @@ Different formats have different characteristics for processing large files.
 | Format   | Why                               |
 | -------- | --------------------------------- |
 | **JSON** | Must parse complete object        |
-| **XML**  | DOM parsing common, SAX available |
+| **XML**  | Parsed from one complete string   |
 
 ## Memory Profiling
 
@@ -241,13 +248,20 @@ print(f"Peak memory: {peak / 1024 / 1024:.1f} MB")
 tracemalloc.stop()
 ```
 
-Expected output for streaming:
+Expected output for streaming (current and peak memory stay near zero whatever
+the record count):
 
 ```
-Processed 100000 records
-Current memory: 0.5 MB
-Peak memory: 2.1 MB
+Processed 10000 records
+Current memory: 0.0 MB
+Peak memory: 0.0 MB
 ```
+
+`tracemalloc` counts only memory allocated through Python's allocator: the
+Python object for each record, not the field data, which Rust allocates. A
+loop that keeps records still shows growth, one Python object per record kept.
+To see the whole process, including Rust allocations, check its resident
+memory instead (for example `resource.getrusage(resource.RUSAGE_SELF).ru_maxrss`).
 
 If peak memory grows with record count, check for:
 
@@ -298,20 +312,7 @@ If peak memory grows with record count, check for:
 
 ### Slow Processing
 
-1. Use file paths instead of file objects in Python:
-
-   ```python
-   # Slower: file object requires GIL for reads
-   with open("file.mrc", "rb") as f:
-       for record in mrrc.MARCReader(f):
-           pass
-
-   # Faster: file path uses zero-GIL Rust I/O
-   for record in mrrc.read("file.mrc"):
-       pass
-   ```
-
-2. Consider `ProducerConsumerPipeline` for large files.
+Consider `ProducerConsumerPipeline` for large files.
 
 ### Pipeline Not Faster
 

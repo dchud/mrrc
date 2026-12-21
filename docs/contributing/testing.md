@@ -9,12 +9,24 @@ This guide covers running the MRRC test suite.
 .cargo/check.sh
 
 # This runs:
-# - rustfmt (formatting)
-# - clippy (linting)
+# - Cargo.lock check (cargo metadata --locked)
+# - rustfmt and ruff format (formatting)
+# - CHANGELOG, process-label, and documentation Rust example lints
+# - clippy and ruff (linting)
+# - Rust library, integration, and doc tests
+# - build of the Rust examples and type check of the benchmarks
 # - cargo doc (documentation)
 # - cargo audit (security)
+# - build without default features, cargo machete (unused dependencies)
 # - maturin build
-# - pytest (Python tests, excluding benchmarks)
+# - pytest (Python tests, excluding benchmarks) and the Python examples
+# - error-code documentation check (scripts/verify_error_docs.py)
+# - mypy, pyright, and stubtest (type checks)
+# - mkdocs build --strict (documentation site)
+
+# Quick mode: only the lockfile check, formatting, lints, clippy, and
+# Rust tests
+.cargo/check.sh --quick
 ```
 
 ## Test Categories
@@ -39,19 +51,19 @@ cargo test --doc
 
 ```bash
 # All Python tests (excluding benchmarks)
-pytest tests/python/ -m "not benchmark"
+uv run python -m pytest tests/python/ -m "not benchmark"
 
 # Specific test file
-pytest tests/python/test_reader.py
+uv run python -m pytest tests/python/test_unit_basic.py
 
 # Specific test
-pytest tests/python/test_reader.py::test_read_simple_record
+uv run python -m pytest tests/python/test_unit_basic.py::TestRecordBasics::test_create_empty_record
 
 # With verbose output
-pytest -v tests/python/
+uv run python -m pytest -v tests/python/
 
-# With coverage
-pytest --cov=mrrc tests/python/
+# With coverage (pytest-cov is not in the project extras)
+uv run --with pytest-cov python -m pytest tests/python/ -m "not benchmark" --cov=mrrc
 ```
 
 ### Benchmarks
@@ -61,7 +73,7 @@ pytest --cov=mrrc tests/python/
 cargo bench
 
 # Python benchmarks
-pytest tests/python/ -m benchmark
+uv run python -m pytest tests/python/ -m benchmark
 ```
 
 ### Cross-library parity (pymarc)
@@ -71,7 +83,10 @@ permissive iteration shape (record-vs-`None` per record) over a
 mixed-quality corpus, and per-record values (the `Record` properties,
 each field's `value()`, `format_field()`, and `str()`, and `as_marc()`
 bytes) over `simple_book.mrc`, `1k_records.mrc`, and `field_shapes.mrc`.
-pymarc comes from the `oracle` extra, so the tests run in any
+It also compares field-level behavior: subfield access and deletion,
+`$6` linkage and `get_linked_fields()`, tag normalization, whether a tag
+makes a control field, subfield code validation, and the `Leader`
+properties. pymarc comes from the `oracle` extra, so the tests run in any
 environment synced with `uv sync --all-extras`:
 
 ```bash
@@ -112,17 +127,19 @@ Benchmark fixtures in `tests/data/fixtures/`:
 
 ```
 tests/
+├── *.rs                        # Rust integration tests
 ├── doc_examples/               # Rust code shown on the documentation site
 ├── python/
-│   ├── test_reader.py          # MARCReader tests
-│   ├── test_writer.py          # MARCWriter tests
-│   ├── test_record.py          # Record manipulation
+│   ├── test_unit_basic.py      # Leader, Record, and Field basics
+│   ├── test_unit_advanced.py   # Format conversion, round trips, linkage
 │   ├── test_query_dsl.py       # Query DSL tests
-│   ├── test_formats.py         # Format conversion
-│   ├── test_pymarc_compat.py   # pymarc compatibility
+│   ├── test_pymarc_compatibility.py  # pymarc-compatible API
+│   ├── test_pymarc_parity.py   # Comparison against pymarc itself
+│   ├── test_*.py               # Readers, errors, concurrency, encodings
 │   └── test_benchmark_*.py     # Performance tests
 └── data/
-    └── *.mrc                   # Test fixtures
+    ├── *.mrc                   # Test fixtures
+    └── fixtures/               # Benchmark fixtures
 ```
 
 ## Writing Tests
@@ -248,24 +265,30 @@ message, goes in a `text` fence. With `check_paths` set in `mkdocs.yml`,
 ## Memory safety checks
 
 `.cargo/check.sh --memory-checks` runs the library tests under AddressSanitizer
-(ASAN) to catch use-after-free, leaks, heap buffer overflows, and data races. It
-needs a nightly toolchain; known or expected reports are suppressed via
-`.cargo/asan_suppressions.txt`.
+(ASAN) to catch use-after-free, leaks, and heap buffer overflows. It needs a
+nightly toolchain installed with rustup; known or expected reports are
+suppressed via `.cargo/asan_suppressions.txt`.
 
 Run it after changes to memory-critical code, when updating dependencies, or as
-part of pre-release validation. CI runs the same ASAN pass nightly via
-`.github/workflows/memory-safety.yml`.
+part of pre-release validation. CI runs ASAN daily via
+`.github/workflows/memory-safety.yml`, over the library tests and the
+integration tests (including `tests/memory_safety_asan.rs`).
 
 ## CI Integration
 
 Tests run automatically on:
-- Every push to any branch
-- Every pull request
+- Every push to `main`
+- Every pull request against `main`
 
 CI workflows:
-- `test.yml` - Cargo tests
-- `python-build.yml` - Python build and tests
-- `lint.yml` - Format and lint checks
+- `test.yml` - Cargo tests on Linux, macOS, and Windows
+- `python-build.yml` - Python build and tests (skipped for changes that only
+  touch documentation)
+- `lint.yml` - Format and lint checks, type checks, stubtest, and MSRV
+- `docs-check.yml` - Documentation Rust example lint and `mkdocs build --strict`
+
+Scheduled workflows run ASAN (`memory-safety.yml`), fuzzing (`fuzz.yml`), Miri
+(`miri.yml`), and coverage (`coverage.yml`).
 
 ## Troubleshooting
 
@@ -280,7 +303,7 @@ uv run maturin develop
 
 Skip them for quick iteration:
 ```bash
-pytest tests/python/ -m "not benchmark"
+uv run python -m pytest tests/python/ -m "not benchmark"
 ```
 
 ### Test fixtures not found
@@ -288,7 +311,7 @@ pytest tests/python/ -m "not benchmark"
 Ensure you're running from the repository root:
 ```bash
 cd /path/to/mrrc
-pytest tests/python/
+uv run python -m pytest tests/python/
 ```
 
 ## See Also

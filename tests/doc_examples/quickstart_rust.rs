@@ -86,7 +86,7 @@ fn convert_formats(record: Record) -> mrrc::Result<()> {
     // To MARCXML
     let xml_str = mrrc::marcxml::record_to_marcxml(&record)?;
 
-    // To MARCJSON (LOC standard)
+    // To MARCJSON
     let marcjson = mrrc::marcjson::record_to_marcjson(&record)?;
     // --8<-- [end:convert-formats]
     Ok(())

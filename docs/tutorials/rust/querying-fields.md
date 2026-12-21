@@ -64,7 +64,6 @@ To test a single field instead of scanning the whole record, call
 
 ## Performance Tips
 
-- Use specific tags when possible (faster than ranges)
 - Filter by tag first, then by indicator, then by content
 - For large datasets, consider parallel processing with Rayon
 

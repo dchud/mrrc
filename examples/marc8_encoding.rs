@@ -65,8 +65,13 @@ fn character_sets_example() {
             "ESC ) E",
             "0xA0-0xFE (diacritics)",
         ),
-        ("Basic Hebrew", "0x32", "ESC ) 2", "0xA1-0xBB (22 letters)"),
-        ("Basic Arabic", "0x33", "ESC ) 3", "0xA1-0xBA (20+ letters)"),
+        ("Basic Hebrew", "0x32", "ESC ) 2", "Hebrew alphabet"),
+        (
+            "Basic Arabic",
+            "0x33",
+            "ESC ) 3",
+            "Arabic alphabet and digits",
+        ),
         (
             "Extended Arabic",
             "0x34",

@@ -1,7 +1,7 @@
-//! Reading MARC records and querying fields using the advanced DSL
+//! Querying the fields of a MARC record
 //!
-//! This example demonstrates reading MARC records and using the powerful field query API
-//! to find and extract specific information from records.
+//! This example builds a sample record in memory and uses the field access and
+//! field query API to find and extract specific information from it.
 
 use mrrc::{Field, Leader, Record};
 
@@ -44,7 +44,7 @@ fn default_leader() -> Leader {
 fn create_sample_record() -> Record {
     Record::builder(default_leader())
         .control_field("001", "ocm12345678")
-        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Advanced Rust patterns /")
@@ -168,13 +168,13 @@ fn advanced_queries(record: &Record) {
     }
 
     // Get multiple fields by range
-    println!("\nAccess points (1XX, 6XX, 7XX range):");
+    println!("\nFields tagged 100 through 799:");
     for field in record.fields_in_range("100", "799") {
         println!("  {}: {}", field.tag, field.indicator1);
     }
 
-    // Count fields by tag
-    println!("\nField count summary:");
+    // Count data fields by tag
+    println!("\nData field count summary:");
     let mut tag_counts: std::collections::BTreeMap<mrrc::Tag, usize> =
         std::collections::BTreeMap::new();
     for field in record.data_fields() {

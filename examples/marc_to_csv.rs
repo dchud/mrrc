@@ -133,7 +133,7 @@ fn main() -> anyhow::Result<()> {
             },
             Err(e) => {
                 error_count += 1;
-                eprintln!("Error reading record {}: {}", record_count + 1, e);
+                eprintln!("Error reading record {}: {}", record_count + error_count, e);
                 // Continue processing remaining records
             },
         }

@@ -117,9 +117,10 @@ fn working_with_authority_records() {
         }
     }
 
-    for field in record.notes() {
+    // notes() returns every 6XX note field, 670 included
+    for field in record.notes().filter(|field| field.tag != "670") {
         if let Some(note) = field.get_subfield('a') {
-            println!("  General note: {note}");
+            println!("  Note ({}): {note}", field.tag);
         }
     }
 }

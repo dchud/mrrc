@@ -11,9 +11,14 @@ This guide covers setting up a local development environment for MRRC.
   `rust` package. (The library's published MSRV, for downstream
   consumers of the crate itself, is in `Cargo.toml` → `rust-version` and
   is separate from the contributor toolchain.)
-- **Python** 3.11+
-- **maturin** 1.0+ (for building Python bindings)
-- **uv** (recommended) or pip for Python package management
+- **Python** 3.11+ (`.python-version` selects 3.14 for the development
+  virtual environment; uv downloads it if it is not installed)
+- **maturin** 1.0+ (for building Python bindings; installed by
+  `uv sync --all-extras`)
+- **uv** for Python package management (`.cargo/check.sh` runs the Python
+  tools through `uv run`)
+- **cargo-audit** and **cargo-machete** for the full `.cargo/check.sh`
+  (`cargo install cargo-audit cargo-machete --locked`)
 
 ## Rust Toolchain
 
@@ -43,8 +48,9 @@ to install the pinned toolchain automatically.
 git clone https://github.com/dchud/mrrc.git
 cd mrrc
 
-# Install dependencies and create virtual environment
-uv sync
+# Create the virtual environment and install the test, dev (maturin,
+# linters, type checkers), docs, benchmark, and oracle (pymarc) extras
+uv sync --all-extras
 
 # Build and install the Python package in development mode
 uv run maturin develop
@@ -86,10 +92,12 @@ uv run maturin build --release
 See [Testing](testing.md) for comprehensive test documentation.
 
 ```bash
-# Full pre-push checks (fmt, clippy, docs, audit, build, tests, ruff)
+# Full pre-push checks (fmt, lints, clippy, ruff, docs, audit, build,
+# Rust and Python tests, type checks, docs site build)
 .cargo/check.sh
 
-# Quick checks (fmt, clippy, tests, ruff — skips docs, audit, maturin build)
+# Quick checks (fmt, lints, clippy, ruff, Rust tests — skips docs, audit,
+# maturin build, Python tests, and type checks)
 .cargo/check.sh --quick
 
 # Rust tests only
@@ -144,7 +152,9 @@ mrrc/
 ├── examples/               # Example code
 ├── docs/                   # Documentation
 ├── benches/                # Rust benchmarks
-└── .cargo/                 # Cargo configuration and scripts
+├── scripts/                # Benchmark, fixture, and lint scripts
+├── fuzz/                   # cargo-fuzz targets (separate workspace)
+└── .cargo/                 # check.sh (local CI script) and cargo-audit config
 ```
 
 ## Code style
@@ -168,7 +178,8 @@ mrrc/
 ### Adding a New Feature
 
 1. Implement in Rust (`src/`)
-2. Add Python bindings (`src-python/src/`)
+2. Add Python bindings (`src-python/src/`), the Python re-export or wrapper
+   (`mrrc/__init__.py`), and the type stub (`mrrc/_mrrc.pyi`)
 3. Write tests (Rust unit tests + Python integration tests)
 4. Update documentation
 5. Run `.cargo/check.sh` before committing

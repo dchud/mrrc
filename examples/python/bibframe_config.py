@@ -4,8 +4,7 @@
 This example demonstrates:
 - Using BibframeConfig to customize conversion behavior
 - Setting custom base URIs
-- Controlling output formats
-- Authority linking options
+- Serializing to each RDF format
 """
 
 import mrrc
@@ -53,7 +52,7 @@ def main():
     rdf2 = graph2.serialize("ntriples")
     print(f"  First triple: {rdf2.split(chr(10))[0][:80]}...\n")
 
-    # Configuration 3: Different output formats
+    # Configuration 3: Different output formats (chosen at serialize time)
     print("Configuration 3: Output Format Options")
     config3 = mrrc.BibframeConfig()
     graph3 = mrrc.marc_to_bibframe(record, config3)
@@ -86,15 +85,10 @@ def main():
     print("   - JSON-LD: Modern web applications")
     print("   - N-Triples: Triple stores and databases")
 
-    print("\n3. Authority Linking")
-    print("   - Enable for systems managing authority records")
-    print("   - Preserves links to LCSH, LCNAF, VIAF")
-    print("   - Important for linked data applications")
-
-    print("\n4. BFLC Extensions")
-    print("   - Enable for Library of Congress compatibility")
-    print("   - Includes additional descriptive properties")
-    print("   - Useful for detailed cataloging workflows")
+    print("\n3. BFLC Extensions")
+    print("   - On by default, for Library of Congress compatibility")
+    print("   - Adds admin metadata and bflc:PrimaryContribution")
+    print("   - set_include_bflc(False) leaves them out")
 
     print("\n✓ Configuration example complete!")
 

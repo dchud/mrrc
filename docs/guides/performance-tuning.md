@@ -24,13 +24,16 @@ See the [Python Concurrency Tutorial](../tutorials/python/concurrency.md) for pa
 
 ## Backend Strategy
 
-### File Paths (Recommended)
+All three backends read a batch of record bytes with the GIL held, then
+parse the batch with the GIL released, so they perform about the same.
+
+### File Paths
 
 ```python
-reader = MARCReader('records.mrc')  # Pure Rust I/O, zero GIL overhead
+reader = MARCReader('records.mrc')  # Rust file I/O, GIL released during parsing
 ```
 
-Uses background Rust thread that never acquires the GIL. Optimal for multi-threaded workloads.
+Reads the file in Rust, with no calls into Python, through a 64 KB buffer.
 
 ### File Objects
 
@@ -39,7 +42,7 @@ with open('records.mrc', 'rb') as f:
     reader = MARCReader(f)  # GIL released during parsing only
 ```
 
-Acquires GIL for `.read()` calls, releases during parsing.
+Calls `.read()` for 256 KB at a time with the GIL held, releases it during parsing.
 
 ### Pre-loaded Bytes
 
@@ -67,17 +70,20 @@ with ThreadPoolExecutor(max_workers=optimal_workers) as executor:
 ### File I/O Considerations
 
 - **Binary mode required**: Always use `open(file, 'rb')`
-- **File paths preferred**: Pass filename string to MARCReader
+- **File paths, file objects, or bytes**: all three parse with the GIL released
 - **Local SSD recommended**: Network filesystems may degrade performance
 - **Large files (>1 GB)**: Consider splitting for better parallelism
 
 ### Memory Overhead
 
-- **Per-reader**: ~4 KB (parsing buffer)
+- **Per-reader**: a 64 KB read buffer for a file path, or 256 KB per
+  `.read()` call for a file object, plus one batch of up to 200 records
+  (about 300 KB of record bytes)
 - **Per-record**: ~4 KB (typical)
-- **Threading overhead**: < 5% memory regression
 
-For 1 million records with 4 threads: ~4 GB peak (same as single-threaded).
+A record is freed once nothing refers to it, so a loop that does not keep
+records needs only the reader's memory. Keeping 1 million records takes
+about 4 GB, with one thread or several.
 
 **Filter in Rust with the Query DSL.** When you only need a subset of a
 record's fields, the [Query DSL](query-dsl.md) lets you express the match
@@ -125,17 +131,17 @@ speedup = seq_time / par_time
 print(f"Sequential: {seq_time:.2f}s")
 print(f"Parallel: {par_time:.2f}s")
 print(f"Speedup: {speedup:.2f}x")
-# For CPU-bound parsing, expect speedup approaching the core count,
-# sub-linear due to thread management and memory bandwidth.
+# Parsing runs in parallel, but reading the bytes, building the Python
+# records, and the loop body hold the GIL, so the speedup is below the
+# thread count.
 ```
 
 ### Slow Single-Thread Performance
 
 **Solutions:**
 
-1. Use file paths instead of file objects
-2. Check for system load or GC pressure
-3. Profile with `cProfile` to identify bottlenecks
+1. Check for system load or GC pressure
+2. Profile with `cProfile` to identify bottlenecks
 
 ## Benchmarking
 

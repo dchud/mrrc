@@ -48,9 +48,10 @@ field = record.get('245')  # Returns Field or None
 ```
 
 **Field handles:** fields obtained from a record (`record[tag]`,
-`get_field`, `get_field_or_err`, `get_fields`, `fields`) are live
-handles — every read and write goes through to the record, so in-place
-edits persist, matching pymarc:
+`get_field`, `get_field_or_err`, `get_fields`, `fields`, iteration, the
+pymarc field-list properties such as `subjects`, and the 880 linkage helpers
+such as `get_linked_fields`) are live handles — every read and write goes
+through to the record, so in-place edits persist, matching pymarc:
 
 ```python
 record["245"].indicator1 = "1"        # persists
@@ -82,10 +83,15 @@ characters long, or a tag that is not a string, into a three-digit tag:
 `Field(245)` has tag `"245"`. A tag that is still not three characters long,
 such as `"1234"` or `"ab"`, raises `ValueError`; pymarc keeps it.
 
-A subfield code is one character. `Subfield()`, `add_subfield()`, and
-`field[code] = value` raise `ValueError` for a code that is not exactly one
-character, where pymarc stores any string; lookups such as `field[code]`,
-`field.get(code)`, and `code in field` match no subfield for such a code.
+A subfield code is one character. `Subfield()`, `add_subfield()`,
+`field[code] = value`, and the [query classes](#query-dsl) raise `ValueError`
+for a code that is not exactly one character, where pymarc stores any string;
+lookups such as `field[code]`, `field.get(code)`, and `code in field` match no
+subfield for such a code.
+
+`field.indicators` returns an `Indicators` object, which indexes, unpacks, and
+compares like a two-item tuple. It is a copy: to change the field, assign
+`field.indicators = ("0", "4")` or set `indicator1` and `indicator2`.
 
 ```python
 from mrrc import Field, Subfield
@@ -122,7 +128,7 @@ the tag as `Field` does. For a standard control field, `Field(tag,
 data=value)` does the same.
 
 ```python
-from mrrc import ControlField
+from mrrc import ControlField, Field
 
 cf = ControlField("001", "12345")
 print(cf.data)              # "12345"
@@ -186,6 +192,14 @@ not a string, such as an `int`, raises `TypeError`. pymarc also raises
 `MARCWriter` and `as_marc()` compute the record length and base address
 when they write a record.
 
+`mrrc.get_leader_valid_values(position)`,
+`get_leader_value_description(position, value)`, and
+`get_leader_is_valid_value(position, value)` look up the MARC 21 values
+defined for leader positions 05-09 and 17-19; `Leader.get_valid_values`,
+`Leader.describe_value`, and `Leader.is_valid_value` are the same functions.
+`get_leader_is_valid_value` returns `True` for a position with no defined
+values.
+
 ### AuthorityRecord
 
 A MARC authority record. Returned by [`AuthorityMARCReader`](#authoritymarcreader).
@@ -246,8 +260,9 @@ type they yield and their constructor keywords.
 | [`AuthorityMARCReader`](#authoritymarcreader) | `AuthorityRecord` | Authority records |
 | [`HoldingsMARCReader`](#holdingsmarcreader) | `HoldingsRecord` | Holdings records |
 
-There are no dedicated authority/holdings *writers*; [`MARCWriter`](#marcwriter)
-serializes any record's fields to ISO 2709.
+There are no authority or holdings *writers* in Python, and
+[`MARCWriter`](#marcwriter) accepts only a `Record`: to write an authority or
+holdings record, copy its leader and fields into a `Record`.
 
 ### MARCReader
 
@@ -299,7 +314,7 @@ pymarc's parameters, positional or keyword, in this order:
 |-----------|------|---------|-------------|
 | `to_unicode` | `bool` | `True` | Accepted for pymarc compatibility. mrrc always converts MARC-8 to UTF-8; passing `False` emits a warning but has no effect. |
 | `force_utf8` | `bool` | `False` | pymarc's option: when `True`, decode every record as UTF-8 whatever leader position 09 says. The same as `character_coding="utf-8"`. |
-| `hide_utf8_warnings` | `bool` | `False` | Accepted for pymarc compatibility, and has no effect. pymarc writes a message to stderr for each MARC-8 character it cannot map unless this is `True`; mrrc writes no such messages. It decodes an unmappable character as `U+FFFD`, or raises `Marc8Error` under `validation_level="strict_marc"`. |
+| `hide_utf8_warnings` | `bool` | `False` | Accepted for pymarc compatibility, and has no effect. pymarc writes a message to stderr for each MARC-8 character it cannot map unless this is `True`; mrrc writes no such messages. It decodes an unmappable character as `U+FFFD`; under `validation_level="strict_marc"` the character is a `Marc8Error`, handled by `recovery_mode` like any other error. |
 | `utf8_handling` | `str` | `"strict"` | pymarc's option for invalid UTF-8 in a record decoded as UTF-8. `"strict"` (the default, as in pymarc) makes it an E301 `EncodingError`, handled by `recovery_mode` like any other error; `"replace"` substitutes `U+FFFD`; `"ignore"` drops the bytes. |
 | `file_encoding` | `str` | `"iso8859-1"` | pymarc's option naming the encoding of records whose leader does not say UTF-8. mrrc accepts only pymarc's default, `"iso8859-1"`, which selects MARC-8 decoding; any other value raises `ValueError`. mrrc decodes control fields as MARC-8 too, where pymarc decodes them as ISO 8859-1; the two agree on ASCII. |
 | `permissive` | `bool` | `False` | When `True`, yields `None` for records that fail to parse instead of raising, matching pymarc's permissive behavior. |
@@ -309,7 +324,7 @@ mrrc's parameters, keyword-only:
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `recovery_mode` | `str` | `None` | Controls how malformed records are handled (see below). When not given, resolves to `"permissive"` — or `"strict"` if `permissive=True` (the inner reader raises so the outer wrapper can swallow). Cannot be combined explicitly with `permissive=True` unless `"strict"`. |
-| `validation_level` | `str` | `"structural"` | What counts as an error during parsing, orthogonal to `recovery_mode`. `"structural"` fires only ISO 2709 structural errors; `"strict_marc"` adds byte-level MARC 21 checks (indicators, subfield codes, strict MARC-8 decoding). Invalid UTF-8 follows `utf8_handling` instead. See [Validation level vs recovery mode](error-handling.md#validation-level-vs-recovery-mode). |
+| `validation_level` | `str` | `"structural"` | What counts as an error during parsing, orthogonal to `recovery_mode`. `"structural"` fires only ISO 2709 structural errors; `"strict_marc"` adds MARC 21 checks (leader values, indicators, subfield codes, strict MARC-8 decoding). Invalid UTF-8 follows `utf8_handling` instead. See [Validation level vs recovery mode](error-handling.md#validation-level-vs-recovery-mode). |
 | `max_errors` | `int` | `None` | Cap on accumulated recovered errors in lenient/permissive mode; exceeding it raises `FatalReaderError`. `None` or `0` disables the cap. See [Capping recovered errors](error-handling.md#capping-recovered-errors-with-max_errors). |
 | `character_coding` | `str` | `None` | How each record's character encoding is chosen. `"leader"` (what `None` means unless `force_utf8=True`) follows leader position 09 as pymarc does: `a` is UTF-8, any other value MARC-8. `"utf-8"` decodes every record as UTF-8. `"detect"` decodes a record as UTF-8 when its field data is valid UTF-8 with non-ASCII bytes, and otherwise follows the leader. Combining `force_utf8=True` with `"leader"` or `"detect"` raises `ValueError`. See [Character encoding](encoding.md). |
 
@@ -393,7 +408,9 @@ for record in HoldingsMARCReader("holdings.mrc"):
 ## Query DSL
 
 Composable query objects passed to the `Record.fields_matching*` methods to
-select fields by tag, indicators, tag range, or subfield value/pattern.
+select fields by tag, indicators, tag range, or subfield value/pattern. Each
+`FieldQuery` method returns a new query and leaves the one it is called on
+unchanged, so chain the calls or assign the result.
 
 ```python
 from mrrc import FieldQuery, SubfieldValueQuery
@@ -442,9 +459,12 @@ record_dict = record.as_dict()  # pymarc-compatible dict
 # MARCXML
 xml_str = record.to_xml()
 
-# Other XML-based formats
+# MODS XML
 mods_str = record.to_mods()
-dc_str = record.to_dublin_core()
+
+# Dublin Core elements: a dict mapping each of the 15 element names
+# to a list of values (mrrc.record_to_dublin_core_xml() returns XML)
+dc_dict = record.to_dublin_core()
 
 # Binary (ISO 2709)
 marc_bytes = record.as_marc()   # returns bytes
@@ -459,6 +479,9 @@ import mrrc
 # Parse from JSON
 record = mrrc.json_to_record(json_str)
 
+# Parse from MARCJSON
+record = mrrc.marcjson_to_record(marcjson_str)
+
 # Parse from MARCXML
 record = mrrc.xml_to_record(xml_str)
 
@@ -471,14 +494,34 @@ record = mrrc.mods_to_record(mods_xml)
 # Parse MODS collection (multiple records)
 records = mrrc.mods_collection_to_records(mods_collection_xml)
 
+# Serialize a record: the same output as the Record methods
+json_str = mrrc.record_to_json(record)
+marcjson_str = mrrc.record_to_marcjson(record)
+xml_str = mrrc.record_to_xml(record)
+mods_str = mrrc.record_to_mods(record)
+dc_dict = mrrc.record_to_dublin_core(record)
+
+# Dublin Core XML, from a record or from the element dict
+dc_xml = mrrc.record_to_dublin_core_xml(record)
+dc_xml = mrrc.dublin_core_to_xml(dc_dict)
+
 # Convert to CSV
 csv_str = mrrc.record_to_csv(record)
 csv_str = mrrc.records_to_csv(records)
+# Only the fields whose tag the function accepts
+csv_str = mrrc.records_to_csv_filtered(records, lambda tag: tag == "245")
 
-# Convenience functions
-records = mrrc.parse_xml_to_array(xml_str)
-records = mrrc.parse_json_to_array(json_str)
-mrrc.map_records(func, reader)
+# Read or write an ISO 2709 file; the format comes from the extension
+# (.mrc or .marc) or the format argument ("marc")
+for record in mrrc.read("records.mrc"):
+    print(record.title)
+count = mrrc.write(records, "output.mrc")  # returns the number written
+
+# pymarc-compatible convenience functions
+records = mrrc.parse_xml_to_array(xml_str)  # also a path or file object
+# pymarc MARC-in-JSON (record.as_json()): one record or an array of them
+records = mrrc.parse_json_to_array(marc_in_json_str)
+mrrc.map_records(func, "a.mrc", "b.mrc")  # calls func on each record
 ```
 
 ## Constants
@@ -497,10 +540,10 @@ from mrrc import (
 
 ## BIBFRAME Conversion
 
-Convert MARC to BIBFRAME 2.0 RDF.
+Convert MARC to BIBFRAME 2.0 RDF, and BIBFRAME back to MARC.
 
 ```python
-from mrrc import marc_to_bibframe, BibframeConfig
+from mrrc import marc_to_bibframe, bibframe_to_marc, BibframeConfig
 
 # Basic conversion
 config = BibframeConfig()
@@ -515,6 +558,9 @@ turtle = graph.serialize("turtle")
 rdfxml = graph.serialize("rdf-xml")
 jsonld = graph.serialize("jsonld")
 ntriples = graph.serialize("ntriples")
+
+# Convert a BIBFRAME graph back to a Record
+marc_record = bibframe_to_marc(graph)
 ```
 
 ### BibframeConfig
@@ -531,7 +577,7 @@ The RDF graph produced by [`marc_to_bibframe`](#bibframe-conversion). Use `len(g
 
 Lower-level utilities for splitting and parsing large MARC files across threads.
 Most callers should use [`MARCReader`](#marcreader) with a `ThreadPoolExecutor`;
-these are the building blocks underneath.
+`MARCReader` does not use these utilities.
 
 ### RecordBoundaryScanner
 
@@ -563,9 +609,10 @@ records = mrrc.parse_batch_parallel(boundaries, data)
 first_100 = mrrc.parse_batch_parallel_limited(boundaries, data, 100)
 ```
 
-Both return the compiled extension's `Record` objects (accessors like
-`title()` are methods there, unlike the wrapper `Record` yielded by
-`MARCReader`, where `title` is a property).
+Both return the compiled extension's `Record` objects, as
+`ProducerConsumerPipeline` does (accessors like `title()` are methods there,
+unlike the wrapper `Record` yielded by `MARCReader`, where `title` is a
+property).
 
 ## Exceptions
 

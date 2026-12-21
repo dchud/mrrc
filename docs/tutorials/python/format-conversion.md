@@ -16,9 +16,9 @@ for record in mrrc.MARCReader("records.mrc"):
     restored = mrrc.json_to_record(json_str)
 ```
 
-## MARCJSON (LOC Standard)
+## MARCJSON
 
-Library of Congress standard JSON format:
+A JSON layout that keeps each field's subfields as an ordered list:
 
 ```python
 # Convert to MARCJSON
@@ -55,8 +55,11 @@ csv_str = mrrc.records_to_csv(records)
 ## Dublin Core
 
 ```python
-# Convert to Dublin Core
-dc_str = record.to_dublin_core()
+# Dublin Core elements as a dict of lists: {"title": [...], "creator": [...], ...}
+dc = record.to_dublin_core()
+
+# Dublin Core XML
+dc_xml = mrrc.record_to_dublin_core_xml(record)
 ```
 
 ## MODS
@@ -120,7 +123,7 @@ convert_file("library.mrc")
 |--------|----------|
 | ISO 2709 | Library system interchange |
 | JSON | Web APIs, debugging |
-| MARCJSON | LOC compatibility |
+| MARCJSON | JSON that keeps repeated subfields in order |
 | MARCXML | MARCXML pipelines |
 | CSV | Spreadsheet analysis |
 | Dublin Core | Simple metadata exchange |

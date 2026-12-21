@@ -85,9 +85,10 @@ The sections below describe what CI measures and the broader benchmarking setup.
 
 ## What CI measures
 
-Two CodSpeed jobs run on every pull request, both in simulation mode, as
-jobs of one workflow (`.github/workflows/benchmarks.yml`) so that CodSpeed
-reports them together:
+Two CodSpeed jobs run on pull requests and pushes to `main` that change more
+than documentation (Dependabot pull requests skip them), both in simulation
+mode, as jobs of one workflow (`.github/workflows/benchmarks.yml`) so that
+CodSpeed reports them together:
 
 - **Rust**: criterion benches (`benches/marc_benchmarks.rs`,
   `benches/format_benchmarks.rs`, `benches/error_handling_benchmarks.rs`)
