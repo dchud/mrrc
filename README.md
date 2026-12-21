@@ -19,7 +19,7 @@ A Rust library for reading, writing, and manipulating MARC bibliographic records
 
 ## Installation
 
-**Python** (3.10+):
+**Python** (3.11+):
 
 ```bash
 pip install mrrc

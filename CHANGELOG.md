@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
   insert where pymarc does; an insertion before the end invalidates field handles.
 
+### Removed
+
+- Python 3.10, which reached end of life on 2026-10-31. mrrc requires Python 3.11 or later; pip
+  on Python 3.10 keeps installing 0.9.2.
+
 ### Fixed
 
 - Records keep their field order when a tag repeats with other fields in between: 423 701 423
@@ -141,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Remove indexmap and foldhash, which held the per-tag field maps
 - Bump insta from 1.48.0 to 1.49.0
 - Bump mkdocs-material from 9.7.6 to 9.7.7
-- Bump mkdocstrings from 1.0.4 to 1.0.8 (1.0.6 on Python 3.10)
+- Bump mkdocstrings from 1.0.4 to 1.0.8
 - Bump mypy from 2.3.0 to 2.4.1
 - Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
 - Bump oxrdf from 0.3.3 to 0.3.5

@@ -177,7 +177,7 @@ Minimally. Throughput stays consistent regardless of record size.
 
 ### Does Python version matter?
 
-Only for availability. mrrc supports Python 3.10+. Performance is similar
+Only for availability. mrrc supports Python 3.11+. Performance is similar
 across versions.
 
 ### Does OS matter?
