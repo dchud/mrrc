@@ -7,9 +7,9 @@ throughput when reading a single large MARC file. It uses a producer thread
 to read from disk and parse each chunk's records in parallel with Rayon, and
 a bounded channel for backpressure.
 
-The pipeline yields the extension's Record objects (mrrc._mrrc.Record), not
-the pymarc-compatible mrrc.Record that MARCReader yields: on them, title()
-and author() are methods, not properties.
+The pipeline yields the same pymarc-compatible mrrc.Record objects that
+MARCReader yields, in file order. It parses in strict mode: a record that
+fails to parse raises its exception when the loop reaches it.
 
 Performance: the speedup over a sequential MARCReader depends on file size,
 the number of cores, and the build (measure with a release build).
@@ -121,13 +121,12 @@ def main():
         # Create pipeline with default config (512 KB buffer, 4-chunk channel)
         pipeline = ProducerConsumerPipeline.from_file(str(marc_file))
 
-        # Iterate over records from pipeline. These are the extension's
-        # Record objects, where title() and author() are methods.
+        # Iterate over records from pipeline, as with MARCReader.
         for record in pipeline:
             record_count_pc += 1
-            if record.title():
+            if record.title:
                 title_count_pc += 1
-            if record.author():
+            if record.author:
                 author_count_pc += 1
         
         pc_time = time.time() - start
@@ -180,7 +179,7 @@ PRODUCER-CONSUMER PIPELINE:
 
 3. Consumer (Your Code)
    - Receives fully-parsed Record objects, one at a time
-   - These are mrrc._mrrc.Record: title() and author() are methods
+   - The same mrrc.Record class that MARCReader yields
    - No parsing overhead here
 
 ADVANTAGES:

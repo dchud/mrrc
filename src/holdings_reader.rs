@@ -51,7 +51,7 @@ use std::io::Read;
 /// - Python file objects → `PythonFile` (sequential, requires GIL)
 #[derive(Debug)]
 pub struct HoldingsMarcReader<R: Read> {
-    reader: R,
+    reader: crate::iso2709::RecordStream<R>,
     options: ParseOptions,
     ctx: ParseContext,
     cap: RecoveryCap,
@@ -66,7 +66,7 @@ impl<R: Read> HoldingsMarcReader<R> {
     #[must_use]
     pub fn new(reader: R) -> Self {
         HoldingsMarcReader {
-            reader,
+            reader: crate::iso2709::RecordStream::new(reader),
             options: ParseOptions::default(),
             ctx: ParseContext::new(),
             cap: RecoveryCap::new(),

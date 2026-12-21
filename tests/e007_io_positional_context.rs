@@ -130,11 +130,10 @@ impl Read for FailOnFirstRead {
 }
 
 #[test]
-fn io_error_at_leader_boundary_uses_contextfree_fallback() {
-    // A read failure at the record boundary (the leader read, before
-    // `begin_record` runs) cannot be attributed to a specific in-progress
-    // record, so it surfaces via the context-free `From<io::Error>`
-    // fallback: still an IoError, but with no `record_index`.
+fn io_error_at_leader_boundary_points_at_the_next_record() {
+    // A read failure at a record boundary (the leader read) belongs to the
+    // record about to be read: the first record at offset 0 here, and the
+    // second record at the end of the first in the midstream case.
     let mut reader = MarcReader::new(FailOnFirstRead).with_source("synthetic-stream.mrc");
 
     let err = reader
@@ -142,12 +141,37 @@ fn io_error_at_leader_boundary_uses_contextfree_fallback() {
         .expect_err("a boundary read failure should surface an IoError");
 
     match err {
-        MarcError::IoError { record_index, .. } => {
-            assert_eq!(
-                record_index, None,
-                "a boundary-read IoError has no in-progress record to attribute to"
-            );
+        MarcError::IoError {
+            record_index,
+            byte_offset,
+            source_name,
+            ..
+        } => {
+            assert_eq!(record_index, Some(1));
+            assert_eq!(byte_offset, Some(0));
+            assert_eq!(source_name.as_deref(), Some("synthetic-stream.mrc"));
         },
         other => panic!("expected MarcError::IoError, got {other:?}"),
     }
+    // The stream ends after the error.
+    assert!(reader.read_record().unwrap().is_none());
+}
+
+#[test]
+fn io_error_after_a_record_points_at_the_next_record() {
+    let rec1 = build_valid_record("rec1");
+    let rec1_len = rec1.len();
+    let reader_src = FailAfterBuffer { data: rec1, pos: 0 };
+    let mut reader = MarcReader::new(reader_src);
+    assert!(reader.read_record().unwrap().is_some());
+    let err = reader.read_record().expect_err("the second read fails");
+    assert!(matches!(
+        err,
+        MarcError::IoError {
+            record_index: Some(2),
+            byte_offset: Some(offset),
+            ..
+        } if offset == rec1_len
+    ));
+    assert!(reader.read_record().unwrap().is_none());
 }

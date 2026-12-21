@@ -1189,15 +1189,20 @@ class RecordBoundaryScanner:
 class ProducerConsumerPipeline:
     """Pipeline for parallel record processing.
 
-    Create one with ``ProducerConsumerPipeline.from_file(path)``; calling
-    the class directly raises TypeError. A background thread reads and
-    parses the file. ``next()`` blocks until a record is ready and returns
-    None at the end of the file; ``try_next()`` returns None when no record
-    is ready yet. The pipeline is also an iterator. Records are the
-    extension's ``Record``, where accessors such as ``title()`` are
-    methods.
+    Create one with ``ProducerConsumerPipeline.from_file(path)``; the class
+    has no constructor. A background thread reads and parses the file.
+    ``next()`` blocks until a record is ready and returns None at the end of
+    the file; ``try_next()`` returns None when no record is ready yet. The
+    pipeline is also an iterator. Records are the extension's ``Record``;
+    ``mrrc.ProducerConsumerPipeline`` wraps each one as an ``mrrc.Record``.
+
+    Records are cut from the file as ``MARCReader`` cuts them and parsed in
+    strict mode. A record that fails to parse raises the typed exception
+    ``MARCReader`` raises for it in strict mode, with the same position,
+    when the consumer reaches it, in file order, and the next call continues
+    with the record after it. An error reading the file raises ``OSError``
+    and ends the stream.
     """
-    def __init__(self) -> None: ...
     @staticmethod
     def from_file(
         path: str,
@@ -1206,6 +1211,8 @@ class ProducerConsumerPipeline:
     ) -> ProducerConsumerPipeline: ...
     def next(self) -> Record | None: ...
     def try_next(self) -> Record | None: ...
+    def __iter__(self) -> ProducerConsumerPipeline: ...
+    def __next__(self) -> Record: ...
 
 def parse_batch_parallel(
     boundaries: list[tuple[int, int]],

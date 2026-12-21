@@ -36,8 +36,8 @@ Runnable example code demonstrating MRRC capabilities.
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
-| Concurrent Reading | [concurrent_reading.py] | [concurrent_reading.rs] | Multi-threaded file reading, one reader per thread (Python); Rayon parallel iterators over placeholder records (Rust) |
-| Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file copying, one reader and writer per thread (Python); Rayon preprocessing of placeholder records before an ordered write (Rust) |
+| Concurrent Reading | [concurrent_reading.py] | [concurrent_reading.rs] | Multi-threaded file reading, one reader per thread (Python); `par_iter` over files with one `MarcReader` each, and parallel parsing of one buffer (Rust) |
+| Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file copying, one reader and writer per thread (Python); records split into parts, each part transformed and written by its own `MarcWriter`, then read back and counted (Rust) |
 | Producer-Consumer | [concurrent_reading_producer_consumer.py] | - | `ProducerConsumerPipeline`: one file read in a background thread and parsed in parallel |
 | Rayon Parallelism | - | [rayon_poc.rs] | Rayon thread pool feeding a bounded channel, timed against a sequential loop on synthetic data |
 
@@ -89,8 +89,9 @@ The examples by complexity:
 Most examples build their records in code. The Python reading and concurrency
 examples read the `.mrc` files in `tests/data/fixtures/` (such as
 `realistic.mrc` and `10k_records.mrc`), so run them from a checkout of the
-repository. The Rust `concurrent_reading` example looks for that directory
-relative to the current directory: run it from the repository root.
+repository. The Rust `concurrent_reading` and `concurrent_writing` examples
+read files in that directory by relative path: run them from the repository
+root, or pass file paths as arguments.
 
 ## See Also
 

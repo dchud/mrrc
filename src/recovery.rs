@@ -84,6 +84,11 @@ impl RecoveryCap {
                 cap: self.max_errors,
                 errors_seen: self.error_count,
                 record_index: if idx == 0 { None } else { Some(idx) },
+                byte_offset: if idx == 0 {
+                    None
+                } else {
+                    Some(ctx.record_start_offset)
+                },
                 source_name: ctx.source_name.clone(),
             });
         }

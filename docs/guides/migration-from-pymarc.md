@@ -450,7 +450,10 @@ information about what was just read:
   succeeded or failed. The byte count matches the record's leader-declared
   length.
 - `reader.current_exception` — the typed `MrrcException` swallowed by the
-  permissive read (`None` on a clean read).
+  permissive read (`None` on a clean read). An error reading the source is
+  raised in both libraries: the exception a file object's `read()` raised,
+  unchanged, or `OSError` for a file path; mrrc raises `TypeError` for a
+  file object that reads text instead of bytes.
 
 ```python
 reader = mrrc.MARCReader('records.mrc', permissive=True)
@@ -469,12 +472,13 @@ For pymarc-equivalent error handling, use `permissive=True`. One
 documented difference from pymarc:
 
 - **`current_chunk` on byte-read errors:** When the underlying read of the
-  next record's bytes fails before parsing begins (truncated stream, I/O
-  error), `current_chunk` keeps the bytes of the previous record, or is
-  `None` if no record was read before, while `current_exception` holds the
-  error. pymarc's `current_chunk` holds the partial bytes it read. For parse
-  failures of fully-read chunks (the common case), `current_chunk` carries
-  the full record bytes as pymarc does.
+  next record's bytes fails before parsing begins (unusable record length,
+  truncated stream), `current_chunk` keeps the bytes of the
+  previous record, or is `None` if no record was read before, while
+  `current_exception` holds the error. pymarc's `current_chunk` holds the
+  partial bytes it read. For parse failures of fully-read chunks (the
+  common case), `current_chunk` carries the full record bytes as pymarc
+  does.
 
 ### MARCReader Arguments
 
@@ -634,6 +638,10 @@ in the reference for the rationale.
 13. **`field.as_marc()` takes no encoding**: it returns UTF-8 bytes; pymarc's `as_marc(encoding)` requires the encoding argument
 14. **Records that fail to parse**: pymarc yields `None` for them. mrrc does so with `permissive=True`; without it, mrrc yields the fields it can salvage with the errors on `record.errors`, and raises for a record it cannot salvage (see [Error Handling](#error-handling))
 15. **Encoding**: invalid UTF-8 and MARC-8 characters with no mapping are handled as described under [utf8_handling](#utf8_handling) and [MARC-8 Decoding and force_utf8](#marc-8-decoding-and-force_utf8)
+16. **Reading past damaged records**: after a `RecordLengthInvalid` or `EndOfRecordNotFound`, pymarc ends the iteration. mrrc goes on to the next record: for a record length that is not five digits or is less than 24, it skips through the next record terminator (`0x1D`)
+17. **Whitespace between and after records**: mrrc skips spaces, tabs, CRs, and LFs where a leader is expected, so line endings between records or after the last one are not read as records. pymarc reads them as the start of a record: whitespace between records yields `None` with an error such as `EndOfRecordNotFound` and ends the iteration, so every record after it is lost, and whitespace after the last record yields `None` with `TruncatedRecord` in `current_exception` when it is fewer than five bytes and `RecordLengthInvalid` otherwise
+18. **Trailing bytes too few for a leader**: fewer than 24 bytes after the last record, other than whitespace, raise `TruncatedRecord` in mrrc. pymarc gives `TruncatedRecord` when fewer than five bytes remain or the first five read as a number, and `RecordLengthInvalid` otherwise
+19. **Record length format**: mrrc reads a record length only from five ASCII digits, and raises `RecordLengthInvalid` for anything else in leader bytes 0-4. pymarc converts those bytes with `int()`, which also accepts forms such as `" 0150"`, `"+0150"`, and `"0_150"`
 
 ## Getting Help
 

@@ -304,7 +304,7 @@ for record in MARCReader(data):
 |------|-------------|
 | `str` or `Path` | File path (pure Rust I/O, best performance) |
 | `bytes` or `bytearray` | In-memory data |
-| File object | Python file-like object |
+| File object | Python file-like object opened in binary mode; one that reads text (such as `io.StringIO` or `open(path, "r")`) raises `TypeError` |
 
 **Parameters:**
 
@@ -609,10 +609,9 @@ records = mrrc.parse_batch_parallel(boundaries, data)
 first_100 = mrrc.parse_batch_parallel_limited(boundaries, data, 100)
 ```
 
-Both return the compiled extension's `Record` objects, as
-`ProducerConsumerPipeline` does (accessors like `title()` are methods there,
-unlike the wrapper `Record` yielded by `MARCReader`, where `title` is a
-property).
+Both return a list of `Record` objects, the class `MARCReader` yields. They
+parse in strict mode and raise `ValueError` for the first record that fails to
+parse or the first boundary outside the buffer.
 
 ## Exceptions
 

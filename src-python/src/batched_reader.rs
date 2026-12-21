@@ -13,7 +13,8 @@
 //! `batched_reader.rs` over a Python-file wrapper and `batched_unified_reader.rs`
 //! over a unified backend) with one generic implementation. Record-reading is
 //! delegated to the [`RecordByteSource`]; everything here — batching, the
-//! 200-record / 300 KB bounds, offset tracking, and parsing — is shared.
+//! 200-record / 300 KB bounds, stream positions for errors, and parsing — is
+//! shared.
 
 use crate::backend::RecordByteSource;
 use crate::parse_error::ParseError;
@@ -39,8 +40,14 @@ const TARGET_BATCH_SIZE: usize = 100;
 /// could not produce a complete record.
 #[derive(Debug)]
 pub enum RecordOutcome {
-    /// A successfully parsed record and the bytes it parsed from.
-    Parsed { bytes: Arc<Vec<u8>>, record: Record },
+    /// A successfully parsed record, the bytes it parsed from, its 1-based
+    /// index in the stream, and the stream offset of its first byte.
+    Parsed {
+        bytes: Arc<Vec<u8>>,
+        record: Record,
+        record_index: usize,
+        record_start: usize,
+    },
     /// The parser rejected otherwise-readable bytes (strict-mode structural
     /// defect, or an unrecoverable error in lenient/permissive).
     ParseFailed {
@@ -52,8 +59,9 @@ pub enum RecordOutcome {
     /// unreachable in practice; preserved so each caller keeps its prior
     /// handling (EOF for `read_record`, a runtime error for `__next__`).
     ParseReturnedNone { bytes: Arc<Vec<u8>> },
-    /// The source failed to read the next record's bytes (I/O, boundary, or
-    /// a strict-mode truncation), already annotated with stream position.
+    /// The source failed to read the next record's bytes (I/O, a record
+    /// that cannot be read, or a strict-mode truncation), already annotated
+    /// with stream position.
     SourceError(ParseError),
 }
 
@@ -67,13 +75,9 @@ pub struct BatchedReader<S: RecordByteSource> {
     /// Once set, the source is exhausted and no further reads are issued.
     eof: bool,
     options: ParseOptions,
-    /// Count of records successfully read from the source so far. Used to
-    /// stamp `record_index` (1-based) onto a source error.
+    /// Count of records read from the source so far, including records
+    /// that could not be read. The next record's 1-based index is one more.
     records_read: usize,
-    /// Absolute byte offset of the next record to read — the total bytes of
-    /// all records read so far. Used to stamp `byte_offset` onto a source
-    /// error whose leaf reader knows only its record-relative offset.
-    bytes_consumed: usize,
 }
 
 impl<S: RecordByteSource> BatchedReader<S> {
@@ -85,7 +89,6 @@ impl<S: RecordByteSource> BatchedReader<S> {
             eof: false,
             options,
             records_read: 0,
-            bytes_consumed: 0,
         }
     }
 
@@ -114,36 +117,39 @@ impl<S: RecordByteSource> BatchedReader<S> {
     /// single `py.detach`, and enqueue the outcomes in source order.
     fn fill_batch(&mut self, py: Python<'_>) {
         // === Phase 1: read record bytes (GIL held) ===
-        let mut batch_bytes: Vec<Arc<Vec<u8>>> = Vec::with_capacity(TARGET_BATCH_SIZE);
+        // Each record is kept with its 1-based index and the stream offset
+        // of its first byte, so the errors parsing finds carry stream
+        // positions.
+        let mut batch: Vec<(Arc<Vec<u8>>, usize, usize)> = Vec::with_capacity(TARGET_BATCH_SIZE);
         let mut batch_byte_total = 0usize;
         let mut source_error: Option<ParseError> = None;
 
-        while batch_bytes.len() < MAX_RECORDS_PER_BATCH && batch_byte_total <= MAX_BYTES_PER_BATCH {
+        while batch.len() < MAX_RECORDS_PER_BATCH && batch_byte_total <= MAX_BYTES_PER_BATCH {
             match self.source.next_record_bytes(py) {
                 Ok(Some(bytes)) => {
                     self.records_read = self.records_read.saturating_add(1);
-                    self.bytes_consumed = self.bytes_consumed.saturating_add(bytes.len());
                     batch_byte_total = batch_byte_total.saturating_add(bytes.len());
-                    batch_bytes.push(Arc::new(bytes));
+                    let record_start = self.source.record_start();
+                    batch.push((Arc::new(bytes), self.records_read, record_start));
                 },
                 Ok(None) => {
                     self.eof = true;
                     break;
                 },
                 Err(e) => {
-                    // Annotate with the inter-record position the leaf reader
-                    // can't see: which record (1-based) failed and the
-                    // absolute stream offset of that record's start, plus any
-                    // record-relative offset the leaf set.
-                    let next_record_index = self.records_read.saturating_add(1);
-                    let absolute_offset = match e.context.record_byte_offset {
-                        Some(intra) => self.bytes_consumed.saturating_add(intra),
-                        None => self.bytes_consumed,
-                    };
-                    source_error = Some(
-                        e.with_record_index(next_record_index)
-                            .with_byte_offset(absolute_offset),
-                    );
+                    // A record that cannot be read is consumed before its
+                    // error is returned, and counts as a record. An error
+                    // that consumed no record (an I/O failure, a `read()`
+                    // that returned something other than bytes) ends the
+                    // stream.
+                    let record_start = self.source.record_start();
+                    let record_index = self.records_read.saturating_add(1);
+                    if self.source.position() > record_start {
+                        self.records_read = record_index;
+                    } else {
+                        self.eof = true;
+                    }
+                    source_error = Some(e.at_record(record_index, record_start));
                     break;
                 },
             }
@@ -151,24 +157,34 @@ impl<S: RecordByteSource> BatchedReader<S> {
 
         // === Phase 2: parse the whole batch in one GIL release ===
         let options = self.options;
-        let parsed: Vec<Result<Option<Record>, Box<MarcError>>> = if batch_bytes.is_empty() {
+        let parsed: Vec<Result<Option<Record>, Box<MarcError>>> = if batch.is_empty() {
             Vec::new()
         } else {
             py.detach(|| {
-                batch_bytes
+                batch
                     .iter()
-                    .map(|bytes| {
-                        mrrc::parse_record_from_shared_bytes_with_options(bytes, options)
-                            .map_err(Box::new)
+                    .map(|(bytes, record_index, record_start)| {
+                        mrrc::parse_record_from_shared_bytes_with_options(
+                            bytes,
+                            options,
+                            *record_index,
+                            *record_start,
+                        )
+                        .map_err(Box::new)
                     })
                     .collect()
             })
         };
 
         // === Phase 3: enqueue outcomes in source order (GIL re-acquired) ===
-        for (bytes, result) in batch_bytes.into_iter().zip(parsed) {
+        for ((bytes, record_index, record_start), result) in batch.into_iter().zip(parsed) {
             let outcome = match result {
-                Ok(Some(record)) => RecordOutcome::Parsed { bytes, record },
+                Ok(Some(record)) => RecordOutcome::Parsed {
+                    bytes,
+                    record,
+                    record_index,
+                    record_start,
+                },
                 Ok(None) => RecordOutcome::ParseReturnedNone { bytes },
                 Err(error) => RecordOutcome::ParseFailed { bytes, error },
             };

@@ -20,7 +20,6 @@ from ._mrrc import (
     FieldQuery,
     HoldingsMARCReader,
     HoldingsRecord,
-    ProducerConsumerPipeline,
     RdfGraph,
     RecordBoundaryScanner,
     Subfield,
@@ -28,8 +27,6 @@ from ._mrrc import (
     SubfieldValueQuery,
     TagRangeQuery,
     dublin_core_to_xml,
-    parse_batch_parallel,
-    parse_batch_parallel_limited,
     record_to_csv,
     record_to_dublin_core,
     record_to_dublin_core_xml,
@@ -53,6 +50,9 @@ from ._mrrc import (
     MARCWriter as _MARCWriter,
 )
 from ._mrrc import (
+    ProducerConsumerPipeline as _ProducerConsumerPipeline,
+)
+from ._mrrc import (
     Record as _Record,
 )
 from ._mrrc import (
@@ -72,6 +72,12 @@ from ._mrrc import (
 )
 from ._mrrc import (
     mods_to_record as _mods_to_record,
+)
+from ._mrrc import (
+    parse_batch_parallel as _parse_batch_parallel,
+)
+from ._mrrc import (
+    parse_batch_parallel_limited as _parse_batch_parallel_limited,
 )
 from ._mrrc import (
     xml_to_record as _xml_to_record,
@@ -2155,13 +2161,16 @@ class MARCReader:
         each call, ``self.current_chunk`` holds the bytes just read
         from the source, and ``self.current_exception`` holds the
         exception caught (when a permissive-mode parse failed) or
-        ``None`` on a clean read.
+        ``None`` on a clean read. An error reading the source is raised
+        in every mode, as in pymarc, and ends the iteration: the exception
+        a file object's ``read()`` raised, unchanged; ``OSError`` for a
+        file path; ``TypeError`` for a file object that reads text.
         """
         try:
             record = next(self._inner)
         except StopIteration:
             raise
-        except Exception as e:
+        except MrrcException as e:
             if self._permissive:
                 self._chunk_live = True
                 self.current_exception = e
@@ -2214,7 +2223,8 @@ class MARCReader:
 
         With ``permissive=True``, records whose parse failed entirely
         yield as ``(None, [exception])`` instead of being silently
-        skipped, so even unsalvageable records are observable.
+        skipped, so even unsalvageable records are observable. An error
+        reading the source is raised, as from ``__next__``.
 
         Example::
 
@@ -2229,7 +2239,7 @@ class MARCReader:
                 inner_record = next(self._inner)
             except StopIteration:
                 return
-            except Exception as e:
+            except MrrcException as e:
                 if self._permissive:
                     yield (None, [e])
                     continue
@@ -2284,6 +2294,127 @@ def _wrap_record(rust_record) -> Record:
     wrapper._inner = rust_record
     wrapper._leader = None
     return wrapper
+
+
+class ProducerConsumerPipeline:
+    """Read one MARC file on a background thread and parse it in parallel.
+
+    Create one with ``ProducerConsumerPipeline.from_file(path)``; calling
+    the class directly raises ``TypeError``. A background thread reads the
+    file in chunks, cuts it into records as ``MARCReader`` does, and parses
+    each chunk's records in parallel. The consumer receives them in file
+    order: ``next()`` blocks until a record is ready and returns ``None`` at
+    the end of the file, ``try_next()`` returns ``None`` when no record is
+    ready yet, and the pipeline is an iterator. Records are ``Record``
+    objects, as ``MARCReader`` returns.
+
+    Records are parsed in strict mode: the pipeline yields the records
+    ``MARCReader(path, recovery_mode="strict")`` yields. A record that fails
+    to parse raises the exception that reader raises for it, with the same
+    ``record_index`` and ``byte_offset``, when the consumer reaches it, and
+    the next call continues with the record after it. An error reading the
+    file raises ``OSError`` and ends the stream.
+    """
+
+    __slots__ = ("_inner",)
+
+    _inner: _ProducerConsumerPipeline
+
+    def __init__(self) -> None:
+        """Raise ``TypeError``: use ``ProducerConsumerPipeline.from_file``."""
+        raise TypeError(
+            "ProducerConsumerPipeline cannot be created directly; use "
+            "ProducerConsumerPipeline.from_file(path)"
+        )
+
+    @classmethod
+    def from_file(
+        cls,
+        path: str,
+        buffer_size: int | None = None,
+        channel_capacity: int | None = None,
+    ) -> "ProducerConsumerPipeline":
+        """Start a pipeline reading the MARC file at ``path``.
+
+        Args:
+            path: Path to the MARC file.
+            buffer_size: Bytes read per chunk; the records that end in one
+                chunk are parsed together. Defaults to 512 KB.
+            channel_capacity: Parsed chunks held ready for the consumer
+                before the reading thread waits. Defaults to 4.
+
+        Raises:
+            FileNotFoundError: The file does not exist.
+            PermissionError: The file cannot be read.
+            OSError: The file cannot be opened for another reason.
+            ValueError: ``buffer_size`` is 0.
+        """
+        pipeline = cls.__new__(cls)
+        pipeline._inner = _ProducerConsumerPipeline.from_file(
+            path, buffer_size, channel_capacity
+        )
+        return pipeline
+
+    def __iter__(self) -> "ProducerConsumerPipeline":
+        """Return the pipeline itself."""
+        return self
+
+    def __next__(self) -> Record:
+        """Return the next record, blocking until one is ready."""
+        return _wrap_record(next(self._inner))
+
+    def next(self) -> Record | None:
+        """Return the next record, blocking until one is ready.
+
+        Returns ``None`` at the end of the file.
+        """
+        record = self._inner.next()
+        return None if record is None else _wrap_record(record)
+
+    def try_next(self) -> Record | None:
+        """Return the next record if one is ready, without blocking.
+
+        Returns ``None`` when no record is ready yet or the file is
+        exhausted.
+        """
+        record = self._inner.try_next()
+        return None if record is None else _wrap_record(record)
+
+    def __repr__(self) -> str:
+        """Representation for debugging."""
+        return "ProducerConsumerPipeline()"
+
+
+def parse_batch_parallel(
+    boundaries: list[tuple[int, int]], buffer: bytes | bytearray
+) -> list[Record]:
+    """Parse the records at ``boundaries`` in ``buffer`` in parallel.
+
+    ``boundaries`` holds ``(offset, length)`` pairs, such as
+    ``RecordBoundaryScanner.scan`` returns. Records are parsed in strict
+    mode on Rayon's thread pool, with the GIL released, and returned in
+    boundary order.
+
+    Raises:
+        ValueError: A boundary lies outside ``buffer``, or a record fails
+            to parse; the message names the first such record.
+    """
+    return list(map(_wrap_record, _parse_batch_parallel(boundaries, buffer)))
+
+
+def parse_batch_parallel_limited(
+    boundaries: list[tuple[int, int]], buffer: bytes | bytearray, limit: int
+) -> list[Record]:
+    """Parse the first ``limit`` records at ``boundaries`` in parallel.
+
+    Like ``parse_batch_parallel``, for at most ``limit`` boundaries.
+    """
+    return list(
+        map(
+            _wrap_record,
+            _parse_batch_parallel_limited(boundaries, buffer, limit),
+        )
+    )
 
 
 def json_to_record(json_str: str) -> Record:

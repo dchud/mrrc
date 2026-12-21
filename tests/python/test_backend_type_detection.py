@@ -10,6 +10,8 @@ import io
 import tempfile
 from pathlib import Path
 
+import pytest
+
 import mrrc
 
 
@@ -84,14 +86,10 @@ class TestTypeDetectionSupportedTypes:
         assert reader is not None
         assert isinstance(reader, mrrc.MARCReader)
 
-    def test_type_stringio_creates_reader(self):
-        """Type 7/8: io.StringIO treated as file-like with .read() method"""
-        # StringIO has .read() but returns str, not bytes
-        # This should be accepted by type detection but fail at first read
-        data = io.StringIO("")
-        reader = mrrc.MARCReader(data)
-        assert reader is not None
-        assert isinstance(reader, mrrc.MARCReader)
+    def test_type_stringio_raises_type_error(self):
+        """Type 7/8: io.StringIO reads text, not bytes: TypeError"""
+        with pytest.raises(TypeError, match="binary mode"):
+            mrrc.MARCReader(io.StringIO(""))
 
     def test_type_custom_file_like_with_read_method(self):
         """Type 8/8: Custom object with .read() method → PythonFile backend"""

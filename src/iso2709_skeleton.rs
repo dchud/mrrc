@@ -31,9 +31,9 @@
 use crate::encoding::{CharacterCoding, Utf8Handling};
 use crate::error::{MarcError, Result};
 use crate::iso2709::{
-    self, DataFieldParseConfig, FIELD_TERMINATOR, LEADER_LEN, ParseContext, decode_field_value,
-    is_control_field_tag, parse_4digits, parse_5digits, parse_data_field, read_leader_bytes,
-    read_record_data,
+    self, DataFieldParseConfig, FIELD_TERMINATOR, LEADER_LEN, LeaderRead, ParseContext,
+    decode_field_value, is_control_field_tag, parse_4digits, parse_5digits, parse_data_field,
+    read_leader_bytes, read_record_data,
 };
 use crate::leader::Leader;
 use crate::record::Field;
@@ -181,9 +181,17 @@ pub trait Iso2709Builder: Sized {
 
 /// Drive one record's parse from a byte source through a per-type builder.
 ///
-/// Returns `Ok(None)` when the source is at EOF before the leader, or when
-/// the cap was previously exhausted by an earlier call. Returns
-/// `Ok(Some(output))` for a successfully parsed record.
+/// Returns `Ok(None)` at the end of the input, or when the cap was
+/// exhausted by an earlier call. Returns `Ok(Some(output))` for a
+/// successfully parsed record. Whitespace before a leader is skipped (see
+/// [`read_leader_bytes`]).
+///
+/// Every call consumes the whole record it reads, whatever the outcome, so
+/// the next call starts at the next record: the leader's record length
+/// marks the record's end, and a record whose length cannot be used (see
+/// [`iso2709::leader_record_length`]) is skipped through the next record
+/// terminator ([`iso2709::RecordStream::skip_record`]). `ctx` then points at
+/// the byte after the record, so later errors carry stream offsets.
 ///
 /// All recovery-branch sites (incomplete directory entry, bad field-length
 /// digits, bad start-position digits, field-extends-beyond-data,
@@ -197,12 +205,13 @@ pub trait Iso2709Builder: Sized {
 /// # Errors
 ///
 /// Returns `MarcError` on the first unrecovered parse failure: malformed
-/// leader, structural directory error in strict mode, I/O error from the
-/// underlying reader, or `MarcError::FatalReaderError` when the cap is
-/// exceeded.
+/// leader, a truncated record (in strict mode, or fewer than 24 bytes left
+/// at the end of the input in any mode), structural directory error in
+/// strict mode, I/O error from the underlying reader, or
+/// `MarcError::FatalReaderError` when the cap is exceeded.
 #[allow(clippy::too_many_lines, clippy::cognitive_complexity)]
 pub fn parse_iso2709_record<R, B>(
-    reader: &mut R,
+    reader: &mut iso2709::RecordStream<R>,
     ctx: &mut ParseContext,
     cap: &mut RecoveryCap,
     options: ParseOptions,
@@ -221,47 +230,91 @@ where
         return Ok(None);
     }
 
-    let Some(leader_bytes) = read_leader_bytes(reader)? else {
-        return Ok(None);
+    // An I/O error here belongs to the record about to be read.
+    let (gap, leader_read) = read_leader_bytes(reader).map_err(|e| {
+        e.with_record_index(Some(ctx.record_index.saturating_add(1)))
+            .with_byte_offset(Some(ctx.stream_byte_offset))
+            .with_source_name(ctx.source_name.clone())
+    })?;
+    ctx.advance(gap);
+    let leader_bytes = match leader_read {
+        LeaderRead::Leader(bytes) => bytes,
+        LeaderRead::End => return Ok(None),
+        LeaderRead::Partial { bytes, len } => {
+            ctx.begin_record();
+            let err = ctx.err_partial_leader(&bytes[..len]);
+            ctx.advance(len);
+            return Err(err);
+        },
     };
 
     ctx.begin_record();
-    let leader = parse_and_validate_leader::<B>(
+    let record_start = ctx.stream_byte_offset;
+
+    // The record length marks where this record ends. When it cannot be
+    // used, skip through the next record terminator so the next call reads
+    // the next record.
+    let record_length = match iso2709::leader_record_length(&leader_bytes) {
+        Ok(length) => length,
+        Err(expected) => {
+            let err = ctx.err_record_length(&leader_bytes, expected);
+            let skipped = reader.skip_record(&leader_bytes);
+            ctx.advance(skipped);
+            return Err(err);
+        },
+    };
+
+    // Read the whole record before validating the rest of the leader, so an
+    // invalid leader still consumes its record. In non-Strict modes a short
+    // read returns just the bytes the stream delivered (`record_data.len()`
+    // equals `bytes_read`, bounded by input size — not by the leader's
+    // claimed length); strict mode errors out via `?` here. The
+    // truncated-record dispatch in `parse_record_body` is the
+    // lenient/permissive recovery point. Wrapping in Arc moves the Vec (no
+    // byte copy).
+    ctx.advance(LEADER_LEN);
+    let (record_data, bytes_read) = read_record_data(reader, record_length, recovery_mode, ctx)?;
+    let record_end = record_start + LEADER_LEN + bytes_read;
+
+    ctx.stream_byte_offset = record_start;
+    let result = parse_and_validate_leader::<B>(
         &leader_bytes,
         ctx,
         cap,
         recovery_mode,
         validation_level,
         errors,
-    )?;
-
-    let record_length = leader.record_length as usize;
-
-    ctx.advance(LEADER_LEN);
-
-    // Read the full record data. In non-Strict modes a short read returns
-    // just the bytes the stream delivered (`record_data.len()` equals
-    // `bytes_read`, bounded by input size — not by the leader's claimed
-    // length); strict mode has already errored out via `?`. The
-    // truncated-record dispatch in `parse_record_body` is the
-    // lenient/permissive recovery point. Wrapping in Arc moves the Vec
-    // (no byte copy).
-    let (record_data, bytes_read) = read_record_data(reader, record_length, recovery_mode, ctx)?;
-    let record_data = std::sync::Arc::new(record_data);
-    let body_range = 0..record_data.len();
-    let buffer_base_offset = ctx.stream_byte_offset;
-
-    parse_record_body::<B>(
-        leader,
-        &record_data,
-        body_range,
-        buffer_base_offset,
-        bytes_read,
-        ctx,
-        cap,
-        options,
-        errors,
     )
+    .and_then(|leader| {
+        ctx.advance(LEADER_LEN);
+        let record_data = std::sync::Arc::new(record_data);
+        let body_range = 0..record_data.len();
+        let buffer_base_offset = ctx.stream_byte_offset;
+        parse_record_body::<B>(
+            leader,
+            &record_data,
+            body_range,
+            buffer_base_offset,
+            bytes_read,
+            ctx,
+            cap,
+            options,
+            errors,
+        )
+    });
+    // Point the context past this record whether or not it parsed, so the
+    // next record's errors carry the right stream offsets.
+    ctx.stream_byte_offset = record_end;
+    result
+}
+
+/// The message of an [`MarcError::InvalidField`] built without a parse
+/// context, to build it again with one.
+fn invalid_field_message(err: MarcError) -> String {
+    match err {
+        MarcError::InvalidField { message, .. } => message,
+        other => other.to_string(),
+    }
 }
 
 /// Parse and validate the 24 leader bytes: structural parse, read-readiness
@@ -326,14 +379,20 @@ fn parse_and_validate_leader<B: Iso2709Builder>(
 /// 24-byte leader followed by the body — exactly as a length-delimited
 /// reader assembles it.
 ///
-/// Returns `Ok(None)` for an empty buffer (EOF parity with the reader
-/// entry point) or when the recovery cap is exhausted.
+/// Returns `Ok(None)`, as the reader entry point does at the end of its
+/// input, for a buffer that is empty or holds only whitespace (see
+/// [`iso2709::is_record_gap`]), and when the recovery cap is exhausted.
+///
+/// `ctx` positions the record in its stream: errors take their
+/// `record_index` from one past `ctx.record_index` and their `byte_offset`
+/// from `ctx.stream_byte_offset`, the offset of the record's first byte.
 ///
 /// # Errors
 ///
 /// Same error surface as [`parse_iso2709_record`]: structural and
 /// validation failures abort in `RecoveryMode::Strict` and accumulate into
-/// `errors` otherwise.
+/// `errors` otherwise. A buffer shorter than a leader that is not all
+/// whitespace is a `TruncatedRecord` in every mode.
 pub fn parse_iso2709_record_from_bytes<B: Iso2709Builder>(
     record_bytes: &std::sync::Arc<Vec<u8>>,
     ctx: &mut ParseContext,
@@ -346,18 +405,22 @@ pub fn parse_iso2709_record_from_bytes<B: Iso2709Builder>(
         validation_level,
         ..
     } = options;
-    if cap.is_exhausted() || record_bytes.is_empty() {
+    if cap.is_exhausted() || iso2709::is_trailing_padding(record_bytes) {
         return Ok(None);
     }
 
     ctx.begin_record();
 
     if record_bytes.len() < LEADER_LEN {
-        return Err(ctx.err_truncated_record(Some(LEADER_LEN), Some(record_bytes.len())));
+        return Err(ctx.err_partial_leader(record_bytes));
     }
     let leader_bytes: [u8; LEADER_LEN] = record_bytes[..LEADER_LEN]
         .try_into()
         .expect("length checked above");
+
+    if let Err(expected) = iso2709::leader_record_length(&leader_bytes) {
+        return Err(ctx.err_record_length(&leader_bytes, expected));
+    }
 
     let leader = parse_and_validate_leader::<B>(
         &leader_bytes,
@@ -571,7 +634,7 @@ fn parse_record_body<B: Iso2709Builder>(
                 ctx.current_field_tag = Some(*tag_bytes);
                 ctx.stream_byte_offset = record_data_offset + pos + 3;
                 let err = if keep_invalid_field {
-                    parse_err
+                    ctx.err_invalid_field(invalid_field_message(parse_err))
                 } else {
                     ctx.err_directory_invalid(
                         Some(&entry_chunk[3..7]),
@@ -594,7 +657,7 @@ fn parse_record_body<B: Iso2709Builder>(
                 ctx.current_field_tag = Some(*tag_bytes);
                 ctx.stream_byte_offset = record_data_offset + pos + 7;
                 let err = if keep_invalid_field {
-                    parse_err
+                    ctx.err_invalid_field(invalid_field_message(parse_err))
                 } else {
                     ctx.err_directory_invalid(
                         Some(&entry_chunk[7..12]),

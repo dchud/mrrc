@@ -192,7 +192,11 @@ mrrc's `MARCReader` exposes pymarc-compatible `current_exception` and
   successful chunk read regardless of whether the parse step then
   succeeded or failed.
 - `reader.current_exception` holds the typed `MrrcException` swallowed
-  by `permissive=True`, or `None` on a clean read.
+  by `permissive=True`, or `None` on a clean read. An error reading the
+  source is raised, not swallowed, as in pymarc: the exception a file
+  object's `read()` raised, unchanged (such as `KeyboardInterrupt`, or
+  `ValueError` for a closed file); `OSError` for a file path; or
+  `TypeError` for a file object that reads text instead of bytes.
 
 ```python
 reader = mrrc.MARCReader("harvest.mrc", permissive=True)
@@ -210,11 +214,12 @@ for record in reader:
 One documented divergence from pymarc:
 
 - **`current_chunk` on byte-read errors.** When the underlying read
-  of the next record's bytes fails before parsing begins (truncated
-  stream, I/O error), `current_chunk` keeps the bytes of the previous
-  record, or `None` if there was none, while `current_exception` holds
-  the new error. For parse failures of fully-read chunks (the common
-  case), `current_chunk` carries the full record bytes as pymarc does.
+  of the next record's bytes fails before parsing begins (unusable
+  record length, truncated stream), `current_chunk` keeps
+  the bytes of the previous record, or `None` if there was none, while
+  `current_exception` holds the new error. For parse failures of
+  fully-read chunks (the common case), `current_chunk` carries the full
+  record bytes as pymarc does.
 
 ### Known hierarchy divergences from pymarc
 
@@ -306,7 +311,13 @@ input format:
 
 - **ISO 2709** (binary MARC). `byte_offset` is the absolute byte position in
   the input stream; `record_byte_offset` is relative to the start of the
-  current record. This is the primary case.
+  current record. This is the primary case. Every reader and every source
+  (a path, `bytes`, a file object) reports the same positions, and
+  `record_index` counts every record in the stream, including records that
+  failed to parse. Every error a reader raises or records on
+  `record.errors` carries `record_index` and `byte_offset`, except an
+  error reading the source (`OSError`, or the exception a file object's
+  `read()` raised), which carries no position.
 - **MARCXML**. The underlying `quick_xml` parser does not expose a byte
   position from its deserializer error type, so `byte_offset` is `None`.
   The parser's own diagnostic is in `err.message` (Python) or the
@@ -403,7 +414,13 @@ worth understanding before you ship it past a prototype:
 
 - **Some records cannot be salvaged.** A record whose leader cannot be
   read (E001–E004, and the structural shape of E002) raises in every
-  recovery mode, so a `for record in reader:` loop stops at it. With
+  recovery mode, so a `for record in reader:` loop stops at it; calling
+  `next(reader)` again continues with the next record. When the leader's
+  record length is not five digits or is less than 24 (E001), the reader
+  cannot tell where the record ends, so it skips through the next record
+  terminator (`0x1D`). Whitespace (space, tab, CR, LF) where a leader is
+  expected is skipped, so line endings between records are not errors.
+  An error reading the source ends the stream. With
   `permissive=True` the wrapper yields `None` for such a record instead,
   and a loop written as `for record in reader: process(record)` will
   pass `None` into `process` unless you guard with
@@ -517,7 +534,7 @@ except mrrc.FatalReaderError as e:
 - `max_errors=0` also disables the cap (matches the Rust API's no-cap sentinel).
 - `max_errors=N` for any `N > 0` trips on the (N+1)-th recovered error.
 
-Observationally inert in `strict` mode: the first error raises before any recovery accumulates against the cap. `AuthorityMARCReader` and `HoldingsMARCReader` don't carry the kwarg — they inherit the Rust core's per-reader `DEFAULT_MAX_ERRORS` (10_000) directly. That cap spans the stream when the reader is given a path or bytes; a Python file object is parsed one record at a time, so there the cap applies to each record.
+Observationally inert in `strict` mode: the first error raises before any recovery accumulates against the cap. `AuthorityMARCReader` and `HoldingsMARCReader` don't carry the kwarg — they inherit the Rust core's per-reader `DEFAULT_MAX_ERRORS` (10_000) directly. That cap spans the stream, whatever the source.
 
 ## Structured serialization (`to_dict` / `to_json`)
 

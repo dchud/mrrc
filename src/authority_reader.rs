@@ -53,7 +53,7 @@ use std::io::Read;
 /// - Python file objects → `PythonFile` (sequential, requires GIL)
 #[derive(Debug)]
 pub struct AuthorityMarcReader<R: Read> {
-    reader: R,
+    reader: crate::iso2709::RecordStream<R>,
     options: ParseOptions,
     ctx: ParseContext,
     cap: RecoveryCap,
@@ -68,7 +68,7 @@ impl<R: Read> AuthorityMarcReader<R> {
     #[must_use]
     pub fn new(reader: R) -> Self {
         AuthorityMarcReader {
-            reader,
+            reader: crate::iso2709::RecordStream::new(reader),
             options: ParseOptions::default(),
             ctx: ParseContext::new(),
             cap: RecoveryCap::new(),
@@ -603,8 +603,8 @@ mod tests {
     fn test_authority_reader_wrong_type() {
         // Create minimal bibliographic record leader (type 'a')
         let mut data = vec![];
-        // Record length
-        data.extend_from_slice(b"00029");
+        // Record length: leader, directory terminator, record terminator
+        data.extend_from_slice(b"00026");
         // Record status
         data.push(b'n');
         // Type of record - 'a' for bibliographic (not 'z' for authority)

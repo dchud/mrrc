@@ -196,11 +196,13 @@ each column is relative to its own single-thread baseline:
 That is not free, though: the no-GIL build starts ~23% slower single-threaded
 (331,516 vs 430,999 records/sec — the biased-reference-counting tax), so in
 absolute throughput it only pulls ahead past ~3 threads. Free-threading is not
-built into the shipped wheels. PyO3 declares a `#[pymodule]` free-thread-safe
-unless it sets `gil_used = true`, and mrrc's module does not, so to measure it,
-build the extension against a free-threaded interpreter
-(`uv python install 3.14t`). PyO3 0.30 supports free-threading only on Python
-3.14+, so 3.13t will not build.
+built into the shipped wheels, and mrrc does not declare support for it: the
+module sets `#[pymodule(gil_used = true)]`, so a free-threaded interpreter turns
+the GIL back on when it imports mrrc and prints a `RuntimeWarning`. To measure
+it, build the extension against a free-threaded interpreter
+(`uv python install 3.14t`) and run with `PYTHON_GIL=0` (or `python -X gil=0`),
+which keeps the GIL off; use that setting for measurement only. PyO3 0.30
+supports free-threading only on Python 3.14+, so 3.13t will not build.
 
 To confirm the GIL is actually released — a yes/no detector, not a throughput
 number — run:

@@ -2,7 +2,8 @@
 //!
 //! This module provides [`parse_batch_parallel`] which leverages Rayon's work-stealing
 //! thread pool to parse multiple MARC records in parallel. Record boundaries are determined
-//! via the record boundary scanner (0x1E delimiters), and each record is parsed independently.
+//! via the record boundary scanner (0x1D record terminators), and each record is parsed
+//! independently.
 //!
 //! # Examples
 //!
@@ -21,9 +22,10 @@
 //! ```
 
 use crate::error::{MarcError, Result};
-use crate::reader::MarcReader;
+use crate::iso2709_skeleton::ParseOptions;
+use crate::reader::parse_record_from_shared_bytes_with_options;
 use crate::record::Record;
-use std::io::Cursor;
+use std::sync::Arc;
 
 /// Parse a batch of MARC record boundaries in parallel using Rayon.
 ///
@@ -45,7 +47,10 @@ use std::io::Cursor;
 ///
 /// Returns an error if:
 /// - Any boundary exceeds the buffer size
-/// - Any record fails to parse during parallel processing
+/// - Any record fails to parse during parallel processing: the error of the
+///   first such record in boundary order, with the record's 1-based position
+///   in `record_boundaries` as its record index and offsets counted from the
+///   start of `buffer`
 ///
 /// # Panics
 ///
@@ -66,8 +71,6 @@ pub fn parse_batch_parallel(
     record_boundaries: &[(usize, usize)],
     buffer: &[u8],
 ) -> Result<Vec<Record>> {
-    use rayon::prelude::*;
-
     // Validate all boundaries are within buffer. Use checked_add so an
     // offset near usize::MAX cannot wrap past the bounds check and panic on
     // the slice below; an overflowing sum is treated as out of bounds.
@@ -83,20 +86,38 @@ pub fn parse_batch_parallel(
         }
     }
 
-    // Use Rayon's parallel iterator to parse each record independently
-    // This will automatically use the thread pool respecting RAYON_NUM_THREADS env var
+    parse_records_parallel(record_boundaries, buffer, 1, 0)
+        .into_iter()
+        .collect()
+}
+
+/// Parse each record in parallel and return one result per boundary, in
+/// boundary order. Boundaries must lie within `buffer`.
+///
+/// Errors are positioned in the stream `buffer` was cut from: the record at
+/// `record_boundaries[i]` has record index `first_index + i`, and offsets
+/// count from the stream position of `buffer[0]`, `base_offset`.
+pub(crate) fn parse_records_parallel(
+    record_boundaries: &[(usize, usize)],
+    buffer: &[u8],
+    first_index: usize,
+    base_offset: usize,
+) -> Vec<Result<Record>> {
+    use rayon::prelude::*;
+
+    // Rayon's thread pool respects the RAYON_NUM_THREADS env var.
     record_boundaries
         .par_iter()
         .enumerate()
         .map(|(idx, (offset, length))| {
-            // Extract the record's bytes
-            let record_bytes = &buffer[*offset..offset + length];
-
-            // Create a cursor over the record bytes and parse it
-            let cursor = Cursor::new(record_bytes);
-            let mut reader = MarcReader::new(cursor);
-
-            reader.read_record().and_then(|opt| {
+            let record_bytes = Arc::new(buffer[*offset..offset + length].to_vec());
+            parse_record_from_shared_bytes_with_options(
+                &record_bytes,
+                ParseOptions::default(),
+                first_index + idx,
+                base_offset + offset,
+            )
+            .and_then(|opt| {
                 opt.ok_or_else(|| {
                     MarcError::invalid_field_msg(format!(
                         "Record {idx} at offset {offset} parsed as empty"
@@ -104,7 +125,7 @@ pub fn parse_batch_parallel(
                 })
             })
         })
-        .collect::<Result<Vec<Record>>>()
+        .collect()
 }
 
 /// Parse a limited batch of MARC records in parallel.

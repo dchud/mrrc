@@ -2,56 +2,56 @@
 //
 // For each variant, this constructs the corresponding Python exception class
 // from the `mrrc` module and passes positional context as keyword arguments
-// (record_index, byte_offset, source, etc.). If the typed-exception
-// construction fails for any reason — `mrrc` not importable, class missing,
-// kwargs rejected — the mapping falls back to a bare `PyValueError` with the
-// Rust `Display` output as its message, so an error never gets dropped.
+// (record_index, byte_offset, source, etc.). I/O errors become Python's
+// built-in `OSError` (or the subclass for the error's kind, such as
+// `FileNotFoundError`), as in pymarc. If the typed-exception construction
+// fails for any reason — `mrrc` not importable, class missing, kwargs
+// rejected — the mapping falls back to a bare `PyValueError` with the Rust
+// `Display` output as its message, so an error never gets dropped.
 
 use mrrc::MarcError;
 use pyo3::PyErr;
-use pyo3::exceptions::{PyIOError, PyValueError};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 
 /// Map a Rust [`MarcError`] to a Python exception.
 pub fn marc_error_to_py_err(err: MarcError) -> PyErr {
+    if let MarcError::IoError { cause, .. } = err {
+        return PyErr::from(cause);
+    }
     Python::attach(|py| match build_typed(py, &err) {
         Ok(typed) => PyErr::from_value(typed),
-        Err(construction_err) => fallback_with_cause(py, err, Some(construction_err)),
+        Err(construction_err) => fallback_with_cause(py, &err, construction_err),
     })
 }
 
 /// Build a typed Python exception *instance* from a [`MarcError`] without
 /// raising it. Used to populate `record.errors` lists where errors are
-/// observed rather than thrown. Falls back to a `PyValueError` instance
-/// (carrying the construction failure as its cause) on the same shapes that
+/// observed rather than thrown. An I/O error becomes an `OSError` instance;
+/// any other error falls back to a `PyValueError` instance (carrying the
+/// construction failure as its cause) on the same shapes that
 /// [`marc_error_to_py_err`] handles via fallback.
 pub fn marc_error_to_py_object(py: Python<'_>, err: &MarcError) -> Py<PyAny> {
+    if let MarcError::IoError { cause, .. } = err {
+        let io = std::io::Error::new(cause.kind(), cause.to_string());
+        return PyErr::from(io).into_value(py).into();
+    }
     match build_typed(py, err) {
         Ok(obj) => obj.into(),
-        Err(construction_err) => {
-            let py_err = match err {
-                MarcError::IoError { cause: io, .. } => PyIOError::new_err(io.to_string()),
-                other => PyValueError::new_err(other.to_string()),
-            };
-            py_err.set_cause(py, Some(construction_err));
-            py_err.into_value(py).into()
-        },
+        Err(construction_err) => fallback_with_cause(py, err, construction_err)
+            .into_value(py)
+            .into(),
     }
 }
 
-fn fallback_with_cause(py: Python<'_>, err: MarcError, cause: Option<PyErr>) -> PyErr {
-    let py_err = match err {
-        MarcError::IoError { cause: io, .. } => PyIOError::new_err(io.to_string()),
-        other => PyValueError::new_err(other.to_string()),
-    };
-    // Chain the construction failure as __cause__ so a broken install (mrrc
-    // missing, class shape changed, kwargs rejected) is debuggable instead
-    // of silently swallowed. Skipped when the variant is IoError, where we
-    // intentionally route through the fallback path.
-    if let Some(cause) = cause {
-        py_err.set_cause(py, Some(cause));
-    }
+/// A `PyValueError` carrying the Rust `Display` text, with the failure to
+/// construct the typed exception chained as `__cause__` so a broken install
+/// (mrrc missing, class shape changed, kwargs rejected) is debuggable
+/// instead of silently swallowed.
+fn fallback_with_cause(py: Python<'_>, err: &MarcError, cause: PyErr) -> PyErr {
+    let py_err = PyValueError::new_err(err.to_string());
+    py_err.set_cause(py, Some(cause));
     py_err
 }
 
@@ -66,9 +66,8 @@ fn build_typed<'py>(py: Python<'py>, err: &MarcError) -> PyResult<Bound<'py, PyA
     cls.call((), Some(&kwargs))
 }
 
-/// Pull the Python class name and kwargs out of `err`. Note: `IoError`
-/// returns Err so the caller falls through to `PyIOError`, which is the
-/// proper Python class for I/O errors (matches built-in `OSError`).
+/// Pull the Python class name and kwargs out of `err`. `IoError` never
+/// reaches here: the callers map it to `OSError` first.
 ///
 /// The positional kwargs (`record_index`, `byte_offset`, `found`, ...) are
 /// driven uniformly from [`MarcError::metadata`] — every mrrc exception
@@ -153,11 +152,6 @@ fn describe<'py>(py: Python<'py>, err: &MarcError) -> PyResult<(&'static str, Bo
             kwargs.set_item("cap", *cap)?;
             kwargs.set_item("errors_seen", *errors_seen)?;
             "FatalReaderError"
-        },
-        // I/O errors map to Python's built-in OSError via PyIOError, which
-        // matches pymarc's behavior. Force the caller into the fallback.
-        MarcError::IoError { .. } => {
-            return Err(PyValueError::new_err("io error: use fallback"));
         },
         // MarcError is #[non_exhaustive]: a variant added in the core crate
         // before this mapping learns about it routes through the fallback

@@ -1,13 +1,13 @@
-//! Shared helpers for MARC reader backends (authority, holdings).
-//!
-//! Eliminates duplication between `authority_readers.rs` and `holdings_readers.rs`
-//! for common operations: recovery mode parsing, source file opening, and
-//! reading raw record bytes from Python file objects.
+//! Shared helpers for the MARC reader classes: option parsing, source file
+//! opening, and the byte source the authority and holdings readers read
+//! through.
 
 use mrrc::recovery::{RecoveryMode, ValidationLevel};
 use mrrc::{CharacterCoding, Utf8Handling};
 use pyo3::prelude::*;
+use pyo3::types::{PyBytes, PyString};
 use std::fs::File;
+use std::io::{BufReader, Cursor, Read};
 
 /// Parse a `recovery_mode` string into a `RecoveryMode` enum.
 ///
@@ -105,7 +105,7 @@ pub fn try_open_as_path(source: &Bound<'_, PyAny>) -> PyResult<Option<File>> {
 }
 
 /// Open a file path with proper Python error mapping.
-fn open_file_path(path: &str) -> PyResult<File> {
+pub fn open_file_path(path: &str) -> PyResult<File> {
     match File::open(path) {
         Ok(file) => Ok(file),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
@@ -122,30 +122,40 @@ fn open_file_path(path: &str) -> PyResult<File> {
     }
 }
 
-/// Try to extract bytes/bytearray from a source.
-///
-/// Returns `Ok(Some(bytes))` if the source is bytes, `Ok(None)` otherwise.
-pub fn try_extract_bytes(source: &Bound<'_, PyAny>) -> PyResult<Option<Vec<u8>>> {
-    match source.extract::<Vec<u8>>() {
-        Ok(bytes) => Ok(Some(bytes)),
-        Err(_) => Ok(None),
-    }
-}
+/// Buffer capacity for the authority and holdings readers' sources. The core
+/// streaming reader issues at least two small reads per record (leader, then
+/// body); 64 KiB amortizes them to roughly one file read or Python `read()`
+/// call per buffer fill.
+const READ_BUF_CAPACITY: usize = 64 * 1024;
 
-/// Try to get a Python file-like object (has .`read()` method).
+/// A byte source for the authority and holdings readers, which read through
+/// the core streaming readers.
+pub type ReadSource = Box<dyn Read + Send + Sync>;
+
+/// Open `source` as a [`ReadSource`], and name its backend for `__repr__`:
+/// a str or pathlib.Path opens the file (`"RustFile"`), bytes or bytearray
+/// is copied into memory (`"CursorBackend"`), and an object with a callable
+/// `read()` is read through it (`"PythonFile"`).
 ///
-/// Returns `Ok(Some(obj))` if the source has a callable .`read()`, `Ok(None)` otherwise.
-pub fn try_as_python_file(source: &Bound<'_, PyAny>) -> PyResult<Option<Py<PyAny>>> {
+/// # Errors
+///
+/// `FileNotFoundError`, `PermissionError`, or `OSError` when a path cannot
+/// be opened; `TypeError` for any other kind of source.
+pub fn open_read_source(source: &Bound<'_, PyAny>) -> PyResult<(ReadSource, &'static str)> {
+    if let Some(file) = try_open_as_path(source)? {
+        let reader = BufReader::with_capacity(READ_BUF_CAPACITY, file);
+        return Ok((Box::new(reader), "RustFile"));
+    }
+    if let Ok(bytes) = source.extract::<Vec<u8>>() {
+        return Ok((Box::new(Cursor::new(bytes)), "CursorBackend"));
+    }
     if let Ok(method) = source.getattr("read")
         && method.is_callable()
     {
-        return Ok(Some(source.clone().unbind()));
+        reject_text_stream(source)?;
+        let reader = BufReader::with_capacity(READ_BUF_CAPACITY, PyFileRead(method.unbind()));
+        return Ok((Box::new(reader), "PythonFile"));
     }
-    Ok(None)
-}
-
-/// Return a type error for unsupported input types.
-pub fn unsupported_source_error(source: &Bound<'_, PyAny>) -> PyResult<()> {
     let type_name = source.get_type().name()?;
     Err(pyo3::exceptions::PyTypeError::new_err(format!(
         "Unsupported input type: {type_name}. Supported types: str (file path), pathlib.Path, \
@@ -153,71 +163,81 @@ pub fn unsupported_source_error(source: &Bound<'_, PyAny>) -> PyResult<()> {
     )))
 }
 
-/// Read one complete MARC record as raw bytes from a Python file object.
+/// The message of the `TypeError` raised for a file object that reads text;
+/// `detail` says how that was found.
+pub fn text_mode_message(detail: &str) -> String {
+    format!("MARC data must be read from a file opened in binary mode ('rb'): {detail}")
+}
+
+/// The message of the `TypeError` raised when a file object's `read()`
+/// returns `result`, which is neither bytes nor str.
+pub fn non_bytes_read_message(result: &Bound<'_, PyAny>) -> String {
+    let type_name = result
+        .get_type()
+        .name()
+        .map_or_else(|_| "unknown".to_string(), |name| name.to_string());
+    format!("read() must return bytes, not {type_name}")
+}
+
+/// Raise `TypeError` for a text-mode file object (an `io.TextIOBase`), whose
+/// `read()` returns str: MARC records are bytes.
 ///
-/// Returns `Ok(Some(bytes))` for a complete record, `Ok(None)` at EOF,
-/// or `Err` for malformed/truncated data.
-pub fn read_record_bytes_from_python_file(py_obj: &Bound<'_, PyAny>) -> PyResult<Option<Vec<u8>>> {
-    let read_method = py_obj.getattr("read").map_err(|e| {
-        pyo3::exceptions::PyIOError::new_err(format!("Object missing .read() method: {e}"))
-    })?;
-
-    // Read leader (24 bytes)
-    let leader_result = read_method
-        .call1((24usize,))
-        .map_err(|e| pyo3::exceptions::PyIOError::new_err(format!("Failed to read leader: {e}")))?;
-
-    let leader: Vec<u8> = leader_result
-        .extract()
-        .map_err(|_| pyo3::exceptions::PyValueError::new_err("Leader must be bytes"))?;
-
-    if leader.is_empty() {
-        return Ok(None); // EOF
-    }
-
-    if leader.len() != 24 {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "Incomplete leader: expected 24 bytes, got {}",
-            leader.len()
+/// # Errors
+///
+/// `TypeError` when `source` is an `io.TextIOBase`.
+pub fn reject_text_stream(source: &Bound<'_, PyAny>) -> PyResult<()> {
+    let text_io = source.py().import("io")?.getattr("TextIOBase")?;
+    if source.is_instance(&text_io)? {
+        return Err(pyo3::exceptions::PyTypeError::new_err(text_mode_message(
+            "the file object reads text",
         )));
     }
+    Ok(())
+}
 
-    // Parse record length from leader
-    let record_length_str = String::from_utf8_lossy(&leader[0..5]);
-    let record_length: usize = record_length_str.trim().parse().map_err(|_| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "Invalid record length in leader: '{record_length_str}'"
-        ))
-    })?;
+/// [`std::io::Read`] over a Python file-like object's `read` method. Each
+/// read calls `read(n)` with the GIL held. When `read()` raises, the
+/// `io::Error` wraps that exception, and the error conversion
+/// (`From<io::Error> for PyErr`) unwraps it, so the caller gets it
+/// unchanged; a `read()` that returns something other than bytes fails the
+/// same way with the `TypeError` to raise.
+struct PyFileRead(Py<PyAny>);
 
-    if record_length < 24 {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "Record length too small: {record_length} (minimum 24)"
-        )));
+impl Read for PyFileRead {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        Python::attach(|py| {
+            // `ErrorKind::Other`, never `Interrupted`: the readers retry an
+            // `Interrupted` read, which would call `read()` again.
+            let result = self
+                .0
+                .bind(py)
+                .call1((buf.len(),))
+                .map_err(std::io::Error::other)?;
+            let type_error = |message: String| {
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    pyo3::exceptions::PyTypeError::new_err(message),
+                )
+            };
+            let owned;
+            let bytes: &[u8] = if let Ok(py_bytes) = result.cast::<PyBytes>() {
+                py_bytes.as_bytes()
+            } else if result.is_instance_of::<PyString>() {
+                return Err(type_error(text_mode_message("read() returned str")));
+            } else {
+                owned = result
+                    .extract::<Vec<u8>>()
+                    .map_err(|_| type_error(non_bytes_read_message(&result)))?;
+                &owned
+            };
+            if bytes.len() > buf.len() {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!("read({}) returned {} bytes", buf.len(), bytes.len()),
+                ));
+            }
+            buf[..bytes.len()].copy_from_slice(bytes);
+            Ok(bytes.len())
+        })
     }
-
-    // Read remainder
-    let record_data_bytes = read_method.call1((record_length - 24,)).map_err(|e| {
-        pyo3::exceptions::PyIOError::new_err(format!("Failed to read record data: {e}"))
-    })?;
-
-    let record_data: Vec<u8> = record_data_bytes
-        .extract()
-        .map_err(|_| pyo3::exceptions::PyValueError::new_err("Record data must be bytes"))?;
-
-    if record_data.len() != record_length - 24 {
-        return Err(crate::parse_error::ParseError::truncated_record(
-            record_length - 24,
-            record_data.len(),
-        )
-        .with_record_byte_offset(24)
-        .to_py_err());
-    }
-
-    // Assemble complete record
-    let mut complete_record = Vec::with_capacity(record_length);
-    complete_record.extend_from_slice(&leader);
-    complete_record.extend_from_slice(&record_data);
-
-    Ok(Some(complete_record))
 }
