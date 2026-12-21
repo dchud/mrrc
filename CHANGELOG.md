@@ -52,7 +52,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `remove_field(index)`, `add_ordered_field`, and `add_grouped_field` work by position. The
   public `fields` and `control_fields` members, `fields_by_tag`, `control_field_str`, and the
   authority and holdings role adders are removed: use `add_field` and `get_fields`. With serde,
-  a record's fields serialize as one list.
+  a record's fields serialize as one list. `MarcRecord`, and so `RecordHelpers`, can be
+  implemented only by mrrc's record types, and `MarcRecord::control_fields_iter` is replaced by
+  `control_fields()`.
 - Python: `get_fields(*tags)`, `subjects`, `notes`, `series`, and `addedentries` return fields in
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
   insert where pymarc does; an insertion before the end invalidates field handles.
