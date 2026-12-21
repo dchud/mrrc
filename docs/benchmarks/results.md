@@ -4,21 +4,22 @@
 
 mrrc has two front doors — a pymarc-compatible Python API and the native Rust
 crate — so the honest comparison is three-way: the mature pure-Python library,
-the wrapper a Python user actually calls, and the Rust ceiling underneath it.
+the wrapper a Python user actually calls, and the Rust crate underneath it.
 All three are measured over the same records by
 `scripts/benchmark_comparison.py` (the native column via
 `examples/benchmark_native`). Every figure is **median records per second**
-(rec/s); they come from a single host — an Apple M4 laptop, a working
+(rec/s): the median of three runs of the harness, each itself the median of 9
+repetitions. They come from a single host — an Apple M4 laptop, a working
 development machine rather than a dedicated benchmark rig — so read them as
-*relative* throughput, not absolute maxima; `read` in particular varies
-run-to-run on a busy machine.
+*relative* throughput, not absolute maxima. Across the three runs each cell
+varied by up to about 10%, `read` the most.
 
 | Operation | pymarc (rec/s) | mrrc Python (rec/s) | mrrc Rust (rec/s) | Python vs pymarc | Rust vs pymarc |
 |-----------|---------------:|--------------------:|------------------:|-----------------:|---------------:|
-| `read` | ~32k | ~262k | ~302k | **~8×** | **~9.5×** |
-| `read_bulk` | ~31k | ~1.09M | ~1.11M | **~35×** | **~36×** |
-| `extract` | ~27k | ~46k | ~269k | **~1.7×** | **~10×** |
-| `roundtrip` | ~21k | ~190k | ~241k | **~9×** | **~11.5×** |
+| `read` | ~30k | ~518k | ~427k | **~17×** | **~14×** |
+| `read_bulk` | ~30k | ~1.86M | ~2.26M | **~62×** | **~75×** |
+| `extract` | ~26k | ~115k | ~455k | **~4.4×** | **~17×** |
+| `roundtrip` | ~20k | ~320k | ~370k | **~16×** | **~19×** |
 
 - `read` — per-record iteration (`for r in reader`), no field access.
 - `read_bulk` — mrrc's parallel `parse_batch_parallel` against pymarc's
@@ -29,28 +30,33 @@ run-to-run on a busy machine.
 **Both speedup columns use the same pymarc baseline, but the two mrrc columns
 do different work.** pymarc and mrrc (Python) both parse and hand back Python
 objects, so *Python vs pymarc* is a like-for-like speedup. mrrc (Rust) parses to
-Rust records and stops — it never builds Python objects — so *Rust vs pymarc* is
-the native ceiling. The distance between the two multipliers (`~8×` vs `~9.5×` for
-`read`) is the cost of the Python binding: crossing the PyO3 boundary and
-materializing `Record`/`Field` objects, not extra parsing work.
+Rust records and stops — it never builds Python objects. For `read_bulk`,
+`extract`, and `roundtrip`, the distance between the two multipliers is the
+cost of the Python binding: crossing the PyO3 boundary and materializing
+`Record`/`Field` objects, not extra parsing work.
 
-That distance is the useful part. For `read`, `read_bulk`, and `roundtrip` the
-two multipliers sit close together — the wrapper captures roughly 80–98% of the
-native throughput, because field handles are lazy and the bulk path is a thin
-shim over the same parallel Rust parse, so a Python user gives up little.
-`extract` is the exception: touching every field's value crosses the boundary
-per field, so the wrapper reaches only `~1.7×` against `~10×` native — pure Rust
-pulls roughly 6× ahead. If per-field access dominates your workload and you
-need the ceiling, that is the case for reaching for the Rust crate directly.
+`read` runs the other way: the wrapper is faster than the native column (`~17×`
+against `~14×`), because the two read records differently. The wrapper's
+`MARCReader` reads records in batches of up to 200 and parses each one from a
+complete in-memory buffer, releasing the GIL once per batch; the native column
+uses `MarcReader::read_record`, which parses each record directly from the
+file stream.
+
+For `read_bulk` and `roundtrip` the wrapper reaches 82–86% of the native
+throughput, because field handles are lazy and the bulk path is a thin shim
+over the same parallel Rust parse, so a Python user gives up little. `extract`
+is the exception: touching every field's value crosses the boundary per field,
+so the wrapper reaches `~4.4×` against `~17×` native — pure Rust pulls about 4×
+ahead. If per-field access dominates your workload and you need the most
+speed, that is the case for reaching for the Rust crate directly.
 
 pymarc remains the reference implementation: mature, flexible, pure Python. The
 multipliers here reflect native parsing and the absence of per-record Python
 object construction, not a verdict on pymarc — for many Python codebases the
 wrapper's drop-in compatibility with it is the whole point.
 
-Context: Apple M4 (10 cores, 24 GiB), macOS 26.5, Python 3.14, rustc 1.95, a
-**release** build of mrrc (0.9.0 plus the unreleased read/write hot-path
-improvements on `main`, re-measured 2026-06-27), pymarc 5.3.1, over a
+Context: Apple M4 (10 cores, 24 GiB), macOS 26.7.3, Python 3.14.6, rustc 1.95, a
+**release** build of mrrc 0.10.0 (measured 2026-12-21), pymarc 5.4.1, over a
 2,000-record realistic fixture (`tests/data/fixtures/realistic.mrc`,
 ~1.1 KB/record). The build profile
 matters — a debug build is several times slower, so a release build
@@ -68,6 +74,8 @@ uv run python scripts/generate_realistic_fixture.py
 .venv/bin/python scripts/benchmark_comparison.py \
     tests/data/fixtures/realistic.mrc --repeat 9 --output tmp/comparison-results.md
 ```
+
+The figures above are the median of three such runs, cell by cell.
 
 The harness builds and runs `examples/benchmark_native` (via `cargo run
 --release`) for the native column; pass `--no-native` to drop it where a Rust
@@ -161,7 +169,7 @@ library data (a real corpus).
 ## References
 
 - Three-way comparison harness: `scripts/benchmark_comparison.py` (Python +
-  pymarc) and `examples/benchmark_native.rs` (native Rust ceiling)
+  pymarc) and `examples/benchmark_native.rs` (native Rust column)
 - Rust benchmarks: `benches/marc_benchmarks.rs`, `benches/format_benchmarks.rs`,
   `benches/error_handling_benchmarks.rs`, `benches/parallel_benchmarks.rs`,
   and `benches/memory_profile.rs` (heap per record)

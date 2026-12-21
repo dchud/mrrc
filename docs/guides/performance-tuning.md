@@ -6,7 +6,8 @@ Performance analysis and optimization guidance for MRRC. For parallel processing
 
 - **Single-thread**: record parsing runs in Rust; the Python wrapper reads
   considerably faster than pymarc per record on a realistic corpus, and the
-  native Rust crate faster still (see [Benchmark Results](../benchmarks/results.md))
+  native Rust crate is faster again for work that reads every field (see
+  [Benchmark Results](../benchmarks/results.md))
 - **Multi-thread**: GIL release during parsing lets speedup scale with core
   count
 - **GIL released** automatically during parsing (no code changes needed)

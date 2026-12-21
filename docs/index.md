@@ -15,7 +15,7 @@ Record parsing runs in Rust, and the Python bindings release the GIL during
 parsing so multi-threaded workloads parse in parallel. On a realistic corpus
 the Python wrapper reads substantially faster than pymarc — both per record
 and, further, through the parallel batch path — and the native Rust crate is
-faster still.
+faster again for work that reads every field.
 See [benchmarks](benchmarks/results.md) for the full three-way comparison and
 how to benchmark mrrc on your own hardware and data.
 

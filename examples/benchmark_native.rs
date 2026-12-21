@@ -1,12 +1,16 @@
-//! Pure-Rust wall-clock throughput harness, the native-ceiling column behind
-//! the three-way comparison in `docs/benchmarks/results.md`.
+//! Pure-Rust wall-clock throughput harness, the native column behind the
+//! three-way comparison in `docs/benchmarks/results.md`.
 //!
 //! It mirrors, operation for operation, what `scripts/benchmark_comparison.py`
 //! measures for the mrrc Python wrapper and pymarc — over the same fixture —
-//! so the three numbers sit in one table. The difference between this column
-//! and the Python wrapper is the cost of crossing into Python and building
-//! Python objects: this harness parses to Rust `Record`s and stops; the
-//! wrapper additionally materializes Python `Record`/`Field` objects.
+//! so the three numbers sit in one table. This harness parses to Rust
+//! `Record`s and stops; the wrapper additionally materializes Python
+//! `Record`/`Field` objects, so for `read_bulk`, `extract`, and `roundtrip` the
+//! difference between this column and the wrapper is the cost of crossing into
+//! Python. For `read` the two also read differently: this harness uses
+//! `MarcReader::read_record`, which parses each record from the file stream,
+//! while the wrapper reads records in batches and parses each from an
+//! in-memory buffer.
 //!
 //! `scripts/benchmark_comparison.py` invokes this with `--json` and merges the
 //! result. Run it directly with:

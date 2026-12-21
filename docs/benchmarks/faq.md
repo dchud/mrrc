@@ -6,7 +6,7 @@
 
 Yes — substantially. On a realistic corpus the Python wrapper reads much faster
 than pymarc per record, and faster still through the parallel batch path; the
-native Rust crate is faster again. The speedup is structural: each record is
+native Rust crate is faster again for work that reads every field. The speedup is structural: each record is
 parsed by compiled Rust instead of interpreted Python. See [Results](results.md)
 for the measured three-way figures and how to reproduce them on your own
 workload.
