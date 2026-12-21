@@ -203,7 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   subfield code (MARCJSON keeps them all); reading from a file path is not described as avoiding
   the GIL; and examples that failed or printed wrong values run correctly.
 - The Rust `concurrent_reading` and `concurrent_writing` examples read and write real MARC
-  records, one `MarcReader` or `MarcWriter` per thread, instead of placeholder strings.
+  records, one `MarcReader` or `MarcWriter` per thread, instead of placeholder strings. The
+  `rayon_poc` example, which did not use mrrc, is removed.
 - The pymarc migration guide describes how pymarc reads whitespace between records, short
   trailing bytes, and record lengths such as `+0150`.
 

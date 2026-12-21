@@ -39,7 +39,6 @@ Runnable example code demonstrating MRRC capabilities.
 | Concurrent Reading | [concurrent_reading.py] | [concurrent_reading.rs] | Multi-threaded file reading, one reader per thread (Python); `par_iter` over files with one `MarcReader` each, and parallel parsing of one buffer (Rust) |
 | Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file copying, one reader and writer per thread (Python); records split into parts, each part transformed and written by its own `MarcWriter`, then read back and counted (Rust) |
 | Producer-Consumer | [concurrent_reading_producer_consumer.py] | - | `ProducerConsumerPipeline`: one file read in a background thread and parsed in parallel |
-| Rayon Parallelism | - | [rayon_poc.rs] | Rayon thread pool feeding a bounded channel, timed against a sequential loop on synthetic data |
 
 ### BIBFRAME Conversion
 
@@ -118,7 +117,6 @@ root, or pass file paths as arguments.
 [concurrent_writing.py]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_writing.py
 [concurrent_writing.rs]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_writing.rs
 [concurrent_reading_producer_consumer.py]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_reading_producer_consumer.py
-[rayon_poc.rs]: https://github.com/dchud/mrrc/blob/main/examples/rayon_poc.rs
 [marc_to_bibframe.py]: https://github.com/dchud/mrrc/blob/main/examples/python/marc_to_bibframe.py
 [marc_to_bibframe.rs]: https://github.com/dchud/mrrc/blob/main/examples/marc_to_bibframe.rs
 [bibframe_to_marc.rs]: https://github.com/dchud/mrrc/blob/main/examples/bibframe_to_marc.rs
