@@ -746,10 +746,17 @@ class Field:
 
 
 class ControlField(Field):
-    """Backward-compatible alias. In pymarc, both control and data fields are Field."""
+    """A control field, whatever its tag.
+
+    ``Field`` decides the kind of field by its tag, as pymarc does: only a
+    tag below ``010`` made of digits makes a control field. ``ControlField``
+    makes a control field with any tag, such as the ``FMT`` field some
+    systems write.
+    """
 
     def __init__(self, tag: str, value: str):
-        super().__init__(tag, data=value)
+        super().__init__(tag)
+        self._data = value
 
 
 def _fill_blank_leader_numbers(leader: str) -> str:

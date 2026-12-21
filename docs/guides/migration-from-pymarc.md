@@ -235,10 +235,12 @@ print(Field('001').is_control_field())             # True
 print(Field('001').data)                           # None
 print(Field('245', data='x').is_control_field())   # False
 
-# ControlField still works as backward-compatible alias
+# ControlField makes a control field whatever the tag, for the
+# non-standard control fields some systems write
 from mrrc import ControlField
 cf = ControlField('001', '12345')
 print(cf.data)                  # '12345'
+print(ControlField('FMT', 'BK').is_control_field())   # True
 ```
 
 ### Leader Access - Attribute-Based and Position-Based

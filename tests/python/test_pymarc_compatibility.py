@@ -31,6 +31,7 @@ from mrrc import (
     record_to_json,
     record_to_marcjson,
     record_to_xml,
+    xml_to_records,
 )
 
 # Test data directory relative to this file
@@ -1479,6 +1480,20 @@ class TestFieldUnification:
         assert cf.tag == "003"
         assert cf.data == "DLC"
         assert cf.is_control_field()
+
+    def test_control_field_keeps_any_tag(self):
+        """ControlField makes a control field even for a tag that Field
+        would make a data field, and MARCXML, which marks control fields
+        explicitly, keeps it one. (ISO 2709 readers decide by tag.)"""
+        cf = ControlField("FMT", "BK")
+        assert cf.is_control_field()
+        assert cf.data == "BK"
+        record = Record(Leader())
+        record.add_field(cf)
+        assert record["FMT"].data == "BK"
+        reread = xml_to_records(record_to_xml(record))[0]
+        assert reread["FMT"].is_control_field()
+        assert reread["FMT"].data == "BK"
 
     def test_record_getitem_returns_field_for_control(self):
         """Record['001'] returns a Field instance (not ControlField)."""

@@ -61,7 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Field` follows pymarc 5: `field[code]` raises `KeyError` for a missing subfield (use
   `field.get(code)` to get `None`); a code that is not one character matches no subfield;
   `linkage_occurrence_num()` gives pymarc's result for a malformed `$6`; and a tag below 010
-  made of digits builds a control field, with or without `data`, while other tags ignore `data`.
+  made of digits builds a control field, with or without `data`, while other tags ignore `data`
+  (`ControlField(tag, value)` builds a control field with any tag).
 
 ### Fixed
 
