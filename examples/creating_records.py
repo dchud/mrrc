@@ -150,12 +150,12 @@ def record_with_complex_fields():
     # Display results
     print(f"Title:        {record.title}")
     print(f"Author:       {record.author}")
-    print(f"ISBN:         {', '.join(f['a'] for f in record.get_fields('020') if f['a'])}")
+    print(f"ISBN:         {', '.join(f['a'] for f in record.get_fields('020') if 'a' in f)}")
 
     pub = record.get_field('260')
     if pub:
         print(f"Published:    {pub['c']} in {pub['a']}")
-        if pub['b']:
+        if 'b' in pub:
             print(f"Publisher:    {pub['b']}")
     
     print(f"\nSubjects:")
@@ -239,7 +239,7 @@ def record_with_multiple_entries():
     print(f"Main Author:     {record.author}")
     
     print(f"\nAll Authors and Contributors:")
-    all_authors = [f['a'] for f in record.get_fields('100', '700') if f['a']]
+    all_authors = [f['a'] for f in record.get_fields('100', '700') if 'a' in f]
     for author in all_authors:
         print(f"  - {author}")
     
@@ -250,7 +250,7 @@ def record_with_multiple_entries():
     print(f"\nGenre/Form:")
     if '655' in record:
         for field in record.get_fields('655'):
-            if field['a']:
+            if 'a' in field:
                 print(f"  - {field['a']}")
     print()
 

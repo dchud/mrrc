@@ -26,6 +26,10 @@ def getitem_245(records):
     return sum(1 for record in records if record["245"] is not None)
 
 
+def getitem_245_a(records):
+    return sum(len(record["245"]["a"]) for record in records)
+
+
 def get_fields_650(records):
     return sum(len(record.get_fields("650")) for record in records)
 
@@ -35,7 +39,7 @@ def field_handle_loop(records):
     found = 0
     for record in records:
         for field in record.get_fields():
-            if not field.is_control_field() and field["a"] is not None:
+            if not field.is_control_field() and field.get("a") is not None:
                 found += 1
     return found
 
@@ -49,11 +53,17 @@ class TestFieldAccessBenchmarks:
         assert benchmark(getitem_245, records) == len(records)
 
     @pytest.mark.benchmark
+    def test_getitem_245_a(self, benchmark, records):
+        """Benchmark record["245"]["a"] on every record."""
+        assert benchmark(getitem_245_a, records) > 0
+
+    @pytest.mark.benchmark
     def test_get_fields_650(self, benchmark, records):
         """Benchmark record.get_fields("650") on every record."""
         assert benchmark(get_fields_650, records) > 0
 
     @pytest.mark.benchmark
     def test_field_handle_loop(self, benchmark, records):
-        """Benchmark `for f in record.get_fields(): f["a"]` on every record."""
+        """Benchmark `for f in record.get_fields(): f.get("a")` on every
+        record."""
         assert benchmark(field_handle_loop, records) > 0

@@ -8,9 +8,9 @@ Learn to use MRRC's Query DSL for complex field searching.
 import mrrc
 
 for record in mrrc.MARCReader("records.mrc"):
-    # Get all fields with a tag
+    # Get all fields with a tag; get() returns None for a missing $a
     for field in record.get_fields("650"):
-        print(field["a"])
+        print(field.get("a"))
 ```
 
 ## Filter by Indicators
@@ -22,7 +22,7 @@ Find fields with specific indicator values:
 lcsh_subjects = record.fields_by_indicator("650", indicator2="0")
 
 for field in lcsh_subjects:
-    print(field["a"])
+    print(field.get("a"))
 
 # Match both indicators
 fields = record.fields_by_indicator("245", indicator1="1", indicator2="0")
@@ -37,7 +37,7 @@ Find fields within a tag range:
 subjects = record.fields_in_range("600", "699")
 
 for field in subjects:
-    print(f"{field.tag}: {field['a']}")
+    print(f"{field.tag}: {field.get('a')}")
 
 # Find all notes (500-599)
 notes = record.fields_in_range("500", "599")
@@ -129,10 +129,11 @@ def find_lcsh_subjects(path, search_term):
 
         # Also check indicator2 = 0 (LCSH)
         for field in record.fields_by_indicator("650", indicator2="0"):
-            if search_term.lower() in (field["a"] or "").lower():
+            subject = field.get("a", "")
+            if search_term.lower() in subject.lower():
                 results.append({
                     "title": record.title,
-                    "subject": field["a"]
+                    "subject": subject
                 })
 
     return results

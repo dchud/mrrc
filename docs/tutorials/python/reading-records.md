@@ -51,7 +51,7 @@ if "650" in record:
 ```python
 # Get all fields with a tag
 for field in record.get_fields("650"):
-    print(field["a"])
+    print(field.get("a"))  # None if the field has no $a
 ```
 
 ## Control Fields
@@ -93,8 +93,11 @@ for subject in record.subjects:
 ```python
 field = record["245"]
 
-# Get first subfield value
+# Get first subfield value; raises KeyError if there is no $a
 title = field["a"]
+
+# Or get None (or a default) instead of an exception
+subtitle = field.get("b")
 
 # Get all values for a subfield code
 all_a_values = field.subfields_by_code("a")

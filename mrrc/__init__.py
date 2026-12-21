@@ -161,6 +161,18 @@ def _wrap_control_field(
     return wrapper
 
 
+class _NoData(str):
+    """Type of ``_NO_DATA``."""
+
+    __slots__ = ()
+
+
+# The stored data of a control field built without ``data``. Being a str,
+# it reads as an empty string wherever a control field's data is used,
+# while ``Field.data`` reports it as None, as pymarc does.
+_NO_DATA = _NoData()
+
+
 def _field_value_key(rust_field) -> tuple:
     """Comparable value identity of a data field: tag, indicators, subfields."""
     return (
@@ -173,6 +185,12 @@ def _field_value_key(rust_field) -> tuple:
 
 # Control field tags for enumeration (when we need to iterate all possible control fields)
 _CONTROL_TAGS = ("001", "002", "003", "004", "005", "006", "007", "008", "009")
+
+# The tags that make a Field a control field. pymarc's rule is
+# ``tag < "010" and tag.isdigit()``; of the three-character tags a Field
+# accepts, exactly 000-009 satisfy it, and a set lookup is faster than
+# evaluating the rule.
+_CONTROL_FIELD_TAGS = frozenset(f"{n:03}" for n in range(10))
 
 # MARC format constants (pymarc compatibility)
 LEADER_LEN = 24
@@ -234,9 +252,11 @@ class Indicators:
 class Field:
     """Enhanced Field wrapper with pymarc-compatible API.
 
-    Supports both control fields and data fields (like pymarc.Field).
-    Control fields are created with ``data=``: ``Field('001', data='12345')``.
-    Data fields use indicators and subfields as before.
+    Supports both control fields and data fields (like pymarc.Field). As
+    in pymarc, the tag decides which: a tag below ``010`` made of digits
+    is a control field, whose value is ``data`` (``Field('001',
+    data='12345')``); any other tag is a data field, with indicators and
+    subfields.
     """
 
     def __init__(
@@ -251,22 +271,29 @@ class Field:
     ):
         """Create a new Field.
 
+        A tag below ``010`` made of digits creates a control field: its
+        value is ``data``, and the indicators and subfields are ignored.
+        Any other tag creates a data field, and ``data`` is ignored. This
+        is pymarc's rule.
+
         Args:
             tag: 3-character field tag.
             indicator1: First indicator (default ' ').
             indicator2: Second indicator (default ' ').
             subfields: Optional list of Subfield objects to add.
             indicators: Optional list/tuple of [ind1, ind2], overrides indicator1/indicator2.
-            data: For control fields, the data string value.
+            data: For control fields, the data string value. A control
+                field built without it has ``data`` of None until set.
         """
-        self._data = data
         self._parent: Record | None = None
         self._index = 0
         self._version = 0
-        if data is not None:
+        if tag in _CONTROL_FIELD_TAGS:
             # Control field: create a minimal _inner for tag access only
+            self._data: str | None = _NO_DATA if data is None else data
             self._inner = _Field(tag, " ", " ")
         else:
+            self._data = None
             self._inner = _Field(
                 tag,
                 indicator1,
@@ -374,23 +401,29 @@ class Field:
         memo[id(self)] = new
         return new
 
-    def __getitem__(self, code: str) -> str | None:
-        """Get first subfield value by code (pymarc compatibility).
+    def __getitem__(self, code: str) -> str:
+        """Get the value of the first subfield with ``code`` (pymarc
+        compatibility).
 
-        Returns None if the subfield code doesn't exist, matching pymarc behavior.
+        Raises KeyError if the field has no subfield with ``code``; a
+        control field has no subfields. A code that is not exactly one
+        character matches no subfield. To get None instead of an
+        exception, use :meth:`get`, which also avoids the cost of raising
+        and catching KeyError when probing for subfields that may be
+        absent.
 
         Example:
             ```python
-            field['a']  # Get first 'a' subfield value
-            field['z']  # Returns None if 'z' subfield doesn't exist
+            field['a']      # Value of the first $a
+            field['z']      # KeyError if the field has no $z
+            field.get('z')  # None if the field has no $z
             ```
         """
         self._refresh()
-        try:
-            values = self._inner.subfields_by_code(code)
-            return values[0] if values else None
-        except Exception:
-            return None
+        value = self._inner.get(code)
+        if value is None:
+            raise KeyError(code)
+        return value
 
     def __setitem__(self, code: str, value: str) -> None:
         """Replace the value of the subfield with ``code``, keeping its
@@ -421,31 +454,33 @@ class Field:
         self._writeback()
 
     def get(self, code: str, default: str | None = None) -> str | None:
-        """Get first subfield value by code or return default."""
+        """Get the value of the first subfield with ``code``, or
+        ``default`` if there is none (pymarc compatibility).
+
+        Unlike ``field[code]``, never raises: a control field, or a code
+        that is not exactly one character, gives ``default``.
+        """
         self._refresh()
-        try:
-            values = self._inner.subfields_by_code(code)
-            return values[0] if values else default
-        except Exception:
-            return default
+        return self._inner.get(code, default)
 
     def __contains__(self, code: str) -> bool:
-        """Check if subfield code exists in field."""
+        """Whether the field has a subfield with ``code`` (pymarc
+        compatibility). False for a control field, or a code that is not
+        exactly one character.
+        """
         self._refresh()
-        try:
-            values = self._inner.subfields_by_code(code)
-            return len(values) > 0
-        except Exception:
-            return False
+        return self._inner.get(code) is not None
 
     @property
     def data(self) -> str | None:
         """Control field data value (pymarc compatibility).
 
-        Returns the data string for control fields, None for data fields.
+        Returns the data string for control fields, None for data fields
+        and for a control field built without ``data``.
         """
         self._refresh()
-        return self._data
+        data = self._data
+        return None if data is _NO_DATA else data
 
     @data.setter
     def data(self, value: str) -> None:
@@ -655,19 +690,17 @@ class Field:
         return tag.startswith("6") and len(tag) >= 2
 
     def linkage_occurrence_num(self) -> str | None:
-        """Extract the occurrence number from subfield $6 linkage (pymarc compatibility)."""
-        if self.is_control_field():
-            return None
-        sub6 = self["6"]
-        if sub6 is None:
-            return None
-        if "-" not in sub6:
-            return None
-        parts = sub6.split("-", 1)
-        occ = parts[1]
-        if "/" in occ:
-            occ = occ.split("/")[0]
-        return occ if occ else None
+        """Return the occurrence number from the field's ``$6`` linkage
+        (pymarc compatibility).
+
+        The occurrence number is the text between the first and second
+        hyphens, up to any ``/``: ``"01"`` for ``$6 880-01/(N``. Returns
+        None if the field has no ``$6`` or its ``$6`` is empty, and
+        ``""`` for ``$6 880-``. Raises IndexError if ``$6`` has no hyphen.
+        These are pymarc's results for the same values.
+        """
+        ocn = self.get("6", "")
+        return ocn.split("-")[1].split("/")[0] if ocn else None
 
     def __eq__(self, other: Any) -> bool:
         """Compare fields by content."""
@@ -713,10 +746,17 @@ class Field:
 
 
 class ControlField(Field):
-    """Backward-compatible alias. In pymarc, both control and data fields are Field."""
+    """A control field, whatever its tag.
+
+    ``Field`` decides the kind of field by its tag, as pymarc does: only a
+    tag below ``010`` made of digits makes a control field. ``ControlField``
+    makes a control field with any tag, such as the ``FMT`` field some
+    systems write.
+    """
 
     def __init__(self, tag: str, value: str):
-        super().__init__(tag, data=value)
+        super().__init__(tag)
+        self._data = value
 
 
 def _fill_blank_leader_numbers(leader: str) -> str:
@@ -1493,12 +1533,9 @@ class Record:
             ...     print(f"Vernacular title: {linked[0]['a']}")
             ```
         """
-        result = []
-        for f in self._inner.get_linked_fields(field._inner):
-            wrapper = Field(f.tag, f.indicator1, f.indicator2)
-            wrapper._inner = f
-            result.append(wrapper)
-        return result
+        return [
+            _wrap_field(f) for f in self._inner.get_linked_fields(field._inner)
+        ]
 
     def get_linked_field(self, field: "Field") -> Optional["Field"]:
         """Find the single 880 field linked to a given field via subfield $6.
@@ -1512,11 +1549,7 @@ class Record:
             The linked 880 Field, or None.
         """
         f = self._inner.get_linked_field(field._inner)
-        if f is not None:
-            wrapper = Field(f.tag, f.indicator1, f.indicator2)
-            wrapper._inner = f
-            return wrapper
-        return None
+        return None if f is None else _wrap_field(f)
 
     def get_original_field(self, field_880: "Field") -> Optional["Field"]:
         """Find the original field linked from a given 880 field.
@@ -1528,11 +1561,7 @@ class Record:
             The linked original Field, or None.
         """
         f = self._inner.get_original_field(field_880._inner)
-        if f is not None:
-            wrapper = Field(f.tag, f.indicator1, f.indicator2)
-            wrapper._inner = f
-            return wrapper
-        return None
+        return None if f is None else _wrap_field(f)
 
     def get_field_pairs(
         self, tag: str
@@ -1553,18 +1582,13 @@ class Record:
             ...         print(f"Vernacular: {linked['a']}")
             ```
         """
-        result = []
-        for orig, linked in self._inner.get_field_pairs(tag):
-            orig_wrapper = Field(orig.tag, orig.indicator1, orig.indicator2)
-            orig_wrapper._inner = orig
-            linked_wrapper = None
-            if linked is not None:
-                linked_wrapper = Field(
-                    linked.tag, linked.indicator1, linked.indicator2
-                )
-                linked_wrapper._inner = linked
-            result.append((orig_wrapper, linked_wrapper))
-        return result
+        return [
+            (
+                _wrap_field(orig),
+                None if linked is None else _wrap_field(linked),
+            )
+            for orig, linked in self._inner.get_field_pairs(tag)
+        ]
 
     # =========================================================================
     # Query DSL Methods - Advanced field searching beyond pymarc's get_fields()
@@ -1595,7 +1619,7 @@ class Record:
             >>> # Find all 650 fields with indicator2='0' (Library of Congress Subject Headings)
             >>> lcsh_subjects = record.fields_by_indicator("650", indicator2="0")
             >>> for field in lcsh_subjects:
-            ...     print(field["a"])
+            ...     print(field.get("a"))
             ```
         """
         result = []
@@ -1623,7 +1647,7 @@ class Record:
             >>> # Find all subject fields (600-699)
             >>> subjects = record.fields_in_range("600", "699")
             >>> for field in subjects:
-            ...     print(f"{field.tag}: {field['a']}")
+            ...     print(f"{field.tag}: {field.get('a')}")
             ```
         """
         result = []

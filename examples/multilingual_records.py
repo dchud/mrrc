@@ -120,8 +120,8 @@ def hebrew_language_record():
     
     print("Original Hebrew Content (880 variants):")
     for field in record.get_fields('880'):
-        a_subfield = field['a']
-        tag_link = field['6']
+        a_subfield = field.get('a')
+        tag_link = field.get('6')
         if a_subfield and field.tag == '880':
             print(f"  {a_subfield}")
     print()
@@ -196,7 +196,7 @@ def arabic_language_record():
     print("Script Variants (Arabic original):")
     for field in record.get_fields('880'):
         if field.tag == '880':
-            title_ar = field['a']
+            title_ar = field.get('a')
             if title_ar:
                 print(f"  {title_ar}")
     print()
@@ -277,7 +277,7 @@ def cyrillic_language_record():
     print("Cyrillic Variants:")
     for field in record.get_fields('880'):
         if field.tag == '880':
-            text_cyrillic = field['a']
+            text_cyrillic = field.get('a')
             if text_cyrillic:
                 print(f"  {text_cyrillic}")
     print()

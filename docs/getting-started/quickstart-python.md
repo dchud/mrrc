@@ -31,9 +31,10 @@ field = record.get("245")  # Title field
 if field:
     print(field["a"])  # Title proper
 
-# Get all fields with a tag
+# Get all fields with a tag; field["a"] raises KeyError if a field has
+# no $a, field.get("a") returns None instead
 for field in record.get_fields("650"):
-    print(field["a"])  # Subject heading
+    print(field.get("a"))  # Subject heading
 
 # Use convenience properties (not methods — no parentheses)
 print(record.title)

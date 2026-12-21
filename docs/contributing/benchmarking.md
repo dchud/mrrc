@@ -45,9 +45,9 @@ Located under `tests/python/test_benchmark_*.py`. Run with
 `uv run python -m pytest tests/python/ --benchmark-only -m benchmark`. These
 exercise the FFI surface and surface cross-binding overhead.
 `test_benchmark_field_access.py` times `record["245"]`,
-`record.get_fields("650")`, and the field-handle loop
-`for f in record.get_fields(): f["a"]` over the realistic and large-record
-fixtures.
+`record["245"]["a"]`, `record.get_fields("650")`, and the field-handle loop
+`for f in record.get_fields(): f.get("a")` over the realistic and
+large-record fixtures.
 
 `test_memory_benchmarks.py` measures peak memory with `tracemalloc`, which
 sees allocations made through Python's allocator (the record and field

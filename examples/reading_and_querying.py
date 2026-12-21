@@ -50,13 +50,13 @@ def basic_field_access(record):
     # Get title (245 field, subfield 'a')
     if '245' in record:
         title_field = record['245']
-        if title_field['a']:
+        if 'a' in title_field:
             print(f"Title: {title_field['a']}")
     
     # Get author (100 field, subfield 'a')
     if '100' in record:
         author_field = record['100']
-        if author_field['a']:
+        if 'a' in author_field:
             print(f"Author: {author_field['a']}")
     
     # Get all subject headings (650 fields)
@@ -64,7 +64,7 @@ def basic_field_access(record):
         subjects = record.get_fields('650')
         print(f"\nSubject headings ({len(subjects)} found):")
         for field in subjects:
-            subfield_a = field['a']
+            subfield_a = field.get('a')
             if subfield_a:
                 print(f"  - {subfield_a}")
     
@@ -101,7 +101,7 @@ def convenience_methods(record):
             print(f"  - {subject.format_field()}")
 
     # Authors (plural) convenience method
-    authors = [f['a'] for f in record.get_fields('100', '700') if f['a']]
+    authors = [f['a'] for f in record.get_fields('100', '700') if 'a' in f]
     if authors:
         print(f"\nAll authors (via method, {len(authors)} found):")
         for author in authors:
@@ -155,16 +155,16 @@ def working_with_subfields(record):
     print("\nSubjects with subdivisions:")
     if '650' in record:
         for field in record.get_fields('650'):
-            main = field['a']
+            main = field.get('a')
             if main:
                 print(f"  {main}")
                 
                 # Check for subdivisions
-                if field['x']:
+                if 'x' in field:
                     print(f"    -- {field['x']} (topical)")
-                if field['y']:
+                if 'y' in field:
                     print(f"    -- {field['y']} (chronological)")
-                if field['z']:
+                if 'z' in field:
                     print(f"    -- {field['z']} (geographic)")
     
     print()
@@ -201,8 +201,8 @@ def advanced_queries(record):
     # Find fields containing a specific subfield
     print("\nFields with subfield 'e' (relator term):")
     for field in record.fields():
-        if field['e']:
-            print(f"  {field.tag}: {field['a']} -- {field['e']}")
+        if 'e' in field:
+            print(f"  {field.tag}: {field.get('a')} -- {field['e']}")
     
     print()
 

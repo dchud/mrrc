@@ -158,8 +158,8 @@ def create_utf8_encoded_record():
     
     print("Variant Forms (880 fields):")
     for field in record.get_fields('880'):
-        variant_a = field['a']
-        link = field['6']
+        variant_a = field.get('a')
+        link = field.get('6')
         if variant_a:
             print(f"  Script variant: {variant_a}")
             print(f"  Links to: field {link}")
