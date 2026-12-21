@@ -4,8 +4,8 @@
 //! consume the same wire format: a 24-byte leader, a directory of 12-byte
 //! entries, and the data area. The variation between them is per-type:
 //! which `record_type` byte the leader is allowed to carry, which
-//! [`DataFieldParseConfig`] governs subfield parsing, how a parsed [`Field`]
-//! is filed into the per-type record output, and (for the bibliographic
+//! [`DataFieldParseConfig`] governs subfield parsing, which record type a
+//! parsed [`Field`] is appended to, and (for the bibliographic
 //! reader) which error shape the truncated-record directory walk records.
 //!
 //! [`Iso2709Builder`] captures those per-type policies as a single trait;
@@ -105,16 +105,15 @@ pub trait Iso2709Builder: Sized {
         crate::RecordStructureValidator::validate_leader(leader)
     }
 
-    /// Construct a fresh builder around the leader-validated record.
-    fn new_for(leader: Leader) -> Self;
+    /// Construct a fresh builder around the leader-validated record, with
+    /// room for `field_capacity` fields: the number of entries the record's
+    /// directory holds.
+    fn new_for(leader: Leader, field_capacity: usize) -> Self;
 
-    /// File a parsed control field (00X tag) into the in-progress output.
+    /// Append a parsed control field (00X tag) to the in-progress output.
     fn add_control_field(&mut self, tag: Tag, value: String);
 
-    /// File a parsed data field (non-00X tag) into the in-progress output.
-    /// Authority and holdings dispatch by tag here (read from `field.tag`) to
-    /// organize fields by their functional role (heading, tracings, locations,
-    /// captions, etc.).
+    /// Append a parsed data field (non-00X tag) to the in-progress output.
     fn add_data_field(&mut self, field: Field);
 
     /// Decode a control field's bytes into its string value with
@@ -506,7 +505,10 @@ fn parse_record_body<B: Iso2709Builder>(
         .with_encoding(encoding)
         .with_utf8_handling(utf8_handling);
 
-    let mut builder = B::new_for(leader);
+    // Size the record's field list from the directory, so that reading a
+    // record allocates its field list once. Each entry is 12 bytes; the
+    // terminator byte does not make another.
+    let mut builder = B::new_for(leader, directory.len() / 12);
 
     // Walk directory entries (12 bytes each: tag(3) + length(4) + start(5)),
     // terminated by `FIELD_TERMINATOR`.

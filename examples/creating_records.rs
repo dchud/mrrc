@@ -39,8 +39,8 @@ fn simple_record() {
     println!("\n=== Simple Bibliographic Record ===\n");
 
     let record = Record::builder(default_leader())
-        .control_field_str("001", "9780061120084")
-        .control_field_str("008", "051029s2005    xxu||||||||||||||||eng||")
+        .control_field("001", "9780061120084")
+        .control_field("008", "051029s2005    xxu||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "To Kill a Mockingbird /")
@@ -90,7 +90,7 @@ fn record_with_subjects() {
     println!("\n=== Record with Multiple Subjects ===\n");
 
     let record = Record::builder(default_leader())
-        .control_field_str("001", "12345678")
+        .control_field("001", "12345678")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Introduction to quantum mechanics")
@@ -117,7 +117,7 @@ fn record_with_subjects() {
         .build();
 
     println!("Subjects with subdivisions:");
-    for field in record.fields_by_tag("650") {
+    for field in record.get_fields("650") {
         if let Some(main) = field.get_subfield('a') {
             println!("  Main: {main}");
 
@@ -138,9 +138,9 @@ fn complex_record() {
     println!("\n=== Complex Bibliographic Record ===\n");
 
     let record = Record::builder(default_leader())
-        .control_field_str("001", "ocm00123456")
-        .control_field_str("005", "20051229123456.0")
-        .control_field_str("008", "051229s2005    xxu||||||||||||||||eng||")
+        .control_field("001", "ocm00123456")
+        .control_field("005", "20051229123456.0")
+        .control_field("008", "051229s2005    xxu||||||||||||||||eng||")
         // Main entry - personal name
         .field(
             Field::builder("100", '1', ' ')

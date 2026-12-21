@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn test_marc_to_bibframe_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001".to_string(), "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let py_record = PyRecord::from(record);
         let config = PyBibframeConfig::new();

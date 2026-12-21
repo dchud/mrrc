@@ -370,7 +370,7 @@ fn holdings_reader_exposes_diagnostic_surface() {
         reserved: "4500".to_string(),
     };
     let mut record = Record::new(leader);
-    record.add_control_field("001", "h001".to_string());
+    record.add_control_field("001", "h001");
 
     let mut buf: Vec<u8> = Vec::new();
     {

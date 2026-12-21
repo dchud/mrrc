@@ -6,13 +6,11 @@
 
 use crate::authority_record::AuthorityRecord;
 use crate::encoding::MarcEncoding;
-use crate::error::{MarcError, Result};
-use crate::iso2709::{check_directory_field_length, push_zero_padded, validate_directory_tag};
-use crate::tag::Tag;
+use crate::error::Result;
+use crate::iso2709::write_fields;
 use std::io::Write;
 
 const FIELD_TERMINATOR: u8 = 0x1E;
-const SUBFIELD_DELIMITER: u8 = 0x1F;
 const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC Authority records.
@@ -39,78 +37,12 @@ impl<W: Write> AuthorityMarcWriter<W> {
     /// # Errors
     ///
     /// Returns an error if serialization or I/O fails.
-    #[allow(clippy::too_many_lines)]
     pub fn write_record(&mut self, record: &AuthorityRecord) -> Result<()> {
-        // Build directory and data section
+        // Build directory and data section, writing the fields in record
+        // order.
         let mut directory = Vec::new();
         let mut data = Vec::new();
-
-        // Helper to add a field to directory and data
-        let add_field = |tag: &Tag,
-                         indicators: Option<(char, char)>,
-                         value: Option<&str>,
-                         subfields: Option<&[crate::record::Subfield]>,
-                         directory: &mut Vec<u8>,
-                         data: &mut Vec<u8>|
-         -> Result<()> {
-            let start_pos = data.len();
-
-            // Write field content
-            match (indicators, value, subfields) {
-                // Control field (no indicators or subfields)
-                (None, Some(v), None) => {
-                    data.extend_from_slice(v.as_bytes());
-                },
-                // Data field (indicators + subfields)
-                (Some((ind1, ind2)), _, Some(subs)) => {
-                    data.push(ind1 as u8);
-                    data.push(ind2 as u8);
-                    for subfield in subs {
-                        data.push(SUBFIELD_DELIMITER);
-                        data.push(subfield.code as u8);
-                        data.extend_from_slice(subfield.value.as_bytes());
-                    }
-                },
-                _ => {
-                    return Err(MarcError::invalid_field_msg(
-                        "Invalid field structure".to_string(),
-                    ));
-                },
-            }
-
-            data.push(FIELD_TERMINATOR);
-
-            validate_directory_tag(tag, None, None)?;
-            // Write directory entry (tag + length + start position)
-            let length = data.len() - start_pos;
-            check_directory_field_length(tag, length, None, None)?;
-            directory.extend_from_slice(tag.as_bytes());
-            push_zero_padded(directory, length, 4);
-            push_zero_padded(directory, start_pos, 5);
-
-            Ok(())
-        };
-
-        // Write control fields
-        for (tag, values) in &record.control_fields {
-            for value in values {
-                add_field(tag, None, Some(value), None, &mut directory, &mut data)?;
-            }
-        }
-
-        // Write all variable fields (010+) in tag order
-        for (tag, fields) in &record.fields {
-            for field in fields {
-                add_field(
-                    tag,
-                    Some((field.indicator1, field.indicator2)),
-                    None,
-                    Some(&field.subfields),
-                    &mut directory,
-                    &mut data,
-                )?;
-            }
-        }
+        write_fields(record.fields(), &mut directory, &mut data, None, None)?;
 
         // Add directory terminator
         directory.push(FIELD_TERMINATOR);
@@ -242,7 +174,7 @@ mod tests {
         };
 
         let mut record = AuthorityRecord::new(leader);
-        record.add_control_field("001", "n79021800".to_string());
+        record.add_control_field("001", "n79021800");
 
         let buffer = Vec::new();
         let mut writer = AuthorityMarcWriter::new(buffer);

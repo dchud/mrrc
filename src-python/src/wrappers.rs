@@ -1,6 +1,9 @@
 // Python wrapper classes for core MARC data structures
 
-use mrrc::{AuthorityRecord, Field, HoldingsRecord, Leader, Record, RecordHelpers, Subfield};
+use mrrc::{
+    AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, Record, RecordHelpers, Subfield,
+    Tag, VariableField,
+};
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
 
@@ -686,8 +689,8 @@ impl TagSet {
     }
 
     /// Whether `tag` is three ASCII digits naming a tag in the set.
-    fn contains(&self, tag: &str) -> bool {
-        match tag.as_bytes() {
+    fn contains(&self, tag: &[u8]) -> bool {
+        match tag {
             [a, b, c] if a.is_ascii_digit() && b.is_ascii_digit() && c.is_ascii_digit() => {
                 let n = usize::from(a - b'0') * 100
                     + usize::from(b - b'0') * 10
@@ -754,10 +757,10 @@ pub struct PyRecord {
     /// version at which it last read or wrote its field, and re-reads the
     /// field only when the version has changed since.
     pub version: u64,
-    /// The `version` of the most recent field removal. A removal can shift
-    /// occurrence indices, so a handle that last synced before it refuses
-    /// to operate and can never silently read or write a field other than
-    /// the one it was obtained for.
+    /// The `version` of the most recent change that shifted field indices:
+    /// a removal, or an insertion before the end. A handle that last synced
+    /// before it refuses to operate and can never silently read or write a
+    /// field other than the one it was obtained for.
     pub removed_at: u64,
 }
 
@@ -772,8 +775,9 @@ impl From<Record> for PyRecord {
 }
 
 impl PyRecord {
-    /// Record a removal: occurrence indices may have shifted, so every
-    /// outstanding field handle is invalidated.
+    /// Record a change that shifted field indices (a removal, or an
+    /// insertion before the end): every outstanding field handle is
+    /// invalidated.
     fn invalidate_handles(&mut self) {
         self.mark_edited();
         self.removed_at = self.version;
@@ -799,11 +803,74 @@ impl PyRecord {
     /// publication date from.
     fn publication_subfield(&self, code: char) -> Option<String> {
         self.inner
-            .fields()
+            .data_fields()
             .find(|f| f.tag == "260" || (f.tag == "264" && f.indicator2 == '1'))
             .and_then(|f| f.get_subfield(code))
             .map(str::to_string)
     }
+
+    /// Index in the record of the `occurrence`-th field with `tag` among
+    /// control fields (`control` true) or data fields (`control` false).
+    fn index_of(&self, tag: &str, occurrence: usize, control: bool) -> Option<usize> {
+        let tag = Tag::from(tag);
+        self.inner
+            .fields()
+            .iter()
+            .enumerate()
+            .filter(|(_, field)| field.is_control() == control && *field.tag() == tag)
+            .nth(occurrence)
+            .map(|(index, _)| index)
+    }
+
+    /// Place `field` with `place`, which returns the index it inserted at,
+    /// and update the handle counters: an insertion before the end shifts
+    /// the indices of later fields and invalidates outstanding handles; an
+    /// append leaves them valid.
+    fn insert_placed(
+        &mut self,
+        field: VariableField,
+        place: fn(&mut Record, VariableField) -> usize,
+    ) -> usize {
+        let len = self.inner.fields().len();
+        let index = place(&mut self.inner, field);
+        if index < len {
+            self.invalidate_handles();
+        } else {
+            self.mark_edited();
+        }
+        index
+    }
+}
+
+/// A Python object for a record field: the value string for a control
+/// field, a `Field` for a data field.
+fn field_item(py: Python<'_>, field: &VariableField) -> PyResult<Py<PyAny>> {
+    match field {
+        VariableField::Control(control) => Ok(control
+            .value
+            .as_str()
+            .into_pyobject(py)?
+            .into_any()
+            .unbind()),
+        VariableField::Data(data) => Ok(Py::new(
+            py,
+            PyField {
+                inner: data.clone(),
+            },
+        )?
+        .into_any()),
+    }
+}
+
+/// A control field from Python arguments, rejecting tags that are not 3
+/// characters.
+fn control_field_from(tag: &str, value: &str) -> PyResult<ControlField> {
+    if tag.len() != 3 {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "Tag must be exactly 3 characters",
+        ));
+    }
+    Ok(ControlField::new(tag, value))
 }
 
 /// pymarc's title text for a 245 or 222 field: `$a`, followed by a space
@@ -865,14 +932,10 @@ impl PyRecord {
             .collect()
     }
 
-    /// Add a control field (000-009)
+    /// Add a control field (000-009) at the end of the record
     pub fn add_control_field(&mut self, tag: &str, value: &str) -> PyResult<()> {
-        if tag.len() != 3 {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Tag must be exactly 3 characters",
-            ));
-        }
-        self.inner.add_control_field_str(tag, value);
+        let field = control_field_from(tag, value)?;
+        self.inner.add_control_field(field.tag, field.value);
         self.mark_edited();
         Ok(())
     }
@@ -884,20 +947,56 @@ impl PyRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Add a data field
+    /// Add a data field at the end of the record
     pub fn add_field(&mut self, field: &PyField) {
         self.inner.add_field(field.inner.clone());
         self.mark_edited();
     }
 
-    /// Get the first field with a given tag (pymarc compatibility)
+    /// Insert a data field before the first field whose tag sorts after
+    /// it, as pymarc's `add_ordered_field` does. Returns the index the
+    /// field was inserted at.
+    pub fn add_ordered_field(&mut self, field: &PyField) -> usize {
+        self.insert_placed(field.inner.clone().into(), |record, field| {
+            record.add_ordered_field(field)
+        })
+    }
+
+    /// Insert a data field before the first field whose tag's first digit
+    /// sorts after it, as pymarc's `add_grouped_field` does. Returns the
+    /// index the field was inserted at.
+    pub fn add_grouped_field(&mut self, field: &PyField) -> usize {
+        self.insert_placed(field.inner.clone().into(), |record, field| {
+            record.add_grouped_field(field)
+        })
+    }
+
+    /// Insert a control field where `add_ordered_field` places a field.
+    /// Returns the index the field was inserted at.
+    pub fn add_ordered_control_field(&mut self, tag: &str, value: &str) -> PyResult<usize> {
+        let field = control_field_from(tag, value)?;
+        Ok(self.insert_placed(field.into(), |record, field| {
+            record.add_ordered_field(field)
+        }))
+    }
+
+    /// Insert a control field where `add_grouped_field` places a field.
+    /// Returns the index the field was inserted at.
+    pub fn add_grouped_control_field(&mut self, tag: &str, value: &str) -> PyResult<usize> {
+        let field = control_field_from(tag, value)?;
+        Ok(self.insert_placed(field.into(), |record, field| {
+            record.add_grouped_field(field)
+        }))
+    }
+
+    /// Get the first data field with a given tag (pymarc compatibility)
     pub fn get_field(&self, tag: &str) -> Option<PyField> {
         self.inner
             .get_field(tag)
             .map(|f| PyField { inner: f.clone() })
     }
 
-    /// Get the first field with a given tag, raising
+    /// Get the first data field with a given tag, raising
     /// `mrrc.FieldNotFound` (E105) when the tag is not present.
     pub fn get_field_or_err(&self, tag: &str) -> PyResult<PyField> {
         self.inner
@@ -906,23 +1005,54 @@ impl PyRecord {
             .map_err(crate::error::marc_error_to_py_err)
     }
 
-    /// Get all fields with a given tag (pymarc compatibility)
+    /// Get all data fields with a given tag, in record order (pymarc
+    /// compatibility)
     pub fn get_fields(&self, tag: &str) -> Vec<PyField> {
         self.inner
             .get_fields(tag)
-            .map(|fields| {
-                fields
-                    .iter()
-                    .map(|f| PyField { inner: f.clone() })
-                    .collect()
-            })
-            .unwrap_or_default()
+            .map(|f| PyField { inner: f.clone() })
+            .collect()
     }
 
-    /// Fields with any of `tags`, grouped by tag in argument order, as
-    /// `(tag, occurrence, item)` tuples. `item` is the value for a control
-    /// field and a `Field` for a data field; `occurrence` is the zero-based
-    /// index among fields with that tag. Looks up every tag in one call.
+    /// The first field with `tag`, control or data, as an `(index, item)`
+    /// pair, or `None`. `index` is the field's position in the record;
+    /// `item` is the value for a control field and a `Field` for a data
+    /// field.
+    pub fn first_entry(&self, py: Python<'_>, tag: &str) -> PyResult<Option<(usize, Py<PyAny>)>> {
+        let tag = Tag::from(tag);
+        self.inner
+            .fields()
+            .iter()
+            .enumerate()
+            .find(|(_, field)| *field.tag() == tag)
+            .map(|(index, field)| Ok((index, field_item(py, field)?)))
+            .transpose()
+    }
+
+    /// The first data field with `tag` as an `(index, field)` pair, or
+    /// `None`. `index` is the field's position in the record.
+    pub fn first_field_entry(&self, tag: &str) -> Option<(usize, PyField)> {
+        let tag = Tag::from(tag);
+        self.inner
+            .fields()
+            .iter()
+            .enumerate()
+            .find_map(|(index, field)| match field.as_data() {
+                Some(data) if data.tag == tag => Some((
+                    index,
+                    PyField {
+                        inner: data.clone(),
+                    },
+                )),
+                _ => None,
+            })
+    }
+
+    /// Fields with any of `tags`, control or data, in record order, as
+    /// `(tag, index, item)` tuples. `index` is the field's position in the
+    /// record; `item` is the value for a control field and a `Field` for a
+    /// data field. With no tags, every field in the record. Reads the
+    /// record once.
     #[pyo3(signature = (*tags))]
     pub fn field_entries(
         &self,
@@ -930,26 +1060,22 @@ impl PyRecord {
     ) -> PyResult<Vec<(Py<PyAny>, usize, Py<PyAny>)>> {
         let py = tags.py();
         let mut entries = Vec::new();
+        if tags.is_empty() {
+            entries.reserve(self.inner.fields().len());
+            for (index, field) in self.inner.fields().iter().enumerate() {
+                let tag = field.tag().as_str().into_pyobject(py)?.into_any().unbind();
+                entries.push((tag, index, field_item(py, field)?));
+            }
+            return Ok(entries);
+        }
+        let mut wanted: smallvec::SmallVec<[(Tag, Bound<'_, PyAny>); 4]> =
+            smallvec::SmallVec::new();
         for tag_obj in tags.iter() {
-            let tag: &str = tag_obj.extract()?;
-            if mrrc::iso2709::is_control_field_tag(tag) {
-                if let Some(values) = self.inner.control_fields.get(tag) {
-                    for (i, value) in values.iter().enumerate() {
-                        let item = value.into_pyobject(py)?.into_any().unbind();
-                        entries.push((tag_obj.clone().unbind(), i, item));
-                    }
-                }
-            } else if let Some(fields) = self.inner.get_fields(tag) {
-                for (i, field) in fields.iter().enumerate() {
-                    let item = Py::new(
-                        py,
-                        PyField {
-                            inner: field.clone(),
-                        },
-                    )?
-                    .into_any();
-                    entries.push((tag_obj.clone().unbind(), i, item));
-                }
+            wanted.push((Tag::from(tag_obj.extract::<&str>()?), tag_obj));
+        }
+        for (index, field) in self.inner.fields().iter().enumerate() {
+            if let Some((_, tag_obj)) = wanted.iter().find(|(tag, _)| tag == field.tag()) {
+                entries.push((tag_obj.clone().unbind(), index, field_item(py, field)?));
             }
         }
         Ok(entries)
@@ -957,10 +1083,8 @@ impl PyRecord {
 
     /// Data fields in one of pymarc's Record property tag groups
     /// (`"subjects"`, `"addedentries"`, `"series"`, or `"notes"`), as
-    /// `(occurrence, field)` pairs in the order their tags first appear in
-    /// the record. `occurrence` is the zero-based index among fields with
-    /// that tag. Scans the record's tags once instead of looking up each
-    /// tag in the group.
+    /// `(index, field)` pairs in record order. `index` is the field's
+    /// position in the record. Reads the record once.
     pub fn tag_group_entries(&self, group: &str) -> PyResult<Vec<(usize, PyField)>> {
         let tags = match group {
             "subjects" => &SUBJECT_TAGS,
@@ -973,69 +1097,60 @@ impl PyRecord {
                 )));
             },
         };
-        let mut entries = Vec::new();
-        for (tag, fields) in &self.inner.fields {
-            if tags.contains(tag) {
-                for (i, field) in fields.iter().enumerate() {
-                    entries.push((
-                        i,
-                        PyField {
-                            inner: field.clone(),
-                        },
-                    ));
-                }
-            }
-        }
-        Ok(entries)
+        Ok(self
+            .inner
+            .fields()
+            .iter()
+            .enumerate()
+            .filter_map(|(index, field)| match field.as_data() {
+                Some(data) if tags.contains(data.tag.as_bytes()) => Some((
+                    index,
+                    PyField {
+                        inner: data.clone(),
+                    },
+                )),
+                _ => None,
+            })
+            .collect())
     }
 
-    /// Get all fields
+    /// Get all data fields, in record order
     pub fn fields(&self) -> Vec<PyField> {
-        let mut result = vec![];
-        for fields in self.inner.fields.values() {
-            for field in fields {
-                result.push(PyField {
-                    inner: field.clone(),
-                });
-            }
-        }
-        result
+        self.inner
+            .data_fields()
+            .map(|f| PyField { inner: f.clone() })
+            .collect()
     }
 
-    /// Get all control fields as a list of (tag, value) tuples
+    /// Get all control fields as a list of (tag, value) tuples, in record
+    /// order
     ///
     /// Repeated tags (e.g., multiple 007 fields) produce multiple entries.
     pub fn control_fields(&self) -> Vec<(String, String)> {
         self.inner
-            .control_fields
-            .iter()
-            .flat_map(|(tag, values)| {
-                values
-                    .iter()
-                    .map(move |value| (tag.to_string(), value.clone()))
-            })
+            .control_fields()
+            .map(|field| (field.tag.to_string(), field.value.clone()))
             .collect()
     }
 
-    /// Get all values for a control field tag
+    /// Get all values for a control field tag, in record order
     ///
     /// Returns all values for tags that may be repeated (e.g., 006, 007).
     pub fn control_field_values(&self, tag: &str) -> Vec<String> {
         self.inner
-            .control_fields
-            .get(tag)
-            .map(|values| values.iter().map(String::clone).collect())
-            .unwrap_or_default()
+            .get_control_fields(tag)
+            .map(str::to_string)
+            .collect()
     }
 
-    /// Remove all fields with a given tag
+    /// Remove all data fields with a given tag
     ///
     /// Returns the removed fields. Invalidates outstanding Python field
     /// handles when anything was removed.
     pub fn remove_field(&mut self, tag: &str) -> Vec<PyField> {
         let removed: Vec<PyField> = self
             .inner
-            .remove_fields_by_tag(tag)
+            .remove_fields_where(|field| field.tag == tag)
             .into_iter()
             .map(|f| PyField { inner: f })
             .collect();
@@ -1046,20 +1161,14 @@ impl PyRecord {
     }
 
     /// Remove the single data field at (tag, occurrence), where
-    /// occurrence is the zero-based index among fields with that tag.
+    /// occurrence is the zero-based index among data fields with that tag.
     ///
     /// Returns the removed field, or `None` if no field exists at that
     /// position. Invalidates outstanding Python field handles on removal:
-    /// subsequent occurrence indices shift.
+    /// the indices of later fields shift.
     pub fn remove_field_at(&mut self, tag: &str, occurrence: usize) -> Option<PyField> {
-        let fields = self.inner.fields.get_mut(tag)?;
-        if occurrence >= fields.len() {
-            return None;
-        }
-        let removed = fields.remove(occurrence);
-        if fields.is_empty() {
-            self.inner.fields.shift_remove(tag);
-        }
+        let index = self.index_of(tag, occurrence, false)?;
+        let removed = self.inner.remove_field(index).into_data()?;
         self.invalidate_handles();
         Some(PyField { inner: removed })
     }
@@ -1069,11 +1178,12 @@ impl PyRecord {
     /// Returns the removed values. Invalidates outstanding Python field
     /// handles when anything was removed.
     pub fn remove_control_field(&mut self, tag: &str) -> Vec<String> {
-        let removed = self
-            .inner
-            .control_fields
-            .shift_remove(tag)
-            .unwrap_or_default();
+        let mut removed = Vec::new();
+        while let Some(index) = self.index_of(tag, 0, true) {
+            if let Some(field) = self.inner.remove_field(index).into_control() {
+                removed.push(field.value);
+            }
+        }
         if !removed.is_empty() {
             self.invalidate_handles();
         }
@@ -1086,16 +1196,23 @@ impl PyRecord {
     /// Returns the removed value, or `None` if no value exists at that
     /// position. Invalidates outstanding Python field handles on removal.
     pub fn remove_control_field_at(&mut self, tag: &str, occurrence: usize) -> Option<String> {
-        let values = self.inner.control_fields.get_mut(tag)?;
-        if occurrence >= values.len() {
-            return None;
-        }
-        let removed = values.remove(occurrence);
-        if values.is_empty() {
-            self.inner.control_fields.shift_remove(tag);
-        }
+        let index = self.index_of(tag, occurrence, true)?;
+        let removed = self.inner.remove_field(index).into_control()?;
         self.invalidate_handles();
-        Some(removed)
+        Some(removed.value)
+    }
+
+    /// Remove the field at `index`, the field's position in the record.
+    /// Returns its value for a control field, a `Field` for a data field,
+    /// or `None` if `index` is out of range. Invalidates outstanding
+    /// Python field handles on removal.
+    pub fn remove_at(&mut self, py: Python<'_>, index: usize) -> PyResult<Option<Py<PyAny>>> {
+        if index >= self.inner.fields().len() {
+            return Ok(None);
+        }
+        let removed = self.inner.remove_field(index);
+        self.invalidate_handles();
+        field_item(py, &removed).map(Some)
     }
 
     /// Change counter used by Python-side field handles: bumped by every
@@ -1105,32 +1222,34 @@ impl PyRecord {
         self.version
     }
 
-    /// The `version` of the most recent field removal. Python-side field
-    /// handles that last synced before it raise `StaleFieldError`.
+    /// The `version` of the most recent change that shifted field indices:
+    /// a removal or an insertion before the end. Python-side field handles
+    /// that last synced before it raise `StaleFieldError`.
     #[getter]
     pub fn removed_at(&self) -> u64 {
         self.removed_at
     }
 
-    /// Get a fresh copy of the field at (tag, occurrence), where
-    /// occurrence is the zero-based index among fields with that tag.
-    pub fn field_at(&self, tag: &str, occurrence: usize) -> Option<PyField> {
+    /// Get a fresh copy of the data field at `index`, the field's position
+    /// in the record. `None` if `index` is out of range or holds a control
+    /// field.
+    pub fn field_at(&self, index: usize) -> Option<PyField> {
         self.inner
-            .fields
-            .get(tag)
-            .and_then(|fields| fields.get(occurrence))
+            .fields()
+            .get(index)
+            .and_then(VariableField::as_data)
             .map(|f| PyField { inner: f.clone() })
     }
 
-    /// Replace the field at (tag, occurrence). Returns `false` if no
-    /// field exists at that position. Bumps `version`; outstanding handles
-    /// stay valid, since in-place replacement shifts no occurrence indices.
-    pub fn replace_field_at(&mut self, tag: &str, occurrence: usize, field: &PyField) -> bool {
+    /// Replace the data field at `index`. Returns `false` if `index` is
+    /// out of range or holds a control field. Bumps `version`; outstanding
+    /// handles stay valid, since in-place replacement shifts no indices.
+    pub fn replace_field_at(&mut self, index: usize, field: &PyField) -> bool {
         match self
             .inner
-            .fields
-            .get_mut(tag)
-            .and_then(|fields| fields.get_mut(occurrence))
+            .fields_mut()
+            .get_mut(index)
+            .and_then(VariableField::as_data_mut)
         {
             Some(slot) => {
                 *slot = field.inner.clone();
@@ -1141,31 +1260,27 @@ impl PyRecord {
         }
     }
 
-    /// Get the control field value at (tag, occurrence).
-    pub fn control_field_value_at(&self, tag: &str, occurrence: usize) -> Option<String> {
+    /// Get the value of the control field at `index`. `None` if `index` is
+    /// out of range or holds a data field.
+    pub fn control_field_value_at(&self, index: usize) -> Option<String> {
         self.inner
-            .control_fields
-            .get(tag)
-            .and_then(|values| values.get(occurrence))
-            .cloned()
+            .fields()
+            .get(index)
+            .and_then(VariableField::as_control)
+            .map(|field| field.value.clone())
     }
 
-    /// Replace the control field value at (tag, occurrence). Returns
-    /// `false` if no value exists at that position. Bumps `version`.
-    pub fn set_control_field_value_at(
-        &mut self,
-        tag: &str,
-        occurrence: usize,
-        value: &str,
-    ) -> bool {
+    /// Replace the value of the control field at `index`. Returns `false`
+    /// if `index` is out of range or holds a data field. Bumps `version`.
+    pub fn set_control_field_value_at(&mut self, index: usize, value: &str) -> bool {
         match self
             .inner
-            .control_fields
-            .get_mut(tag)
-            .and_then(|values| values.get_mut(occurrence))
+            .fields_mut()
+            .get_mut(index)
+            .and_then(VariableField::as_control_mut)
         {
             Some(slot) => {
-                *slot = value.to_string();
+                value.clone_into(&mut slot.value);
                 self.mark_edited();
                 true
             },
@@ -1504,9 +1619,7 @@ impl PyRecord {
         query: &crate::query::PySubfieldValueQuery,
     ) -> Vec<PyField> {
         self.inner
-            .fields
-            .values()
-            .flatten()
+            .data_fields()
             .filter(|field| query.inner.matches(field))
             .map(|f| PyField { inner: f.clone() })
             .collect()
@@ -1628,7 +1741,7 @@ impl PyRecord {
         format!(
             "<Record type={} fields={}>",
             self.inner.leader.record_type,
-            self.inner.fields.len()
+            self.inner.fields().len()
         )
     }
 
@@ -1637,9 +1750,7 @@ impl PyRecord {
     }
 
     fn __eq__(&self, other: &PyRecord) -> bool {
-        self.inner.leader == other.inner.leader
-            && self.inner.control_fields == other.inner.control_fields
-            && self.inner.fields == other.inner.fields
+        self.inner.leader == other.inner.leader && self.inner.fields() == other.inner.fields()
     }
 
     /// Return an independent deep copy (supports Python's ``copy.deepcopy``).
@@ -1763,7 +1874,6 @@ impl PyAuthorityRecord {
     pub fn see_from_tracings(&self) -> Vec<PyField> {
         self.inner
             .see_from_tracings()
-            .into_iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1772,7 +1882,6 @@ impl PyAuthorityRecord {
     pub fn see_also_tracings(&self) -> Vec<PyField> {
         self.inner
             .see_also_tracings()
-            .into_iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1781,7 +1890,6 @@ impl PyAuthorityRecord {
     pub fn notes(&self) -> Vec<PyField> {
         self.inner
             .notes()
-            .into_iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1790,19 +1898,35 @@ impl PyAuthorityRecord {
     pub fn linking_entries(&self) -> Vec<PyField> {
         self.inner
             .linking_entries()
-            .into_iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
 
-    /// Get fields by tag
+    /// Get data fields by tag, in record order, or `None` when none match
     pub fn get_fields(&self, tag: &str) -> Option<Vec<PyField>> {
-        self.inner.get_fields(tag).map(|fields: &[Field]| {
-            fields
-                .iter()
-                .map(|f: &Field| PyField { inner: f.clone() })
-                .collect()
-        })
+        let fields: Vec<PyField> = self
+            .inner
+            .get_fields(tag)
+            .map(|f| PyField { inner: f.clone() })
+            .collect();
+        (!fields.is_empty()).then_some(fields)
+    }
+
+    /// Get all data fields, in record order
+    pub fn fields(&self) -> Vec<PyField> {
+        self.inner
+            .data_fields()
+            .map(|f| PyField { inner: f.clone() })
+            .collect()
+    }
+
+    /// Get all control fields as a list of (tag, value) tuples, in record
+    /// order
+    pub fn control_fields(&self) -> Vec<(String, String)> {
+        self.inner
+            .control_fields()
+            .map(|field| (field.tag.to_string(), field.value.clone()))
+            .collect()
     }
 
     /// Get the first field with a given tag (pymarc compatibility).
@@ -1939,7 +2063,6 @@ impl PyHoldingsRecord {
     pub fn locations(&self) -> Vec<PyField> {
         self.inner
             .locations()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1948,7 +2071,6 @@ impl PyHoldingsRecord {
     pub fn captions_basic(&self) -> Vec<PyField> {
         self.inner
             .captions_basic()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1957,7 +2079,6 @@ impl PyHoldingsRecord {
     pub fn captions_supplements(&self) -> Vec<PyField> {
         self.inner
             .captions_supplements()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1966,7 +2087,6 @@ impl PyHoldingsRecord {
     pub fn captions_indexes(&self) -> Vec<PyField> {
         self.inner
             .captions_indexes()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1975,7 +2095,6 @@ impl PyHoldingsRecord {
     pub fn enumeration_basic(&self) -> Vec<PyField> {
         self.inner
             .enumeration_basic()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1984,7 +2103,6 @@ impl PyHoldingsRecord {
     pub fn enumeration_supplements(&self) -> Vec<PyField> {
         self.inner
             .enumeration_supplements()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -1993,7 +2111,6 @@ impl PyHoldingsRecord {
     pub fn enumeration_indexes(&self) -> Vec<PyField> {
         self.inner
             .enumeration_indexes()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -2002,7 +2119,6 @@ impl PyHoldingsRecord {
     pub fn textual_holdings_basic(&self) -> Vec<PyField> {
         self.inner
             .textual_holdings_basic()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -2011,7 +2127,6 @@ impl PyHoldingsRecord {
     pub fn textual_holdings_supplements(&self) -> Vec<PyField> {
         self.inner
             .textual_holdings_supplements()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
@@ -2020,19 +2135,35 @@ impl PyHoldingsRecord {
     pub fn textual_holdings_indexes(&self) -> Vec<PyField> {
         self.inner
             .textual_holdings_indexes()
-            .iter()
             .map(|f| PyField { inner: f.clone() })
             .collect()
     }
 
-    /// Get fields by tag
+    /// Get data fields by tag, in record order, or `None` when none match
     pub fn get_fields(&self, tag: &str) -> Option<Vec<PyField>> {
-        self.inner.get_fields(tag).map(|fields: &[Field]| {
-            fields
-                .iter()
-                .map(|f: &Field| PyField { inner: f.clone() })
-                .collect()
-        })
+        let fields: Vec<PyField> = self
+            .inner
+            .get_fields(tag)
+            .map(|f| PyField { inner: f.clone() })
+            .collect();
+        (!fields.is_empty()).then_some(fields)
+    }
+
+    /// Get all data fields, in record order
+    pub fn fields(&self) -> Vec<PyField> {
+        self.inner
+            .data_fields()
+            .map(|f| PyField { inner: f.clone() })
+            .collect()
+    }
+
+    /// Get all control fields as a list of (tag, value) tuples, in record
+    /// order
+    pub fn control_fields(&self) -> Vec<(String, String)> {
+        self.inner
+            .control_fields()
+            .map(|field| (field.tag.to_string(), field.value.clone()))
+            .collect()
     }
 
     /// Get the first field with a given tag (pymarc compatibility).
@@ -2061,7 +2192,7 @@ impl PyHoldingsRecord {
     /// Convert to JSON string
     pub fn to_json(&self) -> PyResult<String> {
         // Holdings records can include location and enumeration information
-        let loc_count = self.locations().len();
+        let loc_count = self.inner.locations().count();
         Ok(format!("{{\"locations\": {loc_count}}}"))
     }
 

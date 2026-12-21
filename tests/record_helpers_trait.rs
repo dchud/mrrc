@@ -10,7 +10,7 @@ use mrrc::{AuthorityRecord, Field, HoldingsRecord, Record, RecordHelpers, Subfie
 
 fn create_test_record_with_title() -> Record {
     let mut record = Record::new(create_test_leader());
-    record.add_control_field("001", "12345".to_string());
+    record.add_control_field("001", "12345");
 
     let mut title_field = Field::new("245", '1', '0');
     title_field.subfields.push(Subfield {
@@ -193,7 +193,7 @@ fn test_record_helpers_with_language() {
 #[test]
 fn test_record_helpers_with_authority_record() {
     let mut auth_record = AuthorityRecord::new(create_test_leader());
-    auth_record.add_control_field("001", "auth12345".to_string());
+    auth_record.add_control_field("001", "auth12345");
 
     // Even though AuthorityRecord doesn't have the same field structure,
     // the trait methods should still be callable (they'll return None if fields don't exist)
@@ -209,7 +209,7 @@ fn test_record_helpers_with_holdings_record() {
     holdings_leader.record_type = 'x';
 
     let mut holdings = HoldingsRecord::new(holdings_leader);
-    holdings.add_control_field("001", "hold12345".to_string());
+    holdings.add_control_field("001", "hold12345");
 
     // HoldingsRecord should also support RecordHelpers methods
     assert_eq!(holdings.control_number(), Some("hold12345"));
@@ -303,9 +303,9 @@ fn test_record_helpers_trait_available_on_all_types() {
     let mut auth = AuthorityRecord::new(create_test_leader());
     let mut hold = HoldingsRecord::new(create_test_leader());
 
-    bib.add_control_field("001", "bib001".to_string());
-    auth.add_control_field("001", "auth001".to_string());
-    hold.add_control_field("001", "hold001".to_string());
+    bib.add_control_field("001", "bib001");
+    auth.add_control_field("001", "auth001");
+    hold.add_control_field("001", "hold001");
 
     // All should have RecordHelpers methods available
     assert_eq!(bib.control_number(), Some("bib001"));

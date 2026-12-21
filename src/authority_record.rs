@@ -5,30 +5,41 @@
 //! from bibliographic records in structure and purpose.
 
 use crate::leader::Leader;
-use crate::marc_record::MarcRecord;
-use crate::record::{Field, TagIndexMap};
+use crate::marc_record::{MarcRecord, sealed::FieldStorage};
+use crate::record::{Field, VariableField};
 use crate::record_helpers::control_field_char_at;
 use crate::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 /// A MARC Authority record (Type Z, Leader/06 = 'z')
 ///
-/// Fields are stored in insertion order using `IndexMap`, preserving the order
-/// in which fields were added to the record.
+/// Like [`Record`](crate::Record), an authority record holds one list of
+/// fields, control fields and data fields together, in record order. The role
+/// accessors, such as [`see_from_tracings`](Self::see_from_tracings), select
+/// fields from that list by tag.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthorityRecord {
     /// Record leader (24 bytes)
     pub leader: Leader,
-    /// Control fields (000-009) - preserves insertion order
-    /// Multiple values per tag are supported (e.g., repeated 006/007 fields)
-    pub control_fields: TagIndexMap<Vec<String>>,
-    /// Variable fields (010+) - unified storage, preserves insertion order
-    pub fields: TagIndexMap<Vec<Field>>,
+    /// Every field, in record order.
+    fields: Vec<VariableField>,
     /// Non-fatal errors accumulated while parsing this record. Always
     /// empty in `RecoveryMode::Strict`. Wrapped in `Arc` so cloning is
     /// cheap. Skipped during serialization.
     #[serde(skip)]
     pub errors: std::sync::Arc<Vec<crate::error::MarcError>>,
+}
+
+impl FieldStorage for AuthorityRecord {
+    #[inline]
+    fn storage(&self) -> &Vec<VariableField> {
+        &self.fields
+    }
+
+    #[inline]
+    fn storage_mut(&mut self) -> &mut Vec<VariableField> {
+        &mut self.fields
+    }
 }
 
 /// Type of heading in the authority record
@@ -90,10 +101,16 @@ impl AuthorityRecord {
     /// Create a new authority record with the given leader
     #[must_use]
     pub fn new(leader: Leader) -> Self {
+        AuthorityRecord::with_capacity(leader, 0)
+    }
+
+    /// Create a new authority record with room for `capacity` fields before
+    /// its field list reallocates.
+    #[must_use]
+    pub fn with_capacity(leader: Leader, capacity: usize) -> Self {
         AuthorityRecord {
             leader,
-            control_fields: TagIndexMap::default(),
-            fields: TagIndexMap::default(),
+            fields: Vec::with_capacity(capacity),
             errors: crate::error::empty_errors_arc(),
         }
     }
@@ -106,43 +123,18 @@ impl AuthorityRecord {
         }
     }
 
-    /// Add a control field
-    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value);
-    }
+    crate::marc_record::record_field_methods!();
 
-    /// Get the first control field value for a tag
-    #[must_use]
-    pub fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
-    }
-
-    /// Set the heading (1XX field)
-    pub fn set_heading(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get the main heading (1XX field)
+    /// Get the main heading: the first field, in record order, with one of
+    /// the heading tags 100, 110, 111, 130, 148, 150, 151, and 155.
     #[must_use]
     pub fn heading(&self) -> Option<&Field> {
-        // Get the first 1XX field
-        for tag in &["100", "110", "111", "130", "148", "150", "151", "155"] {
-            if let Some(fields) = self.fields.get(*tag)
-                && let Some(field) = fields.first()
-            {
-                return Some(field);
-            }
-        }
-        None
+        self.data_fields().find(|field| {
+            matches!(
+                field.tag.as_bytes(),
+                b"100" | b"110" | b"111" | b"130" | b"148" | b"150" | b"151" | b"155"
+            )
+        })
     }
 
     /// Get the heading type from the 1XX field tag
@@ -161,138 +153,46 @@ impl AuthorityRecord {
         })
     }
 
-    /// Add a See From Tracing field (4XX)
-    pub fn add_see_from_tracing(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get all See From Tracing fields (4XX)
+    /// Iterate over the See From Tracing fields (4XX), in record order
     #[must_use]
-    pub fn see_from_tracings(&self) -> Vec<&Field> {
-        self.fields
-            .iter()
-            .filter(|(tag, _)| tag.starts_with('4'))
-            .flat_map(|(_, fields)| fields.iter())
-            .collect()
+    pub fn see_from_tracings(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.data_fields()
+            .filter(|field| field.tag.starts_with('4'))
     }
 
-    /// Add a See Also From Tracing field (5XX)
-    pub fn add_see_also_tracing(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get all See Also From Tracing fields (5XX)
+    /// Iterate over the See Also From Tracing fields (5XX), in record order
     #[must_use]
-    pub fn see_also_tracings(&self) -> Vec<&Field> {
-        self.fields
-            .iter()
-            .filter(|(tag, _)| tag.starts_with('5'))
-            .flat_map(|(_, fields)| fields.iter())
-            .collect()
+    pub fn see_also_tracings(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.data_fields()
+            .filter(|field| field.tag.starts_with('5'))
     }
 
-    /// Add a note field
-    pub fn add_note(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get all note fields
+    /// Iterate over the note fields, in record order: 6XX fields other than
+    /// 650, 651, and 655
     #[must_use]
-    pub fn notes(&self) -> Vec<&Field> {
-        // Notes are typically in 6XX, 67X, 68X fields
-        self.fields
-            .iter()
-            .filter(|(tag, _)| {
-                tag.starts_with('6') && (tag != &"650" && tag != &"651" && tag != &"655")
-            })
-            .flat_map(|(_, fields)| fields.iter())
-            .collect()
+    pub fn notes(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.data_fields().filter(|field| {
+            field.tag.starts_with('6') && !matches!(field.tag.as_bytes(), b"650" | b"651" | b"655")
+        })
     }
 
-    /// Get source data found notes (670)
+    /// Iterate over the source data found notes (670), in record order
     #[must_use]
-    pub fn source_data_found(&self) -> Vec<&Field> {
-        self.fields
-            .get("670")
-            .map(|fields| fields.iter().collect())
-            .unwrap_or_default()
+    pub fn source_data_found(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("670")
     }
 
-    /// Get source data not found notes (671)
+    /// Iterate over the source data not found notes (671), in record order
     #[must_use]
-    pub fn source_data_not_found(&self) -> Vec<&Field> {
-        self.fields
-            .get("671")
-            .map(|fields| fields.iter().collect())
-            .unwrap_or_default()
+    pub fn source_data_not_found(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("671")
     }
 
-    /// Add a heading linking entry field (7XX)
-    pub fn add_linking_entry(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get all heading linking entry fields (7XX)
+    /// Iterate over the heading linking entry fields (7XX), in record order
     #[must_use]
-    pub fn linking_entries(&self) -> Vec<&Field> {
-        self.fields
-            .iter()
-            .filter(|(tag, _)| tag.starts_with('7'))
-            .flat_map(|(_, fields)| fields.iter())
-            .collect()
-    }
-
-    /// Add a field to `fields`
-    pub fn add_field(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get fields by tag
-    #[must_use]
-    pub fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(Vec::as_slice)
-    }
-
-    /// Get the first field with the given tag.
-    ///
-    /// Inherent shim that delegates to the [`MarcRecord`] trait method
-    /// so callers don't need the trait in scope for this common
-    /// accessor.
-    #[must_use]
-    pub fn get_field(&self, tag: &str) -> Option<&Field> {
-        MarcRecord::get_field(self, tag)
-    }
-
-    /// Get the first field with the given tag, returning
-    /// [`crate::MarcError::FieldNotFound`] (E105) when the tag is not
-    /// present.
-    ///
-    /// Inherent shim that delegates to the [`MarcRecord`] trait's
-    /// default `get_field_or_err`; the typed error carries
-    /// `field_tag` and `record_control_number` (read from the 001
-    /// control field) for diagnostic context.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`crate::MarcError::FieldNotFound`] when no field with
-    /// `tag` is present in the record.
-    pub fn get_field_or_err(&self, tag: &str) -> crate::error::Result<&Field> {
-        MarcRecord::get_field_or_err(self, tag)
+    pub fn linking_entries(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.data_fields()
+            .filter(|field| field.tag.starts_with('7'))
     }
 
     /// Get kind of record from 008/09
@@ -354,36 +254,6 @@ impl MarcRecord for AuthorityRecord {
     fn leader_mut(&mut self) -> &mut Leader {
         &mut self.leader
     }
-
-    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value.into());
-    }
-
-    fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
-    }
-
-    fn control_fields_iter(&self) -> Box<dyn Iterator<Item = (&str, &str)> + '_> {
-        Box::new(self.control_fields.iter().flat_map(|(tag, values)| {
-            values
-                .iter()
-                .map(move |value| (tag.as_str(), value.as_str()))
-        }))
-    }
-
-    fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(std::vec::Vec::as_slice)
-    }
-
-    fn get_field(&self, tag: &str) -> Option<&Field> {
-        self.fields.get(tag).and_then(|v| v.first())
-    }
 }
 
 /// Builder for fluently constructing authority records
@@ -395,47 +265,12 @@ pub struct AuthorityRecordBuilder {
 impl AuthorityRecordBuilder {
     /// Add a control field
     #[must_use]
-    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: impl Into<String>) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
 
-    /// Set the main heading (1XX)
-    #[must_use]
-    pub fn heading(mut self, field: Field) -> Self {
-        self.record.set_heading(field);
-        self
-    }
-
-    /// Add a See From Tracing field (4XX)
-    #[must_use]
-    pub fn add_see_from(mut self, field: Field) -> Self {
-        self.record.add_see_from_tracing(field);
-        self
-    }
-
-    /// Add a See Also From Tracing field (5XX)
-    #[must_use]
-    pub fn add_see_also(mut self, field: Field) -> Self {
-        self.record.add_see_also_tracing(field);
-        self
-    }
-
-    /// Add a note field
-    #[must_use]
-    pub fn add_note(mut self, field: Field) -> Self {
-        self.record.add_note(field);
-        self
-    }
-
-    /// Add a heading linking entry field (7XX)
-    #[must_use]
-    pub fn add_linking_entry(mut self, field: Field) -> Self {
-        self.record.add_linking_entry(field);
-        self
-    }
-
-    /// Add a field to `other_fields`
+    /// Add a data field
     #[must_use]
     pub fn add_field(mut self, field: Field) -> Self {
         self.record.add_field(field);
@@ -479,18 +314,15 @@ mod tests {
         let leader = create_test_leader();
         let record = AuthorityRecord::new(leader);
         assert!(record.heading().is_none());
-        assert!(record.see_from_tracings().is_empty());
-        assert!(record.see_also_tracings().is_empty());
+        assert!(record.see_from_tracings().next().is_none());
+        assert!(record.see_also_tracings().next().is_none());
     }
 
     #[test]
     fn test_authority_record_builder() {
         let leader = create_test_leader();
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
 
         assert_eq!(
@@ -510,7 +342,7 @@ mod tests {
             indicator2: ' ',
             subfields: smallvec::smallvec![],
         };
-        let record = AuthorityRecord::builder(leader).heading(field).build();
+        let record = AuthorityRecord::builder(leader).add_field(field).build();
         assert_eq!(record.heading_type(), Some(HeadingType::PersonalName));
 
         // Test topical term heading
@@ -521,7 +353,7 @@ mod tests {
             subfields: smallvec::smallvec![],
         };
         let record = AuthorityRecord::builder(create_test_leader())
-            .heading(field)
+            .add_field(field)
             .build();
         assert_eq!(record.heading_type(), Some(HeadingType::TopicalTerm));
     }
@@ -533,10 +365,7 @@ mod tests {
         // Test established heading (position 9 = 'a')
         // 008 field is 40 chars: yymmdd (0-5) + 06 (6-7) + 07 (8-8) + 08 (9-9) + ...
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.kind_of_record(),
@@ -545,10 +374,7 @@ mod tests {
 
         // Test reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.kind_of_record(),
@@ -557,10 +383,7 @@ mod tests {
 
         // Test subdivision (position 9 = 'd')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| d azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| d azannaabn          |a aaa      ")
             .build();
         assert_eq!(record.kind_of_record(), Some(KindOfRecord::Subdivision));
     }
@@ -617,19 +440,13 @@ mod tests {
 
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert!(record.is_established());
 
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert!(!record.is_established());
     }
@@ -640,19 +457,13 @@ mod tests {
 
         // Reference record (position 9 = 'b')
         let record = AuthorityRecord::builder(leader)
-            .control_field(
-                "008",
-                "850101n| b azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| b azannaabn          |a aaa      ")
             .build();
         assert!(record.is_reference());
 
         // Established heading (position 9 = 'a')
         let record = AuthorityRecord::builder(create_test_leader())
-            .control_field(
-                "008",
-                "850101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "850101n| a azannaabn          |a aaa      ")
             .build();
         assert!(!record.is_reference());
     }
@@ -681,12 +492,12 @@ mod tests {
         };
 
         let record = AuthorityRecord::builder(leader)
-            .add_see_from(see_from)
-            .add_see_also(see_also)
+            .add_field(see_from)
+            .add_field(see_also)
             .build();
 
-        assert_eq!(record.see_from_tracings().len(), 1);
-        assert_eq!(record.see_also_tracings().len(), 1);
+        assert_eq!(record.see_from_tracings().count(), 1);
+        assert_eq!(record.see_also_tracings().count(), 1);
     }
 
     #[test]
@@ -703,11 +514,11 @@ mod tests {
         };
 
         let record = AuthorityRecord::builder(leader)
-            .add_note(source_note)
+            .add_field(source_note)
             .build();
 
-        assert_eq!(record.notes().len(), 1);
-        assert_eq!(record.source_data_found().len(), 1);
+        assert_eq!(record.notes().count(), 1);
+        assert_eq!(record.source_data_found().count(), 1);
     }
 
     #[test]
@@ -715,8 +526,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
 
-        record.add_control_field("001", "n79021800".to_string());
-        record.add_control_field("005", "19850104".to_string());
+        record.add_control_field("001", "n79021800");
+        record.add_control_field("005", "19850104");
 
         assert_eq!(record.get_control_field("001"), Some("n79021800"));
         assert_eq!(record.get_control_field("005"), Some("19850104"));
@@ -744,8 +555,8 @@ mod tests {
                 value: "Second".to_string(),
             }],
         };
-        record.add_see_from_tracing(field_a);
-        record.add_see_from_tracing(field_b);
+        record.add_field(field_a);
+        record.add_field(field_b);
 
         let got = record.get_field("400").expect("400 field present");
         assert_eq!(got.get_subfield('a'), Some("First"));
@@ -771,7 +582,7 @@ mod tests {
                 value: "Heading".to_string(),
             }],
         };
-        record.set_heading(field);
+        record.add_field(field);
 
         let got = record.get_field_or_err("100").expect("100 field present");
         assert_eq!(got.get_subfield('a'), Some("Heading"));
@@ -781,7 +592,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = AuthorityRecord::new(leader);
-        record.add_control_field("001", "n79021800".to_string());
+        record.add_control_field("001", "n79021800");
 
         let err = record
             .get_field_or_err("999")

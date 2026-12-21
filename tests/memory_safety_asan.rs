@@ -32,7 +32,7 @@ fn parse_and_traverse_bibliographic_record() {
 
     assert_eq!(record.leader.record_type, 'a');
     let mut subfield_count = 0;
-    for field in record.fields() {
+    for field in record.data_fields() {
         assert_eq!(field.tag.len(), 3);
         for subfield in &field.subfields {
             assert!(subfield.code.is_ascii_graphic());
@@ -207,13 +207,13 @@ fn records_clone_and_drop_across_threads() {
     for _ in 0..8 {
         let clone = record.clone();
         handles.push(thread::spawn(move || {
-            let count = clone.fields().count();
+            let count = clone.data_fields().count();
             drop(clone);
             count
         }));
     }
 
-    let expected = record.fields().count();
+    let expected = record.data_fields().count();
     for handle in handles {
         assert_eq!(handle.join().expect("thread should not panic"), expected);
     }

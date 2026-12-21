@@ -102,10 +102,7 @@ fn main() {
         let held_bytes =
             (LIVE_BYTES.load(Relaxed) - bytes0) as f64 - (n * size_of::<Record>()) as f64;
         let held_blocks = (LIVE_BLOCKS.load(Relaxed) - blocks0 - 1) as f64;
-        let fields: usize = records
-            .iter()
-            .map(|r| r.control_fields_iter().count() + r.fields().count())
-            .sum();
+        let fields: usize = records.iter().map(|r| r.fields().len()).sum();
         drop(records);
 
         let per = |v: f64| v / n as f64;

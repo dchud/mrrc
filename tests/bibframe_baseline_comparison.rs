@@ -247,11 +247,8 @@ fn compare_baseline_with_record(
 /// Build a record equivalent to simple-record.xml baseline.
 fn build_simple_record() -> Record {
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "13600108".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    dk a   j      000 1 dan  ".to_string(),
-    );
+    record.add_control_field("001", "13600108");
+    record.add_control_field("008", "040520s2001    dk a   j      000 1 dan  ");
 
     // 010 - LCCN
     let mut f010 = Field::new("010", ' ', ' ');
@@ -352,11 +349,8 @@ fn test_baseline_simple_record() {
 fn test_baseline_titles() {
     // Build a record with various title fields
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "1".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "1");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f245 = Field::new("245", '1', '0');
     f245.add_subfield('a', "Test title /".to_string());
@@ -380,11 +374,8 @@ fn test_baseline_titles() {
 fn test_baseline_names_agents() {
     // Build a record with name entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "1".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "1");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f100 = Field::new("100", '1', ' ');
     f100.add_subfield('a', "Smith, John,".to_string());
@@ -414,11 +405,8 @@ fn test_baseline_names_agents() {
 fn test_baseline_subjects() {
     // Build a record with subject entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "1".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "1");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let mut f650 = Field::new("650", ' ', '0');
     f650.add_subfield('a', "Computer science".to_string());
@@ -441,7 +429,7 @@ fn test_baseline_subjects() {
 fn test_baseline_linking_entries() {
     // Build a record with linking entries
     let mut record = Record::new(make_test_leader());
-    record.add_control_field("001", "1".to_string());
+    record.add_control_field("001", "1");
 
     let mut f245 = Field::new("245", '0', '0');
     f245.add_subfield('a', "College English.".to_string());

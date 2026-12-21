@@ -172,8 +172,8 @@ field.format_field()                   # Display text: skips $6, " -- " before 6
 record.add_field(field1, field2)       # Add one or more fields
 record.remove_field(field1, field2)    # Remove specific field objects
 record.remove_fields('245', '650')    # Remove all fields with matching tags
-record.add_ordered_field(field)        # Insert in tag-sorted position
-record.add_grouped_field(field)        # Insert after same-tag group
+record.add_ordered_field(field)        # Insert before the first higher tag
+record.add_grouped_field(field)        # Insert before the first higher tag group (first digit)
 record.add_field(field)                # Add field (accepts multiple: add_field(f1, f2, f3))
 record.get_fields('650', '651')        # Get fields for multiple tags
 
@@ -548,7 +548,7 @@ in the reference for the rationale.
 3. **No field removal during iteration**: Use list comprehension or separate pass if modifying records during iteration
 4. **Type safety**: All data is validated at Rust layer (this is a feature, prevents data corruption)
 5. **Field handles, not shared objects**: fields obtained from a record are live handles — in-place edits persist exactly as in pymarc, but each lookup returns a distinct handle object (`record['245'] is record['245']` is `False`), so don't compare fields with `is` or `id()`
-6. **Removal invalidates field handles**: after any `remove_field`/`remove_fields` call, outstanding handles raise `mrrc.StaleFieldError` on use instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive removals)
+6. **Removals and insertions invalidate field handles**: after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). Appending with `add_field` leaves handles valid
 7. **Leader numeric positions hold digits**: `record_length`, `base_address`, `indicator_count`, and `subfield_code_count` are strings as in pymarc, but assigning one takes a string of ASCII digits of the position's width and raises `ValueError` for any other string; pymarc accepts any characters of that width (both raise `TypeError` for an `int`)
 
 ## Getting Help

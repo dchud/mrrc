@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn test_marc_to_bibframe_basic() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let config = BibframeConfig::default();
         let graph = marc_to_bibframe(&record, &config);
@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn test_marc_to_bibframe_with_base_uri() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let config = BibframeConfig::new().with_base_uri("http://example.org/");
         let graph = marc_to_bibframe(&record, &config);
@@ -190,13 +190,13 @@ mod tests {
         let graph = RdfGraph::new();
         let record = bibframe_to_marc(&graph).expect("conversion failed");
         // Currently just returns empty record
-        assert!(record.fields.is_empty());
+        assert!(record.data_fields().next().is_none());
     }
 
     #[test]
     fn test_rdf_format_serialization() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "12345".to_string());
+        record.add_control_field("001", "12345");
 
         let config = BibframeConfig::default();
         let graph = marc_to_bibframe(&record, &config);

@@ -9,17 +9,19 @@ use mrrc::mods::mods_xml_to_record;
 
 /// Helper: assert a data field exists with given tag and subfield value.
 fn assert_subfield(record: &mrrc::Record, tag: &str, code: char, expected: &str) {
-    let fields = record
-        .get_fields(tag)
-        .unwrap_or_else(|| panic!("Expected field {tag} not found"));
-    let found = fields.iter().any(|f| {
+    assert!(
+        record.get_field(tag).is_some(),
+        "Expected field {tag} not found"
+    );
+    let found = record.get_fields(tag).any(|f| {
         f.subfields
             .iter()
             .any(|sf| sf.code == code && sf.value == expected)
     });
     assert!(
         found,
-        "Field {tag}${code} with value \"{expected}\" not found. Fields: {fields:?}",
+        "Field {tag}${code} with value \"{expected}\" not found. Fields: {:?}",
+        record.get_fields(tag).collect::<Vec<_>>(),
     );
 }
 

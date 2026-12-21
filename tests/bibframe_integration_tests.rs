@@ -38,11 +38,8 @@ fn test_integration_simple_book() {
     let mut record = Record::new(make_test_leader());
 
     // Control fields
-    record.add_control_field("001", "book-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "book-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // ISBN
     let mut f020 = Field::new("020", ' ', ' ');
@@ -126,11 +123,8 @@ fn test_integration_simple_book() {
 fn test_integration_book_with_translator() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "trans-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "trans-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -174,8 +168,8 @@ fn test_integration_serial_record() {
     leader.bibliographic_level = 's'; // serial
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "serial-001".to_string());
-    record.add_control_field("008", "040520c2001    xxu          0eng  ".to_string());
+    record.add_control_field("001", "serial-001");
+    record.add_control_field("008", "040520c2001    xxu          0eng  ");
 
     // ISSN
     let mut f022 = Field::new("022", ' ', ' ');
@@ -219,8 +213,8 @@ fn test_integration_serial_with_linking_entries() {
     leader.bibliographic_level = 's';
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "link-serial".to_string());
-    record.add_control_field("008", "040520c2001    xxu          0eng  ".to_string());
+    record.add_control_field("001", "link-serial");
+    record.add_control_field("008", "040520c2001    xxu          0eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -262,8 +256,8 @@ fn test_integration_music_score() {
     leader.record_type = 'c'; // notated music
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "music-001".to_string());
-    record.add_control_field("008", "040520s2001    xxu  n       000 0 eng  ".to_string());
+    record.add_control_field("001", "music-001");
+    record.add_control_field("008", "040520s2001    xxu  n       000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -310,11 +304,8 @@ fn test_integration_music_recording() {
     leader.record_type = 'i'; // nonmusical sound recording
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "audio-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "audio-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -351,11 +342,8 @@ fn test_integration_map_record() {
     leader.record_type = 'e'; // cartographic
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "map-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "map-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -403,11 +391,8 @@ fn test_integration_video_record() {
     leader.record_type = 'g'; // projected medium
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "video-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "video-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -447,11 +432,8 @@ fn test_integration_photograph_record() {
     leader.record_type = 'k'; // two-dimensional nonprojectable graphic
     let mut record = Record::new(leader);
 
-    record.add_control_field("001", "photo-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "photo-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '0', '0');
@@ -480,11 +462,8 @@ fn test_integration_photograph_record() {
 fn test_integration_alternate_script_record() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "script-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "script-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Latin script title
     let mut f245 = Field::new("245", '1', '0');
@@ -516,11 +495,8 @@ fn test_integration_alternate_script_record() {
 fn test_integration_lcsh_headings() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "lcsh-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "lcsh-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');
@@ -563,11 +539,8 @@ fn test_integration_lcsh_headings() {
 fn test_integration_record_with_multiple_identifiers() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "ids-001".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "ids-001");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // LCCN
     let mut f010 = Field::new("010", ' ', ' ');
@@ -639,10 +612,7 @@ fn test_integration_all_format_types() {
         }
         let mut record = Record::new(leader);
         record.add_control_field("001", format!("test-{record_type}-{}", bib_level as u32));
-        record.add_control_field(
-            "008",
-            "040520s2001    xxu           000 0 eng  ".to_string(),
-        );
+        record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
         let graph = marc_to_bibframe(&record, &make_config());
         let rdf = graph
@@ -666,11 +636,8 @@ fn test_integration_record_with_missing_245() {
     // Some records may be missing main title (rare but possible)
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "no-245".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "no-245");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Only ISBN and publication info, no title
     let mut f020 = Field::new("020", ' ', ' ');
@@ -686,11 +653,8 @@ fn test_integration_record_with_missing_245() {
 fn test_integration_record_with_only_control_fields() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "minimal".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "minimal");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     let graph = marc_to_bibframe(&record, &make_config());
     let rdf = graph.serialize(RdfFormat::RdfXml).unwrap();
@@ -706,11 +670,8 @@ fn test_integration_record_with_only_control_fields() {
 fn test_integration_record_with_many_fields() {
     let mut record = Record::new(make_test_leader());
 
-    record.add_control_field("001", "many-fields".to_string());
-    record.add_control_field(
-        "008",
-        "040520s2001    xxu           000 0 eng  ".to_string(),
-    );
+    record.add_control_field("001", "many-fields");
+    record.add_control_field("008", "040520s2001    xxu           000 0 eng  ");
 
     // Title
     let mut f245 = Field::new("245", '1', '0');

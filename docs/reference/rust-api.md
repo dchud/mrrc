@@ -6,7 +6,8 @@ Rust API reference for MRRC. See [docs.rs/mrrc](https://docs.rs/mrrc) for full a
 
 ### Record
 
-A MARC bibliographic record.
+A MARC bibliographic record: a leader and one list of fields, control and
+data, in the order they were read or added.
 
 ```rust
 --8<-- "doc_examples/rust_api.rs:record"
@@ -17,10 +18,13 @@ A MARC bibliographic record.
 | Member | Type / Returns | Description |
 |--------|----------------|-------------|
 | `leader` *(field)* | `Leader` | The record's leader |
-| `get_control_field(tag)` | `Option<&str>` | Get a control field value |
-| `get_field(tag)` | `Option<&Field>` | Get first field with tag |
-| `fields_by_tag(tag)` | `impl Iterator<Item = &Field>` | Iterate fields with tag |
-| `fields()` | `impl Iterator<Item = &Field>` | Iterate all data fields |
+| `fields()` | `&[VariableField]` | Every field, control and data, in record order |
+| `data_fields()` | `impl Iterator<Item = &Field>` | Iterate the data fields, in record order |
+| `get_control_field(tag)` | `Option<&str>` | Get the first control field value with tag |
+| `get_field(tag)` | `Option<&Field>` | Get the first data field with tag |
+| `get_fields(tag)` | `impl Iterator<Item = &Field>` | Iterate the data fields with tag, in record order |
+| `add_field(field)` | `()` | Add a data field at the end |
+| `insert_field(index, field)` | `()` | Insert a field at a position in the field list |
 | `title()` | `Option<&str>` | Title from 245$a (`RecordHelpers`) |
 | `author()` | `Option<&str>` | Author from 100/110/111 (`RecordHelpers`) |
 | `isbns()` | `Vec<&str>` | All ISBNs (`RecordHelpers`) |

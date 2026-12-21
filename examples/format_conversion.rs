@@ -81,8 +81,8 @@ fn default_leader() -> Leader {
 
 fn create_sample_record() -> Record {
     Record::builder(default_leader())
-        .control_field_str("001", "ocm12345678")
-        .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("001", "ocm12345678")
+        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Rust systems programming /")

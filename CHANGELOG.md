@@ -42,13 +42,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sudoc`, and `uniformtitle` are `format_field()` text; `isbn` is digits only; `issnl` reads
   022 `$l`; `pubyear` is `$c` as cataloged. `subjects`, `notes`, `series`, `location`,
   `physicaldescription`, and `addedentries` return lists of `Field` with pymarc's tags.
-- Rust: field tags are `mrrc::Tag` (in `Field::tag` and as the keys of a record's field maps),
-  which stores a three-character tag without a heap allocation, derefs to `str`, and compares
-  with strings. `Field::new`, `Field::builder`, and `add_control_field` take `impl Into<Tag>`, so
+- Rust: field tags are `mrrc::Tag` (in `Field::tag` and `ControlField::tag`), which stores a
+  three-character tag without a heap allocation, derefs to `str`, and compares with strings.
+  `Field::new`, `Field::builder`, and `add_control_field` take `impl Into<Tag>`, so
   `Field::new("245", '1', '0')` needs no `.to_string()`.
+- Rust: `Record`, `AuthorityRecord`, and `HoldingsRecord` hold one ordered list of fields.
+  `fields()` returns `&[VariableField]` (control and data); `data_fields()`, `control_fields()`,
+  `get_fields(tag)`, and the role accessors return iterators; `insert_field`,
+  `remove_field(index)`, `add_ordered_field`, and `add_grouped_field` work by position. The
+  public `fields` and `control_fields` members, `fields_by_tag`, `control_field_str`, and the
+  authority and holdings role adders are removed: use `add_field` and `get_fields`. With serde,
+  a record's fields serialize as one list. `MarcRecord`, and so `RecordHelpers`, can be
+  implemented only by mrrc's record types, and `MarcRecord::control_fields_iter` is replaced by
+  `control_fields()`.
+- Python: `get_fields(*tags)`, `subjects`, `notes`, `series`, and `addedentries` return fields in
+  record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
+  insert where pymarc does; an insertion before the end invalidates field handles.
 
 ### Fixed
 
+- Records keep their field order when a tag repeats with other fields in between: 423 701 423
+  701 was read and written as 423 423 701 701. Every reader keeps the input order and every
+  writer writes it, except MARCXML, which writes control fields first. Reported by @fredericd
+  (#496).
+- The MARCXML reader keeps control fields in place among data fields, and the ISO 2709 writers
+  no longer drop control fields tagged 010 or above.
 - A default leader now declares Unicode (position 09 = `a`) instead of MARC-8. `MarcWriter`
   serializes field values as UTF-8, so records built from `Leader::default()` or Python's
   `mrrc.Leader()` previously went out claiming an encoding they were not in.
@@ -121,7 +139,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump crossbeam-channel from 0.5.16 to 0.5.17
 - Bump docker/setup-qemu-action from 4.2.0 to 4.4.0
 - Bump flate2 from 1.1.9 to 1.1.10
-- Bump indexmap from 2.14.0 to 2.14.2
+- Remove indexmap and foldhash, which held the per-tag field maps
 - Bump insta from 1.48.0 to 1.49.0
 - Bump mkdocs-material from 9.7.6 to 9.7.7
 - Bump mkdocstrings from 1.0.4 to 1.0.8 (1.0.6 on Python 3.10)

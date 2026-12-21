@@ -30,11 +30,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut original_record = Record::new(leader);
 
     // Add control fields
-    original_record.add_control_field("001", "roundtrip-001".to_string());
-    original_record.add_control_field(
-        "008",
-        "040520s2023    xxu           000 0 eng  ".to_string(),
-    );
+    original_record.add_control_field("001", "roundtrip-001");
+    original_record.add_control_field("008", "040520s2023    xxu           000 0 eng  ");
 
     // Add ISBN
     let mut f020 = Field::new("020", ' ', ' ');
@@ -56,15 +53,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("=== Original MARC Record ===");
     println!(
         "Title fields: {}",
-        original_record.fields_by_tag("245").count()
+        original_record.get_fields("245").count()
     );
     println!(
         "Creator fields: {}",
-        original_record.fields_by_tag("100").count()
+        original_record.get_fields("100").count()
     );
     println!(
         "Identifier fields: {}",
-        original_record.fields_by_tag("020").count()
+        original_record.get_fields("020").count()
     );
 
     // Step 1: Convert MARC → BIBFRAME
@@ -84,20 +81,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("\n=== Round-Trip Results ===");
     println!(
         "Title fields preserved: {}",
-        recovered_record.fields_by_tag("245").count()
+        recovered_record.get_fields("245").count()
     );
     println!(
         "Creator fields preserved: {}",
-        recovered_record.fields_by_tag("100").count()
+        recovered_record.get_fields("100").count()
     );
     println!(
         "Identifier fields preserved: {}",
-        recovered_record.fields_by_tag("020").count()
+        recovered_record.get_fields("020").count()
     );
 
     // Count all fields
-    let original_field_count: usize = original_record.fields().count();
-    let recovered_field_count: usize = recovered_record.fields().count();
+    let original_field_count: usize = original_record.data_fields().count();
+    let recovered_field_count: usize = recovered_record.data_fields().count();
 
     println!("\nTotal fields:");
     println!("  Original: {original_field_count}");

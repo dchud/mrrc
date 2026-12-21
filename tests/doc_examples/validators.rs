@@ -67,8 +67,8 @@ fn fragments_run() {
 
     indicator_validator(field_245()).unwrap();
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500").unwrap())
-        .control_field_str("001", "12345")
-        .control_field_str("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("001", "12345")
+        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
         .field(field_245())
         .build();
     record_structure_validator(record).unwrap();

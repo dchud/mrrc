@@ -65,13 +65,11 @@ fn op_extract(path: &Path) -> (usize, f64) {
         }
         // Control fields: their value is the data string itself (the wrapper's
         // `field.value()` returns `_data` for control fields).
-        for values in record.control_fields.values() {
-            for value in values {
-                acc += value.len();
-            }
+        for control in record.control_fields() {
+            acc += control.value.len();
         }
         // Data fields: value is the trimmed subfield values, space-joined.
-        for field in record.fields() {
+        for field in record.data_fields() {
             acc += field.value().len();
         }
     }

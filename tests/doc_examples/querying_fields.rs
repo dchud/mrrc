@@ -13,7 +13,7 @@ mod basic_field_access {
 
         while let Some(record) = reader.read_record()? {
             // Get all fields with a tag
-            for field in record.fields_by_tag("650") {
+            for field in record.get_fields("650") {
                 if let Some(subject) = field.get_subfield('a') {
                     println!("{subject}");
                 }
@@ -54,7 +54,7 @@ fn filtering_by_indicators(record: Record) {
     // --8<-- [start:filtering-by-indicators]
     // Manual filtering by indicators
     let lcsh_subjects: Vec<_> = record
-        .fields_by_tag("650")
+        .get_fields("650")
         .filter(|f| f.indicator2 == '0') // LCSH
         .collect();
 
@@ -106,7 +106,7 @@ mod combining_queries {
     fn find_lcsh_subjects_with_subdivision(record: &Record) -> Vec<String> {
         let mut results = Vec::new();
 
-        for field in record.fields_by_tag("650") {
+        for field in record.get_fields("650") {
             // Must be LCSH (indicator2 = 0)
             if field.indicator2 != '0' {
                 continue;
@@ -147,7 +147,7 @@ mod complete_example {
 
         while let Some(record) = reader.read_record()? {
             // Check LCSH subjects
-            for field in record.fields_by_tag("650") {
+            for field in record.get_fields("650") {
                 if field.indicator2 != '0' {
                     continue;
                 }

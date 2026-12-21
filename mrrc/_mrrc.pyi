@@ -291,10 +291,42 @@ class Record:
         ...
     def set_leader(self, leader: Leader) -> None: ...
     def add_field(self, field: Field) -> None:
-        """Add a data field to the record."""
+        """Add a data field at the end of the record."""
+        ...
+    def add_ordered_field(self, field: Field) -> int:
+        """Insert a data field before the first field whose tag sorts after
+        it, as pymarc's ``add_ordered_field`` does. Returns the index the
+        field was inserted at.
+
+        An insertion before the end invalidates outstanding field handles.
+        """
+        ...
+    def add_grouped_field(self, field: Field) -> int:
+        """Insert a data field before the first field whose tag's first
+        digit sorts after it, as pymarc's ``add_grouped_field`` does.
+        Returns the index the field was inserted at.
+
+        An insertion before the end invalidates outstanding field handles.
+        """
+        ...
+    def add_ordered_control_field(self, tag: str, value: str) -> int:
+        """Insert a control field where ``add_ordered_field`` places a
+        field. Returns the index the field was inserted at.
+
+        Raises:
+            ValueError: If tag is not 3 characters
+        """
+        ...
+    def add_grouped_control_field(self, tag: str, value: str) -> int:
+        """Insert a control field where ``add_grouped_field`` places a
+        field. Returns the index the field was inserted at.
+
+        Raises:
+            ValueError: If tag is not 3 characters
+        """
         ...
     def add_control_field(self, tag: str, value: str) -> None:
-        """Add a control field (000-009).
+        """Add a control field (000-009) at the end of the record.
 
         Args:
             tag: 3-character field tag
@@ -315,48 +347,63 @@ class Record:
         """
         ...
     def control_fields(self) -> list[tuple[str, str]]:
-        """Get all control fields as (tag, value) tuples.
+        """Get all control fields as (tag, value) tuples, in record order.
 
         Repeated tags (e.g., multiple 007 fields) produce multiple entries.
         """
         ...
     def control_field_values(self, tag: str) -> list[str]:
-        """Get all values for a control field tag.
+        """Get all values for a control field tag, in record order.
 
         Returns all values for tags that may be repeated (e.g., 006, 007).
         Returns an empty list if the tag doesn't exist.
         """
         ...
-    def get_field(self, tag: str) -> Field | None: ...
+    def get_field(self, tag: str) -> Field | None:
+        """Get the first data field with given tag, in record order."""
+        ...
     def get_field_or_err(self, tag: str) -> Field:
         """Get first field with given tag, raising ``mrrc.FieldNotFound``
         (E105) when the tag is not present."""
         ...
-    def get_fields(self, tag: str) -> list[Field]: ...
+    def get_fields(self, tag: str) -> list[Field]:
+        """Get all data fields with given tag, in record order."""
+        ...
+    def first_entry(self, tag: str) -> tuple[int, str | Field] | None:
+        """The first field with ``tag``, control or data, as an
+        ``(index, item)`` pair, or None. ``index`` is the field's position
+        in the record; ``item`` is the value for a control field and a
+        ``Field`` for a data field."""
+        ...
+    def first_field_entry(self, tag: str) -> tuple[int, Field] | None:
+        """The first data field with ``tag`` as an ``(index, field)`` pair,
+        or None. ``index`` is the field's position in the record."""
+        ...
     def field_entries(self, *tags: str) -> list[tuple[str, int, str | Field]]:
-        """Fields with any of ``tags``, grouped by tag in argument order, as
-        ``(tag, occurrence, item)`` tuples. ``item`` is the value for a
-        control field and a ``Field`` for a data field; ``occurrence`` is
-        the zero-based index among fields with that tag."""
+        """Fields with any of ``tags``, control or data, in record order, as
+        ``(tag, index, item)`` tuples. ``index`` is the field's position in
+        the record; ``item`` is the value for a control field and a
+        ``Field`` for a data field. With no tags, every field."""
         ...
     def tag_group_entries(self, group: str) -> list[tuple[int, Field]]:
         """Data fields in one of pymarc's Record property tag groups
         (``"subjects"``, ``"addedentries"``, ``"series"``, or ``"notes"``),
-        as ``(occurrence, field)`` pairs in the order their tags first
-        appear in the record. Raises ``ValueError`` for any other group."""
+        as ``(index, field)`` pairs in record order. ``index`` is the
+        field's position in the record. Raises ``ValueError`` for any other
+        group."""
         ...
     def fields(self) -> list[Field]:
-        """Get all fields in the record."""
+        """Get all data fields in the record, in record order."""
         ...
     def remove_field(self, tag: str) -> list[Field]:
-        """Remove all fields with a given tag, returning them.
+        """Remove all data fields with a given tag, returning them.
 
         Invalidates outstanding field handles when anything was removed.
         """
         ...
     def remove_field_at(self, tag: str, occurrence: int) -> Field | None:
         """Remove the single data field at (tag, occurrence), where
-        occurrence is the zero-based index among fields with that tag.
+        occurrence is the zero-based index among data fields with that tag.
 
         Returns the removed field, or None if no field exists at that
         position. Invalidates outstanding field handles on removal.
@@ -375,6 +422,14 @@ class Record:
         position. Invalidates outstanding field handles on removal.
         """
         ...
+    def remove_at(self, index: int) -> str | Field | None:
+        """Remove the field at ``index``, the field's position in the record.
+
+        Returns its value for a control field, a ``Field`` for a data
+        field, or None if ``index`` is out of range. Invalidates
+        outstanding field handles on removal.
+        """
+        ...
     @property
     def version(self) -> int:
         """Change counter bumped by every change to the record's fields.
@@ -385,30 +440,29 @@ class Record:
         ...
     @property
     def removed_at(self) -> int:
-        """The ``version`` of the most recent field removal.
+        """The ``version`` of the most recent change that shifted field
+        positions: a removal, or an insertion before the end.
 
         Field handles that last read or wrote their field before it raise
         ``mrrc.StaleFieldError``.
         """
         ...
-    def field_at(self, tag: str, occurrence: int) -> Field | None:
-        """Get a copy of the field at (tag, occurrence), where occurrence
-        is the zero-based index among fields with that tag."""
+    def field_at(self, index: int) -> Field | None:
+        """Get a copy of the data field at ``index``, the field's position
+        in the record. None if ``index`` is out of range or holds a control
+        field."""
         ...
-    def replace_field_at(
-        self, tag: str, occurrence: int, field: Field
-    ) -> bool:
-        """Replace the field at (tag, occurrence). Returns False if no
-        field exists at that position."""
+    def replace_field_at(self, index: int, field: Field) -> bool:
+        """Replace the data field at ``index``. Returns False if ``index``
+        is out of range or holds a control field."""
         ...
-    def control_field_value_at(self, tag: str, occurrence: int) -> str | None:
-        """Get the control field value at (tag, occurrence)."""
+    def control_field_value_at(self, index: int) -> str | None:
+        """Get the value of the control field at ``index``. None if
+        ``index`` is out of range or holds a data field."""
         ...
-    def set_control_field_value_at(
-        self, tag: str, occurrence: int, value: str
-    ) -> bool:
-        """Replace the control field value at (tag, occurrence). Returns
-        False if no value exists at that position."""
+    def set_control_field_value_at(self, index: int, value: str) -> bool:
+        """Replace the value of the control field at ``index``. Returns
+        False if ``index`` is out of range or holds a data field."""
         ...
     def fields_by_indicator(
         self,
@@ -533,7 +587,14 @@ class AuthorityRecord:
         """Heading linking entries (7XX fields)."""
         ...
     def get_fields(self, tag: str) -> list[Field] | None:
-        """All fields matching ``tag``, or ``None`` when none match."""
+        """All data fields matching ``tag``, in record order, or ``None``
+        when none match."""
+        ...
+    def fields(self) -> list[Field]:
+        """All data fields, in record order."""
+        ...
+    def control_fields(self) -> list[tuple[str, str]]:
+        """All control fields as (tag, value) tuples, in record order."""
         ...
     def get_field(self, tag: str) -> Field | None: ...
     def get_field_or_err(self, tag: str) -> Field:
@@ -598,7 +659,14 @@ class HoldingsRecord:
         """Index textual holdings fields (868)."""
         ...
     def get_fields(self, tag: str) -> list[Field] | None:
-        """All fields matching ``tag``, or ``None`` when none match."""
+        """All data fields matching ``tag``, in record order, or ``None``
+        when none match."""
+        ...
+    def fields(self) -> list[Field]:
+        """All data fields, in record order."""
+        ...
+    def control_fields(self) -> list[tuple[str, str]]:
+        """All control fields as (tag, value) tuples, in record order."""
         ...
     def get_field(self, tag: str) -> Field | None: ...
     def get_field_or_err(self, tag: str) -> Field:

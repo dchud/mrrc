@@ -5,30 +5,41 @@
 //! They are linked to bibliographic records but maintain separate MARC records.
 
 use crate::leader::Leader;
-use crate::marc_record::MarcRecord;
-use crate::record::{Field, TagIndexMap};
+use crate::marc_record::{MarcRecord, sealed::FieldStorage};
+use crate::record::{Field, VariableField};
 use crate::record_helpers::control_field_char_at;
 use crate::tag::Tag;
 use serde::{Deserialize, Serialize};
 
 /// A MARC Holdings record (Type x/y/v/u, Leader/06)
 ///
-/// Fields are stored in insertion order using `IndexMap`, preserving the order
-/// in which fields were added to the record.
+/// Like [`Record`](crate::Record), a holdings record holds one list of
+/// fields, control fields and data fields together, in record order. The role
+/// accessors, such as [`locations`](Self::locations), select fields from that
+/// list by tag.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HoldingsRecord {
     /// Record leader (24 bytes)
     pub leader: Leader,
-    /// Control fields (000-009) - preserves insertion order
-    /// Multiple values per tag are supported (e.g., repeated 006/007 fields)
-    pub control_fields: TagIndexMap<Vec<String>>,
-    /// Variable fields (010+) - unified storage, preserves insertion order
-    pub fields: TagIndexMap<Vec<Field>>,
+    /// Every field, in record order.
+    fields: Vec<VariableField>,
     /// Non-fatal errors accumulated while parsing this record. Always
     /// empty in `RecoveryMode::Strict`. Wrapped in `Arc` so cloning is
     /// cheap. Skipped during serialization.
     #[serde(skip)]
     pub errors: std::sync::Arc<Vec<crate::error::MarcError>>,
+}
+
+impl FieldStorage for HoldingsRecord {
+    #[inline]
+    fn storage(&self) -> &Vec<VariableField> {
+        &self.fields
+    }
+
+    #[inline]
+    fn storage_mut(&mut self) -> &mut Vec<VariableField> {
+        &mut self.fields
+    }
 }
 
 /// Type of holdings record (Leader/06)
@@ -93,10 +104,16 @@ impl HoldingsRecord {
     /// Create a new holdings record with the given leader
     #[must_use]
     pub fn new(leader: Leader) -> Self {
+        HoldingsRecord::with_capacity(leader, 0)
+    }
+
+    /// Create a new holdings record with room for `capacity` fields before
+    /// its field list reallocates.
+    #[must_use]
+    pub fn with_capacity(leader: Leader, capacity: usize) -> Self {
         HoldingsRecord {
             leader,
-            control_fields: TagIndexMap::default(),
-            fields: TagIndexMap::default(),
+            fields: Vec::with_capacity(capacity),
             errors: crate::error::empty_errors_arc(),
         }
     }
@@ -109,186 +126,76 @@ impl HoldingsRecord {
         }
     }
 
-    /// Add a control field
-    pub fn add_control_field(&mut self, tag: impl Into<Tag>, value: String) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value);
-    }
+    crate::marc_record::record_field_methods!();
 
-    /// Get the first control field value for a tag
+    /// Iterate over the location fields (852), in record order
     #[must_use]
-    pub fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
+    pub fn locations(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("852")
     }
 
-    /// Add a location field (852)
-    pub fn add_location(&mut self, field: Field) {
-        self.fields.entry("852".into()).or_default().push(field);
-    }
-
-    /// Get location fields (852)
+    /// Iterate over the captions and pattern fields for basic units (853), in record order
     #[must_use]
-    pub fn locations(&self) -> &[Field] {
-        self.fields.get("852").map_or(&[], Vec::as_slice)
+    pub fn captions_basic(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("853")
     }
 
-    /// Add a captions and pattern field for basic units (853)
-    pub fn add_captions_basic(&mut self, field: Field) {
-        self.fields.entry("853".into()).or_default().push(field);
-    }
-
-    /// Get captions and pattern fields for basic units (853)
+    /// Iterate over the captions and pattern fields for supplements (854), in record order
     #[must_use]
-    pub fn captions_basic(&self) -> &[Field] {
-        self.fields.get("853").map_or(&[], Vec::as_slice)
+    pub fn captions_supplements(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("854")
     }
 
-    /// Add a captions and pattern field for supplements (854)
-    pub fn add_captions_supplements(&mut self, field: Field) {
-        self.fields.entry("854".into()).or_default().push(field);
-    }
-
-    /// Get captions and pattern fields for supplements (854)
+    /// Iterate over the captions and pattern fields for indexes (855), in record order
     #[must_use]
-    pub fn captions_supplements(&self) -> &[Field] {
-        self.fields.get("854").map_or(&[], Vec::as_slice)
+    pub fn captions_indexes(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("855")
     }
 
-    /// Add a captions and pattern field for indexes (855)
-    pub fn add_captions_indexes(&mut self, field: Field) {
-        self.fields.entry("855".into()).or_default().push(field);
-    }
-
-    /// Get captions and pattern fields for indexes (855)
+    /// Iterate over the enumeration and chronology fields for basic units (863), in record order
     #[must_use]
-    pub fn captions_indexes(&self) -> &[Field] {
-        self.fields.get("855").map_or(&[], Vec::as_slice)
+    pub fn enumeration_basic(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("863")
     }
 
-    /// Add an enumeration and chronology field for basic units (863)
-    pub fn add_enumeration_basic(&mut self, field: Field) {
-        self.fields.entry("863".into()).or_default().push(field);
-    }
-
-    /// Get enumeration and chronology fields for basic units (863)
+    /// Iterate over the enumeration and chronology fields for supplements (864), in record order
     #[must_use]
-    pub fn enumeration_basic(&self) -> &[Field] {
-        self.fields.get("863").map_or(&[], Vec::as_slice)
+    pub fn enumeration_supplements(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("864")
     }
 
-    /// Add an enumeration and chronology field for supplements (864)
-    pub fn add_enumeration_supplements(&mut self, field: Field) {
-        self.fields.entry("864".into()).or_default().push(field);
-    }
-
-    /// Get enumeration and chronology fields for supplements (864)
+    /// Iterate over the enumeration and chronology fields for indexes (865), in record order
     #[must_use]
-    pub fn enumeration_supplements(&self) -> &[Field] {
-        self.fields.get("864").map_or(&[], Vec::as_slice)
+    pub fn enumeration_indexes(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("865")
     }
 
-    /// Add an enumeration and chronology field for indexes (865)
-    pub fn add_enumeration_indexes(&mut self, field: Field) {
-        self.fields.entry("865".into()).or_default().push(field);
-    }
-
-    /// Get enumeration and chronology fields for indexes (865)
+    /// Iterate over the textual holdings fields for basic units (866), in record order
     #[must_use]
-    pub fn enumeration_indexes(&self) -> &[Field] {
-        self.fields.get("865").map_or(&[], Vec::as_slice)
+    pub fn textual_holdings_basic(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("866")
     }
 
-    /// Add a textual holdings field for basic units (866)
-    pub fn add_textual_holdings_basic(&mut self, field: Field) {
-        self.fields.entry("866".into()).or_default().push(field);
-    }
-
-    /// Get textual holdings fields for basic units (866)
+    /// Iterate over the textual holdings fields for supplements (867), in record order
     #[must_use]
-    pub fn textual_holdings_basic(&self) -> &[Field] {
-        self.fields.get("866").map_or(&[], Vec::as_slice)
+    pub fn textual_holdings_supplements(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("867")
     }
 
-    /// Add a textual holdings field for supplements (867)
-    pub fn add_textual_holdings_supplements(&mut self, field: Field) {
-        self.fields.entry("867".into()).or_default().push(field);
-    }
-
-    /// Get textual holdings fields for supplements (867)
+    /// Iterate over the textual holdings fields for indexes (868), in record order
     #[must_use]
-    pub fn textual_holdings_supplements(&self) -> &[Field] {
-        self.fields.get("867").map_or(&[], Vec::as_slice)
+    pub fn textual_holdings_indexes(&self) -> impl DoubleEndedIterator<Item = &Field> + Clone {
+        self.get_fields("868")
     }
 
-    /// Add a textual holdings field for indexes (868)
-    pub fn add_textual_holdings_indexes(&mut self, field: Field) {
-        self.fields.entry("868".into()).or_default().push(field);
-    }
-
-    /// Get textual holdings fields for indexes (868)
+    /// Iterate over the item information fields (876-878) with a given
+    /// tag, in record order
     #[must_use]
-    pub fn textual_holdings_indexes(&self) -> &[Field] {
-        self.fields.get("868").map_or(&[], Vec::as_slice)
-    }
-
-    /// Add an item information field (876-878)
-    pub fn add_item_information(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get item information fields by tag
-    #[must_use]
-    pub fn get_item_information(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(Vec::as_slice)
-    }
-
-    /// Add a field
-    pub fn add_field(&mut self, field: Field) {
-        self.fields
-            .entry(field.tag.clone())
-            .or_default()
-            .push(field);
-    }
-
-    /// Get fields by tag
-    #[must_use]
-    pub fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(Vec::as_slice)
-    }
-
-    /// Get the first field with the given tag.
-    ///
-    /// Inherent shim that delegates to the [`MarcRecord`] trait method
-    /// so callers don't need the trait in scope for this common
-    /// accessor.
-    #[must_use]
-    pub fn get_field(&self, tag: &str) -> Option<&Field> {
-        MarcRecord::get_field(self, tag)
-    }
-
-    /// Get the first field with the given tag, returning
-    /// [`crate::MarcError::FieldNotFound`] (E105) when the tag is not
-    /// present.
-    ///
-    /// Inherent shim that delegates to the [`MarcRecord`] trait's
-    /// default `get_field_or_err`; the typed error carries
-    /// `field_tag` and `record_control_number` (read from the 001
-    /// control field) for diagnostic context.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`crate::MarcError::FieldNotFound`] when no field with
-    /// `tag` is present in the record.
-    pub fn get_field_or_err(&self, tag: &str) -> crate::error::Result<&Field> {
-        MarcRecord::get_field_or_err(self, tag)
+    pub fn get_item_information<'a>(
+        &'a self,
+        tag: &str,
+    ) -> impl DoubleEndedIterator<Item = &'a Field> + Clone + use<'a> {
+        self.get_fields(tag)
     }
 
     /// Get holdings type from leader
@@ -362,36 +269,6 @@ impl MarcRecord for HoldingsRecord {
     fn leader_mut(&mut self) -> &mut Leader {
         &mut self.leader
     }
-
-    fn add_control_field(&mut self, tag: impl Into<Tag>, value: impl Into<String>) {
-        self.control_fields
-            .entry(tag.into())
-            .or_default()
-            .push(value.into());
-    }
-
-    fn get_control_field(&self, tag: &str) -> Option<&str> {
-        self.control_fields
-            .get(tag)
-            .and_then(|v| v.first())
-            .map(String::as_str)
-    }
-
-    fn control_fields_iter(&self) -> Box<dyn Iterator<Item = (&str, &str)> + '_> {
-        Box::new(self.control_fields.iter().flat_map(|(tag, values)| {
-            values
-                .iter()
-                .map(move |value| (tag.as_str(), value.as_str()))
-        }))
-    }
-
-    fn get_fields(&self, tag: &str) -> Option<&[Field]> {
-        self.fields.get(tag).map(std::vec::Vec::as_slice)
-    }
-
-    fn get_field(&self, tag: &str) -> Option<&Field> {
-        self.fields.get(tag).and_then(|v| v.first())
-    }
 }
 
 /// Builder for fluently constructing holdings records
@@ -403,89 +280,12 @@ pub struct HoldingsRecordBuilder {
 impl HoldingsRecordBuilder {
     /// Add a control field
     #[must_use]
-    pub fn control_field(mut self, tag: impl Into<Tag>, value: String) -> Self {
+    pub fn control_field(mut self, tag: impl Into<Tag>, value: impl Into<String>) -> Self {
         self.record.add_control_field(tag, value);
         self
     }
 
-    /// Add a location field (852)
-    #[must_use]
-    pub fn location(mut self, field: Field) -> Self {
-        self.record.add_location(field);
-        self
-    }
-
-    /// Add a captions and pattern field for basic units (853)
-    #[must_use]
-    pub fn captions_basic(mut self, field: Field) -> Self {
-        self.record.add_captions_basic(field);
-        self
-    }
-
-    /// Add a captions and pattern field for supplements (854)
-    #[must_use]
-    pub fn captions_supplements(mut self, field: Field) -> Self {
-        self.record.add_captions_supplements(field);
-        self
-    }
-
-    /// Add a captions and pattern field for indexes (855)
-    #[must_use]
-    pub fn captions_indexes(mut self, field: Field) -> Self {
-        self.record.add_captions_indexes(field);
-        self
-    }
-
-    /// Add an enumeration and chronology field for basic units (863)
-    #[must_use]
-    pub fn enumeration_basic(mut self, field: Field) -> Self {
-        self.record.add_enumeration_basic(field);
-        self
-    }
-
-    /// Add an enumeration and chronology field for supplements (864)
-    #[must_use]
-    pub fn enumeration_supplements(mut self, field: Field) -> Self {
-        self.record.add_enumeration_supplements(field);
-        self
-    }
-
-    /// Add an enumeration and chronology field for indexes (865)
-    #[must_use]
-    pub fn enumeration_indexes(mut self, field: Field) -> Self {
-        self.record.add_enumeration_indexes(field);
-        self
-    }
-
-    /// Add a textual holdings field for basic units (866)
-    #[must_use]
-    pub fn textual_holdings_basic(mut self, field: Field) -> Self {
-        self.record.add_textual_holdings_basic(field);
-        self
-    }
-
-    /// Add a textual holdings field for supplements (867)
-    #[must_use]
-    pub fn textual_holdings_supplements(mut self, field: Field) -> Self {
-        self.record.add_textual_holdings_supplements(field);
-        self
-    }
-
-    /// Add a textual holdings field for indexes (868)
-    #[must_use]
-    pub fn textual_holdings_indexes(mut self, field: Field) -> Self {
-        self.record.add_textual_holdings_indexes(field);
-        self
-    }
-
-    /// Add an item information field
-    #[must_use]
-    pub fn item_information(mut self, field: Field) -> Self {
-        self.record.add_item_information(field);
-        self
-    }
-
-    /// Add a field to `other_fields`
+    /// Add a data field
     #[must_use]
     pub fn add_field(mut self, field: Field) -> Self {
         self.record.add_field(field);
@@ -526,18 +326,15 @@ mod tests {
     fn test_create_holdings_record() {
         let leader = create_test_leader();
         let record = HoldingsRecord::new(leader);
-        assert!(record.locations().is_empty());
-        assert!(record.textual_holdings_basic().is_empty());
+        assert!(record.locations().next().is_none());
+        assert!(record.textual_holdings_basic().next().is_none());
     }
 
     #[test]
     fn test_holdings_record_builder() {
         let leader = create_test_leader();
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008",
-                "000101n| a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "000101n| a azannaabn          |a aaa      ")
             .build();
 
         assert_eq!(
@@ -573,10 +370,7 @@ mod tests {
 
         // Received and complete (position 6 = '1')
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008",
-                "0001011 a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "0001011 a azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.acquisition_status(),
@@ -585,10 +379,7 @@ mod tests {
 
         // On order (position 6 = '2')
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008",
-                "0001012 a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "0001012 a azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.acquisition_status(),
@@ -597,10 +388,7 @@ mod tests {
 
         // Received and incomplete (position 6 = '3')
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008",
-                "0001013 a azannaabn          |a aaa      ".to_string(),
-            )
+            .control_field("008", "0001013 a azannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.acquisition_status(),
@@ -614,7 +402,7 @@ mod tests {
 
         // Purchase (position 7 = 'p')
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field("008", "00010n1pzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1pzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -623,7 +411,7 @@ mod tests {
 
         // Gift (position 7 = 'g')
         let record = HoldingsRecord::builder(leader)
-            .control_field("008", "00010n1gzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1gzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -656,10 +444,10 @@ mod tests {
             }],
         };
 
-        let record = HoldingsRecord::builder(leader).location(location).build();
+        let record = HoldingsRecord::builder(leader).add_field(location).build();
 
-        assert_eq!(record.locations().len(), 1);
-        assert_eq!(record.locations()[0].tag, "852");
+        assert_eq!(record.locations().count(), 1);
+        assert_eq!(record.locations().next().unwrap().tag, "852");
     }
 
     #[test]
@@ -675,13 +463,15 @@ mod tests {
             }],
         };
 
-        let record = HoldingsRecord::builder(leader)
-            .textual_holdings_basic(holdings)
-            .build();
+        let record = HoldingsRecord::builder(leader).add_field(holdings).build();
 
-        assert_eq!(record.textual_holdings_basic().len(), 1);
+        assert_eq!(record.textual_holdings_basic().count(), 1);
         assert_eq!(
-            record.textual_holdings_basic()[0].get_subfield('a'),
+            record
+                .textual_holdings_basic()
+                .next()
+                .unwrap()
+                .get_subfield('a'),
             Some("v.1 (1990)-v.10 (2000)")
         );
     }
@@ -691,8 +481,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001", "ocm00123456".to_string());
-        record.add_control_field("005", "20250101".to_string());
+        record.add_control_field("001", "ocm00123456");
+        record.add_control_field("005", "20250101");
 
         assert_eq!(record.get_control_field("001"), Some("ocm00123456"));
         assert_eq!(record.get_control_field("005"), Some("20250101"));
@@ -708,7 +498,7 @@ mod tests {
 
         // 008 field too short
         let record = HoldingsRecord::builder(leader)
-            .control_field("008", "000".to_string())
+            .control_field("008", "000")
             .build();
         assert_eq!(record.acquisition_status(), None);
     }
@@ -719,7 +509,7 @@ mod tests {
 
         // Unknown
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field("008", "00010n1uzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1uzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -728,7 +518,7 @@ mod tests {
 
         // Free
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field("008", "00010n1fzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1fzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -737,7 +527,7 @@ mod tests {
 
         // Legal deposit
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field("008", "00010n1lzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1lzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -746,7 +536,7 @@ mod tests {
 
         // Membership
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field("008", "00010n1mzannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1mzannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -755,7 +545,7 @@ mod tests {
 
         // Exchange
         let record = HoldingsRecord::builder(leader)
-            .control_field("008", "00010n1ezannaabn          |a aaa      ".to_string())
+            .control_field("008", "00010n1ezannaabn          |a aaa      ")
             .build();
         assert_eq!(
             record.method_of_acquisition(),
@@ -769,28 +559,19 @@ mod tests {
 
         // Incomplete
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008",
-                "0000001pzzzzzzzz2                       ".to_string(),
-            )
+            .control_field("008", "0000001pzzzzzzzz2                       ")
             .build();
         assert_eq!(record.completeness(), Some(Completeness::Incomplete));
 
         // Scattered
         let record = HoldingsRecord::builder(leader.clone())
-            .control_field(
-                "008",
-                "0000001pzzzzzzzz3                       ".to_string(),
-            )
+            .control_field("008", "0000001pzzzzzzzz3                       ")
             .build();
         assert_eq!(record.completeness(), Some(Completeness::Scattered));
 
         // Not applicable
         let record = HoldingsRecord::builder(leader)
-            .control_field(
-                "008",
-                "0000001pzzzzzzzz4                       ".to_string(),
-            )
+            .control_field("008", "0000001pzzzzzzzz4                       ")
             .build();
         assert_eq!(record.completeness(), Some(Completeness::NotApplicable));
     }
@@ -820,14 +601,14 @@ mod tests {
         };
 
         let record = HoldingsRecord::builder(leader)
-            .captions_basic(caption_field)
-            .enumeration_basic(enum_field)
+            .add_field(caption_field)
+            .add_field(enum_field)
             .build();
 
-        assert_eq!(record.captions_basic().len(), 1);
-        assert_eq!(record.enumeration_basic().len(), 1);
-        assert_eq!(record.captions_basic()[0].tag, "853");
-        assert_eq!(record.enumeration_basic()[0].tag, "863");
+        assert_eq!(record.captions_basic().count(), 1);
+        assert_eq!(record.enumeration_basic().count(), 1);
+        assert_eq!(record.captions_basic().next().unwrap().tag, "853");
+        assert_eq!(record.enumeration_basic().next().unwrap().tag, "863");
     }
 
     #[test]
@@ -855,13 +636,16 @@ mod tests {
         };
 
         let record = HoldingsRecord::builder(leader)
-            .item_information(item_876)
-            .item_information(item_877)
+            .add_field(item_876)
+            .add_field(item_877)
             .build();
 
-        assert!(record.get_item_information("876").is_some());
-        assert!(record.get_item_information("877").is_some());
-        assert_eq!(record.get_item_information("876").unwrap().len(), 1);
+        assert!(record.get_item_information("876").next().is_some());
+        assert!(record.get_item_information("877").next().is_some());
+        assert_eq!(
+            record.get_item_information("876").collect::<Vec<_>>().len(),
+            1
+        );
     }
 
     #[test]
@@ -880,8 +664,8 @@ mod tests {
 
         let record = HoldingsRecord::builder(leader).add_field(field_500).build();
 
-        assert!(record.get_fields("500").is_some());
-        assert_eq!(record.get_fields("500").unwrap()[0].tag, "500");
+        assert!(record.get_field("500").is_some());
+        assert_eq!(record.get_fields("500").collect::<Vec<_>>()[0].tag, "500");
     }
 
     #[test]
@@ -924,8 +708,8 @@ mod tests {
                 value: "BRANCH".to_string(),
             }],
         };
-        record.add_location(field_a);
-        record.add_location(field_b);
+        record.add_field(field_a);
+        record.add_field(field_b);
 
         let got = record.get_field("852").expect("852 field present");
         assert_eq!(got.get_subfield('a'), Some("MAIN"));
@@ -951,7 +735,7 @@ mod tests {
                 value: "MAIN".to_string(),
             }],
         };
-        record.add_location(field);
+        record.add_field(field);
 
         let got = record.get_field_or_err("852").expect("852 field present");
         assert_eq!(got.get_subfield('a'), Some("MAIN"));
@@ -961,7 +745,7 @@ mod tests {
     fn get_field_or_err_returns_field_not_found_with_context() {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
-        record.add_control_field("001", "h00123456".to_string());
+        record.add_control_field("001", "h00123456");
 
         let err = record
             .get_field_or_err("999")

@@ -8,7 +8,7 @@ fn record() -> mrrc::Result<()> {
 
     // Create with builder
     let record = Record::builder(Leader::from_bytes(b"00000nam a2200000 i 4500")?)
-        .control_field_str("001", "123456789")
+        .control_field("001", "123456789")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Title")
@@ -21,7 +21,7 @@ fn record() -> mrrc::Result<()> {
         println!("{title}");
     }
 
-    for field in record.fields_by_tag("650") {
+    for field in record.get_fields("650") {
         if let Some(subject) = field.get_subfield('a') {
             println!("Subject: {subject}");
         }
@@ -36,8 +36,8 @@ fn record_builder(leader: Leader, title_field: Field, author_field: Field) -> Re
     use mrrc::Record;
 
     let record = Record::builder(leader)
-        .control_field_str("001", "12345")
-        .control_field_str("008", "040520s2023    xxu")
+        .control_field("001", "12345")
+        .control_field("008", "040520s2023    xxu")
         .field(title_field)
         .field(author_field)
         .build();
@@ -137,8 +137,8 @@ fn authority_record() -> mrrc::Result<()> {
     use mrrc::{AuthorityRecord, Field, Leader};
 
     let record = AuthorityRecord::builder(Leader::from_bytes(b"00000nz  a2200000n  4500")?)
-        .control_field("001", "n12345678".to_string())
-        .heading(
+        .control_field("001", "n12345678")
+        .add_field(
             Field::builder("100", '1', ' ')
                 .subfield_str('a', "Smith, John")
                 .build(),
@@ -154,15 +154,15 @@ fn holdings_record() -> mrrc::Result<()> {
     use mrrc::{Field, HoldingsRecord, Leader};
 
     let record = HoldingsRecord::builder(Leader::from_bytes(b"00000nx  a2200000   4500")?)
-        .control_field("001", "h12345".to_string())
-        .location(
+        .control_field("001", "h12345")
+        .add_field(
             Field::builder("852", ' ', ' ')
                 .subfield_str('a', "Main Library")
                 .build(),
         )
         .build();
     // --8<-- [end:holdings-record]
-    assert_eq!(record.locations().len(), 1);
+    assert_eq!(record.locations().count(), 1);
     Ok(())
 }
 
@@ -307,7 +307,7 @@ fn fragments_run_against_fixtures() {
         .subfield_str('a', "Author")
         .build();
     let built = record_builder(leader_value.clone(), title_field, author_field);
-    assert_eq!(built.fields().count(), 2);
+    assert_eq!(built.data_fields().count(), 2);
     field();
     subfield();
     leader().unwrap();

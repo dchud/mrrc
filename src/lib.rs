@@ -48,7 +48,7 @@
 //!
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
 //! let mut record = Record::new(Leader::default());
-//! record.add_control_field("001", "12345".to_string());
+//! record.add_control_field("001", "12345");
 //!
 //! let mut field = Field::new("245", '1', '0');
 //! field.add_subfield('a', "Test Title".to_string());
@@ -158,6 +158,7 @@ pub mod record_helpers;
 pub mod record_validation;
 pub mod recovery;
 pub mod tag;
+mod tag_groups;
 pub mod validation;
 pub mod writer;
 
@@ -187,7 +188,9 @@ pub use producer_consumer_pipeline::{PipelineConfig, PipelineError, ProducerCons
 #[doc(hidden)]
 pub use reader::parse_record_from_shared_bytes_with_options;
 pub use reader::{MarcReader, parse_record_from_bytes, parse_record_from_shared_bytes};
-pub use record::{Field, FieldBuilder, Record, RecordBuilder, Subfield};
+pub use record::{
+    ControlField, Field, FieldBuilder, Record, RecordBuilder, Subfield, VariableField,
+};
 pub use record_builder_generic::GenericRecordBuilder;
 pub use record_helpers::RecordHelpers;
 pub use record_validation::RecordStructureValidator;

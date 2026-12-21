@@ -21,7 +21,7 @@
 
 use crate::encoding::{MarcEncoding, Utf8Handling};
 use crate::error::{BytesNear, MarcError, Result};
-use crate::record::{Field, Subfield};
+use crate::record::{Field, Subfield, VariableField};
 use crate::recovery::RecoveryMode;
 use crate::tag::Tag;
 use crate::validation::IndicatorValidator;
@@ -695,6 +695,50 @@ pub fn check_directory_field_length(
                 "Field {tag} length exceeds ISO 2709 directory entry limit ({field_length} bytes; max {ISO2709_MAX_DIRECTORY_FIELD_LEN}); cannot fit into the directory entry's 4-digit length field"
             ),
         });
+    }
+    Ok(())
+}
+
+/// Serialize `fields`, in order, into an ISO 2709 directory and data area,
+/// appending one 12-byte entry to `directory` and the field's bytes to
+/// `data` for each field. A control field is written as its value and a data
+/// field as its indicators and subfields, whatever the tag. Directory start
+/// positions count from the beginning of `data`. Shared by the
+/// bibliographic, authority, and holdings writers.
+///
+/// # Errors
+///
+/// Returns [`MarcError::WriterError`] (E404) when a tag is not 3 ASCII bytes
+/// or a field is too long for its directory entry.
+pub(crate) fn write_fields(
+    fields: &[VariableField],
+    directory: &mut Vec<u8>,
+    data: &mut Vec<u8>,
+    record_index: Option<usize>,
+    record_control_number: Option<&str>,
+) -> Result<()> {
+    for field in fields {
+        let tag = field.tag();
+        validate_directory_tag(tag, record_index, record_control_number)?;
+        let start = data.len();
+        match field {
+            VariableField::Control(control) => data.extend_from_slice(control.value.as_bytes()),
+            VariableField::Data(field) => {
+                data.push(field.indicator1 as u8);
+                data.push(field.indicator2 as u8);
+                for subfield in &field.subfields {
+                    data.push(SUBFIELD_DELIMITER);
+                    data.push(subfield.code as u8);
+                    data.extend_from_slice(subfield.value.as_bytes());
+                }
+            },
+        }
+        data.push(FIELD_TERMINATOR);
+        let length = data.len() - start;
+        check_directory_field_length(tag, length, record_index, record_control_number)?;
+        directory.extend_from_slice(tag.as_bytes());
+        push_zero_padded(directory, length, 4);
+        push_zero_padded(directory, start, 5);
     }
     Ok(())
 }

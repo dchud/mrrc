@@ -51,11 +51,9 @@ impl EncodingValidator {
         let mut mixed_encodings = Vec::new();
         let mut inconsistent_field_count = 0usize;
 
-        let control_values = record.control_fields.values().flatten();
+        let control_values = record.control_fields().map(|field| &field.value);
         let subfield_values = record
-            .fields
-            .values()
-            .flatten()
+            .data_fields()
             .flat_map(|field| field.subfields.iter().map(|subfield| &subfield.value));
         for value in control_values.chain(subfield_values) {
             if let Some(enc) = Self::other_encoding_in(value, primary_encoding) {

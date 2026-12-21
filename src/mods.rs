@@ -37,6 +37,13 @@ use quick_xml::events::Event;
 use crate::error::{MarcError, Result};
 use crate::leader::Leader;
 use crate::record::{Field, Record};
+use crate::tag_groups::{TagGroups, TagList};
+
+/// The data-field tags the MODS conversion reads.
+static MODS_TAGS: TagList = TagList::new(&[
+    "020", "022", "041", "100", "110", "245", "260", "300", "500", "520", "650", "651", "700",
+    "710",
+]);
 
 /// Convert a MARC record to MODS XML format.
 ///
@@ -77,119 +84,114 @@ pub fn record_to_mods_xml(record: &Record) -> Result<String> {
     xml.push_str("xmlns:mods=\"http://www.loc.gov/mods/v3\" ");
     xml.push_str("xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n");
 
-    write_titles(&mut xml, record);
-    write_names(&mut xml, record);
+    let fields = TagGroups::new(record.fields(), &MODS_TAGS);
+    write_titles(&mut xml, &fields);
+    write_names(&mut xml, &fields);
     write_type_of_resource(&mut xml, record);
-    write_origin_info(&mut xml, record);
-    write_physical_description(&mut xml, record);
-    write_abstract(&mut xml, record);
-    write_subjects(&mut xml, record);
-    write_identifiers(&mut xml, record);
-    write_language(&mut xml, record);
+    write_origin_info(&mut xml, &fields);
+    write_physical_description(&mut xml, &fields);
+    write_abstract(&mut xml, &fields);
+    write_subjects(&mut xml, &fields);
+    write_identifiers(&mut xml, &fields, record);
+    write_language(&mut xml, &fields);
 
     xml.push_str("</mods>\n");
     Ok(xml)
 }
 
-fn write_titles(xml: &mut String, record: &Record) {
-    if let Some(fields_245) = record.fields.get("245") {
-        for field in fields_245 {
-            xml.push_str("  <mods:titleInfo>\n");
+fn write_titles(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("245") {
+        xml.push_str("  <mods:titleInfo>\n");
 
-            // Title (subfield a)
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "    <mods:title>{}</mods:title>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            // Subtitle (subfield b)
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'b') {
-                writeln!(
-                    xml,
-                    "    <mods:subTitle>{}</mods:subTitle>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            xml.push_str("  </mods:titleInfo>\n");
+        // Title (subfield a)
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "    <mods:title>{}</mods:title>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
+
+        // Subtitle (subfield b)
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'b') {
+            writeln!(
+                xml,
+                "    <mods:subTitle>{}</mods:subTitle>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+        }
+
+        xml.push_str("  </mods:titleInfo>\n");
     }
 }
 
-fn write_names(xml: &mut String, record: &Record) {
+fn write_names(xml: &mut String, fields: &TagGroups) {
     // Personal names (100, 700)
     for tag in &["100", "700"] {
-        if let Some(fields) = record.fields.get(*tag) {
-            for field in fields {
-                if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                    xml.push_str("  <mods:name type=\"personal\">\n");
+        for field in fields.get(tag) {
+            if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+                xml.push_str("  <mods:name type=\"personal\">\n");
+                writeln!(
+                    xml,
+                    "    <mods:namePart>{}</mods:namePart>",
+                    escape_xml(&name_subfield.value)
+                )
+                .ok();
+
+                // Dates (subfield d)
+                if let Some(date_subfield) = field.subfields.iter().find(|s| s.code == 'd') {
                     writeln!(
                         xml,
-                        "    <mods:namePart>{}</mods:namePart>",
-                        escape_xml(&name_subfield.value)
+                        "    <mods:namePart type=\"date\">{}</mods:namePart>",
+                        escape_xml(&date_subfield.value)
                     )
                     .ok();
-
-                    // Dates (subfield d)
-                    if let Some(date_subfield) = field.subfields.iter().find(|s| s.code == 'd') {
-                        writeln!(
-                            xml,
-                            "    <mods:namePart type=\"date\">{}</mods:namePart>",
-                            escape_xml(&date_subfield.value)
-                        )
-                        .ok();
-                    }
-
-                    // Role (subfield e)
-                    if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
-                        writeln!(
-                            xml,
-                            "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
-                            escape_xml(&role_subfield.value)
-                        )
-                        .ok();
-                    } else if *tag == "100" {
-                        xml.push_str(
-                            "    <mods:role><mods:roleTerm>creator</mods:roleTerm></mods:role>\n",
-                        );
-                    }
-
-                    xml.push_str("  </mods:name>\n");
                 }
+
+                // Role (subfield e)
+                if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
+                    writeln!(
+                        xml,
+                        "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
+                        escape_xml(&role_subfield.value)
+                    )
+                    .ok();
+                } else if *tag == "100" {
+                    xml.push_str(
+                        "    <mods:role><mods:roleTerm>creator</mods:roleTerm></mods:role>\n",
+                    );
+                }
+
+                xml.push_str("  </mods:name>\n");
             }
         }
     }
 
     // Corporate names (110, 710)
     for tag in &["110", "710"] {
-        if let Some(fields) = record.fields.get(*tag) {
-            for field in fields {
-                if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                    xml.push_str("  <mods:name type=\"corporate\">\n");
+        for field in fields.get(tag) {
+            if let Some(name_subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+                xml.push_str("  <mods:name type=\"corporate\">\n");
+                writeln!(
+                    xml,
+                    "    <mods:namePart>{}</mods:namePart>",
+                    escape_xml(&name_subfield.value)
+                )
+                .ok();
+
+                // Role (subfield e)
+                if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
                     writeln!(
                         xml,
-                        "    <mods:namePart>{}</mods:namePart>",
-                        escape_xml(&name_subfield.value)
+                        "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
+                        escape_xml(&role_subfield.value)
                     )
                     .ok();
-
-                    // Role (subfield e)
-                    if let Some(role_subfield) = field.subfields.iter().find(|s| s.code == 'e') {
-                        writeln!(
-                            xml,
-                            "    <mods:role><mods:roleTerm>{}</mods:roleTerm></mods:role>",
-                            escape_xml(&role_subfield.value)
-                        )
-                        .ok();
-                    }
-
-                    xml.push_str("  </mods:name>\n");
                 }
+
+                xml.push_str("  </mods:name>\n");
             }
         }
     }
@@ -214,181 +216,165 @@ fn write_type_of_resource(xml: &mut String, record: &Record) {
     .ok();
 }
 
-fn write_origin_info(xml: &mut String, record: &Record) {
-    if let Some(fields) = record.fields.get("260") {
-        for field in fields {
-            xml.push_str("  <mods:originInfo>\n");
+fn write_origin_info(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("260") {
+        xml.push_str("  <mods:originInfo>\n");
 
-            // Place of publication (subfield a)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "    <mods:place><mods:placeTerm>{}</mods:placeTerm></mods:place>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            // Publisher (subfield b)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'b') {
-                writeln!(
-                    xml,
-                    "    <mods:publisher>{}</mods:publisher>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            // Date (subfield c)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'c') {
-                writeln!(
-                    xml,
-                    "    <mods:dateIssued>{}</mods:dateIssued>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            xml.push_str("  </mods:originInfo>\n");
+        // Place of publication (subfield a)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "    <mods:place><mods:placeTerm>{}</mods:placeTerm></mods:place>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
+
+        // Publisher (subfield b)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'b') {
+            writeln!(
+                xml,
+                "    <mods:publisher>{}</mods:publisher>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+        }
+
+        // Date (subfield c)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'c') {
+            writeln!(
+                xml,
+                "    <mods:dateIssued>{}</mods:dateIssued>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+        }
+
+        xml.push_str("  </mods:originInfo>\n");
     }
 }
 
-fn write_physical_description(xml: &mut String, record: &Record) {
-    if let Some(fields) = record.fields.get("300") {
-        for field in fields {
-            xml.push_str("  <mods:physicalDescription>\n");
+fn write_physical_description(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("300") {
+        xml.push_str("  <mods:physicalDescription>\n");
 
-            // Extent (subfield a)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "    <mods:extent>{}</mods:extent>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            // Physical form (subfield b)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'b') {
-                writeln!(
-                    xml,
-                    "    <mods:form>{}</mods:form>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            // Dimensions (subfield c)
-            for subfield in field.subfields.iter().filter(|s| s.code == 'c') {
-                writeln!(
-                    xml,
-                    "    <mods:dimensions>{}</mods:dimensions>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
-
-            xml.push_str("  </mods:physicalDescription>\n");
+        // Extent (subfield a)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "    <mods:extent>{}</mods:extent>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
+
+        // Physical form (subfield b)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'b') {
+            writeln!(
+                xml,
+                "    <mods:form>{}</mods:form>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+        }
+
+        // Dimensions (subfield c)
+        for subfield in field.subfields.iter().filter(|s| s.code == 'c') {
+            writeln!(
+                xml,
+                "    <mods:dimensions>{}</mods:dimensions>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+        }
+
+        xml.push_str("  </mods:physicalDescription>\n");
     }
 }
 
-fn write_abstract(xml: &mut String, record: &Record) {
+fn write_abstract(xml: &mut String, fields: &TagGroups) {
     // Summary/Abstract (520)
-    if let Some(fields) = record.fields.get("520") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "  <mods:abstract>{}</mods:abstract>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
+    for field in fields.get("520") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "  <mods:abstract>{}</mods:abstract>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
     }
 
     // General notes (500)
-    if let Some(fields) = record.fields.get("500") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "  <mods:note>{}</mods:note>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
+    for field in fields.get("500") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "  <mods:note>{}</mods:note>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
     }
 }
 
-fn write_subjects(xml: &mut String, record: &Record) {
+fn write_subjects(xml: &mut String, fields: &TagGroups) {
     // Topical subjects (650)
-    if let Some(fields) = record.fields.get("650") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                xml.push_str("  <mods:subject>\n");
-                writeln!(
-                    xml,
-                    "    <mods:topic>{}</mods:topic>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-                xml.push_str("  </mods:subject>\n");
-            }
+    for field in fields.get("650") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            xml.push_str("  <mods:subject>\n");
+            writeln!(
+                xml,
+                "    <mods:topic>{}</mods:topic>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+            xml.push_str("  </mods:subject>\n");
         }
     }
 
     // Geographic subjects (651)
-    if let Some(fields) = record.fields.get("651") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                xml.push_str("  <mods:subject>\n");
-                writeln!(
-                    xml,
-                    "    <mods:geographic>{}</mods:geographic>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-                xml.push_str("  </mods:subject>\n");
-            }
+    for field in fields.get("651") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            xml.push_str("  <mods:subject>\n");
+            writeln!(
+                xml,
+                "    <mods:geographic>{}</mods:geographic>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
+            xml.push_str("  </mods:subject>\n");
         }
     }
 }
 
-fn write_identifiers(xml: &mut String, record: &Record) {
+fn write_identifiers(xml: &mut String, fields: &TagGroups, record: &Record) {
     // ISBN (020)
-    if let Some(fields) = record.fields.get("020") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "  <mods:identifier type=\"isbn\">{}</mods:identifier>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
+    for field in fields.get("020") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "  <mods:identifier type=\"isbn\">{}</mods:identifier>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
     }
 
     // ISSN (022)
-    if let Some(fields) = record.fields.get("022") {
-        for field in fields {
-            if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
-                writeln!(
-                    xml,
-                    "  <mods:identifier type=\"issn\">{}</mods:identifier>",
-                    escape_xml(&subfield.value)
-                )
-                .ok();
-            }
+    for field in fields.get("022") {
+        if let Some(subfield) = field.subfields.iter().find(|s| s.code == 'a') {
+            writeln!(
+                xml,
+                "  <mods:identifier type=\"issn\">{}</mods:identifier>",
+                escape_xml(&subfield.value)
+            )
+            .ok();
         }
     }
 
     // Control number (001)
-    if let Some(control_001) = record.control_fields.get("001").and_then(|v| v.first()) {
+    if let Some(control_001) = record.get_control_field("001") {
         writeln!(
             xml,
             "  <mods:identifier type=\"local\">{}</mods:identifier>",
@@ -398,23 +384,21 @@ fn write_identifiers(xml: &mut String, record: &Record) {
     }
 }
 
-fn write_language(xml: &mut String, record: &Record) {
-    if let Some(fields) = record.fields.get("041") {
-        for field in fields {
-            for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
-                xml.push_str("  <mods:language>\n");
-                let langs: Vec<&str> = subfield.value.split_whitespace().collect();
-                for lang in langs {
-                    if !lang.is_empty() {
-                        writeln!(
-                            xml,
-                            "    <mods:languageTerm type=\"code\" authority=\"iso639-2b\">{lang}</mods:languageTerm>"
-                        )
-                        .ok();
-                    }
+fn write_language(xml: &mut String, fields: &TagGroups) {
+    for field in fields.get("041") {
+        for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
+            xml.push_str("  <mods:language>\n");
+            let langs: Vec<&str> = subfield.value.split_whitespace().collect();
+            for lang in langs {
+                if !lang.is_empty() {
+                    writeln!(
+                        xml,
+                        "    <mods:languageTerm type=\"code\" authority=\"iso639-2b\">{lang}</mods:languageTerm>"
+                    )
+                    .ok();
                 }
-                xml.push_str("  </mods:language>\n");
             }
+            xml.push_str("  </mods:language>\n");
         }
     }
 }
@@ -1634,7 +1618,7 @@ mod tests {
             <titleInfo><title>Test Title</title></titleInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Test Title"));
     }
 
@@ -1644,7 +1628,7 @@ mod tests {
             <mods:titleInfo><mods:title>Prefixed Title</mods:title></mods:titleInfo>
         </mods:mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Prefixed Title"));
     }
 
@@ -1654,7 +1638,7 @@ mod tests {
             <titleInfo><title>Main Title</title></titleInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Main Title"));
     }
 
@@ -1667,7 +1651,7 @@ mod tests {
             </titleInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Main Title"));
         assert_eq!(fields[0].get_subfield('b'), Some("A Subtitle"));
     }
@@ -1680,7 +1664,7 @@ mod tests {
             </titleInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("246").unwrap();
+        let fields = record.get_fields("246").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Alt Title"));
     }
 
@@ -1694,7 +1678,7 @@ mod tests {
             </name>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("100").unwrap();
+        let fields = record.get_fields("100").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Smith, John"));
         assert_eq!(fields[0].get_subfield('d'), Some("1920-2000"));
         assert_eq!(fields[0].get_subfield('e'), Some("creator"));
@@ -1709,7 +1693,7 @@ mod tests {
             </name>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("110").unwrap();
+        let fields = record.get_fields("110").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Library of Congress"));
     }
 
@@ -1727,10 +1711,10 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
         // First creator goes to 100
-        let fields_100 = record.get_fields("100").unwrap();
+        let fields_100 = record.get_fields("100").collect::<Vec<_>>();
         assert_eq!(fields_100[0].get_subfield('a'), Some("Smith, Jane"));
         // Second name goes to 700 (100 already taken)
-        let fields_700 = record.get_fields("700").unwrap();
+        let fields_700 = record.get_fields("700").collect::<Vec<_>>();
         assert_eq!(fields_700[0].get_subfield('a'), Some("Jones, Bob"));
     }
 
@@ -1765,7 +1749,7 @@ mod tests {
             </originInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("260").unwrap();
+        let fields = record.get_fields("260").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("New York"));
         assert_eq!(fields[0].get_subfield('b'), Some("Penguin Books"));
         assert_eq!(fields[0].get_subfield('c'), Some("2020"));
@@ -1781,7 +1765,7 @@ mod tests {
             </physicalDescription>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("300").unwrap();
+        let fields = record.get_fields("300").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("300 pages"));
         assert_eq!(fields[0].get_subfield('b'), Some("print"));
         assert_eq!(fields[0].get_subfield('c'), Some("24 cm"));
@@ -1793,7 +1777,7 @@ mod tests {
             <abstract>This is a test abstract.</abstract>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("520").unwrap();
+        let fields = record.get_fields("520").collect::<Vec<_>>();
         assert_eq!(
             fields[0].get_subfield('a'),
             Some("This is a test abstract.")
@@ -1806,7 +1790,7 @@ mod tests {
             <note>A general note.</note>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("500").unwrap();
+        let fields = record.get_fields("500").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("A general note."));
     }
 
@@ -1816,7 +1800,7 @@ mod tests {
             <subject><topic>Rust programming</topic></subject>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("650").unwrap();
+        let fields = record.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Rust programming"));
     }
 
@@ -1826,7 +1810,7 @@ mod tests {
             <subject><geographic>United States</geographic></subject>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("651").unwrap();
+        let fields = record.get_fields("651").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("United States"));
     }
 
@@ -1840,13 +1824,13 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
 
-        let isbn = record.get_fields("020").unwrap();
+        let isbn = record.get_fields("020").collect::<Vec<_>>();
         assert_eq!(isbn[0].get_subfield('a'), Some("9780142424346"));
 
-        let issn = record.get_fields("022").unwrap();
+        let issn = record.get_fields("022").collect::<Vec<_>>();
         assert_eq!(issn[0].get_subfield('a'), Some("0028-0836"));
 
-        let lccn = record.get_fields("010").unwrap();
+        let lccn = record.get_fields("010").collect::<Vec<_>>();
         assert_eq!(lccn[0].get_subfield('a'), Some("2020012345"));
 
         assert_eq!(record.get_control_field("001"), Some("ocm12345"));
@@ -1860,7 +1844,7 @@ mod tests {
             </language>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("041").unwrap();
+        let fields = record.get_fields("041").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("eng"));
     }
 
@@ -1870,7 +1854,7 @@ mod tests {
             <genre>Handbooks and manuals</genre>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("655").unwrap();
+        let fields = record.get_fields("655").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Handbooks and manuals"));
     }
 
@@ -1882,10 +1866,10 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
 
-        let lcc = record.get_fields("050").unwrap();
+        let lcc = record.get_fields("050").collect::<Vec<_>>();
         assert_eq!(lcc[0].get_subfield('a'), Some("QA76.73"));
 
-        let ddc = record.get_fields("082").unwrap();
+        let ddc = record.get_fields("082").collect::<Vec<_>>();
         assert_eq!(ddc[0].get_subfield('a'), Some("005.133"));
     }
 
@@ -1897,7 +1881,7 @@ mod tests {
             </location>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("856").unwrap();
+        let fields = record.get_fields("856").collect::<Vec<_>>();
         assert_eq!(
             fields[0].get_subfield('u'),
             Some("https://example.com/resource")
@@ -1916,10 +1900,10 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
 
-        let host = record.get_fields("773").unwrap();
+        let host = record.get_fields("773").collect::<Vec<_>>();
         assert_eq!(host[0].get_subfield('t'), Some("Host Journal"));
 
-        let series = record.get_fields("830").unwrap();
+        let series = record.get_fields("830").collect::<Vec<_>>();
         assert_eq!(series[0].get_subfield('a'), Some("Book Series"));
     }
 
@@ -1934,7 +1918,7 @@ mod tests {
         let record = mods_xml_to_record(xml).unwrap();
         assert_eq!(record.get_control_field("001"), Some("12345678"));
         assert_eq!(record.get_control_field("003"), Some("OCoLC"));
-        let fields_040 = record.get_fields("040").unwrap();
+        let fields_040 = record.get_fields("040").collect::<Vec<_>>();
         assert_eq!(fields_040[0].get_subfield('a'), Some("DLC"));
     }
 
@@ -1946,10 +1930,10 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
 
-        let f506 = record.get_fields("506").unwrap();
+        let f506 = record.get_fields("506").collect::<Vec<_>>();
         assert_eq!(f506[0].get_subfield('a'), Some("Restricted"));
 
-        let f540 = record.get_fields("540").unwrap();
+        let f540 = record.get_fields("540").collect::<Vec<_>>();
         assert_eq!(f540[0].get_subfield('a'), Some("Public domain"));
     }
 
@@ -1959,7 +1943,7 @@ mod tests {
             <tableOfContents>Chapter 1 -- Chapter 2</tableOfContents>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("505").unwrap();
+        let fields = record.get_fields("505").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Chapter 1 -- Chapter 2"));
     }
 
@@ -1969,7 +1953,7 @@ mod tests {
             <targetAudience>General</targetAudience>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("521").unwrap();
+        let fields = record.get_fields("521").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("General"));
     }
 
@@ -1981,8 +1965,8 @@ mod tests {
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
         // Empty elements should not produce fields
-        assert!(record.get_fields("245").is_none());
-        assert!(record.get_fields("520").is_none());
+        assert!(record.get_field("245").is_none());
+        assert!(record.get_field("520").is_none());
     }
 
     #[test]
@@ -1991,7 +1975,7 @@ mod tests {
             <titleInfo><title>Title &amp; More &lt;stuff&gt;</title></titleInfo>
         </mods>"#;
         let record = mods_xml_to_record(xml).unwrap();
-        let fields = record.get_fields("245").unwrap();
+        let fields = record.get_fields("245").collect::<Vec<_>>();
         assert_eq!(fields[0].get_subfield('a'), Some("Title & More <stuff>"));
     }
 
@@ -2008,10 +1992,10 @@ mod tests {
         let records = mods_xml_to_records(xml).unwrap();
         assert_eq!(records.len(), 2);
 
-        let f1 = records[0].get_fields("245").unwrap();
+        let f1 = records[0].get_fields("245").collect::<Vec<_>>();
         assert_eq!(f1[0].get_subfield('a'), Some("First Record"));
 
-        let f2 = records[1].get_fields("245").unwrap();
+        let f2 = records[1].get_fields("245").collect::<Vec<_>>();
         assert_eq!(f2[0].get_subfield('a'), Some("Second Record"));
     }
 
@@ -2019,7 +2003,7 @@ mod tests {
     fn test_mods_roundtrip() {
         // Build a MARC record, write to MODS, read back
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut f245 = Field::new("245", '1', '0');
         f245.add_subfield('a', "Test Title".to_string());
@@ -2051,22 +2035,22 @@ mod tests {
         let restored = mods_xml_to_record(&mods_xml).unwrap();
 
         // Verify key fields roundtripped
-        let title = restored.get_fields("245").unwrap();
+        let title = restored.get_fields("245").collect::<Vec<_>>();
         assert_eq!(title[0].get_subfield('a'), Some("Test Title"));
         assert_eq!(title[0].get_subfield('b'), Some("A Subtitle"));
 
-        let name = restored.get_fields("100").unwrap();
+        let name = restored.get_fields("100").collect::<Vec<_>>();
         assert_eq!(name[0].get_subfield('a'), Some("Smith, Jane"));
 
-        let pub_info = restored.get_fields("260").unwrap();
+        let pub_info = restored.get_fields("260").collect::<Vec<_>>();
         assert_eq!(pub_info[0].get_subfield('a'), Some("New York :"));
         assert_eq!(pub_info[0].get_subfield('b'), Some("Penguin,"));
         assert_eq!(pub_info[0].get_subfield('c'), Some("2020."));
 
-        let isbn = restored.get_fields("020").unwrap();
+        let isbn = restored.get_fields("020").collect::<Vec<_>>();
         assert_eq!(isbn[0].get_subfield('a'), Some("9780142424346"));
 
-        let subj = restored.get_fields("650").unwrap();
+        let subj = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(subj[0].get_subfield('a'), Some("Rust programming"));
 
         // Control number roundtrips via identifier type="local"

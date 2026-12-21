@@ -232,7 +232,7 @@ fn test_query_default() {
     let query = FieldQuery::default();
     let all_fields: Vec<_> = record.fields_matching(&query).collect();
 
-    assert_eq!(all_fields.len(), record.fields().count());
+    assert_eq!(all_fields.len(), record.data_fields().count());
 }
 
 #[test]

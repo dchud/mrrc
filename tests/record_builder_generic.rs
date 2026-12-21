@@ -57,9 +57,7 @@ fn test_generic_builder_mutable_access() {
     builder = builder.control_field("001", "12345");
 
     // Modify via mutable reference for record-specific methods
-    builder
-        .record_mut()
-        .add_control_field("003", "test".to_string());
+    builder.record_mut().add_control_field("003", "test");
 
     let record = builder.build();
 
@@ -109,9 +107,7 @@ fn test_generic_builder_repeated_control_field() {
     // get_control_field returns the first value
     assert_eq!(record.get_control_field("007"), Some("cr|nn ||||||aa"));
 
-    // Access all values directly via the public control_fields map
-    let values = record.control_fields.get("007").unwrap();
-    assert_eq!(values.len(), 2);
-    assert_eq!(values[0], "cr|nn ||||||aa");
-    assert_eq!(values[1], "fb|a bnnnn");
+    // get_control_fields returns every value in record order
+    let values: Vec<&str> = record.get_control_fields("007").collect();
+    assert_eq!(values, ["cr|nn ||||||aa", "fb|a bnnnn"]);
 }

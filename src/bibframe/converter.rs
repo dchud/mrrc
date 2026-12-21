@@ -111,7 +111,7 @@ impl<'a> MarcToBibframeConverter<'a> {
     /// Hub represents expression-level grouping (e.g., translations, versions).
     fn create_hub_if_needed(&mut self) {
         // Check if 240 field exists
-        if self.record.fields.get("240").is_none() {
+        if self.record.get_field("240").is_none() {
             return;
         }
 
@@ -217,11 +217,7 @@ impl<'a> MarcToBibframeConverter<'a> {
     fn generate_entity_uri(&mut self, entity_type: &str) -> RdfNode {
         if let Some(ref base) = self.config.base_uri {
             let id = if self.config.use_control_number {
-                self.record
-                    .control_fields
-                    .get("001")
-                    .and_then(|v| v.first())
-                    .map_or("unknown", String::as_str)
+                self.record.get_control_field("001").unwrap_or("unknown")
             } else {
                 "unknown"
             };
@@ -240,88 +236,86 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // Process 240 - Uniform Title
-        if let Some(fields) = self.record.fields.get("240") {
-            for field in fields {
-                let title_node = self.graph.new_blank_node();
+        for field in self.record.get_fields("240") {
+            let title_node = self.graph.new_blank_node();
 
-                // Add type bf:Title
-                self.graph.add(
-                    title_node.clone(),
-                    format!("{RDF}type"),
-                    RdfNode::bf_class(classes::TITLE),
-                );
+            // Add type bf:Title
+            self.graph.add(
+                title_node.clone(),
+                format!("{RDF}type"),
+                RdfNode::bf_class(classes::TITLE),
+            );
 
-                // Extract 240 subfields
-                // $a - Uniform title
-                // $d - Date of signing (treaties)
-                // $f - Date of work
-                // $g - Miscellaneous info
-                // $k - Form subheading
-                // $l - Language
-                // $m - Medium of performance (music)
-                // $n - Number of part/section
-                // $o - Arranged statement (music)
-                // $p - Name of part/section
-                // $r - Key (music)
-                // $s - Version
-                for subfield in &field.subfields {
-                    match subfield.code {
-                        'a' => {
-                            self.graph.add(
-                                title_node.clone(),
-                                format!("{BF}{}", properties::MAIN_TITLE),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        'n' => {
-                            self.graph.add(
-                                title_node.clone(),
-                                format!("{BF}{}", properties::PART_NUMBER),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        'p' => {
-                            self.graph.add(
-                                title_node.clone(),
-                                format!("{BF}{}", properties::PART_NAME),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        'l' => {
-                            // Language of work
-                            self.graph.add(
-                                hub.clone(),
-                                format!("{BF}language"),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        'f' => {
-                            // Date of work
-                            self.graph.add(
-                                hub.clone(),
-                                format!("{BF}{}", properties::DATE),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        's' => {
-                            // Version
-                            self.graph.add(
-                                hub.clone(),
-                                format!("{BF}version"),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        _ => {},
-                    }
+            // Extract 240 subfields
+            // $a - Uniform title
+            // $d - Date of signing (treaties)
+            // $f - Date of work
+            // $g - Miscellaneous info
+            // $k - Form subheading
+            // $l - Language
+            // $m - Medium of performance (music)
+            // $n - Number of part/section
+            // $o - Arranged statement (music)
+            // $p - Name of part/section
+            // $r - Key (music)
+            // $s - Version
+            for subfield in &field.subfields {
+                match subfield.code {
+                    'a' => {
+                        self.graph.add(
+                            title_node.clone(),
+                            format!("{BF}{}", properties::MAIN_TITLE),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    'n' => {
+                        self.graph.add(
+                            title_node.clone(),
+                            format!("{BF}{}", properties::PART_NUMBER),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    'p' => {
+                        self.graph.add(
+                            title_node.clone(),
+                            format!("{BF}{}", properties::PART_NAME),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    'l' => {
+                        // Language of work
+                        self.graph.add(
+                            hub.clone(),
+                            format!("{BF}language"),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    'f' => {
+                        // Date of work
+                        self.graph.add(
+                            hub.clone(),
+                            format!("{BF}{}", properties::DATE),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    's' => {
+                        // Version
+                        self.graph.add(
+                            hub.clone(),
+                            format!("{BF}version"),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    _ => {},
                 }
-
-                // Link Hub to title
-                self.graph.add(
-                    hub.clone(),
-                    format!("{BF}{}", properties::TITLE),
-                    title_node,
-                );
             }
+
+            // Link Hub to title
+            self.graph.add(
+                hub.clone(),
+                format!("{BF}{}", properties::TITLE),
+                title_node,
+            );
         }
     }
 
@@ -333,17 +327,13 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // Process 245 - Main Title
-        if let Some(fields) = self.record.fields.get("245") {
-            for field in fields {
-                self.add_title(&instance, field, true);
-            }
+        for field in self.record.get_fields("245") {
+            self.add_title(&instance, field, true);
         }
 
         // Process 246 - Variant Titles
-        if let Some(fields) = self.record.fields.get("246") {
-            for field in fields {
-                self.add_title(&instance, field, false);
-            }
+        for field in self.record.get_fields("246") {
+            self.add_title(&instance, field, false);
         }
     }
 
@@ -422,24 +412,18 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 100 - Personal name
-        if let Some(fields) = self.record.fields.get("100") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::PERSON, true);
-            }
+        for field in self.record.get_fields("100") {
+            self.add_contribution(&work, field, classes::PERSON, true);
         }
 
         // 110 - Corporate name
-        if let Some(fields) = self.record.fields.get("110") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::ORGANIZATION, true);
-            }
+        for field in self.record.get_fields("110") {
+            self.add_contribution(&work, field, classes::ORGANIZATION, true);
         }
 
         // 111 - Meeting name
-        if let Some(fields) = self.record.fields.get("111") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::MEETING, true);
-            }
+        for field in self.record.get_fields("111") {
+            self.add_contribution(&work, field, classes::MEETING, true);
         }
     }
 
@@ -451,24 +435,18 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 700 - Added personal name
-        if let Some(fields) = self.record.fields.get("700") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::PERSON, false);
-            }
+        for field in self.record.get_fields("700") {
+            self.add_contribution(&work, field, classes::PERSON, false);
         }
 
         // 710 - Added corporate name
-        if let Some(fields) = self.record.fields.get("710") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::ORGANIZATION, false);
-            }
+        for field in self.record.get_fields("710") {
+            self.add_contribution(&work, field, classes::ORGANIZATION, false);
         }
 
         // 711 - Added meeting name
-        if let Some(fields) = self.record.fields.get("711") {
-            for field in fields {
-                self.add_contribution(&work, field, classes::MEETING, false);
-            }
+        for field in self.record.get_fields("711") {
+            self.add_contribution(&work, field, classes::MEETING, false);
         }
     }
 
@@ -576,52 +554,38 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 600 - Personal name subject
-        if let Some(fields) = self.record.fields.get("600") {
-            for field in fields {
-                self.add_subject(&work, field, classes::PERSON);
-            }
+        for field in self.record.get_fields("600") {
+            self.add_subject(&work, field, classes::PERSON);
         }
 
         // 610 - Corporate name subject
-        if let Some(fields) = self.record.fields.get("610") {
-            for field in fields {
-                self.add_subject(&work, field, classes::ORGANIZATION);
-            }
+        for field in self.record.get_fields("610") {
+            self.add_subject(&work, field, classes::ORGANIZATION);
         }
 
         // 611 - Meeting name subject
-        if let Some(fields) = self.record.fields.get("611") {
-            for field in fields {
-                self.add_subject(&work, field, classes::MEETING);
-            }
+        for field in self.record.get_fields("611") {
+            self.add_subject(&work, field, classes::MEETING);
         }
 
         // 630 - Uniform title subject
-        if let Some(fields) = self.record.fields.get("630") {
-            for field in fields {
-                self.add_subject(&work, field, classes::WORK);
-            }
+        for field in self.record.get_fields("630") {
+            self.add_subject(&work, field, classes::WORK);
         }
 
         // 650 - Topical subject
-        if let Some(fields) = self.record.fields.get("650") {
-            for field in fields {
-                self.add_subject(&work, field, classes::TOPIC);
-            }
+        for field in self.record.get_fields("650") {
+            self.add_subject(&work, field, classes::TOPIC);
         }
 
         // 651 - Geographic subject
-        if let Some(fields) = self.record.fields.get("651") {
-            for field in fields {
-                self.add_subject(&work, field, classes::PLACE);
-            }
+        for field in self.record.get_fields("651") {
+            self.add_subject(&work, field, classes::PLACE);
         }
 
         // 655 - Genre/form
-        if let Some(fields) = self.record.fields.get("655") {
-            for field in fields {
-                self.add_subject(&work, field, classes::GENRE_FORM);
-            }
+        for field in self.record.get_fields("655") {
+            self.add_subject(&work, field, classes::GENRE_FORM);
         }
     }
 
@@ -672,38 +636,28 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 010 - LCCN
-        if let Some(fields) = self.record.fields.get("010") {
-            for field in fields {
-                self.add_identifier(&instance, field, classes::LCCN);
-            }
+        for field in self.record.get_fields("010") {
+            self.add_identifier(&instance, field, classes::LCCN);
         }
 
         // 020 - ISBN (with qualifier handling)
-        if let Some(fields) = self.record.fields.get("020") {
-            for field in fields {
-                self.add_isbn(&instance, field);
-            }
+        for field in self.record.get_fields("020") {
+            self.add_isbn(&instance, field);
         }
 
         // 022 - ISSN (with linking ISSN handling)
-        if let Some(fields) = self.record.fields.get("022") {
-            for field in fields {
-                self.add_issn(&instance, field);
-            }
+        for field in self.record.get_fields("022") {
+            self.add_issn(&instance, field);
         }
 
         // 024 - Other standard identifier
-        if let Some(fields) = self.record.fields.get("024") {
-            for field in fields {
-                self.add_other_identifier(&instance, field);
-            }
+        for field in self.record.get_fields("024") {
+            self.add_other_identifier(&instance, field);
         }
 
         // 035 - System control number (with prefix parsing)
-        if let Some(fields) = self.record.fields.get("035") {
-            for field in fields {
-                self.add_system_control_number(&instance, field);
-            }
+        for field in self.record.get_fields("035") {
+            self.add_system_control_number(&instance, field);
         }
     }
 
@@ -1126,38 +1080,28 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 050 - Library of Congress Classification
-        if let Some(fields) = self.record.fields.get("050") {
-            for field in fields {
-                self.add_classification(&work, field, classes::CLASSIFICATION_LCC);
-            }
+        for field in self.record.get_fields("050") {
+            self.add_classification(&work, field, classes::CLASSIFICATION_LCC);
         }
 
         // 060 - National Library of Medicine Classification
-        if let Some(fields) = self.record.fields.get("060") {
-            for field in fields {
-                self.add_classification(&work, field, classes::CLASSIFICATION_NLM);
-            }
+        for field in self.record.get_fields("060") {
+            self.add_classification(&work, field, classes::CLASSIFICATION_NLM);
         }
 
         // 080 - Universal Decimal Classification
-        if let Some(fields) = self.record.fields.get("080") {
-            for field in fields {
-                self.add_classification(&work, field, classes::CLASSIFICATION_UDC);
-            }
+        for field in self.record.get_fields("080") {
+            self.add_classification(&work, field, classes::CLASSIFICATION_UDC);
         }
 
         // 082 - Dewey Decimal Classification
-        if let Some(fields) = self.record.fields.get("082") {
-            for field in fields {
-                self.add_classification(&work, field, classes::CLASSIFICATION_DDC);
-            }
+        for field in self.record.get_fields("082") {
+            self.add_classification(&work, field, classes::CLASSIFICATION_DDC);
         }
 
         // 084 - Other Classification (generic)
-        if let Some(fields) = self.record.fields.get("084") {
-            for field in fields {
-                self.add_classification(&work, field, classes::CLASSIFICATION);
-            }
+        for field in self.record.get_fields("084") {
+            self.add_classification(&work, field, classes::CLASSIFICATION);
         }
     }
 
@@ -1215,29 +1159,25 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 260 - Publication (older format)
-        if let Some(fields) = self.record.fields.get("260") {
-            for field in fields {
-                self.add_provision_activity(&instance, field, classes::PUBLICATION);
-            }
+        for field in self.record.get_fields("260") {
+            self.add_provision_activity(&instance, field, classes::PUBLICATION);
         }
 
         // 264 - Production, Publication, etc.
-        if let Some(fields) = self.record.fields.get("264") {
-            for field in fields {
-                // Type depends on second indicator (ind2='1' or unspecified = Publication)
-                let activity_type = match field.indicator2 {
-                    '0' => classes::PRODUCTION,
-                    '2' => classes::DISTRIBUTION,
-                    '3' => classes::MANUFACTURE,
-                    '4' => {
-                        // Copyright date - handle specially
-                        self.add_copyright_date(&instance, field);
-                        continue;
-                    },
-                    _ => classes::PUBLICATION, // Default: ind2='1' or blank
-                };
-                self.add_provision_activity(&instance, field, activity_type);
-            }
+        for field in self.record.get_fields("264") {
+            // Type depends on second indicator (ind2='1' or unspecified = Publication)
+            let activity_type = match field.indicator2 {
+                '0' => classes::PRODUCTION,
+                '2' => classes::DISTRIBUTION,
+                '3' => classes::MANUFACTURE,
+                '4' => {
+                    // Copyright date - handle specially
+                    self.add_copyright_date(&instance, field);
+                    continue;
+                },
+                _ => classes::PUBLICATION, // Default: ind2='1' or blank
+            };
+            self.add_provision_activity(&instance, field, activity_type);
         }
     }
 
@@ -1355,28 +1295,26 @@ impl<'a> MarcToBibframeConverter<'a> {
             None => return,
         };
 
-        if let Some(fields) = self.record.fields.get("300") {
-            for field in fields {
-                for subfield in &field.subfields {
-                    match subfield.code {
-                        'a' => {
-                            // Extent
-                            self.graph.add(
-                                instance.clone(),
-                                format!("{BF}{}", properties::EXTENT),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        'c' => {
-                            // Dimensions
-                            self.graph.add(
-                                instance.clone(),
-                                format!("{BF}{}", properties::DIMENSIONS),
-                                RdfNode::literal(&subfield.value),
-                            );
-                        },
-                        _ => {},
-                    }
+        for field in self.record.get_fields("300") {
+            for subfield in &field.subfields {
+                match subfield.code {
+                    'a' => {
+                        // Extent
+                        self.graph.add(
+                            instance.clone(),
+                            format!("{BF}{}", properties::EXTENT),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    'c' => {
+                        // Dimensions
+                        self.graph.add(
+                            instance.clone(),
+                            format!("{BF}{}", properties::DIMENSIONS),
+                            RdfNode::literal(&subfield.value),
+                        );
+                    },
+                    _ => {},
                 }
             }
         }
@@ -1390,32 +1328,26 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 500 - General note
-        if let Some(fields) = self.record.fields.get("500") {
-            for field in fields {
-                self.add_note(&instance, field, "Note");
-            }
+        for field in self.record.get_fields("500") {
+            self.add_note(&instance, field, "Note");
         }
 
         // 520 - Summary
-        if let Some(fields) = self.record.fields.get("520") {
-            for field in fields {
-                for subfield in &field.subfields {
-                    if subfield.code == 'a' {
-                        self.graph.add(
-                            instance.clone(),
-                            format!("{BF}{}", properties::SUMMARY),
-                            RdfNode::literal(&subfield.value),
-                        );
-                    }
+        for field in self.record.get_fields("520") {
+            for subfield in &field.subfields {
+                if subfield.code == 'a' {
+                    self.graph.add(
+                        instance.clone(),
+                        format!("{BF}{}", properties::SUMMARY),
+                        RdfNode::literal(&subfield.value),
+                    );
                 }
             }
         }
 
         // 504 - Bibliography note
-        if let Some(fields) = self.record.fields.get("504") {
-            for field in fields {
-                self.add_note(&instance, field, "Note");
-            }
+        for field in self.record.get_fields("504") {
+            self.add_note(&instance, field, "Note");
         }
     }
 
@@ -1442,189 +1374,185 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // Check if any holdings fields exist
-        let has_holdings = self.record.fields.get("852").is_some()
-            || self.record.fields.get("876").is_some()
-            || self.record.fields.get("877").is_some()
-            || self.record.fields.get("878").is_some();
+        let has_holdings = self
+            .record
+            .data_fields()
+            .any(|field| matches!(field.tag.as_bytes(), b"852" | b"876" | b"877" | b"878"));
 
         if !has_holdings {
             return;
         }
 
         // Process 852 - Location fields (primary source for Items)
-        if let Some(fields) = self.record.fields.get("852") {
-            for (idx, field) in fields.iter().enumerate() {
-                let item_node = self.generate_item_uri(idx);
+        for (idx, field) in self.record.get_fields("852").enumerate() {
+            let item_node = self.generate_item_uri(idx);
 
-                // Add rdf:type bf:Item
+            // Add rdf:type bf:Item
+            self.graph.add(
+                item_node.clone(),
+                format!("{RDF}type"),
+                RdfNode::bf_class(classes::ITEM),
+            );
+
+            // $a - Location (institution)
+            if let Some(loc) = field.subfields.iter().find(|s| s.code == 'a') {
                 self.graph.add(
                     item_node.clone(),
-                    format!("{RDF}type"),
-                    RdfNode::bf_class(classes::ITEM),
+                    format!("{BF}heldBy"),
+                    RdfNode::literal(&loc.value),
                 );
-
-                // $a - Location (institution)
-                if let Some(loc) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}heldBy"),
-                        RdfNode::literal(&loc.value),
-                    );
-                }
-
-                // $b - Sublocation or collection
-                if let Some(subloc) = field.subfields.iter().find(|s| s.code == 'b') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}subLocation"),
-                        RdfNode::literal(&subloc.value),
-                    );
-                }
-
-                // $h, $i, $j, $k, $l, $m - Call number components
-                let call_parts: Vec<&str> = field
-                    .subfields
-                    .iter()
-                    .filter(|s| matches!(s.code, 'h' | 'i' | 'j' | 'k' | 'l' | 'm'))
-                    .map(|s| s.value.as_str())
-                    .collect();
-                if !call_parts.is_empty() {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}shelfMark"),
-                        RdfNode::literal(call_parts.join(" ")),
-                    );
-                }
-
-                // $p - Barcode
-                if let Some(barcode) = field.subfields.iter().find(|s| s.code == 'p') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}itemOf"),
-                        RdfNode::literal(&barcode.value),
-                    );
-                    // Also add as identifier
-                    let id_node = self.graph.new_blank_node();
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}type"),
-                        RdfNode::uri(format!("{BF}Barcode")),
-                    );
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}value"),
-                        RdfNode::literal(&barcode.value),
-                    );
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}{}", properties::IDENTIFIED_BY),
-                        id_node,
-                    );
-                }
-
-                // $x - Nonpublic note
-                if let Some(note) = field.subfields.iter().find(|s| s.code == 'x') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}note"),
-                        RdfNode::literal(&note.value),
-                    );
-                }
-
-                // $z - Public note
-                if let Some(note) = field.subfields.iter().find(|s| s.code == 'z') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}note"),
-                        RdfNode::literal(&note.value),
-                    );
-                }
-
-                // Link Instance to Item
-                self.graph.add(
-                    instance.clone(),
-                    format!("{BF}{}", properties::HAS_ITEM),
-                    item_node.clone(),
-                );
-                self.graph.add(
-                    item_node.clone(),
-                    format!("{BF}{}", properties::ITEM_OF),
-                    instance.clone(),
-                );
-
-                self.item_nodes.push(item_node);
             }
+
+            // $b - Sublocation or collection
+            if let Some(subloc) = field.subfields.iter().find(|s| s.code == 'b') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}subLocation"),
+                    RdfNode::literal(&subloc.value),
+                );
+            }
+
+            // $h, $i, $j, $k, $l, $m - Call number components
+            let call_parts: Vec<&str> = field
+                .subfields
+                .iter()
+                .filter(|s| matches!(s.code, 'h' | 'i' | 'j' | 'k' | 'l' | 'm'))
+                .map(|s| s.value.as_str())
+                .collect();
+            if !call_parts.is_empty() {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}shelfMark"),
+                    RdfNode::literal(call_parts.join(" ")),
+                );
+            }
+
+            // $p - Barcode
+            if let Some(barcode) = field.subfields.iter().find(|s| s.code == 'p') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}itemOf"),
+                    RdfNode::literal(&barcode.value),
+                );
+                // Also add as identifier
+                let id_node = self.graph.new_blank_node();
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::uri(format!("{BF}Barcode")),
+                );
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}value"),
+                    RdfNode::literal(&barcode.value),
+                );
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}{}", properties::IDENTIFIED_BY),
+                    id_node,
+                );
+            }
+
+            // $x - Nonpublic note
+            if let Some(note) = field.subfields.iter().find(|s| s.code == 'x') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}note"),
+                    RdfNode::literal(&note.value),
+                );
+            }
+
+            // $z - Public note
+            if let Some(note) = field.subfields.iter().find(|s| s.code == 'z') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}note"),
+                    RdfNode::literal(&note.value),
+                );
+            }
+
+            // Link Instance to Item
+            self.graph.add(
+                instance.clone(),
+                format!("{BF}{}", properties::HAS_ITEM),
+                item_node.clone(),
+            );
+            self.graph.add(
+                item_node.clone(),
+                format!("{BF}{}", properties::ITEM_OF),
+                instance.clone(),
+            );
+
+            self.item_nodes.push(item_node);
         }
 
         // Process 876 - Item Information (basic)
         // These often supplement 852 or provide additional item details
-        if let Some(fields) = self.record.fields.get("876") {
-            for field in fields {
-                // Try to find associated item or create new one
-                let item_node = if self.item_nodes.is_empty() {
-                    let node = self.generate_item_uri(0);
-                    self.graph.add(
-                        node.clone(),
-                        format!("{RDF}type"),
-                        RdfNode::bf_class(classes::ITEM),
-                    );
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}{}", properties::HAS_ITEM),
-                        node.clone(),
-                    );
-                    self.item_nodes.push(node.clone());
-                    node
-                } else {
-                    self.item_nodes[0].clone()
-                };
+        for field in self.record.get_fields("876") {
+            // Try to find associated item or create new one
+            let item_node = if self.item_nodes.is_empty() {
+                let node = self.generate_item_uri(0);
+                self.graph.add(
+                    node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::bf_class(classes::ITEM),
+                );
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}{}", properties::HAS_ITEM),
+                    node.clone(),
+                );
+                self.item_nodes.push(node.clone());
+                node
+            } else {
+                self.item_nodes[0].clone()
+            };
 
-                // $a - Internal item number
-                if let Some(num) = field.subfields.iter().find(|s| s.code == 'a') {
-                    let id_node = self.graph.new_blank_node();
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}type"),
-                        RdfNode::bf_class(classes::LOCAL),
-                    );
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}value"),
-                        RdfNode::literal(&num.value),
-                    );
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}{}", properties::IDENTIFIED_BY),
-                        id_node,
-                    );
-                }
+            // $a - Internal item number
+            if let Some(num) = field.subfields.iter().find(|s| s.code == 'a') {
+                let id_node = self.graph.new_blank_node();
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::bf_class(classes::LOCAL),
+                );
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}value"),
+                    RdfNode::literal(&num.value),
+                );
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}{}", properties::IDENTIFIED_BY),
+                    id_node,
+                );
+            }
 
-                // $c - Cost
-                if let Some(cost) = field.subfields.iter().find(|s| s.code == 'c') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}acquisitionSource"),
-                        RdfNode::literal(&cost.value),
-                    );
-                }
+            // $c - Cost
+            if let Some(cost) = field.subfields.iter().find(|s| s.code == 'c') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}acquisitionSource"),
+                    RdfNode::literal(&cost.value),
+                );
+            }
 
-                // $d - Date acquired
-                if let Some(date) = field.subfields.iter().find(|s| s.code == 'd') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}acquisitionDate"),
-                        RdfNode::literal(&date.value),
-                    );
-                }
+            // $d - Date acquired
+            if let Some(date) = field.subfields.iter().find(|s| s.code == 'd') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}acquisitionDate"),
+                    RdfNode::literal(&date.value),
+                );
+            }
 
-                // $j - Item status
-                if let Some(status) = field.subfields.iter().find(|s| s.code == 'j') {
-                    self.graph.add(
-                        item_node.clone(),
-                        format!("{BF}status"),
-                        RdfNode::literal(&status.value),
-                    );
-                }
+            // $j - Item status
+            if let Some(status) = field.subfields.iter().find(|s| s.code == 'j') {
+                self.graph.add(
+                    item_node.clone(),
+                    format!("{BF}status"),
+                    RdfNode::literal(&status.value),
+                );
             }
         }
     }
@@ -1633,11 +1561,7 @@ impl<'a> MarcToBibframeConverter<'a> {
     fn generate_item_uri(&mut self, seq: usize) -> RdfNode {
         if let Some(ref base) = self.config.base_uri {
             let id = if self.config.use_control_number {
-                self.record
-                    .control_fields
-                    .get("001")
-                    .and_then(|v| v.first())
-                    .map_or("unknown", String::as_str)
+                self.record.get_control_field("001").unwrap_or("unknown")
             } else {
                 "unknown"
             };
@@ -1674,11 +1598,7 @@ impl<'a> MarcToBibframeConverter<'a> {
         }
 
         // Add creation date from 008/00-05 if available
-        if let Some(field_008) = self
-            .record
-            .control_fields
-            .get("008")
-            .and_then(|v| v.first())
+        if let Some(field_008) = self.record.get_control_field("008")
             && field_008.len() >= 6
         {
             let date_entered = &field_008[0..6];
@@ -1716,66 +1636,64 @@ impl<'a> MarcToBibframeConverter<'a> {
             None => return,
         };
 
-        if let Some(fields) = self.record.fields.get("880") {
-            for field in fields {
-                // Extract the linked tag from $6 (format: "TAG-occurrence/script")
-                let linked_tag = field
-                    .subfields
-                    .iter()
-                    .find(|s| s.code == '6')
-                    .map_or("", |s| &s.value[..3.min(s.value.len())]);
+        for field in self.record.get_fields("880") {
+            // Extract the linked tag from $6 (format: "TAG-occurrence/script")
+            let linked_tag = field
+                .subfields
+                .iter()
+                .find(|s| s.code == '6')
+                .map_or("", |s| &s.value[..3.min(s.value.len())]);
 
-                // Determine language tag from script code if present
-                let lang_tag = self.extract_language_from_880(field);
+            // Determine language tag from script code if present
+            let lang_tag = self.extract_language_from_880(field);
 
-                match linked_tag {
-                    // Title fields
-                    "245" | "246" | "247" => {
-                        self.add_880_title(&instance, field, lang_tag.as_deref());
-                    },
-                    // Edition statement
-                    "250" => {
-                        if let Some(subfield_a) = field.subfields.iter().find(|s| s.code == 'a') {
-                            let node = if let Some(lang) = lang_tag {
-                                RdfNode::literal_with_lang(&subfield_a.value, lang)
-                            } else {
-                                RdfNode::literal(&subfield_a.value)
-                            };
-                            self.graph.add(
-                                instance.clone(),
-                                format!("{BF}{}", properties::EDITION_STATEMENT),
-                                node,
-                            );
-                        }
-                    },
-                    // Publication fields
-                    "260" | "264" => {
-                        self.add_880_provision(&instance, field, lang_tag.as_deref());
-                    },
-                    // Series statement
-                    "490" => {
-                        self.add_880_series(&instance, field, lang_tag.as_deref());
-                    },
-                    // Note fields (5XX)
-                    tag if tag.starts_with('5') => {
-                        self.add_880_note(&instance, field, lang_tag.as_deref());
-                    },
-                    // Subject fields (6XX) - link to Work
-                    tag if tag.starts_with('6') => {
-                        self.add_880_subject(&work, field, lang_tag.as_deref());
-                    },
-                    // Added entry fields (7XX)
-                    "740" => {
-                        self.add_880_related_title(&instance, field, lang_tag.as_deref());
-                    },
-                    // Linking fields (78X)
-                    "780" | "785" | "787" => {
-                        self.add_880_linking(&instance, field, linked_tag, lang_tag.as_deref());
-                    },
-                    _ => {
-                        // For unhandled linked fields, just skip with no action
-                    },
-                }
+            match linked_tag {
+                // Title fields
+                "245" | "246" | "247" => {
+                    self.add_880_title(&instance, field, lang_tag.as_deref());
+                },
+                // Edition statement
+                "250" => {
+                    if let Some(subfield_a) = field.subfields.iter().find(|s| s.code == 'a') {
+                        let node = if let Some(lang) = lang_tag {
+                            RdfNode::literal_with_lang(&subfield_a.value, lang)
+                        } else {
+                            RdfNode::literal(&subfield_a.value)
+                        };
+                        self.graph.add(
+                            instance.clone(),
+                            format!("{BF}{}", properties::EDITION_STATEMENT),
+                            node,
+                        );
+                    }
+                },
+                // Publication fields
+                "260" | "264" => {
+                    self.add_880_provision(&instance, field, lang_tag.as_deref());
+                },
+                // Series statement
+                "490" => {
+                    self.add_880_series(&instance, field, lang_tag.as_deref());
+                },
+                // Note fields (5XX)
+                tag if tag.starts_with('5') => {
+                    self.add_880_note(&instance, field, lang_tag.as_deref());
+                },
+                // Subject fields (6XX) - link to Work
+                tag if tag.starts_with('6') => {
+                    self.add_880_subject(&work, field, lang_tag.as_deref());
+                },
+                // Added entry fields (7XX)
+                "740" => {
+                    self.add_880_related_title(&instance, field, lang_tag.as_deref());
+                },
+                // Linking fields (78X)
+                "780" | "785" | "787" => {
+                    self.add_880_linking(&instance, field, linked_tag, lang_tag.as_deref());
+                },
+                _ => {
+                    // For unhandled linked fields, just skip with no action
+                },
             }
         }
     }
@@ -2126,133 +2044,131 @@ impl<'a> MarcToBibframeConverter<'a> {
         ];
 
         for (tag, relationship, is_instance_rel) in linking_tags {
-            if let Some(fields) = self.record.fields.get(tag) {
-                for field in fields {
-                    let related_node = self.graph.new_blank_node();
+            for field in self.record.get_fields(tag) {
+                let related_node = self.graph.new_blank_node();
 
-                    // Determine if linking to Work or Instance
-                    let related_type = if is_instance_rel {
-                        classes::INSTANCE
-                    } else {
-                        classes::WORK
-                    };
+                // Determine if linking to Work or Instance
+                let related_type = if is_instance_rel {
+                    classes::INSTANCE
+                } else {
+                    classes::WORK
+                };
 
+                self.graph.add(
+                    related_node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::bf_class(related_type),
+                );
+
+                // Add title from $t
+                if let Some(title) = field.subfields.iter().find(|s| s.code == 't') {
+                    let title_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        title_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::TITLE),
+                    );
+                    self.graph.add(
+                        title_node.clone(),
+                        format!("{BF}{}", properties::MAIN_TITLE),
+                        RdfNode::literal(&title.value),
+                    );
                     self.graph.add(
                         related_node.clone(),
-                        format!("{RDF}type"),
-                        RdfNode::bf_class(related_type),
+                        format!("{BF}{}", properties::TITLE),
+                        title_node,
                     );
-
-                    // Add title from $t
-                    if let Some(title) = field.subfields.iter().find(|s| s.code == 't') {
-                        let title_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            title_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::TITLE),
-                        );
-                        self.graph.add(
-                            title_node.clone(),
-                            format!("{BF}{}", properties::MAIN_TITLE),
-                            RdfNode::literal(&title.value),
-                        );
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::TITLE),
-                            title_node,
-                        );
-                    }
-
-                    // Add creator/contributor from $a
-                    if let Some(agent) = field.subfields.iter().find(|s| s.code == 'a') {
-                        let agent_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            agent_node.clone(),
-                            format!("{RDFS}label"),
-                            RdfNode::literal(&agent.value),
-                        );
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::CONTRIBUTION),
-                            agent_node,
-                        );
-                    }
-
-                    // Add identifiers
-                    // $x = ISSN
-                    if let Some(issn) = field.subfields.iter().find(|s| s.code == 'x') {
-                        let id_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::ISSN),
-                        );
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}value"),
-                            RdfNode::literal(&issn.value),
-                        );
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::IDENTIFIED_BY),
-                            id_node,
-                        );
-                    }
-
-                    // $z = ISBN
-                    if let Some(isbn) = field.subfields.iter().find(|s| s.code == 'z') {
-                        let id_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::ISBN),
-                        );
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}value"),
-                            RdfNode::literal(&isbn.value),
-                        );
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::IDENTIFIED_BY),
-                            id_node,
-                        );
-                    }
-
-                    // $w = Record control number (other system IDs)
-                    for ctrl in field.subfields.iter().filter(|s| s.code == 'w') {
-                        let id_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::LOCAL),
-                        );
-                        self.graph.add(
-                            id_node.clone(),
-                            format!("{RDF}value"),
-                            RdfNode::literal(&ctrl.value),
-                        );
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::IDENTIFIED_BY),
-                            id_node,
-                        );
-                    }
-
-                    // Add relationship note from $i (relationship info)
-                    if let Some(rel_info) = field.subfields.iter().find(|s| s.code == 'i') {
-                        self.graph.add(
-                            related_node.clone(),
-                            format!("{BF}{}", properties::NOTE),
-                            RdfNode::literal(&rel_info.value),
-                        );
-                    }
-
-                    // Link from source entity
-                    let source = if is_instance_rel { &instance } else { &work };
-                    self.graph
-                        .add(source.clone(), format!("{BF}{relationship}"), related_node);
                 }
+
+                // Add creator/contributor from $a
+                if let Some(agent) = field.subfields.iter().find(|s| s.code == 'a') {
+                    let agent_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        agent_node.clone(),
+                        format!("{RDFS}label"),
+                        RdfNode::literal(&agent.value),
+                    );
+                    self.graph.add(
+                        related_node.clone(),
+                        format!("{BF}{}", properties::CONTRIBUTION),
+                        agent_node,
+                    );
+                }
+
+                // Add identifiers
+                // $x = ISSN
+                if let Some(issn) = field.subfields.iter().find(|s| s.code == 'x') {
+                    let id_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::ISSN),
+                    );
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}value"),
+                        RdfNode::literal(&issn.value),
+                    );
+                    self.graph.add(
+                        related_node.clone(),
+                        format!("{BF}{}", properties::IDENTIFIED_BY),
+                        id_node,
+                    );
+                }
+
+                // $z = ISBN
+                if let Some(isbn) = field.subfields.iter().find(|s| s.code == 'z') {
+                    let id_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::ISBN),
+                    );
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}value"),
+                        RdfNode::literal(&isbn.value),
+                    );
+                    self.graph.add(
+                        related_node.clone(),
+                        format!("{BF}{}", properties::IDENTIFIED_BY),
+                        id_node,
+                    );
+                }
+
+                // $w = Record control number (other system IDs)
+                for ctrl in field.subfields.iter().filter(|s| s.code == 'w') {
+                    let id_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::LOCAL),
+                    );
+                    self.graph.add(
+                        id_node.clone(),
+                        format!("{RDF}value"),
+                        RdfNode::literal(&ctrl.value),
+                    );
+                    self.graph.add(
+                        related_node.clone(),
+                        format!("{BF}{}", properties::IDENTIFIED_BY),
+                        id_node,
+                    );
+                }
+
+                // Add relationship note from $i (relationship info)
+                if let Some(rel_info) = field.subfields.iter().find(|s| s.code == 'i') {
+                    self.graph.add(
+                        related_node.clone(),
+                        format!("{BF}{}", properties::NOTE),
+                        RdfNode::literal(&rel_info.value),
+                    );
+                }
+
+                // Link from source entity
+                let source = if is_instance_rel { &instance } else { &work };
+                self.graph
+                    .add(source.clone(), format!("{BF}{relationship}"), related_node);
             }
         }
     }
@@ -2276,62 +2192,60 @@ impl<'a> MarcToBibframeConverter<'a> {
         };
 
         // 490 - Series Statement (transcribed form)
-        if let Some(fields) = self.record.fields.get("490") {
-            for field in fields {
-                // Check first indicator: 0 = not traced, 1 = traced
-                let is_traced = field.indicator1 == '1';
+        for field in self.record.get_fields("490") {
+            // Check first indicator: 0 = not traced, 1 = traced
+            let is_traced = field.indicator1 == '1';
 
-                if let Some(subfield_a) = field.subfields.iter().find(|s| s.code == 'a') {
-                    // Always add series statement to Instance
+            if let Some(subfield_a) = field.subfields.iter().find(|s| s.code == 'a') {
+                // Always add series statement to Instance
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}seriesStatement"),
+                    RdfNode::literal(&subfield_a.value),
+                );
+
+                // If not traced (490 0_), also add as simple series
+                if !is_traced {
+                    let series_node = self.graph.new_blank_node();
                     self.graph.add(
-                        instance.clone(),
-                        format!("{BF}seriesStatement"),
+                        series_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::WORK),
+                    );
+                    self.graph.add(
+                        series_node.clone(),
+                        format!("{RDFS}label"),
                         RdfNode::literal(&subfield_a.value),
                     );
-
-                    // If not traced (490 0_), also add as simple series
-                    if !is_traced {
-                        let series_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            series_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::WORK),
-                        );
-                        self.graph.add(
-                            series_node.clone(),
-                            format!("{RDFS}label"),
-                            RdfNode::literal(&subfield_a.value),
-                        );
-                        self.graph
-                            .add(work.clone(), format!("{BF}hasSeries"), series_node);
-                    }
-                }
-
-                // Add ISSN from $x if present
-                if let Some(issn) = field.subfields.iter().find(|s| s.code == 'x') {
-                    let id_node = self.graph.new_blank_node();
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}type"),
-                        RdfNode::bf_class(classes::ISSN),
-                    );
-                    self.graph.add(
-                        id_node.clone(),
-                        format!("{RDF}value"),
-                        RdfNode::literal(&issn.value),
-                    );
                     self.graph
-                        .add(instance.clone(), format!("{BF}seriesEnumeration"), id_node);
+                        .add(work.clone(), format!("{BF}hasSeries"), series_node);
                 }
+            }
 
-                // Add volume number from $v
-                if let Some(vol) = field.subfields.iter().find(|s| s.code == 'v') {
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}seriesEnumeration"),
-                        RdfNode::literal(&vol.value),
-                    );
-                }
+            // Add ISSN from $x if present
+            if let Some(issn) = field.subfields.iter().find(|s| s.code == 'x') {
+                let id_node = self.graph.new_blank_node();
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::bf_class(classes::ISSN),
+                );
+                self.graph.add(
+                    id_node.clone(),
+                    format!("{RDF}value"),
+                    RdfNode::literal(&issn.value),
+                );
+                self.graph
+                    .add(instance.clone(), format!("{BF}seriesEnumeration"), id_node);
+            }
+
+            // Add volume number from $v
+            if let Some(vol) = field.subfields.iter().find(|s| s.code == 'v') {
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}seriesEnumeration"),
+                    RdfNode::literal(&vol.value),
+                );
             }
         }
 
@@ -2344,94 +2258,92 @@ impl<'a> MarcToBibframeConverter<'a> {
         ];
 
         for (tag, agent_type) in series_tags {
-            if let Some(fields) = self.record.fields.get(tag) {
-                for field in fields {
-                    let series_node = self.graph.new_blank_node();
+            for field in self.record.get_fields(tag) {
+                let series_node = self.graph.new_blank_node();
 
-                    // Series is a Work
+                // Series is a Work
+                self.graph.add(
+                    series_node.clone(),
+                    format!("{RDF}type"),
+                    RdfNode::bf_class(classes::WORK),
+                );
+
+                // Build series title from $a and $t
+                let mut title_parts = Vec::new();
+                for subfield in &field.subfields {
+                    match subfield.code {
+                        'a' | 't' => title_parts.push(subfield.value.clone()),
+                        _ => {},
+                    }
+                }
+
+                if !title_parts.is_empty() {
+                    let title_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        title_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::TITLE),
+                    );
+                    self.graph.add(
+                        title_node.clone(),
+                        format!("{BF}{}", properties::MAIN_TITLE),
+                        RdfNode::literal(title_parts.join(". ")),
+                    );
                     self.graph.add(
                         series_node.clone(),
+                        format!("{BF}{}", properties::TITLE),
+                        title_node,
+                    );
+                }
+
+                // For 800/810/811, add the agent (series is "by" this agent)
+                if tag != "830" {
+                    let agent_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        agent_node.clone(),
                         format!("{RDF}type"),
-                        RdfNode::bf_class(classes::WORK),
+                        RdfNode::bf_class(agent_type),
                     );
 
-                    // Build series title from $a and $t
-                    let mut title_parts = Vec::new();
-                    for subfield in &field.subfields {
-                        match subfield.code {
-                            'a' | 't' => title_parts.push(subfield.value.clone()),
-                            _ => {},
-                        }
-                    }
-
-                    if !title_parts.is_empty() {
-                        let title_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            title_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::TITLE),
-                        );
-                        self.graph.add(
-                            title_node.clone(),
-                            format!("{BF}{}", properties::MAIN_TITLE),
-                            RdfNode::literal(title_parts.join(". ")),
-                        );
-                        self.graph.add(
-                            series_node.clone(),
-                            format!("{BF}{}", properties::TITLE),
-                            title_node,
-                        );
-                    }
-
-                    // For 800/810/811, add the agent (series is "by" this agent)
-                    if tag != "830" {
-                        let agent_node = self.graph.new_blank_node();
+                    if let Some(name) = field.subfields.iter().find(|s| s.code == 'a') {
                         self.graph.add(
                             agent_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(agent_type),
-                        );
-
-                        if let Some(name) = field.subfields.iter().find(|s| s.code == 'a') {
-                            self.graph.add(
-                                agent_node.clone(),
-                                format!("{RDFS}label"),
-                                RdfNode::literal(&name.value),
-                            );
-                        }
-
-                        // Link as contribution
-                        let contrib_node = self.graph.new_blank_node();
-                        self.graph.add(
-                            contrib_node.clone(),
-                            format!("{RDF}type"),
-                            RdfNode::bf_class(classes::CONTRIBUTION),
-                        );
-                        self.graph.add(
-                            contrib_node.clone(),
-                            format!("{BF}{}", properties::AGENT),
-                            agent_node,
-                        );
-                        self.graph.add(
-                            series_node.clone(),
-                            format!("{BF}{}", properties::CONTRIBUTION),
-                            contrib_node,
+                            format!("{RDFS}label"),
+                            RdfNode::literal(&name.value),
                         );
                     }
 
-                    // Add volume/numbering from $v
-                    if let Some(vol) = field.subfields.iter().find(|s| s.code == 'v') {
-                        self.graph.add(
-                            instance.clone(),
-                            format!("{BF}seriesEnumeration"),
-                            RdfNode::literal(&vol.value),
-                        );
-                    }
-
-                    // Link Work to series
-                    self.graph
-                        .add(work.clone(), format!("{BF}hasSeries"), series_node);
+                    // Link as contribution
+                    let contrib_node = self.graph.new_blank_node();
+                    self.graph.add(
+                        contrib_node.clone(),
+                        format!("{RDF}type"),
+                        RdfNode::bf_class(classes::CONTRIBUTION),
+                    );
+                    self.graph.add(
+                        contrib_node.clone(),
+                        format!("{BF}{}", properties::AGENT),
+                        agent_node,
+                    );
+                    self.graph.add(
+                        series_node.clone(),
+                        format!("{BF}{}", properties::CONTRIBUTION),
+                        contrib_node,
+                    );
                 }
+
+                // Add volume/numbering from $v
+                if let Some(vol) = field.subfields.iter().find(|s| s.code == 'v') {
+                    self.graph.add(
+                        instance.clone(),
+                        format!("{BF}seriesEnumeration"),
+                        RdfNode::literal(&vol.value),
+                    );
+                }
+
+                // Link Work to series
+                self.graph
+                    .add(work.clone(), format!("{BF}hasSeries"), series_node);
             }
         }
     }
@@ -2463,61 +2375,55 @@ impl<'a> MarcToBibframeConverter<'a> {
     /// Processes music-specific fields.
     fn process_music_fields(&mut self, work: &RdfNode, instance: &RdfNode) {
         // 382 - Medium of Performance
-        if let Some(fields) = self.record.fields.get("382") {
-            for field in fields {
-                let medium_node = self.graph.new_blank_node();
+        for field in self.record.get_fields("382") {
+            let medium_node = self.graph.new_blank_node();
+            self.graph.add(
+                medium_node.clone(),
+                format!("{RDF}type"),
+                RdfNode::uri(format!("{BF}MusicMedium")),
+            );
+
+            // $a = Medium of performance
+            for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
                 self.graph.add(
                     medium_node.clone(),
-                    format!("{RDF}type"),
-                    RdfNode::uri(format!("{BF}MusicMedium")),
+                    format!("{RDFS}label"),
+                    RdfNode::literal(&subfield.value),
                 );
-
-                // $a = Medium of performance
-                for subfield in field.subfields.iter().filter(|s| s.code == 'a') {
-                    self.graph.add(
-                        medium_node.clone(),
-                        format!("{RDFS}label"),
-                        RdfNode::literal(&subfield.value),
-                    );
-                }
-
-                // $n = Number of performers
-                if let Some(count) = field.subfields.iter().find(|s| s.code == 'n') {
-                    self.graph.add(
-                        medium_node.clone(),
-                        format!("{BF}count"),
-                        RdfNode::literal(&count.value),
-                    );
-                }
-
-                self.graph
-                    .add(work.clone(), format!("{BF}musicMedium"), medium_node);
             }
+
+            // $n = Number of performers
+            if let Some(count) = field.subfields.iter().find(|s| s.code == 'n') {
+                self.graph.add(
+                    medium_node.clone(),
+                    format!("{BF}count"),
+                    RdfNode::literal(&count.value),
+                );
+            }
+
+            self.graph
+                .add(work.clone(), format!("{BF}musicMedium"), medium_node);
         }
 
         // 384 - Key
-        if let Some(fields) = self.record.fields.get("384") {
-            for field in fields {
-                if let Some(key) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        work.clone(),
-                        format!("{BF}musicKey"),
-                        RdfNode::literal(&key.value),
-                    );
-                }
+        for field in self.record.get_fields("384") {
+            if let Some(key) = field.subfields.iter().find(|s| s.code == 'a') {
+                self.graph.add(
+                    work.clone(),
+                    format!("{BF}musicKey"),
+                    RdfNode::literal(&key.value),
+                );
             }
         }
 
         // 348 - Format of Notated Music
-        if let Some(fields) = self.record.fields.get("348") {
-            for field in fields {
-                if let Some(format) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}musicFormat"),
-                        RdfNode::literal(&format.value),
-                    );
-                }
+        for field in self.record.get_fields("348") {
+            if let Some(format) = field.subfields.iter().find(|s| s.code == 'a') {
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}musicFormat"),
+                    RdfNode::literal(&format.value),
+                );
             }
         }
     }
@@ -2525,60 +2431,56 @@ impl<'a> MarcToBibframeConverter<'a> {
     /// Processes cartographic (map) fields.
     fn process_cartographic_fields(&mut self, work: &RdfNode, instance: &RdfNode) {
         // 255 - Cartographic Mathematical Data
-        if let Some(fields) = self.record.fields.get("255") {
-            for field in fields {
-                let carto_node = self.graph.new_blank_node();
+        for field in self.record.get_fields("255") {
+            let carto_node = self.graph.new_blank_node();
+            self.graph.add(
+                carto_node.clone(),
+                format!("{RDF}type"),
+                RdfNode::uri(format!("{BF}Cartographic")),
+            );
+
+            // $a = Scale statement
+            if let Some(scale) = field.subfields.iter().find(|s| s.code == 'a') {
                 self.graph.add(
                     carto_node.clone(),
-                    format!("{RDF}type"),
-                    RdfNode::uri(format!("{BF}Cartographic")),
-                );
-
-                // $a = Scale statement
-                if let Some(scale) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        carto_node.clone(),
-                        format!("{BF}scale"),
-                        RdfNode::literal(&scale.value),
-                    );
-                }
-
-                // $b = Projection
-                if let Some(proj) = field.subfields.iter().find(|s| s.code == 'b') {
-                    self.graph.add(
-                        carto_node.clone(),
-                        format!("{BF}projection"),
-                        RdfNode::literal(&proj.value),
-                    );
-                }
-
-                // $c = Coordinates
-                if let Some(coords) = field.subfields.iter().find(|s| s.code == 'c') {
-                    self.graph.add(
-                        carto_node.clone(),
-                        format!("{BF}coordinates"),
-                        RdfNode::literal(&coords.value),
-                    );
-                }
-
-                self.graph.add(
-                    work.clone(),
-                    format!("{BF}cartographicAttributes"),
-                    carto_node,
+                    format!("{BF}scale"),
+                    RdfNode::literal(&scale.value),
                 );
             }
+
+            // $b = Projection
+            if let Some(proj) = field.subfields.iter().find(|s| s.code == 'b') {
+                self.graph.add(
+                    carto_node.clone(),
+                    format!("{BF}projection"),
+                    RdfNode::literal(&proj.value),
+                );
+            }
+
+            // $c = Coordinates
+            if let Some(coords) = field.subfields.iter().find(|s| s.code == 'c') {
+                self.graph.add(
+                    carto_node.clone(),
+                    format!("{BF}coordinates"),
+                    RdfNode::literal(&coords.value),
+                );
+            }
+
+            self.graph.add(
+                work.clone(),
+                format!("{BF}cartographicAttributes"),
+                carto_node,
+            );
         }
 
         // 342 - Geospatial Reference Data
-        if let Some(fields) = self.record.fields.get("342") {
-            for field in fields {
-                if let Some(name) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}geographicCoverage"),
-                        RdfNode::literal(&name.value),
-                    );
-                }
+        for field in self.record.get_fields("342") {
+            if let Some(name) = field.subfields.iter().find(|s| s.code == 'a') {
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}geographicCoverage"),
+                    RdfNode::literal(&name.value),
+                );
             }
         }
     }
@@ -2586,54 +2488,48 @@ impl<'a> MarcToBibframeConverter<'a> {
     /// Processes serial-specific fields.
     fn process_serial_fields(&mut self, instance: &RdfNode) {
         // 310 - Current Publication Frequency
-        if let Some(fields) = self.record.fields.get("310") {
-            for field in fields {
-                if let Some(freq) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}frequency"),
-                        RdfNode::literal(&freq.value),
-                    );
-                }
+        for field in self.record.get_fields("310") {
+            if let Some(freq) = field.subfields.iter().find(|s| s.code == 'a') {
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}frequency"),
+                    RdfNode::literal(&freq.value),
+                );
             }
         }
 
         // 321 - Former Publication Frequency
-        if let Some(fields) = self.record.fields.get("321") {
-            for field in fields {
-                if let Some(freq) = field.subfields.iter().find(|s| s.code == 'a') {
-                    let freq_node = self.graph.new_blank_node();
+        for field in self.record.get_fields("321") {
+            if let Some(freq) = field.subfields.iter().find(|s| s.code == 'a') {
+                let freq_node = self.graph.new_blank_node();
+                self.graph.add(
+                    freq_node.clone(),
+                    format!("{RDFS}label"),
+                    RdfNode::literal(&freq.value),
+                );
+
+                // Add date range if present
+                if let Some(dates) = field.subfields.iter().find(|s| s.code == 'b') {
                     self.graph.add(
                         freq_node.clone(),
-                        format!("{RDFS}label"),
-                        RdfNode::literal(&freq.value),
+                        format!("{BF}{}", properties::DATE),
+                        RdfNode::literal(&dates.value),
                     );
-
-                    // Add date range if present
-                    if let Some(dates) = field.subfields.iter().find(|s| s.code == 'b') {
-                        self.graph.add(
-                            freq_node.clone(),
-                            format!("{BF}{}", properties::DATE),
-                            RdfNode::literal(&dates.value),
-                        );
-                    }
-
-                    self.graph
-                        .add(instance.clone(), format!("{BF}frequency"), freq_node);
                 }
+
+                self.graph
+                    .add(instance.clone(), format!("{BF}frequency"), freq_node);
             }
         }
 
         // 362 - Dates of Publication
-        if let Some(fields) = self.record.fields.get("362") {
-            for field in fields {
-                if let Some(dates) = field.subfields.iter().find(|s| s.code == 'a') {
-                    self.graph.add(
-                        instance.clone(),
-                        format!("{BF}firstIssue"),
-                        RdfNode::literal(&dates.value),
-                    );
-                }
+        for field in self.record.get_fields("362") {
+            if let Some(dates) = field.subfields.iter().find(|s| s.code == 'a') {
+                self.graph.add(
+                    instance.clone(),
+                    format!("{BF}firstIssue"),
+                    RdfNode::literal(&dates.value),
+                );
             }
         }
     }
@@ -2666,7 +2562,7 @@ mod tests {
     #[test]
     fn test_basic_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let config = BibframeConfig::default();
         let graph = convert_marc_to_bibframe(&record, &config);
@@ -2678,7 +2574,7 @@ mod tests {
     #[test]
     fn test_title_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("245", '1', '0');
         field.add_subfield('a', "Test Title :".to_string());
@@ -2701,7 +2597,7 @@ mod tests {
     #[test]
     fn test_creator_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("100", '1', ' ');
         field.add_subfield('a', "Smith, John,".to_string());
@@ -2724,7 +2620,7 @@ mod tests {
     #[test]
     fn test_subject_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("650", ' ', '0');
         field.add_subfield('a', "Computer science".to_string());
@@ -2744,7 +2640,7 @@ mod tests {
     #[test]
     fn test_identifier_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("020", ' ', ' ');
         field.add_subfield('a', "9780123456789".to_string());
@@ -2763,7 +2659,7 @@ mod tests {
     #[test]
     fn test_publication_conversion() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test123".to_string());
+        record.add_control_field("001", "test123");
 
         let mut field = Field::new("264", ' ', '1');
         field.add_subfield('a', "New York :".to_string());
@@ -2817,7 +2713,7 @@ mod tests {
     #[test]
     fn test_base_uri_generation() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "rec123".to_string());
+        record.add_control_field("001", "rec123");
 
         let config = BibframeConfig::new().with_base_uri("http://example.org/");
         let graph = convert_marc_to_bibframe(&record, &config);
@@ -2836,7 +2732,7 @@ mod tests {
     #[test]
     fn test_880_alternate_script_title() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test880".to_string());
+        record.add_control_field("001", "test880");
 
         // Add 245 in Latin script
         let mut field_245 = Field::new("245", '0', '0');
@@ -2863,7 +2759,7 @@ mod tests {
     #[test]
     fn test_linking_entry_780_preceding() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test780".to_string());
+        record.add_control_field("001", "test780");
 
         // Add 780 - Preceding entry
         let mut field_780 = Field::new("780", '0', '0');
@@ -2885,7 +2781,7 @@ mod tests {
     #[test]
     fn test_linking_entry_785_succeeding() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test785".to_string());
+        record.add_control_field("001", "test785");
 
         // Add 785 - Succeeding entry
         let mut field_785 = Field::new("785", '0', '0');
@@ -2906,7 +2802,7 @@ mod tests {
     #[test]
     fn test_series_490_untraced() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test490".to_string());
+        record.add_control_field("001", "test490");
 
         // Add 490 - Series statement (untraced)
         let mut field_490 = Field::new("490", '0', ' ');
@@ -2928,7 +2824,7 @@ mod tests {
     #[test]
     fn test_series_830_traced() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test830".to_string());
+        record.add_control_field("001", "test830");
 
         // Add 830 - Series added entry
         let mut field_830 = Field::new("830", ' ', '0');
@@ -2949,7 +2845,7 @@ mod tests {
     #[test]
     fn test_isbn_with_qualifier() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test020q".to_string());
+        record.add_control_field("001", "test020q");
 
         // Add 020 with qualifier
         let mut field_020 = Field::new("020", ' ', ' ');
@@ -2972,7 +2868,7 @@ mod tests {
     #[test]
     fn test_isbn_invalid() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test020z".to_string());
+        record.add_control_field("001", "test020z");
 
         // Add 020 with invalid ISBN
         let mut field_020 = Field::new("020", ' ', ' ');
@@ -2992,7 +2888,7 @@ mod tests {
     #[test]
     fn test_issn_with_linking() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test022l".to_string());
+        record.add_control_field("001", "test022l");
 
         // Add 022 with linking ISSN
         let mut field_022 = Field::new("022", ' ', ' ');
@@ -3015,7 +2911,7 @@ mod tests {
     #[test]
     fn test_035_with_prefix() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test035".to_string());
+        record.add_control_field("001", "test035");
 
         // Add 035 with OCLC prefix
         let mut field_035 = Field::new("035", ' ', ' ');
@@ -3038,7 +2934,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.record_type = 'c'; // Notated music
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testmusic".to_string());
+        record.add_control_field("001", "testmusic");
 
         // Add 382 - Medium of Performance
         let mut field_382 = Field::new("382", ' ', ' ');
@@ -3068,7 +2964,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.record_type = 'e'; // Cartographic
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testmap".to_string());
+        record.add_control_field("001", "testmap");
 
         // Add 255 - Cartographic Mathematical Data
         let mut field_255 = Field::new("255", ' ', ' ');
@@ -3093,7 +2989,7 @@ mod tests {
         let mut leader = make_test_leader();
         leader.bibliographic_level = 's'; // Serial
         let mut record = Record::new(leader);
-        record.add_control_field("001", "testserial".to_string());
+        record.add_control_field("001", "testserial");
 
         // Add 310 - Current Publication Frequency
         let mut field_310 = Field::new("310", ' ', ' ');
@@ -3120,7 +3016,7 @@ mod tests {
     #[test]
     fn test_024_with_source() {
         let mut record = Record::new(make_test_leader());
-        record.add_control_field("001", "test024".to_string());
+        record.add_control_field("001", "test024");
 
         // Add 024 with ind1=7 (source in $2)
         let mut field_024 = Field::new("024", '7', ' ');

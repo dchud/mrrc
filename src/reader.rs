@@ -483,9 +483,9 @@ impl Iso2709Builder for BibBuilder {
     }
 
     #[inline]
-    fn new_for(leader: Leader) -> Self {
+    fn new_for(leader: Leader, field_capacity: usize) -> Self {
         BibBuilder {
-            record: Record::new(leader),
+            record: Record::with_capacity(leader, field_capacity),
         }
     }
 
@@ -582,9 +582,7 @@ mod tests {
         let record = reader.read_record().unwrap().unwrap();
 
         assert_eq!(record.leader.record_type, 'a');
-        let fields = record.get_fields("245");
-        assert!(fields.is_some());
-        let field = &fields.unwrap()[0];
+        let field = record.get_field("245").unwrap();
         assert_eq!(field.indicator1, '1');
         assert_eq!(field.indicator2, '0');
 
@@ -982,7 +980,7 @@ mod tests {
             .read_record()
             .expect("lenient truncated read")
             .expect("record should be salvaged");
-        assert_eq!(record.fields().count(), 0);
+        assert_eq!(record.data_fields().count(), 0);
         assert!(
             record.errors.iter().any(|e| e.code() == "E005"),
             "truncation must be diagnosed, got {:?}",

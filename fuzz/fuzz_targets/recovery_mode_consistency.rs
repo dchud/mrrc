@@ -63,7 +63,7 @@ fn first_outcome(data: &[u8], mode: RecoveryMode) -> Outcome {
     match reader.read_record() {
         Ok(Some(record)) => Outcome::Record {
             has_errors: !record.errors.is_empty(),
-            field_count: record.fields().count(),
+            field_count: record.data_fields().count(),
         },
         Ok(None) => Outcome::Eof,
         Err(_) => Outcome::Err,

@@ -47,7 +47,7 @@ pymarc-style `except` clauses keep catching the same conditions.
 | Distinguish indicator errors from subfield errors | `InvalidIndicator` and `BadSubfieldCode` separately. |
 | Catch every mrrc error, no matter the variant | `MrrcException`. |
 | Catch only I/O errors | `OSError` (or its `IOError` alias). |
-| Handle a field handle invalidated by removals | `StaleFieldError` — re-fetch the field from the record and retry. Raised by live field handles (see [Field handles](python-api.md#record)) after any `remove_field`/`remove_fields` call; it is a usage error, not a data error, so it carries no E-code. |
+| Handle a field handle invalidated by a removal or insertion | `StaleFieldError` — re-fetch the field from the record and retry. Raised by live field handles (see [Field handles](python-api.md#record)) after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end; it is a usage error, not a data error, so it carries no E-code. |
 
 ## Pymarc exception compatibility
 

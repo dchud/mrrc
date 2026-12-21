@@ -5,7 +5,7 @@
 
 use crate::error::{MarcError, Result};
 use crate::leader::Leader;
-use crate::record::Record;
+use crate::record::{Record, VariableField};
 
 /// Validator for MARC record structure
 #[derive(Debug)]
@@ -329,7 +329,8 @@ impl RecordStructureValidator {
         }
 
         // Validate field tags are valid 3-digit strings
-        for (tag, fields) in &record.fields {
+        for field in record.data_fields() {
+            let tag = &field.tag;
             if tag.len() != 3 || !tag.chars().all(char::is_numeric) {
                 return Err(MarcError::invalid_field_msg(format!(
                     "Invalid field tag: '{tag}' (must be 3 digits)"
@@ -337,26 +338,24 @@ impl RecordStructureValidator {
             }
 
             // Validate field indicators are single characters
-            for field in fields {
-                if field.indicator1.is_control() {
-                    return Err(MarcError::invalid_field_msg(format!(
-                        "Invalid indicator1 in field {tag}: control character"
-                    )));
-                }
-                if field.indicator2.is_control() {
-                    return Err(MarcError::invalid_field_msg(format!(
-                        "Invalid indicator2 in field {tag}: control character"
-                    )));
-                }
+            if field.indicator1.is_control() {
+                return Err(MarcError::invalid_field_msg(format!(
+                    "Invalid indicator1 in field {tag}: control character"
+                )));
+            }
+            if field.indicator2.is_control() {
+                return Err(MarcError::invalid_field_msg(format!(
+                    "Invalid indicator2 in field {tag}: control character"
+                )));
+            }
 
-                // Validate subfields
-                for subfield in &field.subfields {
-                    if !subfield.code.is_ascii_graphic() {
-                        return Err(MarcError::invalid_field_msg(format!(
-                            "Invalid subfield code in field {}: {}",
-                            tag, subfield.code
-                        )));
-                    }
+            // Validate subfields
+            for subfield in &field.subfields {
+                if !subfield.code.is_ascii_graphic() {
+                    return Err(MarcError::invalid_field_msg(format!(
+                        "Invalid subfield code in field {}: {}",
+                        tag, subfield.code
+                    )));
                 }
             }
         }
@@ -374,8 +373,7 @@ impl RecordStructureValidator {
     /// Returns `Err` if directory structure is invalid.
     pub fn validate_directory_structure(record: &Record) -> Result<()> {
         // Calculate expected directory length (12 bytes per field entry + 1 for terminator)
-        let total_fields = record.control_fields.values().map(Vec::len).sum::<usize>()
-            + record.fields.values().map(Vec::len).sum::<usize>();
+        let total_fields = record.fields().len();
         let directory_length = (total_fields * 12) + 1;
 
         // Validate that base address would fit in 5-digit field
@@ -388,23 +386,22 @@ impl RecordStructureValidator {
 
         // Validate that record length would fit in 5-digit field
         let mut total_length = base_address;
-        for values in record.control_fields.values() {
-            for value in values {
-                total_length += value.len() + 1; // +1 for field terminator
-            }
-        }
-
-        for fields in record.fields.values() {
-            for field in fields {
-                // 2 bytes for indicators
-                let mut field_length = 2;
-                for subfield in &field.subfields {
-                    // 1 byte for delimiter + 1 byte for code + value length
-                    field_length += 1 + 1 + subfield.value.len();
-                }
-                // 1 byte for field terminator
-                field_length += 1;
-                total_length += field_length;
+        for field in record.fields() {
+            match field {
+                VariableField::Control(control) => {
+                    total_length += control.value.len() + 1; // +1 for field terminator
+                },
+                VariableField::Data(field) => {
+                    // 2 bytes for indicators
+                    let mut field_length = 2;
+                    for subfield in &field.subfields {
+                        // 1 byte for delimiter + 1 byte for code + value length
+                        field_length += 1 + 1 + subfield.value.len();
+                    }
+                    // 1 byte for field terminator
+                    field_length += 1;
+                    total_length += field_length;
+                },
             }
         }
 
@@ -524,11 +521,8 @@ mod tests {
     #[test]
     fn test_validate_record_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001", "12345".to_string())
-            .control_field(
-                "008",
-                "000000s0000    xx u          00  0 eng d".to_string(),
-            )
+            .control_field("001", "12345")
+            .control_field("008", "000000s0000    xx u          00  0 eng d")
             .build();
         assert!(RecordStructureValidator::validate_record(&record).is_ok());
     }
@@ -536,10 +530,7 @@ mod tests {
     #[test]
     fn test_validate_record_missing_001() {
         let record = Record::builder(create_test_leader())
-            .control_field(
-                "008",
-                "000000s0000    xx u          00  0 eng d".to_string(),
-            )
+            .control_field("008", "000000s0000    xx u          00  0 eng d")
             .build();
         assert!(RecordStructureValidator::validate_record(&record).is_err());
     }
@@ -547,7 +538,7 @@ mod tests {
     #[test]
     fn test_validate_record_missing_008() {
         let record = Record::builder(create_test_leader())
-            .control_field("001", "12345".to_string())
+            .control_field("001", "12345")
             .build();
         assert!(RecordStructureValidator::validate_record(&record).is_err());
     }
@@ -555,11 +546,8 @@ mod tests {
     #[test]
     fn test_is_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001", "12345".to_string())
-            .control_field(
-                "008",
-                "000000s0000    xx u          00  0 eng d".to_string(),
-            )
+            .control_field("001", "12345")
+            .control_field("008", "000000s0000    xx u          00  0 eng d")
             .build();
         assert!(RecordStructureValidator::is_valid(&record));
     }
@@ -567,11 +555,8 @@ mod tests {
     #[test]
     fn test_validate_directory_structure_valid() {
         let record = Record::builder(create_test_leader())
-            .control_field("001", "12345".to_string())
-            .control_field(
-                "008",
-                "000000s0000    xx u          00  0 eng d".to_string(),
-            )
+            .control_field("001", "12345")
+            .control_field("008", "000000s0000    xx u          00  0 eng d")
             .build();
         assert!(RecordStructureValidator::validate_directory_structure(&record).is_ok());
     }
@@ -741,11 +726,8 @@ mod tests {
         let mut leader = create_test_leader();
         leader.record_length = 100_000; // Exceeds max
         let record = Record::builder(leader)
-            .control_field("001", "12345".to_string())
-            .control_field(
-                "008",
-                "000000s0000    xx u          00  0 eng d".to_string(),
-            )
+            .control_field("001", "12345")
+            .control_field("008", "000000s0000    xx u          00  0 eng d")
             .build();
         // The directory structure calculation should catch this
         let result = RecordStructureValidator::validate_directory_structure(&record);

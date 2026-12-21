@@ -5,14 +5,12 @@
 //! and authority records but with different content organization.
 
 use crate::encoding::MarcEncoding;
-use crate::error::{MarcError, Result};
+use crate::error::Result;
 use crate::holdings_record::HoldingsRecord;
-use crate::iso2709::{check_directory_field_length, push_zero_padded, validate_directory_tag};
-use crate::tag::Tag;
+use crate::iso2709::write_fields;
 use std::io::Write;
 
 const FIELD_TERMINATOR: u8 = 0x1E;
-const SUBFIELD_DELIMITER: u8 = 0x1F;
 const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC Holdings records.
@@ -39,78 +37,12 @@ impl<W: Write> HoldingsMarcWriter<W> {
     /// # Errors
     ///
     /// Returns an error if serialization or I/O fails.
-    #[allow(clippy::too_many_lines)]
     pub fn write_record(&mut self, record: &HoldingsRecord) -> Result<()> {
-        // Build directory and data section
+        // Build directory and data section, writing the fields in record
+        // order.
         let mut directory = Vec::new();
         let mut data = Vec::new();
-
-        // Helper to add a field to directory and data
-        let add_field = |tag: &Tag,
-                         indicators: Option<(char, char)>,
-                         value: Option<&str>,
-                         subfields: Option<&[crate::record::Subfield]>,
-                         directory: &mut Vec<u8>,
-                         data: &mut Vec<u8>|
-         -> Result<()> {
-            let start_pos = data.len();
-
-            // Write field content
-            match (indicators, value, subfields) {
-                // Control field (no indicators or subfields)
-                (None, Some(v), None) => {
-                    data.extend_from_slice(v.as_bytes());
-                },
-                // Data field (indicators + subfields)
-                (Some((ind1, ind2)), _, Some(subs)) => {
-                    data.push(ind1 as u8);
-                    data.push(ind2 as u8);
-                    for subfield in subs {
-                        data.push(SUBFIELD_DELIMITER);
-                        data.push(subfield.code as u8);
-                        data.extend_from_slice(subfield.value.as_bytes());
-                    }
-                },
-                _ => {
-                    return Err(MarcError::invalid_field_msg(
-                        "Invalid field structure".to_string(),
-                    ));
-                },
-            }
-
-            data.push(FIELD_TERMINATOR);
-
-            validate_directory_tag(tag, None, None)?;
-            // Write directory entry (tag + length + start position)
-            let length = data.len() - start_pos;
-            check_directory_field_length(tag, length, None, None)?;
-            directory.extend_from_slice(tag.as_bytes());
-            push_zero_padded(directory, length, 4);
-            push_zero_padded(directory, start_pos, 5);
-
-            Ok(())
-        };
-
-        // Write control fields
-        for (tag, values) in &record.control_fields {
-            for value in values {
-                add_field(tag, None, Some(value), None, &mut directory, &mut data)?;
-            }
-        }
-
-        // Write data fields (all organized in fields map)
-        for fields in record.fields.values() {
-            for field in fields {
-                add_field(
-                    &field.tag,
-                    Some((field.indicator1, field.indicator2)),
-                    None,
-                    Some(&field.subfields),
-                    &mut directory,
-                    &mut data,
-                )?;
-            }
-        }
+        write_fields(record.fields(), &mut directory, &mut data, None, None)?;
 
         // Add directory terminator
         directory.push(FIELD_TERMINATOR);
@@ -210,11 +142,8 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001", "ocm00098765".to_string());
-        record.add_control_field(
-            "008",
-            "0000001pzzzzzzzz1                       ".to_string(),
-        );
+        record.add_control_field("001", "ocm00098765");
+        record.add_control_field("008", "0000001pzzzzzzzz1                       ");
 
         let mut buffer = Vec::new();
         let mut writer = HoldingsMarcWriter::new(&mut buffer);
@@ -238,7 +167,7 @@ mod tests {
             }],
         };
 
-        record.add_location(location);
+        record.add_field(location);
 
         let mut buffer = Vec::new();
         let mut writer = HoldingsMarcWriter::new(&mut buffer);
@@ -252,7 +181,7 @@ mod tests {
         let leader = create_test_leader();
         let mut record = HoldingsRecord::new(leader);
 
-        record.add_control_field("001", "ocm00098765".to_string());
+        record.add_control_field("001", "ocm00098765");
 
         let location = Field {
             tag: "852".into(),
@@ -263,7 +192,7 @@ mod tests {
                 value: "Main Library".to_string(),
             }],
         };
-        record.add_location(location);
+        record.add_field(location);
 
         let textual = Field {
             tag: "866".into(),
@@ -274,7 +203,7 @@ mod tests {
                 value: "v.1-5".to_string(),
             }],
         };
-        record.add_textual_holdings_basic(textual);
+        record.add_field(textual);
 
         let mut buffer = Vec::new();
         let mut writer = HoldingsMarcWriter::new(&mut buffer);
