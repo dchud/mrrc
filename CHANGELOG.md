@@ -121,6 +121,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Performance
 
+- On a realistic corpus the Python wrapper now reads about 17x as fast as pymarc per record (about
+  8x in 0.9), 62x through the parallel batch path (35x), and 4.4x when reading every field's
+  value (1.7x); see the benchmark results page.
 - Python: records are freed as soon as nothing refers to them. A record and its leader referred
   to each other, so records, including every record a reader returned, stayed in memory until
   the cycle collector ran. Readers also no longer build a `Leader` object for each record until
@@ -131,6 +134,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reading ISO 2709 takes about 15-20% less time and makes a third fewer allocations, because
   field tags are stored inline. Writing takes 15-30% less time: the writer no longer looks up
   the record's control number for every field.
+- Records keep their fields in one list instead of maps by tag, so reading takes another 12-34%
+  less time in Rust and 13-31% in Python (larger records gain less), and a realistic record uses
+  27% less heap (5.1 KB to 3.7 KB) in 30% fewer allocations. Finding fields by tag now walks the
+  list: on records of 200 to 900 fields, `get_fields()` is up to 9% slower and Python
+  `to_dublin_core()` up to 15%.
+- Python: `field[code]`, `field.get(code)`, and `code in field` are about a third faster; they
+  find the first matching subfield in Rust instead of building a list of every match.
 
 ### Documentation
 
@@ -143,9 +153,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blocks outside the design proposals. The README's Rust example is compiled as a doctest.
   Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
-- The benchmark results reflect this release: on a realistic corpus the Python wrapper reads about
-  17x as fast as pymarc per record (previously about 8x), 62x through the parallel batch path,
-  and 4.4x when reading every field's value.
 
 ### Security
 
