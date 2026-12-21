@@ -7,7 +7,7 @@
 use mrrc::field_query::{FieldQuery, SubfieldPatternQuery, SubfieldValueQuery, TagRangeQuery};
 use pyo3::prelude::*;
 
-use crate::wrappers::stored_subfield_code;
+use crate::wrappers::{indicator_filter, stored_subfield_code};
 
 /// Python wrapper for `FieldQuery` - a builder for complex field matching.
 ///
@@ -74,15 +74,19 @@ impl PyFieldQuery {
     /// Returns:
     ///     `FieldQuery`: Self, for method chaining.
     ///
+    /// Raises:
+    ///     `ValueError`: If `indicator` is a string that is not exactly one
+    ///     character.
+    ///
     /// Example:
     ///     >>> query = mrrc.FieldQuery().indicator1("1")  # match ind1='1'
     ///     >>> query = mrrc.FieldQuery().indicator1(None)  # match any ind1
     #[pyo3(signature = (indicator=None))]
-    pub fn indicator1(&self, indicator: Option<&str>) -> Self {
-        let ind = indicator.and_then(|s| s.chars().next());
-        PyFieldQuery {
+    pub fn indicator1(&self, indicator: Option<&str>) -> PyResult<Self> {
+        let ind = indicator_filter(indicator)?;
+        Ok(PyFieldQuery {
             inner: self.inner.clone().indicator1(ind),
-        }
+        })
     }
 
     /// Restrict query to fields with a specific second indicator.
@@ -93,15 +97,19 @@ impl PyFieldQuery {
     /// Returns:
     ///     `FieldQuery`: Self, for method chaining.
     ///
+    /// Raises:
+    ///     `ValueError`: If `indicator` is a string that is not exactly one
+    ///     character.
+    ///
     /// Example:
     ///     >>> query = mrrc.FieldQuery().indicator2("0")  # match ind2='0' (LCSH)
     ///     >>> query = mrrc.FieldQuery().indicator2(None)  # match any ind2
     #[pyo3(signature = (indicator=None))]
-    pub fn indicator2(&self, indicator: Option<&str>) -> Self {
-        let ind = indicator.and_then(|s| s.chars().next());
-        PyFieldQuery {
+    pub fn indicator2(&self, indicator: Option<&str>) -> PyResult<Self> {
+        let ind = indicator_filter(indicator)?;
+        Ok(PyFieldQuery {
             inner: self.inner.clone().indicator2(ind),
-        }
+        })
     }
 
     /// Require the field to have a subfield with the given code.
@@ -234,8 +242,8 @@ impl PyTagRangeQuery {
     ///     `required_subfields`: Optional list of required subfield codes.
     ///
     /// Raises:
-    ///     `ValueError`: If a required subfield code is not exactly one
-    ///     character.
+    ///     `ValueError`: If an indicator or a required subfield code is not
+    ///     exactly one character.
     ///
     /// Example:
     ///     >>> query = mrrc.TagRangeQuery("600", "699", indicator2="0")
@@ -249,8 +257,8 @@ impl PyTagRangeQuery {
         indicator2: Option<&str>,
         required_subfields: Option<Vec<String>>,
     ) -> PyResult<Self> {
-        let ind1 = indicator1.and_then(|s| s.chars().next());
-        let ind2 = indicator2.and_then(|s| s.chars().next());
+        let ind1 = indicator_filter(indicator1)?;
+        let ind2 = indicator_filter(indicator2)?;
         let subfields = required_subfields
             .unwrap_or_default()
             .iter()

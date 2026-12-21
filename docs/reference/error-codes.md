@@ -326,7 +326,9 @@ A requested field was not present in the parsed record. This is an
 **accessor error**, not a parse error — it surfaces when code calls
 `record.get_field_or_err("245")` and the record doesn't contain that tag.
 `record.get_field("245")` returns `None` instead, and Python's
-`record["245"]` raises `KeyError`, as in pymarc.
+`record["245"]` raises `KeyError`, as in pymarc. Python's
+`record.remove_field(field)` also raises it, as pymarc does, for a field
+that is not in the record.
 
 **Context:** Accessor (post-parse).
 **Applies to:** All record types.

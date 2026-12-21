@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+import mrrc
 from mrrc import (
     ControlField,
     Field,
@@ -67,7 +68,8 @@ class TestRecordCreation:
         assert record.leader.bibliographic_level == "d"
 
     def test_record_equality(self):
-        """Test comparing two identical records."""
+        """Records compare by identity, as in pymarc; two records with the
+        same content serialize to the same bytes."""
         leader1 = Leader()
         record1 = Record(leader1)
         record1.add_control_field("001", "test-id")
@@ -76,7 +78,8 @@ class TestRecordCreation:
         record2 = Record(leader2)
         record2.add_control_field("001", "test-id")
 
-        assert record1 == record2
+        assert record1 != record2
+        assert record1.as_marc() == record2.as_marc()
 
 
 class TestRecordFieldOperations:
@@ -933,7 +936,9 @@ class TestLeaderNumericPositions:
         where = NUMERIC_LEADER_POSITIONS[name]
         width = where.stop - where.start
         leader = Leader(NUMERIC_LEADER)
-        with pytest.raises(ValueError, match=f"must be a {width}-digit str"):
+        with pytest.raises(
+            mrrc.BadLeaderValue, match=f"must be a {width}-digit str"
+        ):
             setattr(leader, name, value)
         assert str(leader) == NUMERIC_LEADER
 
@@ -990,6 +995,54 @@ class TestLeaderNumericPositions:
         record = Record(Leader(NUMERIC_LEADER))
         record.leader.indicator_count = "3"
         assert record.to_json().count('"00714cjm a3200205 i 4500"') == 1
+
+
+# mrrc's names for the one-character leader positions.
+ONE_CHARACTER_LEADER_POSITIONS = {
+    "record_status": 5,
+    "record_type": 6,
+    "bibliographic_level": 7,
+    "control_record_type": 8,
+    "character_coding": 9,
+    "encoding_level": 17,
+    "cataloging_form": 18,
+    "multipart_level": 19,
+}
+
+
+class TestLeaderSetterWidths:
+    """Each leader setter takes a string of its position's width and
+    raises BadLeaderValue, a ValueError, for any other, as pymarc does."""
+
+    @pytest.mark.parametrize("name", sorted(ONE_CHARACTER_LEADER_POSITIONS))
+    def test_one_character_position(self, name):
+        position = ONE_CHARACTER_LEADER_POSITIONS[name]
+        for leader in (Leader(NUMERIC_LEADER), mrrc._mrrc.Leader()):
+            before = str(leader)
+            for value in ("", "xx", "abc"):
+                with pytest.raises(mrrc.BadLeaderValue, match=name):
+                    setattr(leader, name, value)
+            assert str(leader) == before
+            setattr(leader, name, "q")
+            assert str(leader)[position] == "q"
+            with pytest.raises(TypeError):
+                setattr(leader, name, 5)
+
+    def test_reserved_takes_four_characters(self):
+        for leader in (Leader(NUMERIC_LEADER), mrrc._mrrc.Leader()):
+            for value in ("", "450", "45000"):
+                with pytest.raises(mrrc.BadLeaderValue, match="reserved"):
+                    leader.reserved = value
+            assert str(leader).endswith("4500")
+            leader.reserved = "3300"
+            assert str(leader).endswith("3300")
+
+    def test_bad_leader_value_is_a_value_error(self):
+        assert issubclass(mrrc.BadLeaderValue, mrrc.MrrcException)
+        assert issubclass(mrrc.BadLeaderValue, ValueError)
+        leader = Leader(NUMERIC_LEADER)
+        with pytest.raises(ValueError):
+            leader.record_status = "xx"
 
 
 def _written_leader(record):

@@ -31,10 +31,42 @@ fn leader_digits<T: std::str::FromStr>(
         None
     };
     parsed.ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "{name} must be a {width}-digit str, got '{text}'"
-        ))
+        bad_leader_value(
+            value.py(),
+            format!("{name} must be a {width}-digit str, got '{text}'"),
+        )
     })
+}
+
+/// Read a value assigned to one of the leader's one-character positions.
+/// A string that is not exactly one character raises `BadLeaderValue`, as
+/// in pymarc.
+fn leader_char(py: Python<'_>, value: &str, name: &str) -> PyResult<char> {
+    single_char(value)
+        .ok_or_else(|| bad_leader_value(py, format!("{name} must be 1 character, got '{value}'")))
+}
+
+/// A `mrrc.BadLeaderValue` exception carrying `message`, or a `ValueError`
+/// if `mrrc.exceptions` cannot be imported. `BadLeaderValue` is a subclass
+/// of `ValueError`, so the two are caught the same way.
+fn bad_leader_value(py: Python<'_>, message: String) -> PyErr {
+    py.import("mrrc.exceptions")
+        .and_then(|module| module.getattr("BadLeaderValue"))
+        .and_then(|class| class.call1((message.clone(),)))
+        .map_or_else(
+            |_| pyo3::exceptions::PyValueError::new_err(message),
+            PyErr::from_value,
+        )
+}
+
+/// The character of a string that is exactly one character long, or
+/// `None` for any other string.
+fn single_char(text: &str) -> Option<char> {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    }
 }
 
 /// Python wrapper for a MARC Leader (24-byte record header)
@@ -85,10 +117,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_record_status(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.record_status = ch;
-        }
+    pub fn set_record_status(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.record_status = leader_char(py, value, "record_status")?;
+        Ok(())
     }
 
     /// Type of record (1 char)
@@ -98,10 +129,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_record_type(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.record_type = ch;
-        }
+    pub fn set_record_type(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.record_type = leader_char(py, value, "record_type")?;
+        Ok(())
     }
 
     /// Bibliographic level (1 char)
@@ -111,10 +141,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_bibliographic_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.bibliographic_level = ch;
-        }
+    pub fn set_bibliographic_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.bibliographic_level = leader_char(py, value, "bibliographic_level")?;
+        Ok(())
     }
 
     /// Control record type (1 char)
@@ -124,10 +153,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_control_record_type(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.control_record_type = ch;
-        }
+    pub fn set_control_record_type(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.control_record_type = leader_char(py, value, "control_record_type")?;
+        Ok(())
     }
 
     /// Character coding scheme (1 char)
@@ -137,10 +165,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_character_coding(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.character_coding = ch;
-        }
+    pub fn set_character_coding(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.character_coding = leader_char(py, value, "character_coding")?;
+        Ok(())
     }
 
     /// Indicator count (position 10), a 1-digit string
@@ -186,10 +213,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_encoding_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.encoding_level = ch;
-        }
+    pub fn set_encoding_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.encoding_level = leader_char(py, value, "encoding_level")?;
+        Ok(())
     }
 
     /// Cataloging form (1 char)
@@ -199,10 +225,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_cataloging_form(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.cataloging_form = ch;
-        }
+    pub fn set_cataloging_form(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.cataloging_form = leader_char(py, value, "cataloging_form")?;
+        Ok(())
     }
 
     /// Multipart resource level (1 char)
@@ -212,10 +237,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_multipart_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.multipart_level = ch;
-        }
+    pub fn set_multipart_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.multipart_level = leader_char(py, value, "multipart_level")?;
+        Ok(())
     }
 
     /// Reserved (4 chars)
@@ -225,8 +249,15 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_reserved(&mut self, value: &str) {
+    pub fn set_reserved(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        if value.chars().count() != 4 {
+            return Err(bad_leader_value(
+                py,
+                format!("reserved must be 4 characters, got '{value}'"),
+            ));
+        }
         self.inner.reserved = value.to_string();
+        Ok(())
     }
 
     fn __repr__(&self) -> String {
@@ -362,17 +393,29 @@ impl Default for PyLeader {
 /// single-character code and a value. For example, subfield 'a' in a
 /// 245 field typically contains the main title.
 ///
+/// A subfield behaves as pymarc's `Subfield` named tuple does: it unpacks
+/// as `code, value`, indexes and compares as the tuple `(code, value)`,
+/// hashes as that tuple, and cannot be changed after it is created.
+///
 /// # Examples
 ///
 /// ```python
 /// import mrrc
 /// sf = mrrc.Subfield('a', 'The Great Gatsby')
 /// print(f"Code: {sf.code}, Value: {sf.value}")
+/// code, value = sf
 /// ```
-#[pyclass(name = "Subfield", from_py_object)]
+#[pyclass(name = "Subfield", frozen, from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PySubfield {
     pub inner: Subfield,
+}
+
+impl PySubfield {
+    /// The tuple `(code, value)` this subfield behaves as.
+    fn as_tuple<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, [self.inner.code.to_string(), self.inner.value.clone()])
+    }
 }
 
 #[pymethods]
@@ -401,11 +444,6 @@ impl PySubfield {
         self.inner.value.clone()
     }
 
-    #[setter]
-    pub fn set_value(&mut self, value: &str) {
-        self.inner.value = value.to_string();
-    }
-
     fn __repr__(&self) -> String {
         format!(
             "<Subfield code={} value={}>",
@@ -417,8 +455,50 @@ impl PySubfield {
         format!("${}{}", self.inner.code, self.inner.value)
     }
 
-    fn __eq__(&self, other: &PySubfield) -> bool {
-        self.inner == other.inner
+    /// 2, the length of `(code, value)`.
+    // Python's `len()` calls this on an instance, so it takes `&self`.
+    #[allow(clippy::unused_self)]
+    fn __len__(&self) -> usize {
+        2
+    }
+
+    /// Index or slice `(code, value)`: `sf[0]` is the code, `sf[1]` the
+    /// value.
+    fn __getitem__<'py>(
+        &self,
+        py: Python<'py>,
+        index: &Bound<'py, PyAny>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        self.as_tuple(py)?.as_any().get_item(index)
+    }
+
+    /// Iterate over `(code, value)`, so `code, value = sf` unpacks.
+    fn __iter__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyIterator>> {
+        self.as_tuple(py)?.as_any().try_iter()
+    }
+
+    /// The hash of the tuple `(code, value)`, so a subfield and the equal
+    /// tuple hash the same.
+    fn __hash__(&self, py: Python<'_>) -> PyResult<isize> {
+        self.as_tuple(py)?.hash()
+    }
+
+    /// Compare as the tuple `(code, value)` with another subfield or a
+    /// tuple. Any other type is not equal and has no order.
+    fn __richcmp__<'py>(
+        &self,
+        py: Python<'py>,
+        other: &Bound<'py, PyAny>,
+        op: pyo3::pyclass::CompareOp,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let other = if let Ok(subfield) = other.cast::<PySubfield>() {
+            subfield.get().as_tuple(py)?.into_any()
+        } else if other.is_instance_of::<PyTuple>() {
+            other.clone()
+        } else {
+            return Ok(py.NotImplemented().into_bound(py));
+        };
+        self.as_tuple(py)?.rich_compare(other, op)
     }
 }
 
@@ -427,11 +507,24 @@ impl PySubfield {
 /// character, so a longer or empty string matches no subfield, as in
 /// pymarc, which compares codes as strings.
 fn subfield_code(code: &str) -> Option<char> {
-    let mut chars = code.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) => Some(c),
-        _ => None,
-    }
+    single_char(code)
+}
+
+/// The indicator to store for a Python string, or a `ValueError` if the
+/// string is not exactly one character long. mrrc stores an indicator as
+/// one character.
+pub(crate) fn stored_indicator(value: &str) -> PyResult<char> {
+    single_char(value).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "Indicator must be exactly one character, got '{value}'"
+        ))
+    })
+}
+
+/// An indicator to match: `None` matches any indicator, and a string must
+/// be exactly one character (`ValueError` otherwise).
+pub(crate) fn indicator_filter(value: Option<&str>) -> PyResult<Option<char>> {
+    value.map(stored_indicator).transpose()
 }
 
 /// The subfield code to store for a Python string, or a `ValueError` if
@@ -495,15 +588,13 @@ impl PyField {
         let (ind1, ind2) = if let Some(inds) = indicators {
             // Try to extract [ind1, ind2] from Python list
             if let Ok(list) = inds.extract::<Vec<String>>(py) {
-                if list.len() < 2 {
-                    return Err(pyo3::exceptions::PyValueError::new_err(
-                        "indicators must have at least 2 elements",
-                    ));
+                if list.len() != 2 {
+                    return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                        "indicators must have exactly 2 elements, got {}",
+                        list.len()
+                    )));
                 }
-                (
-                    list[0].chars().next().unwrap_or(' '),
-                    list[1].chars().next().unwrap_or(' '),
-                )
+                (stored_indicator(&list[0])?, stored_indicator(&list[1])?)
             } else {
                 return Err(pyo3::exceptions::PyTypeError::new_err(
                     "indicators must be a list of strings",
@@ -511,8 +602,8 @@ impl PyField {
             }
         } else {
             (
-                indicator1.and_then(|s| s.chars().next()).unwrap_or('0'),
-                indicator2.and_then(|s| s.chars().next()).unwrap_or('0'),
+                indicator1.map_or(Ok('0'), stored_indicator)?,
+                indicator2.map_or(Ok('0'), stored_indicator)?,
             )
         };
 
@@ -545,11 +636,11 @@ impl PyField {
         self.inner.indicator1.to_string()
     }
 
+    /// Raises `ValueError` if `value` is not exactly one character.
     #[setter]
-    pub fn set_indicator1(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.indicator1 = ch;
-        }
+    pub fn set_indicator1(&mut self, value: &str) -> PyResult<()> {
+        self.inner.indicator1 = stored_indicator(value)?;
+        Ok(())
     }
 
     /// Second indicator
@@ -558,11 +649,11 @@ impl PyField {
         self.inner.indicator2.to_string()
     }
 
+    /// Raises `ValueError` if `value` is not exactly one character.
     #[setter]
-    pub fn set_indicator2(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.indicator2 = ch;
-        }
+    pub fn set_indicator2(&mut self, value: &str) -> PyResult<()> {
+        self.inner.indicator2 = stored_indicator(value)?;
+        Ok(())
     }
 
     /// Add a subfield. Raises `ValueError` if `code` is not exactly one
@@ -582,6 +673,12 @@ impl PyField {
             .iter()
             .map(|sf| PySubfield { inner: sf.clone() })
             .collect()
+    }
+
+    /// Iterate over the subfields, in field order (pymarc's
+    /// `for subfield in field`).
+    fn __iter__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyIterator>> {
+        self.subfields().into_pyobject(py)?.as_any().try_iter()
     }
 
     /// Get the values of the subfields with a given code, in field order.
@@ -1422,13 +1519,14 @@ impl PyRecord {
         tag: &str,
         indicator1: Option<&str>,
         indicator2: Option<&str>,
-    ) -> Vec<PyField> {
-        let ind1 = indicator1.and_then(|s| s.chars().next());
-        let ind2 = indicator2.and_then(|s| s.chars().next());
-        self.inner
+    ) -> PyResult<Vec<PyField>> {
+        let ind1 = indicator_filter(indicator1)?;
+        let ind2 = indicator_filter(indicator2)?;
+        Ok(self
+            .inner
             .fields_by_indicator(tag, ind1, ind2)
             .map(|f| PyField { inner: f.clone() })
-            .collect()
+            .collect())
     }
 
     /// Get fields within a tag range (inclusive).
@@ -1833,6 +1931,19 @@ impl PyAuthorityRecord {
             None => f(&self.inner.leader),
         }
     }
+
+    /// The record with its current leader: `inner`, or a copy of it
+    /// holding the leader the `leader` attribute returns.
+    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, AuthorityRecord> {
+        match &self.leader {
+            Some(leader) => {
+                let mut record = self.inner.clone();
+                record.leader = leader.borrow(py).inner.clone();
+                std::borrow::Cow::Owned(record)
+            },
+            None => std::borrow::Cow::Borrowed(&self.inner),
+        }
+    }
 }
 
 #[pymethods]
@@ -1974,16 +2085,13 @@ impl PyAuthorityRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert to JSON string
-    pub fn to_json(&self) -> PyResult<String> {
-        // Authority records can be serialized like bibliographic records
-        // by wrapping them in a Record structure
-        // For now, convert the heading field to JSON
-        let heading_json = self.heading().map_or_else(
-            || "{}".to_string(),
-            |f| format!("{{\"heading\": {}}}", f.inner.tag),
-        );
-        Ok(heading_json)
+    /// Convert the record to a JSON string, in the form
+    /// `Record.to_json()` produces: the leader, then every field in record
+    /// order. `json_to_record()` reads it as a `Record`.
+    pub fn to_json(&self, py: Python<'_>) -> PyResult<String> {
+        mrrc::json::record_to_json(self.current(py).as_ref())
+            .map(|v| v.to_string())
+            .map_err(crate::error::marc_error_to_py_err)
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {
@@ -2033,6 +2141,19 @@ impl PyHoldingsRecord {
         match &self.leader {
             Some(leader) => f(&leader.borrow(py).inner),
             None => f(&self.inner.leader),
+        }
+    }
+
+    /// The record with its current leader: `inner`, or a copy of it
+    /// holding the leader the `leader` attribute returns.
+    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, HoldingsRecord> {
+        match &self.leader {
+            Some(leader) => {
+                let mut record = self.inner.clone();
+                record.leader = leader.borrow(py).inner.clone();
+                std::borrow::Cow::Owned(record)
+            },
+            None => std::borrow::Cow::Borrowed(&self.inner),
         }
     }
 }
@@ -2211,11 +2332,13 @@ impl PyHoldingsRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert to JSON string
-    pub fn to_json(&self) -> PyResult<String> {
-        // Holdings records can include location and enumeration information
-        let loc_count = self.inner.locations().count();
-        Ok(format!("{{\"locations\": {loc_count}}}"))
+    /// Convert the record to a JSON string, in the form
+    /// `Record.to_json()` produces: the leader, then every field in record
+    /// order. `json_to_record()` reads it as a `Record`.
+    pub fn to_json(&self, py: Python<'_>) -> PyResult<String> {
+        mrrc::json::record_to_json(self.current(py).as_ref())
+            .map(|v| v.to_string())
+            .map_err(crate::error::marc_error_to_py_err)
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {

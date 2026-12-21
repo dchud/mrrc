@@ -83,6 +83,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MARCReader` with `permissive=True` raises errors reading the source, as pymarc does, instead
   of returning `None`; it still returns `None` for damaged records.
 - Rust: `MarcError::FatalReaderError` has a `byte_offset` field.
+- Python `Record` and `Leader` compare and hash by identity, as in pymarc. `Record.__eq__`
+  compared fields and `Leader.__eq__` the 24-character string, while both hashed by identity;
+  compare `as_marc()` or `str(leader)` to compare content.
+- Python `Subfield` behaves as pymarc's named tuple: `code, value = subfield`, `subfield[0]`,
+  `len()`, and comparison and hashing as the tuple `(code, value)`. Its `value` is read-only.
+- Python `field.indicators` is an `Indicators` named tuple of `first` and `second`, as in
+  pymarc: `field.indicators[0] = "1"` raises `TypeError` instead of changing a copy, and it no
+  longer compares equal to a list. The `ind1` and `ind2` attributes are removed.
+- Python `Leader` setters raise the new `BadLeaderValue` (a `MrrcException` and a `ValueError`)
+  for a string that is not the width of the position, as pymarc does. A one-character position
+  kept the first character of a longer string and ignored an empty one; `reserved` took any
+  length. `Record.remove_field()` raises `FieldNotFound` for a field not in the record, as
+  pymarc does, instead of `ValueError`.
 
 ### Removed
 
@@ -162,6 +175,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `OSError` raised by the readers no longer carries an internal `ValueError` as its `__cause__`.
 - `.cargo/check.sh --memory-checks` runs the integration tests under ASAN as well as the library
   tests, with the command the CI workflow uses.
+- Python: `for subfield in field` yields the subfields, as in pymarc; it raised `KeyError: 0`.
+- Python: `record.remove_field(h1, h2)` with handles from the same record removes both, so
+  `record.remove_field(*record.get_fields("650"))` works; the second handle raised
+  `StaleFieldError`. A handle used after a separate removal call still raises it.
+- Python: `Record(leader="...")` takes a 24-character string, and the constructor sets leader
+  positions 10-11 to `22` and 20-23 to `4500` for a string or a `Leader`, as pymarc does.
+- Python: `leader[position] = value` replaces as many characters as `value` has, a slice starts
+  at its start, and `leader["record_status"]` reads or writes that property, as in pymarc; it
+  took only one character.
+- Python: `MARCWriter` writes an `AuthorityRecord` or `HoldingsRecord` as ISO 2709; it raised
+  `AttributeError`. Any object that is not a record raises `TypeError`.
+- Python: an indicator that is not one character raises `ValueError` in `Field()`,
+  `indicator1`, `indicator2`, and `indicators`; `Field("245", "ab", "0")` kept `"a"`. The query
+  classes and `fields_by_indicator()` raise it too, where `indicator1("")` matched any indicator.
+- Python: `Record.remove_field_at()` returns `None` when no field matches, as `get_field()` does;
+  it returned a `Field` wrapping nothing.
+- Python: `AuthorityRecord.to_json()` and `HoldingsRecord.to_json()` serialize the record as
+  `Record.to_json()` does; they returned only the heading tag or the location count. Rust's
+  `json::record_to_json` takes any record type.
+- Python type annotations: `to_dublin_core()` and `record_to_dublin_core()` return
+  `dict[str, list[str]]`, which `dublin_core_to_xml()` takes; they said `str`.
+- `mrrc.__all__` lists the exception classes `mrrc` exports: `EncodingError`, `Marc8Error`,
+  `XmlError`, `JsonError`, `WriterError`, `InvalidIndicator`, `BadSubfieldCode`, `InvalidField`,
+  `TruncatedRecord`, and `BadLeaderValue`.
 
 ### Performance
 

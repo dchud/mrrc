@@ -9,6 +9,7 @@ textual holdings).
 """
 
 import io
+import json
 
 import pytest
 
@@ -454,3 +455,125 @@ class TestLeaderEdits:
         record = READ_RECORD[kind]()
         with pytest.raises(TypeError, match="Leader"):
             record.leader = "00000dz  a2200000n  4500"
+
+
+AUTHORITY_BYTES = build_record_bytes(
+    "z",
+    [("001", "n79000001"), ("005", "20200101000000.0")],
+    [
+        ("100", "1", " ", [("a", "Twain, Mark"), ("d", "1835-1910")]),
+        ("400", "1", " ", [("a", "Clemens, Samuel Langhorne")]),
+        ("670", " ", " ", [("a", "Source"), ("b", "data")]),
+    ],
+)
+HOLDINGS_BYTES = build_record_bytes(
+    "x",
+    [("001", "ocm00098765"), ("004", "ocm12345")],
+    [
+        ("852", "0", " ", [("a", "DLC"), ("b", "Main Library")]),
+        ("866", "4", "1", [("a", "v.1-v.10 (1990-1999)")]),
+    ],
+)
+RECORD_BYTES = {
+    "authority": (AUTHORITY_BYTES, read_authority),
+    "holdings": (HOLDINGS_BYTES, read_holdings),
+}
+
+
+def _written(record) -> bytes:
+    buffer = io.BytesIO()
+    with mrrc.MARCWriter(buffer) as writer:
+        writer.write(record)
+    return buffer.getvalue()
+
+
+def _utf8_coded(data: bytes) -> bytes:
+    """``data`` with leader position 09 set to ``a``, as writers set it."""
+    return data[:9] + b"a" + data[10:]
+
+
+def _content(record):
+    """The leader, control fields, and data fields of a record."""
+    return (
+        str(record.leader),
+        record.control_fields(),
+        [
+            (f.tag, f.indicator1, f.indicator2, [tuple(sf) for sf in f])
+            for f in record.fields()
+        ],
+    )
+
+
+@pytest.mark.parametrize("kind", sorted(RECORD_BYTES))
+class TestWritingAndJson:
+    """MARCWriter writes authority and holdings records as ISO 2709, and
+    ``to_json()`` serializes the record as ``Record.to_json()`` does."""
+
+    def test_marcwriter_round_trips_the_record(self, kind):
+        data, read = RECORD_BYTES[kind]
+        record = read(data)
+        written = _written(record)
+        assert written == _utf8_coded(data)
+        again = read(written)
+        assert type(again) is type(record)
+        assert _content(again)[1:] == _content(record)[1:]
+
+    def test_marcwriter_writes_leader_edits(self, kind):
+        data, read = RECORD_BYTES[kind]
+        record = read(data)
+        record.leader.record_status = "c"
+        written = _written(record)
+        assert written[5:6] == b"c"
+        assert read(written).leader.record_status == "c"
+
+    def test_write_record_and_native_writer(self, kind):
+        data, read = RECORD_BYTES[kind]
+        buffer = io.BytesIO()
+        writer = mrrc._mrrc.MARCWriter(buffer)
+        writer.write_record(read(data))
+        writer.write(read(data))
+        writer.close()
+        assert buffer.getvalue() == _utf8_coded(data) * 2
+
+    def test_to_json_serializes_the_record(self, kind):
+        data, read = RECORD_BYTES[kind]
+        record = read(data)
+        as_json = json.loads(record.to_json())
+        assert as_json == json.loads(
+            mrrc.MARCReader(data).read_record().to_json()
+        )
+        assert as_json[0] == {"leader": data[:24].decode()}
+        assert [next(iter(item)) for item in as_json[1:]] == [
+            tag for tag, _ in record.control_fields()
+        ] + [f.tag for f in record.fields()]
+
+    def test_to_json_round_trips_through_json_to_record(self, kind):
+        data, read = RECORD_BYTES[kind]
+        record = read(data)
+        rebuilt = mrrc.json_to_record(record.to_json())
+        assert rebuilt.as_marc() == _written(record) == _utf8_coded(data)
+
+    def test_to_json_reflects_leader_edits(self, kind):
+        data, read = RECORD_BYTES[kind]
+        record = read(data)
+        record.leader.record_status = "d"
+        leader = json.loads(record.to_json())[0]["leader"]
+        assert leader[5] == "d"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "record", b"bytes", mrrc.Field("245", "1", "0"), mrrc.Leader()],
+    ids=["None", "str", "bytes", "Field", "Leader"],
+)
+def test_marcwriter_rejects_other_objects(value):
+    """MARCWriter raises TypeError for an object that is not a record, and
+    writes nothing."""
+    buffer = io.BytesIO()
+    writer = mrrc.MARCWriter(buffer)
+    with pytest.raises(
+        TypeError, match="Record, AuthorityRecord, or HoldingsRecord"
+    ):
+        writer.write(value)
+    writer.close()
+    assert buffer.getvalue() == b""

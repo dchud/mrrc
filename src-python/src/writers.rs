@@ -5,11 +5,54 @@
 // 2. Serialize record to MARC bytes (GIL released, CPU-intensive)
 // 3. Write serialized bytes to appropriate backend (GIL re-acquired if needed)
 
-use crate::wrappers::PyRecord;
-use mrrc::MarcWriter;
+use crate::wrappers::{PyAuthorityRecord, PyHoldingsRecord, PyRecord};
+use mrrc::{
+    AuthorityMarcWriter, AuthorityRecord, HoldingsMarcWriter, HoldingsRecord, MarcWriter, Record,
+};
 use pyo3::prelude::*;
 use std::fs::File;
 use std::io::BufWriter;
+
+/// A copy of a record to serialize with the GIL released: a bibliographic,
+/// authority, or holdings record.
+enum OwnedRecord {
+    Bibliographic(Record),
+    Authority(AuthorityRecord),
+    Holdings(HoldingsRecord),
+}
+
+impl OwnedRecord {
+    /// Copy the record held by a Python `Record`, `AuthorityRecord`, or
+    /// `HoldingsRecord`. Raises `TypeError` for any other object.
+    fn copy_from(record: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let py = record.py();
+        if let Ok(record) = record.cast::<PyRecord>() {
+            return Ok(Self::Bibliographic(record.borrow().inner.clone()));
+        }
+        if let Ok(record) = record.cast::<PyAuthorityRecord>() {
+            return Ok(Self::Authority(record.borrow().current(py).into_owned()));
+        }
+        if let Ok(record) = record.cast::<PyHoldingsRecord>() {
+            return Ok(Self::Holdings(record.borrow().current(py).into_owned()));
+        }
+        Err(pyo3::exceptions::PyTypeError::new_err(format!(
+            "MARCWriter writes a Record, AuthorityRecord, or HoldingsRecord, got {}",
+            record.get_type().name()?
+        )))
+    }
+
+    /// Serialize the record as ISO 2709.
+    fn to_iso2709(&self) -> Result<Vec<u8>, Box<mrrc::MarcError>> {
+        let mut buffer = Vec::new();
+        match self {
+            Self::Bibliographic(record) => MarcWriter::new(&mut buffer).write_record(record),
+            Self::Authority(record) => AuthorityMarcWriter::new(&mut buffer).write_record(record),
+            Self::Holdings(record) => HoldingsMarcWriter::new(&mut buffer).write_record(record),
+        }
+        .map_err(Box::new)?;
+        Ok(buffer)
+    }
+}
 
 /// Internal enum for different writer backends
 #[allow(clippy::large_enum_variant)]
@@ -119,8 +162,11 @@ impl PyMARCWriter {
 
     /// Write a record to the file with efficient GIL management
     ///
+    /// `record` is a `Record`, `AuthorityRecord`, or `HoldingsRecord`, each
+    /// written as ISO 2709; any other object raises `TypeError`.
+    ///
     /// Implements efficient GIL release for concurrent performance:
-    /// - **Phase 1 (GIL held):** Extract record data from Python `PyRecord` object
+    /// - **Phase 1 (GIL held):** Copy the record out of the Python object
     /// - **Phase 2 (GIL released):** Serialize record to MARC bytes (CPU-intensive)
     /// - **Phase 3 (GIL held):** Write serialized bytes to backend
     ///
@@ -135,7 +181,7 @@ impl PyMARCWriter {
     /// - Returns error if backend initialization failed
     /// - Returns error if serialization fails (corrupted record data)
     /// - Returns error if file I/O fails (disk full, permissions, etc.)
-    pub fn write_record(&mut self, record: &PyRecord) -> PyResult<()> {
+    pub fn write_record(&mut self, record: &Bound<'_, PyAny>) -> PyResult<()> {
         if self.closed {
             return Err(pyo3::exceptions::PyRuntimeError::new_err(
                 "Writer has been closed",
@@ -148,10 +194,10 @@ impl PyMARCWriter {
         let py = unsafe { Python::assume_attached() };
 
         // ===== PHASE 1: Extract record data (GIL held) =====
-        // We receive a PyRecord (the Rust wrapper around a Record)
+        // We receive a PyRecord, PyAuthorityRecord, or PyHoldingsRecord.
         // Clone the inner Rust record for Phase 2
         // This must happen with GIL held to safely extract Python object references
-        let record_copy = record.inner.clone();
+        let record_copy = OwnedRecord::copy_from(record)?;
 
         // ===== PHASE 2: Serialize to bytes (GIL released) =====
         // Serialize the record to MARC bytes without holding the GIL
@@ -167,12 +213,7 @@ impl PyMARCWriter {
         let serialize_result: Result<Vec<u8>, Box<mrrc::MarcError>> = py.detach(|| {
             // This closure runs WITHOUT the GIL held
             // Safe: record_copy is pure Rust, doesn't reference Python objects
-            let mut buffer = Vec::new();
-            let mut writer = MarcWriter::new(&mut buffer);
-            writer
-                .write_record(&record_copy)
-                .map(|()| buffer)
-                .map_err(Box::new)
+            record_copy.to_iso2709()
         });
         let record_bytes: Vec<u8> =
             serialize_result.map_err(|e| crate::error::marc_error_to_py_err(*e))?;
@@ -218,7 +259,7 @@ impl PyMARCWriter {
     }
 
     /// Alias for `write_record` (for pymarc compatibility)
-    pub fn write(&mut self, record: &PyRecord) -> PyResult<()> {
+    pub fn write(&mut self, record: &Bound<'_, PyAny>) -> PyResult<()> {
         self.write_record(record)
     }
 

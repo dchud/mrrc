@@ -22,10 +22,16 @@
 //! ```
 
 use crate::error::Result;
+use crate::marc_record::MarcRecord;
 use crate::record::{Field, Record, VariableField};
 use serde_json::{Value, json};
 
 /// Convert a MARC record to JSON.
+///
+/// Takes any record type: a bibliographic [`Record`], an
+/// [`AuthorityRecord`](crate::AuthorityRecord), or a
+/// [`HoldingsRecord`](crate::HoldingsRecord). All three produce the same
+/// form, which [`json_to_record`] reads as a [`Record`].
 ///
 /// Produces a JSON array where:
 /// - First element is the leader
@@ -49,12 +55,12 @@ use serde_json::{Value, json};
 /// # Errors
 ///
 /// Returns an error if the record cannot be converted to JSON.
-pub fn record_to_json(record: &Record) -> Result<Value> {
+pub fn record_to_json<R: MarcRecord>(record: &R) -> Result<Value> {
     let mut fields = Vec::new();
 
     // Add leader as first item
     fields.push(json!({
-        "leader": String::from_utf8_lossy(&record.leader.as_bytes()?).to_string()
+        "leader": String::from_utf8_lossy(&record.leader().as_bytes()?).to_string()
     }));
 
     // Add the fields, in record order
@@ -287,6 +293,39 @@ mod tests {
 
         let fields = restored.get_fields("650").collect::<Vec<_>>();
         assert_eq!(fields.len(), 3);
+    }
+
+    #[test]
+    fn authority_and_holdings_records_serialize_like_a_record() {
+        use crate::{AuthorityRecord, HoldingsRecord};
+
+        let mut heading = Field::new("100", '1', ' ');
+        heading.add_subfield('a', "Smith, John".to_string());
+        let mut leader = make_test_leader();
+        leader.record_type = 'z';
+        let mut authority = AuthorityRecord::new(leader.clone());
+        authority.add_control_field("001", "n123");
+        authority.add_field(heading.clone());
+        let mut record = Record::new(leader);
+        record.add_control_field("001", "n123");
+        record.add_field(heading);
+        let json = record_to_json(&authority).unwrap();
+        assert_eq!(json, record_to_json(&record).unwrap());
+        assert_eq!(json_to_record(&json).unwrap().fields(), authority.fields());
+
+        let mut location = Field::new("852", '0', ' ');
+        location.add_subfield('b', "Main".to_string());
+        let mut leader = make_test_leader();
+        leader.record_type = 'x';
+        let mut holdings = HoldingsRecord::new(leader.clone());
+        holdings.add_control_field("001", "h1");
+        holdings.add_field(location.clone());
+        let mut record = Record::new(leader);
+        record.add_control_field("001", "h1");
+        record.add_field(location);
+        let json = record_to_json(&holdings).unwrap();
+        assert_eq!(json, record_to_json(&record).unwrap());
+        assert_eq!(json_to_record(&json).unwrap().fields(), holdings.fields());
     }
 
     #[test]
