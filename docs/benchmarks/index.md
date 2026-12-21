@@ -29,7 +29,7 @@ mrrc's performance comes from two design decisions:
 
 On a realistic corpus the Python wrapper reads substantially faster than pymarc
 — both per record and, further, through the parallel batch path — and the
-native Rust crate is faster still. See [Results](results.md) for the measured
+native Rust crate is faster again for work that reads every field. See [Results](results.md) for the measured
 three-way figures and how to benchmark mrrc on your own hardware and data.
 
 ## Benchmark Infrastructure

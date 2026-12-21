@@ -143,6 +143,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   blocks outside the design proposals. The README's Rust example is compiled as a doctest.
   Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
+- The benchmark results reflect this release: on a realistic corpus the Python wrapper reads about
+  17x as fast as pymarc per record (previously about 8x), 62x through the parallel batch path,
+  and 4.4x when reading every field's value.
 
 ### Security
 

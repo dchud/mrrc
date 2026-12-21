@@ -9,14 +9,18 @@ This is the harness behind the three-way comparison in
 * **mrrc (Python)** — the wrapper a Python user actually calls: it parses in
   Rust, then materializes Python ``Record``/``Field`` objects across the PyO3
   boundary.
-* **mrrc (Rust)** — the native ceiling, measured by ``examples/benchmark_native``
+* **mrrc (Rust)** — the native crate, measured by ``examples/benchmark_native``
   (run via ``cargo run --release``). It parses to Rust ``Record``s and stops; it
   does *not* build Python objects.
 
-The gap between the two mrrc columns is therefore the cost of the Python binding
-(boundary crossings plus object materialization), not a same-task speedup — read
-it as how close the wrapper gets to the native ceiling. Pass ``--no-native`` to
-drop the Rust column where a Rust toolchain is unavailable.
+For ``read_bulk``, ``extract``, and ``roundtrip``, the gap between the two mrrc
+columns is therefore the cost of the Python binding (boundary crossings plus
+object materialization), not a same-task speedup — read it as how close the
+wrapper gets to native Rust. For ``read`` the two also read differently: the
+wrapper reads records in batches and parses each from an in-memory buffer,
+while the native column parses each record from the file stream with
+``MarcReader``. Pass ``--no-native`` to drop the Rust column where a Rust
+toolchain is unavailable.
 
 Operations, each applied to every record in the file:
 
@@ -172,7 +176,7 @@ OPERATIONS = {
 }
 
 
-# --- native (pure-Rust) ceiling -------------------------------------------
+# --- native (pure-Rust) column --------------------------------------------
 #
 # The native column comes from `examples/benchmark_native`, which mirrors the
 # operations above against the same fixture. It is a separate process built and
@@ -358,16 +362,19 @@ def render_markdown(context, fixtures, results, repeat, native: bool) -> str:
         lines += [
             "- Three columns: **pymarc** (pure Python), **mrrc (Python)** (the "
             "wrapper — parses in Rust, then builds Python objects), and **mrrc "
-            "(Rust)** (the native ceiling — parses to Rust records, no Python "
-            "objects). Both speedups are vs the same pymarc baseline; the gap "
-            "between *Python vs pymarc* and *Rust vs pymarc* is the Python "
-            "binding overhead (how much native headroom the wrapper leaves), "
-            "not extra parsing work.",
+            "(Rust)** (the native crate — parses to Rust records, no Python "
+            "objects). Both speedups are vs the same pymarc baseline. For "
+            "`read_bulk`, `extract`, and `roundtrip`, the gap between *Python "
+            "vs pymarc* and *Rust vs pymarc* is the Python binding overhead "
+            "(how much native headroom the wrapper leaves), not extra parsing "
+            "work. For `read` the two also read differently: the wrapper reads "
+            "records in batches and parses each from an in-memory buffer, while "
+            "the native column parses from the file stream with `MarcReader`.",
         ]
     else:
         lines += [
             "- Comparison is Python-to-Python (mrrc wrapper vs pymarc). The "
-            "native Rust ceiling is omitted (`--no-native`).",
+            "native Rust column is omitted (`--no-native`).",
         ]
     lines += [
         "- `read` = per-record iteration (`for r in reader`), the pymarc-shaped "
@@ -457,7 +464,7 @@ def main() -> None:
     parser.add_argument(
         "--no-native",
         action="store_true",
-        help="skip the native Rust ceiling column (no Rust toolchain needed)",
+        help="skip the native Rust column (no Rust toolchain needed)",
     )
     parser.add_argument(
         "--output",
