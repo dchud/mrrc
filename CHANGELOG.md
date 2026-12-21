@@ -124,6 +124,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
 
+### Security
+
+- The BIBFRAME output path no longer contains quick-xml 0.37.5: oxrdfio 0.2.8 and oxrdfxml 0.2.6
+  use quick-xml 0.42, so the RUSTSEC-2026-0194/0195 DoS advisories no longer apply to a default
+  build or to the Python wheels.
+
 ### Dependencies
 
 - Bump actions/checkout from 7.0.0 to 7.0.1
@@ -144,8 +150,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump mkdocstrings from 1.0.4 to 1.0.8 (1.0.6 on Python 3.10)
 - Bump mypy from 2.3.0 to 2.4.1
 - Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
-- Bump oxrdf from 0.3.3 to 0.3.5
-- Bump oxrdfio from 0.2.5 to 0.2.7
+- Bump oxrdf from 0.3.3 to 0.3.6
+- Bump oxrdfio from 0.2.5 to 0.2.8
 - Bump proptest from 1.11.0 to 1.12.0
 - Bump pymarc from 5.4.0 to 5.4.1
 - Bump pymdown-extensions from 11.0.1 to 12.3
