@@ -707,6 +707,19 @@ _LINKAGE_CASES = {
     "other_tag_in_880": ("880-01", ["100-01"]),
     "880_without_hyphen": ("880-01", ["24501"]),
     "field_without_hyphen": ("88001", ["245-01"]),
+    "malformed_880_beside_linked": ("880-01", ["24501", "245-01"]),
+}
+
+# Cases where mrrc's result deliberately differs from pymarc's. pymarc
+# links a field with no $6 (or an empty one) to the 880 fields that also
+# have none, and an 880 field whose $6 has no hyphen makes pymarc raise
+# IndexError for any field of the record; mrrc returns no linked fields
+# for the first and skips the malformed 880 field for the second.
+_LINKAGE_DIFFERENCES = {
+    "no_6_unlinked_880": ("value", []),
+    "empty_6_unlinked_880": ("value", []),
+    "880_without_hyphen": ("raises", "MissingLinkedFields"),
+    "malformed_880_beside_linked": ("value", ["=880  10$6245-01$aTitle"]),
 }
 
 
@@ -738,9 +751,15 @@ def _linkage_records(field_6, linked_6s):
 @pytest.mark.parametrize("case", sorted(_LINKAGE_CASES))
 def test_get_linked_fields_matches_pymarc(case) -> None:
     """get_linked_fields() returns pymarc's 880 fields, and raises
-    MissingLinkedFields or IndexError where pymarc does."""
+    MissingLinkedFields or IndexError where pymarc does, except in the
+    cases listed in _LINKAGE_DIFFERENCES."""
     ours, theirs = _linkage_records(*_LINKAGE_CASES[case])
-    expected = _linked_outcome(lambda: theirs.get_linked_fields(theirs["245"]))
+    theirs_outcome = _linked_outcome(
+        lambda: theirs.get_linked_fields(theirs["245"])
+    )
+    expected = _LINKAGE_DIFFERENCES.get(case, theirs_outcome)
+    if case in _LINKAGE_DIFFERENCES:
+        assert theirs_outcome != expected
     assert (
         _linked_outcome(lambda: ours.get_linked_fields(ours["245"]))
         == expected
@@ -751,6 +770,28 @@ def test_get_linked_fields_matches_pymarc(case) -> None:
     assert _linked_outcome(lambda: ours.get_linked_fields(detached)) == (
         expected
     )
+
+
+@pytest.mark.parametrize("case", sorted(_LINKAGE_CASES))
+def test_linkage_helpers_agree_with_get_linked_fields(case) -> None:
+    """get_linked_field(), get_field_pairs(), and get_original_field()
+    match occurrence numbers as get_linked_fields() does."""
+    ours, _ = _linkage_records(*_LINKAGE_CASES[case])
+    field = ours["245"]
+    try:
+        linked = ours.get_linked_fields(field)
+    except (mrrc.MissingLinkedFields, IndexError):
+        linked = []
+    first = ours.get_linked_field(field)
+    expected_first = str(linked[0]) if linked else None
+    assert (None if first is None else str(first)) == expected_first
+    assert [
+        (str(original), None if other is None else str(other))
+        for original, other in ours.get_field_pairs("245")
+    ] == [(str(field), expected_first)]
+    for linked_field in linked:
+        if linked_field.get("6", "").startswith("245-"):
+            assert str(ours.get_original_field(linked_field)) == str(field)
 
 
 def test_missing_linked_fields_matches_pymarc() -> None:

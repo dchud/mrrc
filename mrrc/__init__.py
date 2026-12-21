@@ -214,6 +214,20 @@ def _pymarc_tag(tag: Any) -> str:
         return f"{tag}"
 
 
+def _linkage(field: "Field") -> tuple[str, str] | None:
+    """The tag and occurrence number in ``field``'s ``$6`` linkage, or
+    None if ``field`` has no ``$6``, an empty one, or one with no hyphen.
+
+    The occurrence number is read as :meth:`Field.linkage_occurrence_num`
+    reads it: ``("245", "01")`` for ``$6 245-01/(N``.
+    """
+    sub6 = field.get("6")
+    if not sub6 or "-" not in sub6:
+        return None
+    parts = sub6.split("-")
+    return parts[0], parts[1].split("/")[0]
+
+
 # MARC format constants (pymarc compatibility)
 LEADER_LEN = 24
 DIRECTORY_ENTRY_LEN = 12
@@ -1594,14 +1608,17 @@ class Record:
         """Find the 880 fields linked to a field by its ``$6`` occurrence
         number (pymarc compatibility).
 
-        Returns, in record order, every 880 field whose
-        :meth:`Field.linkage_occurrence_num` equals ``field``'s. Raises
-        :class:`mrrc.MissingLinkedFields` if ``field`` has an occurrence
-        number and no 880 field has the same one. This follows pymarc's
-        code, so unusual ``$6`` values give pymarc's results: for a field
-        with no ``$6``, or an empty one, the result is the 880 fields that
-        also have none, and a ``$6`` with no hyphen, in ``field`` or in an
-        880 field, raises IndexError.
+        Returns, in record order, every 880 field whose ``$6`` occurrence
+        number equals ``field``'s :meth:`Field.linkage_occurrence_num`.
+        Raises :class:`mrrc.MissingLinkedFields` if ``field`` has an
+        occurrence number and no 880 field has the same one, and
+        IndexError if ``field``'s ``$6`` has no hyphen, as pymarc does.
+
+        Two results differ from pymarc's: a field with no ``$6`` (or an
+        empty one) gets an empty list, where pymarc returns the 880 fields
+        that also have no ``$6``; and an 880 field whose ``$6`` has no
+        hyphen matches nothing, where pymarc raises IndexError for any
+        field of the record.
 
         Args:
             field: A Field object with a $6 linkage subfield.
@@ -1622,40 +1639,66 @@ class Record:
             ```
         """
         num = field.linkage_occurrence_num()
+        if num is None:
+            return []
         linked_fields = [
             linked_field
             for linked_field in self.get_fields("880")
-            if linked_field.linkage_occurrence_num() == num
+            if (linkage := _linkage(linked_field)) is not None
+            and linkage[1] == num
         ]
-        if num is not None and not linked_fields:
+        if not linked_fields:
             raise MissingLinkedFields(field)
         return linked_fields
 
     def get_linked_field(self, field: "Field") -> Optional["Field"]:
-        """Find the single 880 field linked to a given field via subfield $6.
+        """Find the first 880 field linked to a given field via subfield $6.
 
-        Like get_linked_fields() but returns only the first match.
+        Matches occurrence numbers as :meth:`get_linked_fields` does, but
+        never raises: returns None if ``field`` has no usable ``$6``
+        linkage or no 880 field shares its occurrence number.
 
         Args:
             field: A Field object with a $6 linkage subfield.
 
         Returns:
-            The linked 880 Field, or None.
+            The linked 880 field, as a live handle, or None.
         """
-        f = self._inner.get_linked_field(field._inner)
-        return None if f is None else _wrap_field(f)
+        linkage = _linkage(field)
+        if linkage is None:
+            return None
+        for linked_field in self.get_fields("880"):
+            other = _linkage(linked_field)
+            if other is not None and other[1] == linkage[1]:
+                return linked_field
+        return None
 
     def get_original_field(self, field_880: "Field") -> Optional["Field"]:
         """Find the original field linked from a given 880 field.
+
+        The 880 field's ``$6`` names the original field's tag and
+        occurrence number (``$6 245-01``); returns the first field with
+        that tag whose ``$6`` has the same occurrence number.
 
         Args:
             field_880: An 880 Field object.
 
         Returns:
-            The linked original Field, or None.
+            The linked original field, as a live handle, or None if
+            ``field_880`` is not an 880 field, has no usable ``$6``
+            linkage, or no field matches.
         """
-        f = self._inner.get_original_field(field_880._inner)
-        return None if f is None else _wrap_field(f)
+        if field_880.tag != "880":
+            return None
+        linkage = _linkage(field_880)
+        if linkage is None:
+            return None
+        tag, num = linkage
+        for original in self.get_fields(tag):
+            other = _linkage(original)
+            if other is not None and other[1] == num:
+                return original
+        return None
 
     def get_field_pairs(
         self, tag: str
@@ -1677,11 +1720,8 @@ class Record:
             ```
         """
         return [
-            (
-                _wrap_field(orig),
-                None if linked is None else _wrap_field(linked),
-            )
-            for orig, linked in self._inner.get_field_pairs(tag)
+            (original, self.get_linked_field(original))
+            for original in self.get_fields(tag)
         ]
 
     # =========================================================================

@@ -69,8 +69,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Field` and `ControlField` normalize the tag as pymarc does: `"1"`, `"0001"`, and `1`
   give `"001"`, and `245` gives `"245"`. A subfield code that is not exactly one character raises
   `ValueError` in `Subfield()`, `add_subfield()`, `field[code] = value`, and the query classes;
-  a longer code was cut to its first character. `Record.get_linked_fields()` matches 880 fields
-  by pymarc's rule and returns live handles.
+  a longer code was cut to its first character. `Record.get_linked_fields()`,
+  `get_linked_field()`, `get_original_field()`, and `get_field_pairs()` match `$6` occurrence
+  numbers as `linkage_occurrence_num()` reads them and return live handles; an 880 field with a
+  malformed `$6` matches nothing, where pymarc raises `IndexError`.
 
 ### Removed
 

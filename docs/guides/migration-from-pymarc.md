@@ -586,6 +586,7 @@ in the reference for the rationale.
 8. **Subfield codes are one character**: `Subfield()`, `add_subfield()`, and `field[code] = value` raise `ValueError` for a code that is not exactly one character, including `''`; pymarc stores any string as a code (and `field['ab'] = v` raises `KeyError` there when the field has no `$ab`). Lookups give pymarc's results for a field with no such subfield: `field['ab']` raises `KeyError`, `field.get('ab')` returns `None`, and `'ab' in field` is `False`
 9. **Tags are three characters**: `Field()` normalizes a tag as pymarc does (`'1'` and `1` become `'001'`), but a tag that is still not three characters long, such as `'1234'`, `'ab'`, or `None`, raises `ValueError`; pymarc keeps it as given (or as `str()` of the value)
 10. **`control_field` is read-only**: pymarc lets code assign `field.control_field`, after which its methods treat the field as the other kind; mrrc raises `AttributeError`, since the tag decides the kind of field when it is created
+11. **Malformed `$6` linkage in `get_linked_fields`**: for a field with no `$6` (or an empty one), mrrc returns an empty list, where pymarc returns the 880 fields that also have no `$6`; and an 880 field whose `$6` has no hyphen matches nothing in mrrc, where pymarc raises `IndexError` for every field of that record. mrrc's `get_linked_field`, `get_original_field`, and `get_field_pairs`, which pymarc does not have, match occurrence numbers the same way
 
 ## Getting Help
 

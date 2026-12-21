@@ -76,7 +76,7 @@ scope for this page; consult the
 | `EndOfRecordNotFound` | `EndOfRecordNotFound` | Same name; gains positional attrs. Also catches new subclass `TruncatedRecord`. |
 | `FieldNotFound` | `FieldNotFound` | Same name; gains `record_control_number`, `record_index`. |
 | `FatalReaderError` | `FatalReaderError` | Same name; reserved for catastrophic states. |
-| `MissingLinkedFields` | `MissingLinkedFields` | Same name, constructor argument (`field`), and `field` attribute; gains `field_tag`. Raised by `Record.get_linked_fields` where pymarc raises it. The message is pymarc's, after the `[field 245]` context that every mrrc message with a field tag starts with. |
+| `MissingLinkedFields` | `MissingLinkedFields` | Same name, constructor argument (`field`), and `field` attribute; gains `field_tag`. Raised by `Record.get_linked_fields` when the field's `$6` has an occurrence number that no 880 field shares, as in pymarc; that includes a record whose only candidate 880 has a `$6` without a hyphen, where pymarc raises `IndexError`. The message is pymarc's, after the `[field 245]` context that every mrrc message with a field tag starts with. |
 | `BadSubfieldCodeWarning` | `BadSubfieldCodeWarning` | Same name (UserWarning, not exception). |
 | `IOError` / `OSError` | `OSError` (via `PyIOError`) | I/O errors map to Python's built-in. |
 
