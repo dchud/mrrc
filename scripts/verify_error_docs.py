@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -71,24 +72,24 @@ def documented_codes() -> tuple[set[str], set[str]]:
 def manifest_codes() -> tuple[dict[str, int], list[str]]:
     """Return ({code: wired_true_case_count}, [unwired_case_ids]).
 
-    Parses `[[case]]` blocks for `code`, `id`, and `wired`. A regex parse
-    (not tomllib) keeps this working on Python 3.10.
+    Reads the `[[case]]` tables' `code`, `id`, and `wired` keys; cases
+    without an E-code or a `wired` key are skipped.
     """
-    text = MANIFEST.read_text(encoding="utf-8")
-    blocks = text.split("[[case]]")[1:]
+    with MANIFEST.open("rb") as f:
+        cases = tomllib.load(f).get("case", [])
     wired_count: dict[str, int] = {}
     unwired: list[str] = []
-    for block in blocks:
-        code_m = re.search(r'^\s*code\s*=\s*"(E\d+)"', block, re.MULTILINE)
-        wired_m = re.search(r"^\s*wired\s*=\s*(true|false)", block, re.MULTILINE)
-        id_m = re.search(r'^\s*id\s*=\s*"([^"]+)"', block, re.MULTILINE)
-        if not code_m or not wired_m:
+    for case in cases:
+        code = case.get("code")
+        wired = case.get("wired")
+        if not isinstance(code, str) or not re.fullmatch(r"E\d+", code):
             continue
-        code = code_m.group(1)
-        if wired_m.group(1) == "true":
+        if not isinstance(wired, bool):
+            continue
+        if wired:
             wired_count[code] = wired_count.get(code, 0) + 1
         else:
-            unwired.append(id_m.group(1) if id_m else f"{code} (unknown id)")
+            unwired.append(case.get("id", f"{code} (unknown id)"))
     return wired_count, unwired
 
 

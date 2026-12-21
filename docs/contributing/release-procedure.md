@@ -149,7 +149,7 @@ git --version || { echo "git not found"; exit 1; }
 **Expected**:
 
 - Rust at or above the MSRV declared in `Cargo.toml` (`rust-version`); the repo's `rust-toolchain.toml` pin always satisfies it
-- Python 3.10+
+- Python 3.11+
 - maturin 1.0+
 
 **Checklist**:
@@ -857,9 +857,9 @@ Look for the "Python Release to PyPI" workflow:
 ### 8.2 Monitor Build Process
 
 **Wait for**:
-1. **build-release-wheels** job - Builds native wheels for Python 3.10-3.15 on macOS/Ubuntu/Windows (18
+1. **build-release-wheels** job - Builds native wheels for Python 3.11-3.15 on macOS/Ubuntu/Windows (15
    wheels; the macOS wheels are universal2, covering arm64 and Intel)
-2. **build-cross-linux-wheels** job - Cross-compiles aarch64 and i686 Linux wheels for Python 3.10-3.15 (12 wheels)
+2. **build-cross-linux-wheels** job - Cross-compiles aarch64 and i686 Linux wheels for Python 3.11-3.15 (10 wheels)
 3. **build-sdist** / **test-sdist** jobs - Build the source distribution and prove it compiles and
    imports in a clean environment (the fallback for platforms outside the wheel matrix)
 4. **test-release-wheels** / **validate-cross-wheels** / **smoke-test-cross-wheels** jobs - Test
@@ -910,7 +910,7 @@ Should list your new version within 1-2 minutes.
 
 https://pypi.org/project/mrrc/
 
-Should show your new version with wheels for Python 3.10, 3.11, 3.12, 3.13, 3.14, 3.15 across macOS
+Should show your new version with wheels for Python 3.11, 3.12, 3.13, 3.14, 3.15 across macOS
 (universal2: arm64 + Intel), Ubuntu, and Windows, plus cross-compiled aarch64 and i686 Linux
 wheels, plus the source distribution.
 

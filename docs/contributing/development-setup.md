@@ -11,7 +11,7 @@ This guide covers setting up a local development environment for MRRC.
   `rust` package. (The library's published MSRV, for downstream
   consumers of the crate itself, is in `Cargo.toml` → `rust-version` and
   is separate from the contributor toolchain.)
-- **Python** 3.10+
+- **Python** 3.11+
 - **maturin** 1.0+ (for building Python bindings)
 - **uv** (recommended) or pip for Python package management
 

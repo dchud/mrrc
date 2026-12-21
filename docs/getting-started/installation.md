@@ -2,7 +2,7 @@
 
 ## Python
 
-**Requirements**: Python 3.10+
+**Requirements**: Python 3.11+
 
 ```bash
 pip install mrrc
@@ -73,7 +73,7 @@ cargo build --release
 
 ### Python: "No matching distribution found"
 
-Ensure you're using a supported Python version (3.10-3.15) and platform.
+Ensure you're using a supported Python version (3.11-3.15) and platform.
 
 ## Next Steps
 
