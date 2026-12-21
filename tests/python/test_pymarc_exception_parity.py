@@ -44,6 +44,7 @@ PYMARC_CLASS_NAMES_MRRC_PROVIDES = [
     "TruncatedRecord",
     "FieldNotFound",
     "FatalReaderError",
+    "MissingLinkedFields",
     # Warning, not Exception — pymarc 5.3.1 ships it as a Warning
     # subclass; mrrc mirrors that shape.
     "BadSubfieldCodeWarning",
@@ -72,10 +73,6 @@ PYMARC_CLASS_NAMES_MRRC_OMITS = {
         "mrrc.Leader validates fields at construction via its typed "
         "field accessors; bad values surface as ValueError, not as "
         "a typed mrrc exception."
-    ),
-    "MissingLinkedFields": (
-        "880-linkage validation isn't implemented in mrrc; linked-"
-        "field consistency is out of scope for the parser."
     ),
 }
 

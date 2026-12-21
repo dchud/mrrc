@@ -96,6 +96,7 @@ from .exceptions import (  # noqa: F401
     InvalidIndicator,
     JsonError,
     Marc8Error,
+    MissingLinkedFields,
     MrrcException,
     RecordDirectoryInvalid,
     RecordLeaderInvalid,
@@ -192,6 +193,27 @@ _CONTROL_TAGS = ("001", "002", "003", "004", "005", "006", "007", "008", "009")
 # evaluating the rule.
 _CONTROL_FIELD_TAGS = frozenset(f"{n:03}" for n in range(10))
 
+
+def _pymarc_tag(tag: Any) -> str:
+    """The tag pymarc's ``Field`` stores when given ``tag``.
+
+    A string of digits that is not three characters long, and a value
+    that is not a string, become a number formatted with at least three
+    digits: ``"1"``, ``"0001"``, and ``1`` give ``"001"``, and ``245``
+    gives ``"245"``. Any other string is kept, and a value ``int()``
+    rejects becomes its ``str()``. This is pymarc's code; ``Field``
+    raises ValueError for a result that is not three characters long.
+    """
+    if isinstance(tag, str):
+        if tag.isdigit():
+            return tag if len(tag) == 3 else f"{int(tag):03}"
+        return tag
+    try:
+        return f"{int(tag):03}"
+    except (TypeError, ValueError):
+        return f"{tag}"
+
+
 # MARC format constants (pymarc compatibility)
 LEADER_LEN = 24
 DIRECTORY_ENTRY_LEN = 12
@@ -276,6 +298,13 @@ class Field:
         Any other tag creates a data field, and ``data`` is ignored. This
         is pymarc's rule.
 
+        As in pymarc, a string of digits that is not three characters
+        long, or a tag that is not a string, is first made into a number
+        with at least three digits: ``Field('1')``, ``Field('0001')``,
+        and ``Field(1)`` all have tag ``'001'``. A tag that is still not
+        three characters long, such as ``'1234'`` or ``'ab'``, raises
+        ValueError.
+
         Args:
             tag: 3-character field tag.
             indicator1: First indicator (default ' ').
@@ -288,19 +317,42 @@ class Field:
         self._parent: Record | None = None
         self._index = 0
         self._version = 0
-        if tag in _CONTROL_FIELD_TAGS:
-            # Control field: create a minimal _inner for tag access only
-            self._data: str | None = _NO_DATA if data is None else data
-            self._inner = _Field(tag, " ", " ")
-        else:
-            self._data = None
-            self._inner = _Field(
-                tag,
-                indicator1,
-                indicator2,
-                subfields=subfields,
-                indicators=indicators,
-            )
+        # A three-character string tag takes this path with no extra
+        # check. Any other tag fails the set lookup (unhashable) or the
+        # native constructor (not a string, or not three characters),
+        # and is normalized below.
+        try:
+            if tag in _CONTROL_FIELD_TAGS:
+                # Control field: create a minimal _inner for tag access only
+                self._data: str | None = _NO_DATA if data is None else data
+                self._inner = _Field(tag, " ", " ")
+            else:
+                self._data = None
+                self._inner = _Field(
+                    tag,
+                    indicator1,
+                    indicator2,
+                    subfields=subfields,
+                    indicators=indicators,
+                )
+            return
+        except (TypeError, ValueError):
+            normalized = _pymarc_tag(tag)
+            if normalized == tag:
+                # The tag needs no normalization, so the error is about
+                # the tag's length or another argument.
+                raise
+        # Outside the except block, so an error from the normalized tag
+        # is not reported as raised while handling the first one.
+        Field.__init__(
+            self,
+            normalized,
+            indicator1,
+            indicator2,
+            subfields=subfields,
+            indicators=indicators,
+            data=data,
+        )
 
     def _refresh(self) -> None:
         """Re-sync a live handle from its record; no-op when detached.
@@ -430,8 +482,14 @@ class Field:
         position (pymarc compatibility).
 
         Raises KeyError if the field has no subfield with ``code``, or
-        more than one.
+        more than one. Raises ValueError if ``code`` is a string that is
+        not exactly one character: mrrc stores a subfield code as one
+        character, so no subfield can have that code.
         """
+        if isinstance(code, str) and len(code) != 1:
+            raise ValueError(
+                f"Subfield code must be exactly one character, got '{code}'"
+            )
         self._refresh()
         subfields = self._inner.subfields()
         positions = [i for i, sf in enumerate(subfields) if sf.code == code]
@@ -522,6 +580,18 @@ class Field:
         """Check if this is a control field (pymarc compatibility)."""
         return self._data is not None
 
+    @property
+    def control_field(self) -> bool:
+        """True for a control field, False for a data field (pymarc
+        compatibility); the same as :meth:`is_control_field`.
+
+        Read-only: the tag decides the kind of field when the field is
+        created. pymarc lets code assign this attribute, which makes its
+        methods treat the field as the other kind; mrrc raises
+        AttributeError instead.
+        """
+        return self._data is not None
+
     def __str__(self) -> str:
         """MARC display format (pymarc compatibility).
 
@@ -598,7 +668,14 @@ class Field:
     def add_subfield(
         self, code: str, value: str, pos: int | None = None
     ) -> None:
-        """Add a subfield, optionally at a specific position (pymarc compatibility)."""
+        """Add a subfield, optionally at a specific position (pymarc
+        compatibility).
+
+        Raises ValueError if ``code`` is not exactly one character. mrrc
+        stores a subfield code as one character; pymarc stores any
+        string, so ``add_subfield('ab', ...)`` and ``add_subfield('',
+        ...)`` work there.
+        """
         self._refresh()
         if pos is None:
             self._inner.add_subfield(code, value)
@@ -1514,16 +1591,27 @@ class Record:
     # =========================================================================
 
     def get_linked_fields(self, field: "Field") -> list["Field"]:
-        """Find all 880 fields linked to a given field via subfield $6.
+        """Find the 880 fields linked to a field by its ``$6`` occurrence
+        number (pymarc compatibility).
 
-        Given a non-880 field that has a $6 linkage subfield, returns all 880
-        fields whose $6 occurrence number matches.  This is pymarc-compatible.
+        Returns, in record order, every 880 field whose
+        :meth:`Field.linkage_occurrence_num` equals ``field``'s. Raises
+        :class:`mrrc.MissingLinkedFields` if ``field`` has an occurrence
+        number and no 880 field has the same one. This follows pymarc's
+        code, so unusual ``$6`` values give pymarc's results: for a field
+        with no ``$6``, or an empty one, the result is the 880 fields that
+        also have none, and a ``$6`` with no hyphen, in ``field`` or in an
+        880 field, raises IndexError.
 
         Args:
             field: A Field object with a $6 linkage subfield.
 
         Returns:
-            List of linked 880 Field objects (empty if no linkage or no match).
+            List of linked 880 fields, as live handles.
+
+        Raises:
+            MissingLinkedFields: ``field`` has an occurrence number that
+                no 880 field shares.
 
         Example:
             ```pycon
@@ -1533,9 +1621,15 @@ class Record:
             ...     print(f"Vernacular title: {linked[0]['a']}")
             ```
         """
-        return [
-            _wrap_field(f) for f in self._inner.get_linked_fields(field._inner)
+        num = field.linkage_occurrence_num()
+        linked_fields = [
+            linked_field
+            for linked_field in self.get_fields("880")
+            if linked_field.linkage_occurrence_num() == num
         ]
+        if num is not None and not linked_fields:
+            raise MissingLinkedFields(field)
+        return linked_fields
 
     def get_linked_field(self, field: "Field") -> Optional["Field"]:
         """Find the single 880 field linked to a given field via subfield $6.
@@ -2537,6 +2631,7 @@ __all__ = [
     "Leader",
     "MARCReader",
     "MARCWriter",
+    "MissingLinkedFields",
     # Exception hierarchy
     "MrrcException",
     "ProducerConsumerPipeline",

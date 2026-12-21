@@ -2,13 +2,14 @@
 
 The pymarc-named classes (``RecordLengthInvalid``, ``RecordLeaderInvalid``,
 ``BaseAddressInvalid``, ``BaseAddressNotFound``, ``RecordDirectoryInvalid``,
-``EndOfRecordNotFound``, ``FieldNotFound``, ``FatalReaderError``) preserve
-pymarc's names and parent relationships. mrrc-specific subclasses
-(``InvalidIndicator``, ``BadSubfieldCode``, ``InvalidField``,
-``TruncatedRecord``, ``EncodingError``, ``Marc8Error``, ``XmlError``,
-``JsonError``, ``WriterError``) extend the closest pymarc parent so existing
-``except RecordDirectoryInvalid:`` style catches still trigger for the new
-subclasses, while mrrc-aware code can opt into the more specific subclass.
+``EndOfRecordNotFound``, ``FieldNotFound``, ``FatalReaderError``,
+``MissingLinkedFields``) preserve pymarc's names and parent relationships.
+mrrc-specific subclasses (``InvalidIndicator``, ``BadSubfieldCode``,
+``InvalidField``, ``TruncatedRecord``, ``EncodingError``, ``Marc8Error``,
+``XmlError``, ``JsonError``, ``WriterError``) extend the closest pymarc
+parent so existing ``except RecordDirectoryInvalid:`` style catches still
+trigger for the new subclasses, while mrrc-aware code can opt into the more
+specific subclass.
 
 All exception classes accept positional context as keyword arguments:
 ``record_index``, ``record_control_number``, ``field_tag``,
@@ -23,7 +24,7 @@ defense-in-depth measure — unpickling untrusted data remains the relevant
 attack surface regardless.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 # Type-only base for `_MrrcExceptionBase`. At runtime this resolves to
 # ``object`` so the mixin design (separate from the Exception inheritance
@@ -513,6 +514,30 @@ class FatalReaderError(MrrcException):
         return "fatal reader error"
 
 
+class MissingLinkedFields(MrrcException):
+    """A field's ``$6`` has an occurrence number that no 880 field shares.
+
+    Raised by ``Record.get_linked_fields(field)``, as in pymarc. ``field``
+    is the field whose ``$6`` found no 880 field, and ``field_tag`` is its
+    tag. It is a lookup error raised by the Python ``Record``, not an
+    error in reading a record, so it carries no E-code.
+    """
+
+    def __init__(self, field: Any = None, **kwargs) -> None:
+        self.field = field
+        if field is not None:
+            kwargs.setdefault("field_tag", field.tag)
+        super().__init__(**kwargs)
+
+    def _body_text(self) -> str:
+        # pymarc's message, after the context header.
+        tag = f"{self.field_tag} " if self.field_tag else ""
+        return (
+            f"{tag}field includes a subfield 6 but no linked fields could "
+            "be found."
+        )
+
+
 # --- mrrc-specific subclasses (extend the pymarc-named parents) -----------
 
 
@@ -673,6 +698,7 @@ __all__ = [
     "InvalidIndicator",
     "JsonError",
     "Marc8Error",
+    "MissingLinkedFields",
     "MrrcException",
     "RecordDirectoryInvalid",
     "RecordLeaderInvalid",

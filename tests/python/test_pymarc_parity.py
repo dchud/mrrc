@@ -533,6 +533,258 @@ def test_control_tag_ignores_indicators_and_subfields_like_pymarc() -> None:
     assert _field_kind(ours) == _field_kind(theirs)
 
 
+# Tags that pymarc's Field normalizes, or keeps, to a three-character tag:
+# digit strings of other lengths, and values that are not strings.
+_NORMALIZED_TAGS = [
+    "1",
+    "8",
+    "45",
+    "0001",
+    "00245",
+    1,
+    8,
+    245,
+    True,
+    1.5,
+    -1,
+    b"245",
+    "001",
+    "245",
+    "FMT",
+]
+
+
+@pytest.mark.parametrize("tag", _NORMALIZED_TAGS)
+@pytest.mark.parametrize("data", [None, "x"])
+def test_field_tag_normalization_matches_pymarc(tag, data) -> None:
+    """Field() makes a digit string of another length, or a tag that is
+    not a string, into a three-digit tag as pymarc does, and the
+    normalized tag decides the kind of field."""
+    pymarc = pytest.importorskip("pymarc")
+    ours = mrrc.Field(tag, data=data)
+    theirs = pymarc.Field(tag=tag, data=data)
+    assert ours.tag == theirs.tag
+    assert _field_kind(ours) == _field_kind(theirs)
+
+
+def test_normalized_data_field_tag_matches_pymarc() -> None:
+    """A data field built with a short tag keeps its indicators and
+    subfields, and writes the normalized tag."""
+    pymarc = pytest.importorskip("pymarc")
+    subfields = [("a", "Title"), ("b", "sub")]
+    theirs = pymarc.Field(
+        tag="45",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+    )
+    ours = mrrc.Field(
+        "45", "1", "0", subfields=[mrrc.Subfield(c, v) for c, v in subfields]
+    )
+    assert str(ours) == str(theirs)
+    assert ours.as_marc() == theirs.as_marc("utf-8")
+
+
+@pytest.mark.parametrize("tag", ["1234", "ab", "abcd", "", None])
+def test_field_tag_not_three_characters_raises(tag) -> None:
+    """A tag that is not three characters after pymarc's normalization
+    raises ValueError: mrrc stores three-character tags. pymarc keeps
+    such a tag as given (or as str() of a value that is not a number)."""
+    pymarc = pytest.importorskip("pymarc")
+    assert len(pymarc.Field(tag=tag).tag) != 3
+    with pytest.raises(ValueError, match="Tag must be exactly 3 characters"):
+        mrrc.Field(tag)
+    with pytest.raises(ValueError, match="Tag must be exactly 3 characters"):
+        mrrc.ControlField(tag, "x")
+
+
+def test_field_tag_digit_without_int_value_raises_like_pymarc() -> None:
+    """A string isdigit() accepts but int() rejects raises pymarc's
+    ValueError from int()."""
+    pymarc = pytest.importorskip("pymarc")
+    with pytest.raises(ValueError) as theirs:
+        pymarc.Field(tag="\u00b2")
+    with pytest.raises(ValueError) as ours:
+        mrrc.Field("\u00b2")
+    assert str(ours.value) == str(theirs.value)
+
+
+@pytest.mark.parametrize("tag", ["1", 1, "0008", "45", 245, "FMT"])
+def test_control_field_class_normalizes_tag_like_field(tag) -> None:
+    """ControlField normalizes its tag as Field does, and builds a
+    control field whatever the normalized tag."""
+    cf = mrrc.ControlField(tag, "x")
+    assert cf.tag == mrrc.Field(tag).tag
+    assert cf.is_control_field()
+    assert cf.data == "x"
+
+
+@pytest.mark.parametrize(
+    "tag", ["000", "001", "009", "010", "00A", "245", "880", "FMT"]
+)
+def test_control_field_attribute_matches_pymarc(tag) -> None:
+    """field.control_field is pymarc's attribute: True for a control
+    field, on a detached field and on a live handle."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(tag=tag, data="x")
+    ours = mrrc.Field(tag, data="x")
+    assert ours.control_field is theirs.control_field
+    assert ours.control_field is ours.is_control_field()
+    record = mrrc.Record()
+    record.add_field(ours)
+    assert record[tag].control_field is theirs.control_field
+
+
+def test_control_field_attribute_is_read_only() -> None:
+    """Assigning control_field raises AttributeError. pymarc allows the
+    assignment, after which its methods treat the field as the other
+    kind; mrrc's tag decides the kind when the field is created."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(tag="001", data="x")
+    theirs.control_field = False
+    assert theirs.value() == ""
+    assert mrrc.ControlField("FMT", "x").control_field is True
+    ours = mrrc.Field("001", data="x")
+    with pytest.raises(AttributeError):
+        ours.control_field = False
+    assert ours.control_field is True
+
+
+# Subfield codes mrrc cannot store: it stores a code as one character.
+# pymarc stores any string as a code.
+_UNSTORABLE_CODES = ["ab", "", "\u00e9x"]
+
+
+@pytest.mark.parametrize("code", _UNSTORABLE_CODES)
+def test_subfield_code_not_one_character_raises(code) -> None:
+    """Subfield(), add_subfield(), and field[code] = value raise
+    ValueError for a code that is not exactly one character, leaving the
+    field unchanged, where pymarc stores the code. Checked on a detached
+    field and a live handle."""
+    pymarc = pytest.importorskip("pymarc")
+    assert pymarc.Subfield(code, "x").code == code
+    with pytest.raises(ValueError, match="exactly one character"):
+        mrrc.Subfield(code, "x")
+    record = mrrc.Record()
+    record.add_field(
+        mrrc.Field("245", "1", "0", subfields=[mrrc.Subfield("a", "1")])
+    )
+    for field in (mrrc.Field("245", "1", "0"), record["245"]):
+        before = str(field)
+        with pytest.raises(ValueError, match="exactly one character"):
+            field.add_subfield(code, "x")
+        with pytest.raises(ValueError, match="exactly one character"):
+            field.add_subfield(code, "x", 0)
+        with pytest.raises(ValueError, match="exactly one character"):
+            field[code] = "x"
+        assert str(field) == before
+    assert str(record["245"]) == "=245  10$a1"
+
+
+def _linked_outcome(call):
+    """What a call gives: ("value", [str(field), ...]) or ("raises",
+    exception class name), so mrrc's and pymarc's exception classes of
+    the same name compare equal."""
+    try:
+        return ("value", [str(field) for field in call()])
+    except Exception as exc:
+        return ("raises", type(exc).__name__)
+
+
+# $6 of a 245 field and of the 880 fields after it (None: no $6).
+_LINKAGE_CASES = {
+    "linked": ("880-01", ["245-01/(2/r"]),
+    "no_880": ("880-01", []),
+    "other_occurrence": ("880-01", ["245-02"]),
+    "two_linked": ("880-01", ["245-01", "245-02", "245-01/(N"]),
+    "no_6_no_880": (None, []),
+    "no_6_unlinked_880": (None, [None]),
+    "empty_6_unlinked_880": ("", [None]),
+    "no_6_linked_880": (None, ["245-01"]),
+    "one_digit_occurrence": ("880-1", ["245-1"]),
+    "extra_hyphen": ("880-01-x", ["245-01"]),
+    "empty_occurrence": ("880-", ["245-"]),
+    "three_digit_occurrence": ("880-001", ["245-001"]),
+    "other_tag_in_880": ("880-01", ["100-01"]),
+    "880_without_hyphen": ("880-01", ["24501"]),
+    "field_without_hyphen": ("88001", ["245-01"]),
+}
+
+
+def _linkage_records(field_6, linked_6s):
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Record()
+    ours = mrrc.Record()
+    for tag, linkage in [("245", field_6)] + [("880", s) for s in linked_6s]:
+        subfields = [] if linkage is None else [("6", linkage)]
+        subfields.append(("a", "Title"))
+        theirs.add_field(
+            pymarc.Field(
+                tag=tag,
+                indicators=pymarc.Indicators("1", "0"),
+                subfields=[pymarc.Subfield(c, v) for c, v in subfields],
+            )
+        )
+        ours.add_field(
+            mrrc.Field(
+                tag,
+                "1",
+                "0",
+                subfields=[mrrc.Subfield(c, v) for c, v in subfields],
+            )
+        )
+    return ours, theirs
+
+
+@pytest.mark.parametrize("case", sorted(_LINKAGE_CASES))
+def test_get_linked_fields_matches_pymarc(case) -> None:
+    """get_linked_fields() returns pymarc's 880 fields, and raises
+    MissingLinkedFields or IndexError where pymarc does."""
+    ours, theirs = _linkage_records(*_LINKAGE_CASES[case])
+    expected = _linked_outcome(lambda: theirs.get_linked_fields(theirs["245"]))
+    assert (
+        _linked_outcome(lambda: ours.get_linked_fields(ours["245"]))
+        == expected
+    )
+    detached = mrrc.Field(
+        "245", "1", "0", subfields=list(ours["245"].subfields())
+    )
+    assert _linked_outcome(lambda: ours.get_linked_fields(detached)) == (
+        expected
+    )
+
+
+def test_missing_linked_fields_matches_pymarc() -> None:
+    """MissingLinkedFields is an MrrcException, as pymarc's is a
+    PymarcException; it takes the field, and its message ends with
+    pymarc's."""
+    pymarc = pytest.importorskip("pymarc")
+    ours, theirs = _linkage_records("880-01", [])
+    with pytest.raises(pymarc.exceptions.MissingLinkedFields) as theirs_exc:
+        theirs.get_linked_fields(theirs["245"])
+    field = ours["245"]
+    with pytest.raises(mrrc.MissingLinkedFields) as ours_exc:
+        ours.get_linked_fields(field)
+    assert issubclass(
+        pymarc.exceptions.MissingLinkedFields,
+        pymarc.exceptions.PymarcException,
+    )
+    assert isinstance(ours_exc.value, mrrc.MrrcException)
+    assert ours_exc.value.field is field
+    assert ours_exc.value.field_tag == "245"
+    assert str(ours_exc.value).endswith(str(theirs_exc.value))
+    assert str(mrrc.MissingLinkedFields(field)) == str(ours_exc.value)
+
+
+def test_get_linked_fields_returns_live_handles_like_pymarc() -> None:
+    """Editing a field get_linked_fields() returns edits the record, as
+    pymarc's returned fields are the record's own."""
+    ours, theirs = _linkage_records("880-01", ["245-01"])
+    for record in (ours, theirs):
+        record.get_linked_fields(record["245"])[0]["a"] = "Vernacular"
+    assert ours["880"]["a"] == "Vernacular"
+    assert str(ours["880"]) == str(theirs["880"])
+
+
 # Record shapes for the Record property parity tests: data fields as
 # (tag, indicators, subfields), in record order.
 _RECORD_PROPERTY_CASES = {

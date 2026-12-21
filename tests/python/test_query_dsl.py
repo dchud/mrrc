@@ -163,6 +163,20 @@ class TestFieldQuery:
         results = record.fields_matching(query)
         assert len(results) == 3
 
+    @pytest.mark.parametrize("code", ["", "ab", "xa"])
+    def test_subfield_code_not_one_character_raises_error(self, code):
+        """has_subfield() and has_subfields() raise ValueError for a code
+        that is not one character, rather than using its first
+        character."""
+        with pytest.raises(ValueError, match="exactly one character"):
+            FieldQuery().has_subfield(code)
+        with pytest.raises(ValueError, match="exactly one character"):
+            FieldQuery().has_subfields(["a", code])
+
+    def test_has_subfields_requires_a_code(self):
+        with pytest.raises(ValueError, match="At least one subfield code"):
+            FieldQuery().has_subfields([])
+
     def test_combined_query(self):
         """Query combining tag, indicator, and subfield requirements."""
         record = create_test_record()
@@ -222,6 +236,13 @@ class TestTagRangeQuery:
         results = record.fields_matching_range(query)
         # Fields with $x: 650 (3) + 651 (1) = 4
         assert len(results) == 4
+
+    @pytest.mark.parametrize("code", ["", "xa"])
+    def test_required_subfield_not_one_character_raises_error(self, code):
+        """A required subfield code that is not one character raises
+        ValueError, rather than being dropped or cut to one character."""
+        with pytest.raises(ValueError, match="exactly one character"):
+            TagRangeQuery("600", "699", required_subfields=["x", code])
 
     def test_tag_in_range_method(self):
         """Test the tag_in_range() method."""
@@ -301,10 +322,11 @@ class TestSubfieldPatternQuery:
             SubfieldPatternQuery("020", "a", r"[invalid")
         assert "Invalid regex pattern" in str(excinfo.value)
 
-    def test_empty_subfield_code_raises_error(self):
-        """Empty subfield code should raise ValueError."""
-        with pytest.raises(ValueError):
-            SubfieldPatternQuery("020", "", r"^978-")
+    @pytest.mark.parametrize("code", ["", "ab"])
+    def test_subfield_code_not_one_character_raises_error(self, code):
+        """A subfield code that is not one character raises ValueError."""
+        with pytest.raises(ValueError, match="exactly one character"):
+            SubfieldPatternQuery("020", code, r"^978-")
 
     def test_pattern_getters(self):
         """Test property getters."""
@@ -404,10 +426,11 @@ class TestSubfieldValueQuery:
         results = record.fields_matching_value(query)
         assert len(results) == 1  # Science > History
 
-    def test_empty_subfield_code_raises_error(self):
-        """Empty subfield code should raise ValueError."""
-        with pytest.raises(ValueError):
-            SubfieldValueQuery("650", "", "History")
+    @pytest.mark.parametrize("code", ["", "ab"])
+    def test_subfield_code_not_one_character_raises_error(self, code):
+        """A subfield code that is not one character raises ValueError."""
+        with pytest.raises(ValueError, match="exactly one character"):
+            SubfieldValueQuery("650", code, "History")
 
     def test_value_getters(self):
         """Test property getters."""
