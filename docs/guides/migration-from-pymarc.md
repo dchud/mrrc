@@ -82,6 +82,8 @@ with open('output.mrc', 'wb') as f:
 |-----------|--------|------|-------|
 | Create field | `Field('245', ['1','0'], [('a', 'Title')])` | `Field('245', indicators=['1','0'], subfields=[Subfield('a', 'Title')])` | Similar |
 | Create control field | `Field('001', data='12345')` | `Field('001', data='12345')` | **Same** |
+| Short or numeric tag | `Field('1')`, `Field(1)` have tag `'001'` | `Field('1')`, `Field(1)` have tag `'001'` | **Same** |
+| Control field check | `field.control_field` | `field.control_field` (read-only) | **Same** |
 | Add subfield | `field.add_subfield('a', 'value')` | `field.add_subfield('a', 'value')` | **Same** |
 | Add subfield at position | `field.add_subfield('a', 'value', pos=2)` | `field.add_subfield('a', 'value', pos=2)` | **Same** |
 | Get subfields | `field.get_subfields('a')` | `field.get_subfields('a')` | **Same** |
@@ -152,7 +154,9 @@ value = field.get('z')                      # None if there is no $z
 value = field.get('z', '')                  # '' if there is no $z
 
 # A subfield code is one character: field['ab'] raises KeyError,
-# field.get('ab') returns None, and 'ab' in field is False
+# field.get('ab') returns None, and 'ab' in field is False. Storing such a
+# code (Subfield('ab', v), add_subfield('ab', v), field['ab'] = v) raises
+# ValueError; pymarc stores it
 
 # Get all values for a code
 all_subfields = field.get_subfields('a')   # Get list of 'a' subfield values
@@ -188,6 +192,8 @@ record.add_ordered_field(field)        # Insert before the first higher tag
 record.add_grouped_field(field)        # Insert before the first higher tag group (first digit)
 record.add_field(field)                # Add field (accepts multiple: add_field(f1, f2, f3))
 record.get_fields('650', '651')        # Get fields for multiple tags
+record.get_linked_fields(field)        # 880s sharing field's $6 occurrence number;
+                                       # MissingLinkedFields if there are none
 
 # Record accessors (all are @property, matching pymarc)
 record.title                           # 245 $a and $b
@@ -226,6 +232,7 @@ equivalent.
 cf = Field('001', data='12345')
 print(cf.data)                  # '12345'
 print(cf.is_control_field())    # True
+print(cf.control_field)         # True, pymarc's attribute; read-only in mrrc
 print(isinstance(cf, Field))    # True
 
 # As in pymarc, the tag decides the kind of field: a tag below 010 made of
@@ -234,6 +241,11 @@ print(isinstance(cf, Field))    # True
 print(Field('001').is_control_field())             # True
 print(Field('001').data)                           # None
 print(Field('245', data='x').is_control_field())   # False
+
+# As in pymarc, a string of digits that is not three characters long, or a
+# tag that is not a string, becomes a three-digit tag
+print(Field('1', data='x').tag)                    # '001'
+print(Field(245).tag)                              # '245'
 
 # ControlField makes a control field whatever the tag, for the
 # non-standard control fields some systems write
@@ -571,6 +583,10 @@ in the reference for the rationale.
 5. **Field handles, not shared objects**: fields obtained from a record are live handles — in-place edits persist exactly as in pymarc, but each lookup returns a distinct handle object (`record['245'] is record['245']` is `False`), so don't compare fields with `is` or `id()`
 6. **Removals and insertions invalidate field handles**: after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). Appending with `add_field` leaves handles valid
 7. **Leader numeric positions hold digits**: `record_length`, `base_address`, `indicator_count`, and `subfield_code_count` are strings as in pymarc, but assigning one takes a string of ASCII digits of the position's width and raises `ValueError` for any other string; pymarc accepts any characters of that width (both raise `TypeError` for an `int`)
+8. **Subfield codes are one character**: `Subfield()`, `add_subfield()`, and `field[code] = value` raise `ValueError` for a code that is not exactly one character, including `''`; pymarc stores any string as a code (and `field['ab'] = v` raises `KeyError` there when the field has no `$ab`). Lookups give pymarc's results for a field with no such subfield: `field['ab']` raises `KeyError`, `field.get('ab')` returns `None`, and `'ab' in field` is `False`
+9. **Tags are three characters**: `Field()` normalizes a tag as pymarc does (`'1'` and `1` become `'001'`), but a tag that is still not three characters long, such as `'1234'`, `'ab'`, or `None`, raises `ValueError`; pymarc keeps it as given (or as `str()` of the value)
+10. **`control_field` is read-only**: pymarc lets code assign `field.control_field`, after which its methods treat the field as the other kind; mrrc raises `AttributeError`, since the tag decides the kind of field when it is created
+11. **Malformed `$6` linkage in `get_linked_fields`**: for a field with no `$6` (or an empty one), mrrc returns an empty list, where pymarc returns the 880 fields that also have no `$6`; and an 880 field whose `$6` has no hyphen matches nothing in mrrc, where pymarc raises `IndexError` for every field of that record. mrrc's `get_linked_field`, `get_original_field`, and `get_field_pairs`, which pymarc does not have, match occurrence numbers the same way
 
 ## Getting Help
 

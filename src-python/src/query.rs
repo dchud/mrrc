@@ -7,6 +7,8 @@
 use mrrc::field_query::{FieldQuery, SubfieldPatternQuery, SubfieldValueQuery, TagRangeQuery};
 use pyo3::prelude::*;
 
+use crate::wrappers::stored_subfield_code;
+
 /// Python wrapper for `FieldQuery` - a builder for complex field matching.
 ///
 /// `FieldQuery` uses the builder pattern to construct queries that can match
@@ -112,18 +114,15 @@ impl PyFieldQuery {
     /// Returns:
     ///     `FieldQuery`: Self, for method chaining.
     ///
+    /// Raises:
+    ///     `ValueError`: If `code` is not exactly one character.
+    ///
     /// Example:
     ///     >>> query = `mrrc.FieldQuery().tag("650").has_subfield("a`")
     ///     >>> query = `query.has_subfield("x`")  # must have both 'a' AND 'x'
     pub fn has_subfield(&self, code: &str) -> PyResult<Self> {
-        if code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = code.chars().next().unwrap();
         Ok(PyFieldQuery {
-            inner: self.inner.clone().has_subfield(code_char),
+            inner: self.inner.clone().has_subfield(stored_subfield_code(code)?),
         })
     }
 
@@ -135,10 +134,17 @@ impl PyFieldQuery {
     /// Returns:
     ///     `FieldQuery`: Self, for method chaining.
     ///
+    /// Raises:
+    ///     `ValueError`: If `codes` is empty or a code is not exactly one
+    ///     character.
+    ///
     /// Example:
     ///     >>> query = `mrrc.FieldQuery().tag("650").has_subfields(["a", "x", "v"])`
     pub fn has_subfields(&self, codes: Vec<String>) -> PyResult<Self> {
-        let chars: Vec<char> = codes.into_iter().filter_map(|s| s.chars().next()).collect();
+        let chars = codes
+            .iter()
+            .map(|code| stored_subfield_code(code))
+            .collect::<PyResult<Vec<char>>>()?;
         if chars.is_empty() {
             return Err(pyo3::exceptions::PyValueError::new_err(
                 "At least one subfield code is required",
@@ -227,6 +233,10 @@ impl PyTagRangeQuery {
     ///     indicator2: Optional second indicator filter (None = match any).
     ///     `required_subfields`: Optional list of required subfield codes.
     ///
+    /// Raises:
+    ///     `ValueError`: If a required subfield code is not exactly one
+    ///     character.
+    ///
     /// Example:
     ///     >>> query = mrrc.TagRangeQuery("600", "699", indicator2="0")
     ///     >>> query = mrrc.TagRangeQuery("100", "199")  # all 1XX fields
@@ -238,16 +248,16 @@ impl PyTagRangeQuery {
         indicator1: Option<&str>,
         indicator2: Option<&str>,
         required_subfields: Option<Vec<String>>,
-    ) -> Self {
+    ) -> PyResult<Self> {
         let ind1 = indicator1.and_then(|s| s.chars().next());
         let ind2 = indicator2.and_then(|s| s.chars().next());
-        let subfields: Vec<char> = required_subfields
+        let subfields = required_subfields
             .unwrap_or_default()
-            .into_iter()
-            .filter_map(|s| s.chars().next())
-            .collect();
+            .iter()
+            .map(|code| stored_subfield_code(code))
+            .collect::<PyResult<Vec<char>>>()?;
 
-        PyTagRangeQuery {
+        Ok(PyTagRangeQuery {
             inner: TagRangeQuery {
                 start_tag: start_tag.to_string(),
                 end_tag: end_tag.to_string(),
@@ -255,7 +265,7 @@ impl PyTagRangeQuery {
                 indicator2: ind2,
                 required_subfields: subfields,
             },
-        }
+        })
     }
 
     /// Start of tag range (inclusive).
@@ -348,7 +358,8 @@ impl PySubfieldPatternQuery {
     ///     pattern: A regex pattern string.
     ///
     /// Raises:
-    ///     `ValueError`: If the pattern is not a valid regular expression.
+    ///     `ValueError`: If `subfield_code` is not exactly one character, or
+    ///     the pattern is not a valid regular expression.
     ///
     /// Example:
     ///     >>> query = mrrc.SubfieldPatternQuery("020", "a", r"^978-")
@@ -357,12 +368,7 @@ impl PySubfieldPatternQuery {
     #[new]
     #[pyo3(signature = (tag, subfield_code, pattern, *, negate=false))]
     pub fn new(tag: &str, subfield_code: &str, pattern: &str, negate: bool) -> PyResult<Self> {
-        if subfield_code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = subfield_code.chars().next().unwrap();
+        let code_char = stored_subfield_code(subfield_code)?;
 
         let inner = if negate {
             SubfieldPatternQuery::negated(tag, code_char, pattern)
@@ -459,6 +465,9 @@ impl PySubfieldValueQuery {
     ///     value: The value to match.
     ///     partial: If True, match substrings. If False (default), exact match.
     ///
+    /// Raises:
+    ///     `ValueError`: If `subfield_code` is not exactly one character.
+    ///
     /// Example:
     ///     >>> query = mrrc.SubfieldValueQuery("650", "a", "History")
     ///     >>> query = mrrc.SubfieldValueQuery("650", "a", "History", partial=True)
@@ -472,12 +481,7 @@ impl PySubfieldValueQuery {
         partial: bool,
         negate: bool,
     ) -> PyResult<Self> {
-        if subfield_code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = subfield_code.chars().next().unwrap();
+        let code_char = stored_subfield_code(subfield_code)?;
 
         let inner = match (partial, negate) {
             (false, false) => SubfieldValueQuery::new(tag, code_char, value),

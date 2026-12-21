@@ -73,7 +73,19 @@ them do not write back.
 
 A MARC field — both control fields and data fields use this class. As in
 pymarc, the tag decides which: a tag below `010` made of digits creates a
-control field, and any other tag creates a data field.
+control field, and any other tag creates a data field. `field.control_field`
+(read-only) and `field.is_control_field()` say which kind a field is.
+
+Also as in pymarc, the constructor makes a string of digits that is not three
+characters long, or a tag that is not a string, into a three-digit tag:
+`Field("1")`, `Field("0001")`, and `Field(1)` all have tag `"001"`, and
+`Field(245)` has tag `"245"`. A tag that is still not three characters long,
+such as `"1234"` or `"ab"`, raises `ValueError`; pymarc keeps it.
+
+A subfield code is one character. `Subfield()`, `add_subfield()`, and
+`field[code] = value` raise `ValueError` for a code that is not exactly one
+character, where pymarc stores any string; lookups such as `field[code]`,
+`field.get(code)`, and `code in field` match no subfield for such a code.
 
 ```python
 from mrrc import Field, Subfield
@@ -87,6 +99,7 @@ field = Field("245", indicators=["1", "0"], subfields=[
 
 # Create a control field
 field = Field("001", data="12345")
+print(field.control_field)  # True
 
 # Or build incrementally
 field = Field("245", "1", "0")
@@ -103,16 +116,19 @@ for sf in field.subfields():
 
 ### ControlField
 
-A backward-compatible subclass of `Field` for control fields. Prefer `Field(tag, data=value)` for new code.
+A subclass of `Field` that builds a control field whatever the tag, for the
+non-standard control fields some systems write, such as `FMT`. It normalizes
+the tag as `Field` does. For a standard control field, `Field(tag,
+data=value)` does the same.
 
 ```python
 from mrrc import ControlField
 
-# Still works for backward compatibility
 cf = ControlField("001", "12345")
 print(cf.data)              # "12345"
 print(cf.is_control_field())  # True
 print(isinstance(cf, Field))  # True
+print(ControlField("FMT", "BK").control_field)  # True
 ```
 
 ### Subfield
@@ -567,7 +583,9 @@ except MrrcException as e:
 (`RecordLeaderInvalid`, `TruncatedRecord`, `FatalReaderError`, …) let you catch
 specific failures, and `StaleFieldError` signals that a live field handle was
 invalidated by a field removal or an insertion before the end (re-fetch the
-field from the record and retry).
+field from the record and retry). `MissingLinkedFields`, as in pymarc, is
+raised by `Record.get_linked_fields(field)` when `field`'s `$6` has an
+occurrence number that no 880 field shares.
 
 See the [error handling reference](error-handling.md) for the full exception
 hierarchy, pymarc name mapping, and guidance on choosing what to catch.

@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `"ignore"` (drop the bytes). Rust readers use `with_utf8_handling`.
 - Wheels for Python 3.15, which is also tested in CI. `pip install mrrc` on 3.15 previously
   fell back to building from source, which needs a Rust toolchain.
+- Python `Field.control_field`, pymarc's flag for a control field (read-only in mrrc), and
+  `MissingLinkedFields`, which `Record.get_linked_fields(field)` raises as pymarc does when
+  `field`'s `$6` has an occurrence number that no 880 field shares.
 
 ### Changed
 
@@ -63,6 +66,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `linkage_occurrence_num()` gives pymarc's result for a malformed `$6`; and a tag below 010
   made of digits builds a control field, with or without `data`, while other tags ignore `data`
   (`ControlField(tag, value)` builds a control field with any tag).
+- Python `Field` and `ControlField` normalize the tag as pymarc does: `"1"`, `"0001"`, and `1`
+  give `"001"`, and `245` gives `"245"`. A subfield code that is not exactly one character raises
+  `ValueError` in `Subfield()`, `add_subfield()`, `field[code] = value`, and the query classes;
+  a longer code was cut to its first character. `Record.get_linked_fields()`,
+  `get_linked_field()`, `get_original_field()`, and `get_field_pairs()` match `$6` occurrence
+  numbers as `linkage_occurrence_num()` reads them and return live handles; an 880 field with a
+  malformed `$6` matches nothing, where pymarc raises `IndexError`.
 
 ### Removed
 

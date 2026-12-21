@@ -312,9 +312,9 @@ try:
 except ValueError as e:
     print(f"Bad pattern: {e}")
 
-# Empty subfield code raises ValueError
+# A subfield code that is not exactly one character raises ValueError
 try:
-    query = FieldQuery().has_subfield("")
+    query = FieldQuery().has_subfield("ab")
 except ValueError as e:
     print(f"Invalid: {e}")
 ```

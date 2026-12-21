@@ -24,6 +24,7 @@ Exception
 │   │   └── TruncatedRecord     (mrrc)
 │   ├── FieldNotFound
 │   ├── FatalReaderError
+│   ├── MissingLinkedFields
 │   ├── EncodingError           (mrrc)
 │   ├── XmlError                (mrrc)
 │   ├── JsonError               (mrrc)
@@ -47,6 +48,7 @@ pymarc-style `except` clauses keep catching the same conditions.
 | Distinguish indicator errors from subfield errors | `InvalidIndicator` and `BadSubfieldCode` separately. |
 | Catch every mrrc error, no matter the variant | `MrrcException`. |
 | Catch only I/O errors | `OSError` (or its `IOError` alias). |
+| Handle a field whose `$6` links to no 880 field | `MissingLinkedFields`, raised by `Record.get_linked_fields(field)` when `field`'s `$6` has an occurrence number that no 880 field shares, as in pymarc. `e.field` is the field and `e.field_tag` its tag. It is a lookup error, not a data error, so it carries no E-code. |
 | Handle a field handle invalidated by a removal or insertion | `StaleFieldError` — re-fetch the field from the record and retry. Raised by live field handles (see [Field handles](python-api.md#record)) after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end; it is a usage error, not a data error, so it carries no E-code. |
 
 ## Pymarc exception compatibility
@@ -74,6 +76,7 @@ scope for this page; consult the
 | `EndOfRecordNotFound` | `EndOfRecordNotFound` | Same name; gains positional attrs. Also catches new subclass `TruncatedRecord`. |
 | `FieldNotFound` | `FieldNotFound` | Same name; gains `record_control_number`, `record_index`. |
 | `FatalReaderError` | `FatalReaderError` | Same name; reserved for catastrophic states. |
+| `MissingLinkedFields` | `MissingLinkedFields` | Same name, constructor argument (`field`), and `field` attribute; gains `field_tag`. Raised by `Record.get_linked_fields` when the field's `$6` has an occurrence number that no 880 field shares, as in pymarc; that includes a record whose only candidate 880 has a `$6` without a hyphen, where pymarc raises `IndexError`. The message is pymarc's, after the `[field 245]` context that every mrrc message with a field tag starts with. |
 | `BadSubfieldCodeWarning` | `BadSubfieldCodeWarning` | Same name (UserWarning, not exception). |
 | `IOError` / `OSError` | `OSError` (via `PyIOError`) | I/O errors map to Python's built-in. |
 
@@ -89,7 +92,6 @@ should rely on instead.
 | `WriteNeedsRecord` | `MARCWriter.write_record` is type-annotated; passing a non-Record is a static-type error. | Static type check (`pyright` / `mypy`). |
 | `NoActiveFile` | `MARCWriter` is context-managed; operating on a closed writer raises plain `RuntimeError`. | Use a `with` block or check writer state. |
 | `BadLeaderValue` | `mrrc.Leader` validates fields at construction. | Bad values raise `ValueError`. |
-| `MissingLinkedFields` | 880-linkage validation isn't part of the parser. | Validate links in caller code. |
 
 ### Optional symbol-level aliases
 
@@ -107,6 +109,7 @@ from mrrc import (
     EndOfRecordNotFound,
     FieldNotFound,
     FatalReaderError,
+    MissingLinkedFields,
     BadSubfieldCodeWarning,
 )
 ```

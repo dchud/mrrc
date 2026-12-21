@@ -377,18 +377,13 @@ pub struct PySubfield {
 
 #[pymethods]
 impl PySubfield {
-    /// Create a new Subfield
+    /// Create a new Subfield. Raises `ValueError` if `code` is not
+    /// exactly one character.
     #[new]
     pub fn new(code: &str, value: &str) -> PyResult<Self> {
-        if code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = code.chars().next().unwrap();
         Ok(PySubfield {
             inner: Subfield {
-                code: code_char,
+                code: stored_subfield_code(code)?,
                 value: value.to_string(),
             },
         })
@@ -437,6 +432,18 @@ fn subfield_code(code: &str) -> Option<char> {
         (Some(c), None) => Some(c),
         _ => None,
     }
+}
+
+/// The subfield code to store for a Python string, or a `ValueError` if
+/// the string is not exactly one character long. mrrc stores a subfield
+/// code as one character, so it cannot keep a longer code (pymarc
+/// stores any string), and it does not store an empty one.
+pub(crate) fn stored_subfield_code(code: &str) -> PyResult<char> {
+    subfield_code(code).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "Subfield code must be exactly one character, got '{code}'"
+        ))
+    })
 }
 
 /// Python wrapper for a Field
@@ -558,16 +565,11 @@ impl PyField {
         }
     }
 
-    /// Add a subfield
+    /// Add a subfield. Raises `ValueError` if `code` is not exactly one
+    /// character.
     pub fn add_subfield(&mut self, code: &str, value: &str) -> PyResult<()> {
-        if code.is_empty() {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "Subfield code cannot be empty",
-            ));
-        }
-        let code_char = code.chars().next().unwrap();
         self.inner.subfields.push(Subfield {
-            code: code_char,
+            code: stored_subfield_code(code)?,
             value: value.to_string(),
         });
         Ok(())

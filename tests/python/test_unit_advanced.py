@@ -1169,8 +1169,9 @@ class TestLinkedFields:
         result = record.get_linked_fields(record.get_fields("245")[0])
         assert result == []
 
-    def test_subfield_6_with_no_matching_880_returns_empty(self):
-        """Field with $6 but no matching 880 should return empty list."""
+    def test_subfield_6_with_no_matching_880_raises(self):
+        """A field with $6 but no matching 880 raises MissingLinkedFields,
+        as in pymarc."""
         record = Record()
         f245 = Field("245", "1", "0")
         f245.add_subfield("6", "880-01")
@@ -1178,8 +1179,11 @@ class TestLinkedFields:
         record.add_field(f245)
         # No 880 field added
 
-        result = record.get_linked_fields(record.get_fields("245")[0])
-        assert result == []
+        orphan = record.get_fields("245")[0]
+        with pytest.raises(mrrc.MissingLinkedFields) as excinfo:
+            record.get_linked_fields(orphan)
+        assert excinfo.value.field is orphan
+        assert excinfo.value.field_tag == "245"
 
     def test_linked_field_is_wrapped_python_field(self):
         """Returned linked fields should be wrapped Python Field objects."""

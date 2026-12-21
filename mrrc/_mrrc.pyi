@@ -61,7 +61,14 @@ class Subfield:
 
     code: str
     value: str
-    def __new__(cls, code: str, value: str) -> Subfield: ...
+    def __new__(cls, code: str, value: str) -> Subfield:
+        """Create a subfield.
+
+        Raises:
+            ValueError: If code is not exactly one character. pymarc
+                stores any string as a code; mrrc stores one character.
+        """
+        ...
     def __repr__(self) -> str: ...
     def __str__(self) -> str: ...
     def __eq__(self, other: object, /) -> bool: ...
@@ -197,7 +204,7 @@ class Field:
             value: Subfield value
 
         Raises:
-            ValueError: If code is empty
+            ValueError: If code is not exactly one character
         """
         ...
     def subfields(self) -> list[Subfield]:
