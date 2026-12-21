@@ -86,6 +86,8 @@ with open('output.mrc', 'wb') as f:
 | Add subfield at position | `field.add_subfield('a', 'value', pos=2)` | `field.add_subfield('a', 'value', pos=2)` | **Same** |
 | Get subfields | `field.get_subfields('a')` | `field.get_subfields('a')` | **Same** |
 | Access subfield | `field['a']` | `field['a']` | **Same** |
+| Missing subfield | `field['z']` raises KeyError | `field['z']` raises KeyError | **Same** |
+| Safe subfield access | `field.get('z')` returns None | `field.get('z')` returns None | **Same** |
 
 ### Reading/Writing
 
@@ -138,9 +140,19 @@ title = field['a']                          # Get first 'a' subfield
 if 'a' in field:
     value = field['a']
 
-# Missing subfields return None (matching pymarc behavior)
-value = field['z']                          # Returns None if subfield doesn't exist
-                                            # (does NOT raise KeyError)
+# A missing subfield raises KeyError, as in pymarc 5
+try:
+    value = field['z']
+except KeyError:
+    value = None
+
+# get() returns None (or a default) instead of raising. When probing for
+# subfields that are often absent, it is faster than catching KeyError.
+value = field.get('z')                      # None if there is no $z
+value = field.get('z', '')                  # '' if there is no $z
+
+# A subfield code is one character: field['ab'] raises KeyError,
+# field.get('ab') returns None, and 'ab' in field is False
 
 # Get all values for a code
 all_subfields = field.get_subfields('a')   # Get list of 'a' subfield values
@@ -215,6 +227,13 @@ cf = Field('001', data='12345')
 print(cf.data)                  # '12345'
 print(cf.is_control_field())    # True
 print(isinstance(cf, Field))    # True
+
+# As in pymarc, the tag decides the kind of field: a tag below 010 made of
+# digits is a control field, with or without data; any other tag is a data
+# field, and data is ignored
+print(Field('001').is_control_field())             # True
+print(Field('001').data)                           # None
+print(Field('245', data='x').is_control_field())   # False
 
 # ControlField still works as backward-compatible alias
 from mrrc import ControlField

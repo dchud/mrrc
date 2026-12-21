@@ -213,7 +213,7 @@ with open("records.mrc", "rb") as f:
             .has_subfield("x"))  # Has topical subdivision
         
         for field in record.fields_matching(query):
-            heading = field["a"]
+            heading = field.get("a")  # the query does not require $a
             subdivision = field["x"]
             print(f"  Subject: {heading} -- {subdivision}")
 ```
@@ -230,7 +230,7 @@ query = TagRangeQuery("600", "699")
 subjects = []
 
 for field in record.fields_matching_range(query):
-    if heading := field["a"]:
+    if heading := field.get("a"):
         subjects.append(heading)
 
 # subjects now contains all subject headings
@@ -280,7 +280,7 @@ lcsh = record.fields_matching_range(lcsh_query)
 print(f"LCSH subjects: {len(lcsh)}")
 
 # Step 3: Among LCSH, count those with geographic subdivisions
-with_geo = [f for f in lcsh if f["z"]]  # $z = geographic
+with_geo = [f for f in lcsh if "z" in f]  # $z = geographic
 print(f"With geographic: {len(with_geo)}")
 ```
 

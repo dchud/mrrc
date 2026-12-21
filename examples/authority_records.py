@@ -93,20 +93,20 @@ def create_authority_record():
     print(f"\nAuthorized Heading (100):")
     if '100' in record:
         field = record['100']
-        if field['a']:
+        if 'a' in field:
             print(f"  Name: {field['a']}")
-        if field['d']:
+        if 'd' in field:
             print(f"  Dates: {field['d']}")
     
     print(f"\nVariant Names (400 - See from tracings):")
     for field in record.get_fields('400'):
-        name = field['a']
+        name = field.get('a')
         if name:
             print(f"  - {name}")
     
     print(f"\nRelated Headings (500 - See also tracings):")
     for field in record.get_fields('500'):
-        name = field['a']
+        name = field.get('a')
         if name:
             print(f"  - {name}")
     
@@ -176,11 +176,11 @@ def create_holdings_record():
     print(f"\nLocation and Call Number (852):")
     if '852' in record:
         field = record['852']
-        location = field['b']
+        location = field.get('b')
         call_num = ''.join([
-            field['h'] or '',
-            field['i'] or '',
-            field['k'] or '',
+            field.get('h', ''),
+            field.get('i', ''),
+            field.get('k', ''),
         ])
         if location:
             print(f"  Location: {location}")
@@ -189,8 +189,8 @@ def create_holdings_record():
     
     print(f"\nItems Held (876):")
     for field in record.get_fields('876'):
-        barcode = field['a']
-        status = field['j']
+        barcode = field.get('a')
+        status = field.get('j')
         if barcode:
             print(f"  - Barcode: {barcode} ({status or 'Unknown status'})")
     
@@ -256,12 +256,12 @@ def authority_control_example():
     print(f"Author: {record.author}")
     
     print(f"\nAuthority-Controlled Headings:")
-    print(f"  Author authority #: {record['100']['0'] if '100' in record else 'N/A'}")
+    print(f"  Author authority #: {record['100'].get('0') if '100' in record else 'N/A'}")
     
     print(f"\nSubject Headings (with LCSH authority numbers):")
     for field in record.get_fields('650'):
-        subject = field['a']
-        auth_num = field['0']
+        subject = field.get('a')
+        auth_num = field.get('0')
         if subject:
             print(f"  - {subject}")
             if auth_num:
@@ -269,7 +269,7 @@ def authority_control_example():
     
     print(f"\nGeographic Headings:")
     for field in record.get_fields('651'):
-        geogr_name = field['a']
+        geogr_name = field.get('a')
         if geogr_name:
             print(f"  - {geogr_name}")
     

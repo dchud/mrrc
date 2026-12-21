@@ -71,7 +71,9 @@ them do not write back.
 
 ### Field
 
-A MARC field — both control fields and data fields use this class.
+A MARC field — both control fields and data fields use this class. As in
+pymarc, the tag decides which: a tag below `010` made of digits creates a
+control field, and any other tag creates a data field.
 
 ```python
 from mrrc import Field, Subfield
@@ -91,7 +93,8 @@ field = Field("245", "1", "0")
 field.add_subfield("a", "Main title :")
 
 # Access subfields
-print(field["a"])  # "Main title :"
+print(field["a"])      # "Main title :"
+print(field.get("z"))  # None; field["z"] raises KeyError (no $z)
 for sf in field.subfields():
     print(f"${sf.code} {sf.value}")
 ```
