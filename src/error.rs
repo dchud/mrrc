@@ -492,6 +492,9 @@ pub enum MarcError {
         errors_seen: usize,
         /// 1-based record index during which the cap was hit, when known.
         record_index: Option<usize>,
+        /// Absolute stream offset of the first byte of the record during
+        /// which the cap was hit, when known.
+        byte_offset: Option<usize>,
         /// Source filename or stream identifier, when known.
         source_name: Option<String>,
     },
@@ -797,11 +800,13 @@ impl Clone for MarcError {
                 cap,
                 errors_seen,
                 record_index,
+                byte_offset,
                 source_name,
             } => MarcError::FatalReaderError {
                 cap: *cap,
                 errors_seen: *errors_seen,
                 record_index: *record_index,
+                byte_offset: *byte_offset,
                 source_name: source_name.clone(),
             },
         }
@@ -1192,12 +1197,14 @@ impl MarcError {
                 cap,
                 errors_seen,
                 record_index,
+                byte_offset,
                 source_name,
             } => ErrorMetadata {
                 code: "E099",
                 slug: "fatal_reader_error",
                 kind: "FatalReaderError",
                 record_index: *record_index,
+                byte_offset: *byte_offset,
                 source_name: source_name.as_deref(),
                 cap: Some(*cap),
                 errors_seen: Some(*errors_seen),
@@ -1332,6 +1339,12 @@ impl MarcError {
                 byte_offset,
                 source_name,
                 ..
+            }
+            | MarcError::FatalReaderError {
+                record_index,
+                byte_offset,
+                source_name,
+                ..
             } => ErrorFieldsMut {
                 record_index,
                 byte_offset: Some(byte_offset),
@@ -1345,17 +1358,6 @@ impl MarcError {
                 byte_offset: None,
                 record_byte_offset: None,
                 source_name: None,
-                bytes_near: None,
-            },
-            MarcError::FatalReaderError {
-                record_index,
-                source_name,
-                ..
-            } => ErrorFieldsMut {
-                record_index,
-                byte_offset: None,
-                record_byte_offset: None,
-                source_name: Some(source_name),
                 bytes_near: None,
             },
         }
@@ -1824,6 +1826,7 @@ impl MarcError {
             cap,
             errors_seen,
             record_index: None,
+            byte_offset: None,
             source_name: None,
         }
     }
@@ -2380,7 +2383,7 @@ mod tests {
         assert_eq!(md.code, "E099");
         assert_eq!(md.cap, Some(10));
         assert_eq!(md.errors_seen, Some(11));
-        assert_eq!(md.byte_offset, None);
+        assert_eq!(md.byte_offset, Some(5));
         assert_eq!(md.record_byte_offset, None);
         assert!(md.bytes_near.is_none());
     }
@@ -2814,6 +2817,7 @@ mod tests {
                 cap: 10,
                 errors_seen: 11,
                 record_index: Some(12),
+                byte_offset: Some(1200),
                 source_name: Some("a".into()),
             },
         ];

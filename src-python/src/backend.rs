@@ -1,32 +1,44 @@
 //! Backend abstraction for `ReaderBackend` enum
 //!
 //! This module provides a unified interface for different input sources:
-//! - `RustFile`: Direct file I/O via `std::fs::File`
-//! - `CursorBackend`: In-memory reads from bytes via `std::io::Cursor`
-//! - `PythonFile`: Python file-like objects (calls .`read()` method)
+//! - `RustFile`: chunked reads from a `std::fs::File`
+//! - `PyBytesBuffer` / `OwnedBytes`: in-memory reads from bytes
+//! - `PythonFile`: chunked reads from a Python file-like object (calls
+//!   `.read()`)
+//!
+//! Every backend cuts its input into records with [`next_step`], which
+//! applies the core reader's rules ([`mrrc::iso2709::frame_record`]), so
+//! they read the same records from the same bytes, including damaged ones.
 
-use crate::chunked_py_reader::ChunkedPyFileReader;
+use crate::chunked_reader::{ChunkedReader, PyReadMethod};
 use crate::parse_error::ParseError;
 use mrrc::RecoveryMode;
+use mrrc::iso2709::{Frame, LEADER_LEN, find_record_terminator, frame_record};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use std::fs::File;
-use std::io::{BufReader, Cursor, Read};
-
-/// Buffer capacity for file-path backends. Matches the core readers'
-/// `from_path` buffering: the per-record read loop issues at least two
-/// small reads per record, and 64 KiB amortizes those to roughly one
-/// syscall per buffer fill.
-pub(crate) const FILE_READ_BUF_CAPACITY: usize = 64 * 1024;
 
 /// A source of complete ISO 2709 record byte-slices, read one record at a
 /// time. Abstracts over the concrete input backends so the batching and
 /// parsing layer ([`crate::batched_reader::BatchedReader`]) is generic and
 /// unit-testable against a mock source.
 pub trait RecordByteSource: std::fmt::Debug {
-    /// Read the next record's raw bytes. `Ok(None)` signals a clean end of
-    /// stream; `Err` is an I/O or boundary failure.
+    /// Read the next record's raw bytes. `Ok(None)` signals the end of the
+    /// input; `Err` is an I/O failure or a record that cannot be read. A
+    /// record that cannot be read is consumed before its error is returned,
+    /// so the next call reads the record after it. An I/O failure ends the
+    /// input.
     fn next_record_bytes(&mut self, py: Python<'_>) -> Result<Option<Vec<u8>>, ParseError>;
+
+    /// Bytes consumed from the source so far: the stream offset of the next
+    /// read.
+    fn position(&self) -> usize;
+
+    /// Stream offset of the first byte of the record the last
+    /// [`RecordByteSource::next_record_bytes`] call returned or reported,
+    /// after any whitespace before it. Equal to [`RecordByteSource::position`]
+    /// after an error that consumed no record.
+    fn record_start(&self) -> usize;
 
     /// Backend kind for diagnostics: `"rust_file"`, `"cursor"`, or
     /// `"python_file"`.
@@ -38,17 +50,126 @@ impl RecordByteSource for ReaderBackend {
         self.read_next_bytes(py)
     }
 
+    fn position(&self) -> usize {
+        match &self.kind {
+            BackendKind::RustFile(chunked) => chunked.position(),
+            BackendKind::PyBytesBuffer { pos, .. } | BackendKind::OwnedBytes { pos, .. } => *pos,
+            BackendKind::PythonFile(chunked) => chunked.position(),
+        }
+    }
+
+    fn record_start(&self) -> usize {
+        match &self.kind {
+            BackendKind::RustFile(chunked) => chunked.record_start(),
+            BackendKind::PyBytesBuffer { .. } | BackendKind::OwnedBytes { .. } => {
+                self.slice_record_start
+            },
+            BackendKind::PythonFile(chunked) => chunked.record_start(),
+        }
+    }
+
     fn backend_kind(&self) -> &'static str {
         self.backend_type()
     }
 }
 
+/// What a source does next with its unread input, as decided by
+/// [`next_step`].
+#[derive(Debug)]
+pub enum Step {
+    /// The next record is the first `n` bytes. In lenient/permissive mode
+    /// this may be fewer bytes than its leader declares, when the input
+    /// ends first; the parser records the truncation on `record.errors`.
+    Record(usize),
+    /// Not decidable until at least this many bytes are available. Only
+    /// returned before the end of the input.
+    NeedMore(usize),
+    /// The input begins with `n` bytes of whitespace before a leader:
+    /// consume them and decide again.
+    Gap(usize),
+    /// The input has ended.
+    End,
+    /// The next `len` bytes are a record that cannot be read: consume them,
+    /// then report `error`.
+    Bad { error: ParseError, len: usize },
+    /// The next record's length cannot be used, so its end is unknown:
+    /// consume from its first byte through the next record terminator (or
+    /// to the end of the input when there is none), then report the error.
+    Skip(ParseError),
+}
+
+/// Decide what the unread input `buf` begins with, by the core reader's
+/// rules ([`frame_record`]); `at_end` says no bytes follow `buf`. A record
+/// whose body the input cuts short is a `TruncatedRecord` in strict mode;
+/// lenient/permissive pass the short record to the parser.
+///
+/// Errors carry offsets relative to the record's first byte; the caller adds
+/// the record's stream position.
+pub fn next_step(buf: &[u8], at_end: bool, recovery_mode: RecoveryMode) -> Step {
+    match frame_record(buf, at_end) {
+        Frame::NeedMore(n) => Step::NeedMore(n),
+        Frame::Gap(n) => Step::Gap(n),
+        Frame::End => Step::End,
+        Frame::PartialLeader(len) => Step::Bad {
+            error: ParseError::truncated_record(LEADER_LEN, len)
+                .with_record_byte_offset(0)
+                .with_bytes_near(&buf[..len], 0),
+            len,
+        },
+        Frame::BadLength(expected) => Step::Skip(
+            ParseError::record_length_invalid(&buf[0..5], expected)
+                .with_bytes_near(&buf[..LEADER_LEN], 0),
+        ),
+        // In strict mode a short body is a fatal E005 whose
+        // record_byte_offset (24) marks where the shortfall begins;
+        // lenient/permissive hand the leader and partial body to the
+        // parser, which records its own E005 on `record.errors`.
+        Frame::Truncated { len, declared } if recovery_mode == RecoveryMode::Strict => Step::Bad {
+            error: ParseError::truncated_record(declared - LEADER_LEN, len - LEADER_LEN)
+                .with_record_byte_offset(LEADER_LEN),
+            len,
+        },
+        Frame::Record(len) | Frame::Truncated { len, .. } => Step::Record(len),
+    }
+}
+
+/// Read the next record from in-memory bytes `data`, starting at `*pos`.
+/// `*start` is set to the record's first byte, after any whitespace.
+fn next_record_from_slice(
+    data: &[u8],
+    pos: &mut usize,
+    start: &mut usize,
+    recovery_mode: RecoveryMode,
+) -> Result<Option<Vec<u8>>, ParseError> {
+    loop {
+        *start = *pos;
+        let rest = &data[*pos..];
+        match next_step(rest, true, recovery_mode) {
+            Step::Gap(len) => *pos += len,
+            Step::Record(len) => {
+                *pos += len;
+                return Ok(Some(rest[..len].to_vec()));
+            },
+            Step::End => return Ok(None),
+            Step::Bad { error, len } => {
+                *pos += len;
+                return Err(error);
+            },
+            Step::Skip(error) => {
+                *pos += find_record_terminator(rest).map_or(rest.len(), |i| i + 1);
+                return Err(error);
+            },
+            Step::NeedMore(_) => unreachable!("in-memory input is complete"),
+        }
+    }
+}
+
 /// Unified backend interface for reading MARC records from different sources
 ///
-/// Supports 8 input types:
+/// Supports these input types:
 /// - str, pathlib.Path → `RustFile`
 /// - bytes → `PyBytesBuffer` (borrowed)
-/// - bytearray → `CursorBackend`
+/// - bytearray → `OwnedBytes`
 /// - file object, `BytesIO`, socket.socket → `PythonFile`
 ///
 /// The backend carries the active [`RecoveryMode`] so that short body
@@ -60,13 +181,15 @@ impl RecordByteSource for ReaderBackend {
 pub struct ReaderBackend {
     kind: BackendKind,
     recovery_mode: RecoveryMode,
+    /// First byte of the last record read from an in-memory backend.
+    slice_record_start: usize,
 }
 
 #[derive(Debug)]
 enum BackendKind {
-    /// Buffered file I/O via `std::fs::File`
+    /// Chunked reads from a file.
     /// Input: str path or pathlib.Path
-    RustFile(BufReader<File>),
+    RustFile(ChunkedReader<File>),
 
     /// Zero-copy in-memory reads from an immutable Python `bytes` object.
     /// Input: bytes
@@ -75,20 +198,20 @@ enum BackendKind {
     /// borrow is taken only while the GIL is held (per-record read phase);
     /// the per-record bytes are still copied into owned `Vec`s that feed
     /// the GIL-released parse phase, so parallelism is unchanged. Reports
-    /// the `"cursor"` backend kind for diagnostics, like `CursorBackend`.
+    /// the `"cursor"` backend kind for diagnostics, like `OwnedBytes`.
     PyBytesBuffer { obj: Py<PyBytes>, pos: usize },
 
-    /// In-memory reads from an owned byte buffer via `std::io::Cursor`
+    /// In-memory reads from an owned byte buffer.
     /// Input: bytearray (a mutable buffer, copied to a snapshot at
     /// construction) and other buffer-like inputs that extract to `Vec<u8>`
     /// Enables thread-safe parallel parsing without Python interaction
-    CursorBackend(Cursor<Vec<u8>>),
+    OwnedBytes { data: Vec<u8>, pos: usize },
 
     /// Python file-like object (fallback for custom types)
     /// Input: Any object with .`read()` method
     /// Reads in large chunks and slices records out in Rust; the GIL is
     /// held only while a chunk is being read, not per record.
-    PythonFile(ChunkedPyFileReader),
+    PythonFile(ChunkedReader<PyReadMethod>),
 }
 
 impl ReaderBackend {
@@ -98,27 +221,24 @@ impl ReaderBackend {
     /// 1. str → `RustFile`
     /// 2. pathlib.Path → `RustFile`
     /// 3. bytes → `PyBytesBuffer` (borrowed, no whole-buffer copy)
-    /// 4. bytearray (and other `Vec<u8>`-extractable buffers) → `CursorBackend`
+    /// 4. bytearray (and other `Vec<u8>`-extractable buffers) → `OwnedBytes`
     /// 5. Object with .`read()` method → `PythonFile`
     /// 6. Unknown type → `TypeError`
     ///
     /// # Arguments
     /// * `source` - Python object (str, Path, bytes, bytearray, or file-like)
-    /// * `_py` - Python interpreter handle (not used but required for consistency)
+    /// * `recovery_mode` - The owning reader's recovery mode
     ///
     /// # Errors
     /// - `TypeError` if input type is not supported
     /// - `FileNotFoundError` if file path doesn't exist (`RustFile`)
     /// - `IOError` if file cannot be opened (`RustFile`)
-    pub fn from_python(
-        source: &Bound<'_, PyAny>,
-        _py: Python,
-        recovery_mode: RecoveryMode,
-    ) -> PyResult<Self> {
+    pub fn from_python(source: &Bound<'_, PyAny>, recovery_mode: RecoveryMode) -> PyResult<Self> {
         let kind = Self::kind_from_python(source, recovery_mode)?;
         Ok(ReaderBackend {
             kind,
             recovery_mode,
+            slice_record_start: 0,
         })
     }
 
@@ -126,55 +246,12 @@ impl ReaderBackend {
         source: &Bound<'_, PyAny>,
         recovery_mode: RecoveryMode,
     ) -> PyResult<BackendKind> {
-        // 1. Try str path
-        if let Ok(path_str) = source.extract::<String>() {
-            return match File::open(&path_str) {
-                Ok(file) => Ok(BackendKind::RustFile(BufReader::with_capacity(
-                    FILE_READ_BUF_CAPACITY,
-                    file,
-                ))),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    Err(pyo3::exceptions::PyFileNotFoundError::new_err(format!(
-                        "No such file or directory: '{path_str}'"
-                    )))
-                },
-                Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                    Err(pyo3::exceptions::PyPermissionError::new_err(format!(
-                        "Permission denied: '{path_str}'"
-                    )))
-                },
-                Err(e) => Err(pyo3::exceptions::PyIOError::new_err(format!(
-                    "Failed to open file '{path_str}': {e}"
-                ))),
-            };
-        }
-
-        // 2. Try pathlib.Path via __fspath__()
-        let fspath_method = source.getattr("__fspath__");
-        if let Ok(method) = fspath_method
-            && method.is_callable()
-            && let Ok(path_obj) = method.call0()
-            && let Ok(path_str) = path_obj.extract::<String>()
-        {
-            return match File::open(&path_str) {
-                Ok(file) => Ok(BackendKind::RustFile(BufReader::with_capacity(
-                    FILE_READ_BUF_CAPACITY,
-                    file,
-                ))),
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    Err(pyo3::exceptions::PyFileNotFoundError::new_err(format!(
-                        "No such file or directory: '{path_str}'"
-                    )))
-                },
-                Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
-                    Err(pyo3::exceptions::PyPermissionError::new_err(format!(
-                        "Permission denied: '{path_str}'"
-                    )))
-                },
-                Err(e) => Err(pyo3::exceptions::PyIOError::new_err(format!(
-                    "Failed to open file '{path_str}': {e}"
-                ))),
-            };
+        // 1-2. Try a str path or a pathlib.Path (via __fspath__).
+        if let Some(file) = crate::reader_helpers::try_open_as_path(source)? {
+            return Ok(BackendKind::RustFile(ChunkedReader::new(
+                file,
+                recovery_mode,
+            )));
         }
 
         // 3. Try bytes (immutable): borrow the buffer instead of copying the
@@ -191,20 +268,19 @@ impl ReaderBackend {
 
         // 4. Try bytearray (and other buffer-like inputs): a bytearray is
         // mutable, so snapshot it into an owned Vec at construction.
-        if let Ok(bytes_data) = source.extract::<Vec<u8>>() {
-            return Ok(BackendKind::CursorBackend(Cursor::new(bytes_data)));
+        if let Ok(data) = source.extract::<Vec<u8>>() {
+            return Ok(BackendKind::OwnedBytes { data, pos: 0 });
         }
 
         // 5. Try file-like object with .read() method
-        let read_method = source.getattr("read");
-        if let Ok(method) = read_method
+        if let Ok(method) = source.getattr("read")
             && method.is_callable()
         {
-            // Store as PythonFile backend, reading in large chunks.
-            return Ok(BackendKind::PythonFile(ChunkedPyFileReader::new(
-                source,
+            crate::reader_helpers::reject_text_stream(source)?;
+            return Ok(BackendKind::PythonFile(ChunkedReader::new(
+                PyReadMethod::new(source)?,
                 recovery_mode,
-            )?));
+            )));
         }
 
         // 6. Unknown type - fail fast with descriptive error
@@ -223,46 +299,40 @@ impl ReaderBackend {
             BackendKind::RustFile(_) => "rust_file",
             // Both in-memory byte backends report "cursor"; the borrowed
             // `bytes` path is an implementation detail of the same kind.
-            BackendKind::PyBytesBuffer { .. } | BackendKind::CursorBackend(_) => "cursor",
+            BackendKind::PyBytesBuffer { .. } | BackendKind::OwnedBytes { .. } => "cursor",
             BackendKind::PythonFile(_) => "python_file",
         }
     }
 
     /// Read the next MARC record from this backend
     ///
-    /// For `RustFile` and `CursorBackend`: reads directly without GIL
-    /// For `PythonFile`: requires GIL to call .`read()`
-    ///
     /// # Arguments
-    /// * `py` - Python interpreter handle (required for `PythonFile`)
+    /// * `py` - Python interpreter handle (required for `PythonFile` and
+    ///   for borrowing a `bytes` buffer)
     ///
     /// # Returns
     /// - `Ok(Some(bytes))` - Successfully read record bytes
-    /// - `Ok(None)` - EOF reached
-    /// - `Err(ParseError)` - Read or parsing error
+    /// - `Ok(None)` - End of input
+    /// - `Err(ParseError)` - I/O failure, or a record that cannot be read
+    ///   (consumed; see [`next_step`])
     pub fn read_next_bytes(&mut self, py: Python) -> Result<Option<Vec<u8>>, ParseError> {
         let recovery_mode = self.recovery_mode;
         match &mut self.kind {
-            BackendKind::RustFile(file) => Self::read_record_bytes_from_reader(file, recovery_mode),
+            BackendKind::RustFile(chunked) => chunked.read_next_record_bytes(py),
             BackendKind::PyBytesBuffer { obj, pos } => {
                 // The GIL is held in this per-record read phase, so borrowing
-                // the immutable `bytes` buffer is sound. Slice the next record
-                // out of the remaining tail; `read_record_bytes_from_reader`
-                // copies it into an owned Vec (the buffer that later feeds the
+                // the immutable `bytes` buffer is sound. The record is copied
+                // into an owned Vec (the buffer that later feeds the
                 // GIL-released parse phase). No whole-input copy is taken.
-                let bound = obj.bind(py);
-                let buf = bound.as_bytes();
-                let mut cursor = Cursor::new(&buf[*pos..]);
-                let result = Self::read_record_bytes_from_reader(&mut cursor, recovery_mode);
-                // The cursor advances within a borrowed slice, so its position
-                // is bounded by that slice's length and always fits in usize.
-                let consumed = usize::try_from(cursor.position())
-                    .expect("cursor position is bounded by the borrowed slice length");
-                *pos += consumed;
-                result
+                next_record_from_slice(
+                    obj.bind(py).as_bytes(),
+                    pos,
+                    &mut self.slice_record_start,
+                    recovery_mode,
+                )
             },
-            BackendKind::CursorBackend(cursor) => {
-                Self::read_record_bytes_from_reader(cursor, recovery_mode)
+            BackendKind::OwnedBytes { data, pos } => {
+                next_record_from_slice(data, pos, &mut self.slice_record_start, recovery_mode)
             },
             BackendKind::PythonFile(chunked) => {
                 // GIL is held only while a chunk is read; the chunked reader
@@ -271,96 +341,119 @@ impl ReaderBackend {
             },
         }
     }
-
-    /// Internal helper: Read record bytes from any `std::io::Read` implementation
-    fn read_record_bytes_from_reader<R: Read>(
-        reader: &mut R,
-        recovery_mode: RecoveryMode,
-    ) -> Result<Option<Vec<u8>>, ParseError> {
-        // Read leader (24 bytes)
-        let mut leader = [0u8; 24];
-        match reader.read_exact(&mut leader) {
-            Ok(()) => {},
-            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                return Ok(None); // EOF
-            },
-            Err(e) => {
-                return Err(ParseError::io_error(format!(
-                    "Failed to read record leader: {e}"
-                )));
-            },
-        }
-
-        // Parse record length from leader (bytes 0-4, ASCII digits)
-        let record_length: usize = std::str::from_utf8(&leader[0..5])
-            .ok()
-            .and_then(|s| s.parse::<usize>().ok())
-            .ok_or_else(|| {
-                ParseError::record_length_invalid(&leader[0..5], "5 ASCII digits")
-                    .with_bytes_near(&leader, 0)
-            })?;
-
-        if record_length < 24 {
-            return Err(
-                ParseError::record_length_invalid(&leader[0..5], "at least 24")
-                    .with_bytes_near(&leader, 0),
-            );
-        }
-
-        // Read remainder of record (record_length - 24 bytes). `take` +
-        // `read_to_end` grows the buffer as bytes arrive — no zero-init
-        // memset per record — retries on `Interrupted` internally, and
-        // reports the actual count when the stream ends short (so the typed
-        // truncation error below carries the right `actual_length`).
-        let expected_body_len = record_length - 24;
-        let mut record_data = Vec::with_capacity(expected_body_len);
-        let bytes_read = reader
-            .take(expected_body_len as u64)
-            .read_to_end(&mut record_data)
-            .map_err(|e| ParseError::io_error(format!("Failed to read record data: {e}")))?;
-        if bytes_read != expected_body_len {
-            // Truncation: the leader (24 bytes) was read, then the
-            // body fell short. In Strict mode this surfaces as a
-            // fatal E005 with record_byte_offset = 24 marking where
-            // within the record the truncation was detected. In
-            // Lenient/Permissive we hand the leader + partial body
-            // through to the parser, which dispatches its own E005
-            // onto `record.errors` via the recovery cap.
-            if recovery_mode == RecoveryMode::Strict {
-                return Err(ParseError::truncated_record(expected_body_len, bytes_read)
-                    .with_record_byte_offset(24));
-            }
-            record_data.truncate(bytes_read);
-        }
-
-        // Assemble record bytes (full record in Strict; leader +
-        // whatever body was read in Lenient/Permissive on short reads).
-        let mut complete_record = Vec::with_capacity(24 + record_data.len());
-        complete_record.extend_from_slice(&leader);
-        complete_record.extend_from_slice(&record_data);
-
-        Ok(Some(complete_record))
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Cursor;
+
+    fn record(len: usize) -> Vec<u8> {
+        let mut bytes = format!("{len:05}nam a2200025   4500").into_bytes();
+        bytes.resize(len - 1, b' ');
+        bytes.push(0x1D);
+        bytes
+    }
 
     #[test]
-    fn test_reader_backend_creation() {
-        // Test that backend can be instantiated
-        let file = File::open("/dev/null").unwrap();
-        let _backend = ReaderBackend {
-            kind: BackendKind::RustFile(BufReader::with_capacity(FILE_READ_BUF_CAPACITY, file)),
-            recovery_mode: RecoveryMode::Strict,
-        };
+    fn next_step_reads_a_complete_record() {
+        let data = record(30);
+        assert!(matches!(
+            next_step(&data, false, RecoveryMode::Strict),
+            Step::Record(30)
+        ));
+    }
 
-        let cursor = Cursor::new(vec![]);
-        let _backend = ReaderBackend {
-            kind: BackendKind::CursorBackend(cursor),
-            recovery_mode: RecoveryMode::Strict,
-        };
+    #[test]
+    fn next_step_asks_for_more_before_the_end() {
+        let data = record(30);
+        assert!(matches!(
+            next_step(&data[..10], false, RecoveryMode::Strict),
+            Step::NeedMore(24)
+        ));
+        assert!(matches!(
+            next_step(&data[..26], false, RecoveryMode::Strict),
+            Step::NeedMore(30)
+        ));
+    }
+
+    #[test]
+    fn next_step_skips_whitespace_before_a_leader() {
+        assert!(matches!(
+            next_step(b"\r\n", true, RecoveryMode::Strict),
+            Step::Gap(2)
+        ));
+        assert!(matches!(
+            next_step(b"", true, RecoveryMode::Strict),
+            Step::End
+        ));
+        let data = [b"\n".to_vec(), record(30)].concat();
+        assert!(matches!(
+            next_step(&data, false, RecoveryMode::Strict),
+            Step::Gap(1)
+        ));
+    }
+
+    #[test]
+    fn next_step_reports_a_trailing_partial_leader() {
+        for mode in [RecoveryMode::Strict, RecoveryMode::Permissive] {
+            assert!(matches!(
+                next_step(b"00150nam", true, mode),
+                Step::Bad { len: 8, .. }
+            ));
+        }
+    }
+
+    #[test]
+    fn next_step_skips_an_unusable_length() {
+        let mut data = record(30);
+        data[0] = b'X';
+        assert!(matches!(
+            next_step(&data, true, RecoveryMode::Permissive),
+            Step::Skip(_)
+        ));
+        data[..5].copy_from_slice(b"00010");
+        assert!(matches!(
+            next_step(&data, true, RecoveryMode::Permissive),
+            Step::Skip(_)
+        ));
+    }
+
+    #[test]
+    fn next_step_short_body_depends_on_mode() {
+        let data = record(30);
+        assert!(matches!(
+            next_step(&data[..27], true, RecoveryMode::Strict),
+            Step::Bad { len: 27, .. }
+        ));
+        assert!(matches!(
+            next_step(&data[..27], true, RecoveryMode::Lenient),
+            Step::Record(27)
+        ));
+    }
+
+    #[test]
+    fn slice_reader_resumes_after_the_terminator() {
+        let mut bad = record(30);
+        bad[0] = b'X';
+        let data = [record(30), bad, b"\r\n".to_vec(), record(40)].concat();
+        let (mut pos, mut start) = (0, 0);
+        let mode = RecoveryMode::Strict;
+        let mut next = || next_record_from_slice(&data, &mut pos, &mut start, mode);
+        assert_eq!(next().unwrap().unwrap().len(), 30);
+        assert!(next().is_err());
+        assert_eq!(next().unwrap().unwrap().len(), 40);
+        assert!(next().unwrap().is_none());
+        assert_eq!((pos, start), (102, 102));
+    }
+
+    #[test]
+    fn slice_reader_reports_the_record_start_after_whitespace() {
+        let data = [record(30), b" \n".to_vec(), record(40)].concat();
+        let (mut pos, mut start) = (0, 0);
+        let mode = RecoveryMode::Strict;
+        next_record_from_slice(&data, &mut pos, &mut start, mode).unwrap();
+        assert_eq!(start, 0);
+        next_record_from_slice(&data, &mut pos, &mut start, mode).unwrap();
+        assert_eq!(start, 32);
     }
 }

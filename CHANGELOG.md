@@ -73,11 +73,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `get_linked_field()`, `get_original_field()`, and `get_field_pairs()` match `$6` occurrence
   numbers as `linkage_occurrence_num()` reads them and return live handles; an 880 field with a
   malformed `$6` matches nothing, where pymarc raises `IndexError`.
+- Python: `ProducerConsumerPipeline`, `parse_batch_parallel`, and `parse_batch_parallel_limited`
+  (also in `mrrc.rayon_parser_pool`) return `mrrc.Record`, the class `MARCReader` returns.
+- Rust: `ProducerConsumerPipeline` returns `mrrc::Result`; `next()`, `try_next()`, and
+  `into_iter()` give each record's parse error in input order and go on to the next record.
+  `from_reader` reads any `Read` source.
+- The Python extension declares that it needs the GIL (`gil_used = true`), so a free-threaded
+  Python turns the GIL back on when it imports mrrc and prints a `RuntimeWarning`.
+- `MARCReader` with `permissive=True` raises errors reading the source, as pymarc does, instead
+  of returning `None`; it still returns `None` for damaged records.
+- Rust: `MarcError::FatalReaderError` has a `byte_offset` field.
 
 ### Removed
 
 - Python 3.10, which reached end of life on 2026-10-31. mrrc requires Python 3.11 or later; pip
   on Python 3.10 keeps installing 0.9.2.
+- Rust: `PipelineConfig::batch_size`, which was never read (each `buffer_size` chunk's records
+  are parsed together), and `PipelineError` / `PipelineResult`; the pipeline returns `MarcError`.
 
 ### Fixed
 
@@ -118,6 +130,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   indicator and subfield code counts blank are read, as in pymarc; one such record made
   `xml_to_records` fail for the whole collection. Blank lengths read as 0 and blank counts as 2,
   also in Python's `Leader("...")` and `record.leader = "..."` (#540).
+- A record whose leader length is not five digits, or is below 24, raises `RecordLengthInvalid`,
+  and every reader then skips through the next record terminator. Python's `MARCReader` with
+  `permissive=True` returned `None` forever on a file object and lost the next record on `bytes`.
+- Errors found while parsing a record (directory, field, indicator) carry the record's
+  `record_index` and stream `byte_offset` in every reader, not record 1 and an offset within the
+  record. The Rust readers keep their place in the stream after a leader error.
+- Fewer than 24 bytes at the end of ISO 2709 input raise `TruncatedRecord` (`None` with
+  `permissive=True`) from every reader and source. A Python file object raised `InvalidField`;
+  other sources ignored them.
+- The ISO 2709 readers and `ProducerConsumerPipeline` skip whitespace (space, tab, CR, LF) where a
+  leader is expected, so a line ending between records or after the last one is not read as a
+  damaged record; one between records lost the record after it.
+- An error reading the source ends the stream in every reader, Rust and Python: the next read
+  returns the end of the input. The Rust readers read the failed source again on every call.
+- A file object opened in text mode raises `TypeError` asking for binary mode from every reader;
+  `MARCReader` raised `InvalidField` and the other readers `ValueError`.
+- An exception raised by a file object's `read()`, such as `KeyboardInterrupt` or the `ValueError`
+  of a closed file, reaches the caller unchanged from every reader, as in pymarc; it was raised
+  as `OSError`.
+- `FatalReaderError` (E099) from `max_errors` carries the `record_index` and `byte_offset` of the
+  record that exceeded the cap. Python's `MARCReader` left records that raised out of the index.
+- Errors recorded while salvaging a truncated record, and read errors between records in the
+  Rust readers, carry `record_index` and `byte_offset`.
+- Python `ProducerConsumerPipeline` raises each record's parse error, typed as `MARCReader` raises
+  it, when the consumer reaches it; they were dropped. `from_file` raises `FileNotFoundError` for
+  a missing file instead of `RuntimeError`, and the stubs declare `__iter__` and `__next__`.
+- `ProducerConsumerPipeline` cuts records by the leader's record length, as the readers do,
+  instead of at each record terminator, and gives `MARCReader`'s strict-mode results. A wrong
+  length or a missing terminator merged two records, and input with no terminator was held whole.
+- `OSError` raised by the readers no longer carries an internal `ValueError` as its `__cause__`.
+- `.cargo/check.sh --memory-checks` runs the integration tests under ASAN as well as the library
+  tests, with the command the CI workflow uses.
 
 ### Performance
 
@@ -158,6 +202,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of Congress standard; `to_json()` is documented as keeping only the last value of a repeated
   subfield code (MARCJSON keeps them all); reading from a file path is not described as avoiding
   the GIL; and examples that failed or printed wrong values run correctly.
+- The Rust `concurrent_reading` and `concurrent_writing` examples read and write real MARC
+  records, one `MarcReader` or `MarcWriter` per thread, instead of placeholder strings. The
+  `rayon_poc` example, which did not use mrrc, is removed.
+- The pymarc migration guide describes how pymarc reads whitespace between records, short
+  trailing bytes, and record lengths such as `+0150`.
 
 ### Security
 

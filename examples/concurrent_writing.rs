@@ -1,233 +1,99 @@
-#![allow(
-    clippy::uninlined_format_args,
-    clippy::redundant_closure_for_method_calls
-)]
-//! Rayon patterns for preparing records for writing
+//! Writing MARC files in parallel with Rayon
 //!
-//! This example shows Rayon's work-stealing parallelism applied to the work
-//! done before records are written, where output order matters. It does not
-//! call mrrc: `SampleRecord` is a placeholder struct and `serialize` formats a
-//! string. In real code, build `mrrc::Record`s and write them with
-//! `MarcWriter`. It shows patterns for:
+//! This example reads one file, splits its records into parts, and gives each
+//! part to a Rayon task. Each task adds a local note (field 590) to its
+//! records and writes them with its own `MarcWriter` to its own output file.
+//! The output files are then read back to check that the record counts
+//! match.
 //!
-//! - Transforming records in parallel before writing
-//! - Batches with parallel preprocessing, in record order
+//! The output files go in a temporary directory created under `./tmp/`,
+//! which is removed when the example exits.
+//!
+//! Run it from the repository root, or pass an input file and a part count:
+//!
+//! ```text
+//! cargo run --release --example concurrent_writing
+//! cargo run --release --example concurrent_writing -- input.mrc 8
+//! ```
 
+use mrrc::{Field, MarcReader, MarcWriter, Record};
 use rayon::prelude::*;
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::fs::File;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-fn main() {
-    println!("\n{}", "=".repeat(70));
-    println!("MRRC Concurrent Writing Example");
-    println!("{}\n", "=".repeat(70));
+type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
-    // Example 1: Sequential transformation
-    demo_sequential_transformation();
-
-    // Example 2: Parallel transformation (then sequential write)
-    demo_parallel_transformation();
-
-    // Example 3: Batch writing pattern
-    demo_batch_writing_pattern();
+/// Add a local note to each record and write the records to `path`.
+fn write_part(path: &Path, records: &[Record], part: usize) -> Result<(), BoxError> {
+    let mut writer = MarcWriter::new(File::create(path)?);
+    for record in records {
+        let mut record = record.clone();
+        record.add_field(
+            Field::builder("590", ' ', ' ')
+                .subfield_str('a', &format!("Written by part {part}"))
+                .build(),
+        );
+        writer.write_record(&record)?;
+    }
+    writer.finish()?;
+    Ok(())
 }
 
-/// Example record data
-#[derive(Clone, Debug)]
-struct SampleRecord {
-    id: usize,
-    title: String,
-    author: String,
-    year: usize,
+/// Count the records in `path`.
+fn count_records(path: &Path) -> Result<usize, BoxError> {
+    let mut reader = MarcReader::from_path(path)?;
+    let mut count = 0;
+    while reader.read_record()?.is_some() {
+        count += 1;
+    }
+    Ok(count)
 }
 
-impl SampleRecord {
-    /// Create sample records for demonstration
-    fn create_samples(count: usize) -> Vec<Self> {
-        (0..count)
-            .map(|i| Self {
-                id: i,
-                title: format!("Title {}", i),
-                author: format!("Author {}", i),
-                year: 2000 + (i % 21),
-            })
-            .collect()
+fn main() -> Result<(), BoxError> {
+    let mut args = std::env::args().skip(1);
+    let input = args
+        .next()
+        .unwrap_or_else(|| "tests/data/fixtures/1k_records.mrc".to_string());
+    let parts: usize = args.next().map_or(Ok(4), |n| n.parse())?;
+
+    let mut reader = MarcReader::from_path(&input)?;
+    let mut records = Vec::new();
+    while let Some(record) = reader.read_record()? {
+        records.push(record);
     }
+    println!("Read {} records from {input}", records.len());
 
-    /// Simulate record transformation (CPU-intensive)
-    fn transform(&self) -> String {
-        // Simulate expensive operation: field extraction, validation, enrichment
-        let mut sum = 0;
-        for ch in self.title.chars() {
-            sum += ch as usize;
-        }
-        format!(
-            "ID: {:05} | Title: {} | Author: {} | Year: {} | Hash: {}",
-            self.id,
-            self.title,
-            self.author,
-            self.year,
-            sum % 10000
-        )
-    }
+    std::fs::create_dir_all("tmp")?;
+    let dir = tempfile::tempdir_in("tmp")?;
 
-    /// Simulate MARC serialization
-    fn serialize(&self) -> Vec<u8> {
-        self.transform().into_bytes()
-    }
-}
-
-/// Demonstrate: Sequential transformation
-fn demo_sequential_transformation() {
-    println!("{}", "=".repeat(70));
-    println!("1. SEQUENTIAL TRANSFORMATION");
-    println!("{}\n", "=".repeat(70));
-
-    let records = SampleRecord::create_samples(1000);
-
+    // Split the records into `parts` chunks; each chunk gets its own writer.
+    let chunk_size = records.len().div_ceil(parts).max(1);
     let start = Instant::now();
-
-    let transformed: Vec<String> = records.iter().map(|record| record.transform()).collect();
-
-    let elapsed = start.elapsed();
-
-    println!("Time:      {:?}", elapsed);
-    println!("Records:   {}", transformed.len());
-    println!("Sample:    {}", transformed[0]);
-    println!();
-}
-
-/// Demonstrate: Parallel transformation with Rayon
-fn demo_parallel_transformation() {
-    println!("{}", "=".repeat(70));
-    println!("2. PARALLEL TRANSFORMATION (Rayon)");
-    println!("{}\n", "=".repeat(70));
-
-    let records = SampleRecord::create_samples(1000);
-
-    let start = Instant::now();
-
-    // Parallel transformation
-    let transformed: Vec<String> = records
-        .par_iter()
-        .map(|record| record.transform())
-        .collect();
-
-    let elapsed = start.elapsed();
-
-    println!("Time:      {:?}", elapsed);
-    println!("Records:   {}", transformed.len());
-    println!("Sample:    {}", transformed[0]);
-    println!();
-
-    println!("PATTERN: Parallel transformation → Sequential write");
-    println!("  1. Transform records in parallel (CPU-intensive)");
-    println!("  2. Collect results (ordered preservation)");
-    println!("  3. Write sequentially to maintain order");
-    println!();
-}
-
-/// Demonstrate: Batch writing pattern
-fn demo_batch_writing_pattern() {
-    println!("{}", "=".repeat(70));
-    println!("3. BATCH WRITING PATTERN");
-    println!("{}\n", "=".repeat(70));
-
-    let records = SampleRecord::create_samples(1000);
-
-    let start = Instant::now();
-
-    // Process in chunks, transform in parallel, write sequentially
-    let batch_size = 100;
-    let mut total_bytes = 0;
-
-    for batch in records.chunks(batch_size) {
-        // Parallel: Transform each batch
-        let transformed: Vec<Vec<u8>> = batch.par_iter().map(|record| record.serialize()).collect();
-
-        // Sequential: this is where the batch would be written to output, in
-        // order; the example only counts the bytes
-        total_bytes += transformed.iter().map(|b| b.len()).sum::<usize>();
-    }
-
-    let elapsed = start.elapsed();
-
-    println!("Time:      {:?}", elapsed);
-    println!("Records:   {}", records.len());
-    println!("Bytes:     {}", total_bytes);
-    println!();
-
-    println!("PATTERN: Batch processing (parallel + sequential)");
-    println!("  1. Split records into batches");
-    println!("  2. Process each batch in parallel");
-    println!("  3. Write batch results (maintains ordering)");
-    println!("  4. Benefits:");
-    println!("     - Parallel CPU work per batch");
-    println!("     - Sequential I/O (correct ordering)");
-    println!("     - Memory efficiency (bounded by batch size)");
-    println!();
-}
-
-// Additional patterns
-
-#[allow(dead_code)]
-/// Pattern: Parallel processing with filtering
-fn parallel_filtering_pattern(records: &[SampleRecord]) {
-    println!("\nPattern: Filter → Transform → Collect");
-
-    let results: Vec<String> = records
-        .par_iter()
-        .filter(|r| r.year >= 2005) // Filter records
-        .map(|r| r.transform()) // Transform filtered
-        .collect();
-
-    println!("Processed {} records", results.len());
-}
-
-#[allow(dead_code)]
-/// Pattern: Parallel fold-reduce for aggregation during processing
-fn parallel_aggregation_pattern(records: &[SampleRecord]) {
-    use std::collections::HashMap;
-
-    println!("\nPattern: Parallel aggregation");
-
-    let year_counts: HashMap<usize, usize> = records
-        .par_iter()
-        .fold(HashMap::new, |mut acc, record| {
-            *acc.entry(record.year).or_insert(0) += 1;
-            acc
+    let outputs: Vec<(PathBuf, usize)> = records
+        .par_chunks(chunk_size)
+        .enumerate()
+        .map(|(part, chunk)| {
+            let path = dir.path().join(format!("part_{part}.mrc"));
+            write_part(&path, chunk, part)?;
+            Ok((path, chunk.len()))
         })
-        .reduce(HashMap::new, |mut acc, other| {
-            for (year, count) in other {
-                *acc.entry(year).or_insert(0) += count;
-            }
-            acc
-        });
+        .collect::<Result<_, BoxError>>()?;
+    println!("Wrote {} files in {:?}", outputs.len(), start.elapsed());
 
-    println!("Records by year:");
-    for (year, count) in year_counts.iter().take(5) {
-        println!("  {}: {} records", year, count);
+    // Read the outputs back and compare the counts.
+    let mut total = 0;
+    for (path, expected) in &outputs {
+        let found = count_records(path)?;
+        println!(
+            "{}: wrote {expected}, read back {found}",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        );
+        assert_eq!(found, *expected);
+        total += found;
     }
-}
+    assert_eq!(total, records.len());
+    println!("Total: {total} records, all counts match");
 
-#[allow(dead_code)]
-/// Pattern: Custom output handling
-fn custom_output_pattern(records: &[SampleRecord]) {
-    println!("\nPattern: Parallel processing to custom format");
-
-    let output_buffer = Arc::new(Mutex::new(Vec::new()));
-
-    records
-        .par_iter()
-        .for_each_with(output_buffer.clone(), |buffer, record| {
-            let line = format!("{:05}: {}\n", record.id, record.title);
-            // Note: Mutex lock can cause contention - use bounded channels for better throughput
-            if let Ok(mut buf) = buffer.lock() {
-                buf.extend(line.into_bytes());
-            }
-        });
-
-    let final_output = output_buffer.lock().unwrap();
-    println!("Generated {} bytes", final_output.len());
+    Ok(())
 }

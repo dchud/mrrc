@@ -12,7 +12,10 @@ See: src-python/src/readers.rs lines 232-249 for the py.detach() call.
 """
 
 import io
+import os
+import subprocess
 import sys
+import sysconfig
 import threading
 import time
 
@@ -109,3 +112,28 @@ class TestGILReleaseVerification:
         counter, record_count = _run_with_counter_thread(iterate)
         assert record_count == 1000
         assert counter > 0, "Counter thread never ran — GIL was not released"
+
+
+@pytest.mark.skipif(
+    not sysconfig.get_config_var("Py_GIL_DISABLED"),
+    reason="needs a free-threaded interpreter",
+)
+def test_free_threaded_import_enables_gil():
+    """The module declares it needs the GIL, so importing it on a
+    free-threaded interpreter turns the GIL on."""
+    env = {k: v for k, v in os.environ.items() if k != "PYTHON_GIL"}
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-W",
+            "ignore::RuntimeWarning",
+            "-c",
+            "import sys; before = sys._is_gil_enabled(); import mrrc; "
+            "print(before, sys._is_gil_enabled())",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.split() == ["False", "True"]

@@ -75,7 +75,7 @@ pub(crate) const FILE_READ_BUF_CAPACITY: usize = 64 * 1024;
 /// ```
 #[derive(Debug)]
 pub struct MarcReader<R: Read> {
-    reader: R,
+    reader: crate::iso2709::RecordStream<R>,
     options: ParseOptions,
     records_read: usize,
     ctx: ParseContext,
@@ -101,7 +101,7 @@ impl<R: Read> MarcReader<R> {
     /// ```
     pub fn new(reader: R) -> Self {
         MarcReader {
-            reader,
+            reader: crate::iso2709::RecordStream::new(reader),
             options: ParseOptions::default(),
             records_read: 0,
             ctx: ParseContext::new(),
@@ -365,11 +365,11 @@ impl<R: Read> MarcReader<R> {
 /// attached to the returned record's `errors`, matching
 /// [`MarcReader::read_record`].
 ///
-/// An empty buffer returns `Ok(None)`. One deliberate difference from the
-/// streaming reader: a non-empty buffer too short to hold the 24-byte leader
-/// is a `TruncatedRecord` error here (in `Strict` mode), whereas
-/// [`MarcReader`] treats a partial leader at end of input as end of stream
-/// and returns `Ok(None)`.
+/// A buffer that is empty, or holds only whitespace (space, tab, CR, LF),
+/// returns `Ok(None)`; any other buffer too short to hold the 24-byte leader
+/// is a `TruncatedRecord` error in every recovery mode. [`MarcReader`] treats
+/// the same bytes at the end of its input the same way. The buffer must
+/// begin with the leader: whitespace before it is not skipped.
 ///
 /// # Errors
 ///
@@ -428,11 +428,17 @@ pub fn parse_record_from_shared_bytes(
             validation_level,
             ..ParseOptions::default()
         },
+        1,
+        0,
     )
 }
 
-/// [`parse_record_from_shared_bytes`] with every [`ParseOptions`] setting,
-/// for the Python bindings' reader.
+/// [`parse_record_from_shared_bytes`] with every [`ParseOptions`] setting
+/// and the record's place in its stream, for readers that cut a stream into
+/// records and parse each one separately (the Python bindings' reader, the
+/// parallel parser). Errors carry `record_index` (1-based) as their record
+/// index and offsets counted from the start of the stream, where the
+/// record's first byte is at `byte_offset`.
 ///
 /// # Errors
 ///
@@ -441,8 +447,12 @@ pub fn parse_record_from_shared_bytes(
 pub fn parse_record_from_shared_bytes_with_options(
     record_bytes: &std::sync::Arc<Vec<u8>>,
     options: ParseOptions,
+    record_index: usize,
+    byte_offset: usize,
 ) -> Result<Option<Record>> {
     let mut ctx = ParseContext::new();
+    ctx.record_index = record_index.saturating_sub(1);
+    ctx.stream_byte_offset = byte_offset;
     let mut cap = RecoveryCap::new();
     let mut errors = Vec::new();
     let result = crate::iso2709_skeleton::parse_iso2709_record_from_bytes::<BibBuilder>(
@@ -888,9 +898,11 @@ mod tests {
 
     #[test]
     fn test_malformed_leader_base_address_too_small() {
-        // Build a 24-byte leader where base_address (bytes 12-16) = 00010 (< 24)
-        let leader = b"00050nam a2200010 i 4500";
-        let cursor = Cursor::new(leader.to_vec());
+        // A 50-byte record whose base_address (bytes 12-16) = 00010 (< 24)
+        let mut record = b"00050nam a2200010 i 4500".to_vec();
+        record.resize(49, b' ');
+        record.push(RECORD_TERMINATOR);
+        let cursor = Cursor::new(record);
         let mut reader = MarcReader::new(cursor);
         let err = reader.read_record().expect_err("base_address < 24");
         assert!(

@@ -80,12 +80,13 @@ pipeline = ProducerConsumerPipeline.from_file("large_file.mrc")
 
 # Process records (arrives in order)
 for record in pipeline:
-    print(record.title())
+    print(record.title)
 ```
 
-The pipeline yields the extension's record type (`mrrc._mrrc.Record`), not
-the `mrrc.Record` wrapper: `title()`, `author()`, and the other accessors are
-methods, and its fields take `field.get("a")` but not `field["a"]`.
+The pipeline yields `Record` objects, the class `MARCReader` yields. It reads
+the file into records as `MARCReader` does and parses in strict mode: a record
+that fails to parse raises its exception (such as `RecordLengthInvalid`) when
+the loop reaches it.
 
 The pipeline parallelizes parsing across cores by splitting work:
 

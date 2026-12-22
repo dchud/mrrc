@@ -64,10 +64,14 @@ Character Decoder (MARC-8 or UTF-8)
 Record Object
 ```
 
-The parallel readers (`RecordBoundaryScanner` with the Rayon parser pool,
-and `ProducerConsumerPipeline`) first find record boundaries by scanning
-for the 0x1D record terminator, then parse each record's bytes with the
-same function.
+The readers (the streaming readers, the Python `MARCReader` backends, and
+`ProducerConsumerPipeline`) cut their input into records by the same rules,
+which `iso2709::frame_record` states: skip whitespace where a leader is
+expected, take the record length from the leader, and, when that length
+cannot be used, skip through the next 0x1D record terminator.
+`RecordBoundaryScanner`, used with the Rayon parser pool, finds record
+boundaries by scanning for the 0x1D terminator instead. All of them parse
+each record's bytes with the same function.
 
 ## Python Wrapper Architecture
 
@@ -146,7 +150,7 @@ object passed to the reader:
 |-------|---------|---------------------------|
 | `str` or `pathlib.Path` | `RustFile` | Buffered Rust file I/O |
 | `bytes` | `PyBytesBuffer` | Sliced out of the `bytes` object, with no copy of the whole buffer |
-| `bytearray` and other buffers | `CursorBackend` | From an in-memory copy made at construction |
+| `bytearray` and other buffers | `OwnedBytes` | From an in-memory copy made at construction |
 | Object with `.read()` | `PythonFile` | Python `.read()` in large chunks, sliced into records in Rust |
 
 **Advantages**:
@@ -197,14 +201,17 @@ again until `current_chunk` is read.
 ### ParseError
 
 Reading a record's bytes from the source (Phase 1) reports errors as
-`ParseError` (`src-python/src/parse_error.rs`). It holds owned data only: a
+`ParseError` (`src-python/src/parse_error.rs`). It holds a
 `ParseErrorKind` (invalid record, record boundary error, truncated record,
-invalid record length, or I/O error) and boxed positional context (record
-index, byte offsets, source name, and the bytes near the error). Parsing
-(Phase 2) reports errors as the core crate's `MarcError`, which also holds
-no Python objects. Both become Python exceptions in Phase 3:
-`ParseError::to_py_err` converts a `ParseError` to a `MarcError`, and every
-`MarcError` goes through the same mapping to typed Python exceptions
+invalid record length, I/O error, a `read()` that returned text instead
+of bytes, raised as `TypeError`, or the exception a file object's `read()`
+raised, kept to be raised again unchanged) and boxed positional context
+(record index, byte offsets, source name, and the bytes near the error).
+Parsing (Phase 2) reports errors as the core crate's `MarcError`, which
+holds no Python objects. Both become Python exceptions in Phase 3:
+`ParseError::to_py_err` returns the `read()` exception or the `TypeError`
+as they are and converts every other `ParseError` to a `MarcError`, and
+every `MarcError` goes through the same mapping to typed Python exceptions
 (`src-python/src/error.rs`), so callers see one exception hierarchy.
 
 **Why Errors Wait for Phase 3**

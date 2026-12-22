@@ -90,7 +90,9 @@ attempt to parse a non-MARC file by accident.
 
 **How to recover.** Verify the input is binary MARC (file usually has a
 `.mrc` extension and starts with five ASCII digits). No recovery mode
-salvages this — the next 24 bytes can't be trusted as a leader.
+salvages the record: without a length the reader cannot tell where it
+ends. Every reader raises this error, then skips through the next record
+terminator (`0x1D`) and reads the record after it on the next call.
 
 **Python class:** `mrrc.RecordLengthInvalid`.
 
@@ -208,6 +210,12 @@ written file from a crashed exporter; deliberate fuzzing.
 parsed cleanly before the truncation point. `recovery_mode="strict"`
 raises this error immediately.
 
+Fewer than 24 bytes left at the end of the input, too few for a leader,
+raise this error in every recovery mode, with `expected_length` 24 and
+`actual_length` the number of bytes left. The readers skip whitespace
+(space, tab, CR, LF) where a leader is expected, so line endings between
+records or after the last record are not counted as bytes left.
+
 **Python class:** `mrrc.TruncatedRecord` (subclass of
 `mrrc.EndOfRecordNotFound`).
 
@@ -244,12 +252,16 @@ disk error.
 
 **How to recover.** In Rust, `source()` returns the underlying
 `std::io::Error`, whose `kind()` gives the I/O kind; in Python, the
-`OSError` message carries that error's text. Non-recoverable in general;
-the caller decides whether to retry.
+`OSError` message carries that error's text. The reader ends after
+reporting the error, since the source is left at an unknown point; the
+next read returns the end of the input. The caller decides whether to
+open the source again.
 
 **Python class:** raised as Python's built-in `OSError` (via `IOError`)
 rather than a typed mrrc class — matches pymarc behavior. Catch `OSError`
-to handle alongside other I/O errors.
+to handle alongside other I/O errors. When the source is a Python file
+object, the exception its `read()` raised is raised unchanged instead,
+as in pymarc: `ValueError` for a closed file, for example.
 
 ### E099 — `fatal_reader_error` { #E099 }
 
@@ -262,8 +274,9 @@ on the first error, so this code never fires there.
 **Applies to:** `MarcReader`, `AuthorityMarcReader`, and
 `HoldingsMarcReader` (`with_max_errors`, default cap 10,000); Python's
 `MARCReader` (`max_errors=`, no cap by default).
-**Populates:** `cap` (the configured limit) and `errors_seen` (count
-at the moment of the trip). May also populate: `record_index`,
+**Populates:** `cap` (the configured limit), `errors_seen` (count
+at the moment of the trip), and `record_index` and `byte_offset`, which
+point at the record whose errors exceeded the cap. May also populate:
 `source`.
 
 **Common causes.** Feeding a pathological stream (mostly-malformed

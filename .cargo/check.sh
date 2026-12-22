@@ -215,16 +215,26 @@ if [ "$MEMORY_CHECKS" = true ]; then
         echo "Install it with: rustup install nightly"
         exit 1
     fi
-    
+
+    # -Zbuild-std rebuilds std with ASAN and needs the rust-src component
+    if ! rustup component list --toolchain nightly --installed | grep -q "^rust-src"; then
+        echo "Error: rust-src component not found for the nightly toolchain"
+        echo "Install it with: rustup component add rust-src --toolchain nightly"
+        exit 1
+    fi
+
     export RUSTFLAGS="-Z sanitizer=address"
-    export RUSTDOCFLAGS="${RUSTFLAGS}"
     export LSAN_OPTIONS="suppressions=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/asan_suppressions.txt"
-    
-    # Run ASAN on library tests using nightly toolchain
-    cargo +nightly test --lib --package mrrc -q
-    
+
+    # Run ASAN on the library and integration tests (including
+    # tests/memory_safety_asan.rs) as the memory-safety.yml workflow does.
+    # An explicit --target keeps the sanitizer flags off build scripts and
+    # proc-macros, which run on the host at compile time.
+    ASAN_TARGET="$(rustc +nightly -vV | sed -n 's/^host: //p')"
+    cargo +nightly test --lib --tests --package mrrc -q -Zbuild-std --target "$ASAN_TARGET"
+
     # Clear ASAN flags after tests
-    unset RUSTFLAGS RUSTDOCFLAGS LSAN_OPTIONS
+    unset RUSTFLAGS LSAN_OPTIONS
 fi
 
 echo ""

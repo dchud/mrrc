@@ -93,9 +93,9 @@ Key modules:
 |--------|---------|
 | `lib.rs` | PyO3 module definition, exports all Python-visible types |
 | `readers.rs` | `MARCReader` — reads through the batched reader and the backend chosen for its input |
-| `backend.rs` | `ReaderBackend`, which picks a backend for each input type (RustFile, PyBytesBuffer, CursorBackend, PythonFile) |
+| `backend.rs` | `ReaderBackend`, which picks a backend for each input type (RustFile, PyBytesBuffer, OwnedBytes, PythonFile) |
 | `batched_reader.rs` | Reads a batch of records' bytes, then parses the batch with the GIL released |
-| `chunked_py_reader.rs` | Reads Python file objects in large chunks |
+| `chunked_reader.rs` | Reads file paths and Python file objects in large chunks, cut into records in Rust |
 | `authority_readers.rs`, `holdings_readers.rs` | `AuthorityMARCReader`, `HoldingsMARCReader` |
 | `wrappers.rs` | `Record`, `Field`, `Leader` Python wrappers |
 | `error.rs`, `parse_error.rs` | Conversion of Rust errors to Python exceptions |

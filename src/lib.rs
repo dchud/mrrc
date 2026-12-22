@@ -184,7 +184,7 @@ pub use holdings_record::{
 pub use holdings_writer::HoldingsMarcWriter;
 pub use leader::Leader;
 pub use marc_record::MarcRecord;
-pub use producer_consumer_pipeline::{PipelineConfig, PipelineError, ProducerConsumerPipeline};
+pub use producer_consumer_pipeline::{PipelineConfig, ProducerConsumerPipeline};
 #[doc(hidden)]
 pub use reader::parse_record_from_shared_bytes_with_options;
 pub use reader::{MarcReader, parse_record_from_bytes, parse_record_from_shared_bytes};

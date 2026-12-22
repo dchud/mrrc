@@ -71,10 +71,6 @@ pub struct PyMARCReader {
     /// far. Used together with `max_errors` to trip the wrapper-level
     /// recovery cap. Reset to zero at construction.
     accumulated_errors: usize,
-    /// 1-based count of records yielded to the caller. Used as the
-    /// `record_index` in the synthesized `FatalReaderError` when the
-    /// cap trips.
-    records_yielded: usize,
     /// Bytes of the most recent record chunk read from the source,
     /// before any parse attempt. Populated on every `__next__` /
     /// `read_record` call that successfully reads a chunk (regardless
@@ -95,8 +91,8 @@ impl PyMARCReader {
     /// Accepts:
     /// - str path (e.g., 'records.mrc') → `RustFile` backend (no GIL)
     /// - pathlib.Path → `RustFile` backend (no GIL)
-    /// - bytes/bytearray → `CursorBackend` (no GIL)
-    /// - Python file object → chunked Python-file backend (GIL managed)
+    /// - bytes → `PyBytesBuffer`; bytearray → `OwnedBytes` (no Python calls)
+    /// - Python file object → `PythonFile` backend (chunked `read()` calls)
     ///
     /// # Arguments
     /// * `source` - File path (str), pathlib.Path, bytes/bytearray, or file-like object
@@ -152,7 +148,7 @@ impl PyMARCReader {
         // Cursor, any .read() object → chunked Python-file. A bad path or
         // unsupported type surfaces its error (FileNotFoundError, TypeError,
         // …) here at construction.
-        let backend = ReaderBackend::from_python(source, source.py(), rec_mode)?;
+        let backend = ReaderBackend::from_python(source, rec_mode)?;
         Ok(PyMARCReader {
             reader: Some(BatchedReader::new(
                 backend,
@@ -165,7 +161,6 @@ impl PyMARCReader {
             )),
             max_errors,
             accumulated_errors: 0,
-            records_yielded: 0,
             last_chunk: None,
         })
     }
@@ -295,16 +290,20 @@ impl PyMARCReader {
     /// per-record stash; a source-read error leaves it unchanged.
     fn apply_outcome(&mut self, outcome: RecordOutcome) -> PyResult<Option<PyRecord>> {
         match outcome {
-            RecordOutcome::Parsed { bytes, record } => {
+            RecordOutcome::Parsed {
+                bytes,
+                record,
+                record_index,
+                record_start,
+            } => {
                 self.last_chunk = Some(bytes);
                 // Apply the wrapper-level recovery cap before yielding; if
                 // exceeded, surface FatalReaderError and consume the reader
                 // so iteration terminates on the next call.
-                if let Err(e) = self.note_record_errors(&record) {
+                if let Err(e) = self.note_record_errors(&record, record_index, record_start) {
                     self.reader = None;
                     return Err(crate::error::marc_error_to_py_err(*e));
                 }
-                self.records_yielded = self.records_yielded.saturating_add(1);
                 Ok(Some(PyRecord::from(record)))
             },
             RecordOutcome::ParseFailed { bytes, error } => {
@@ -333,7 +332,12 @@ impl PyMARCReader {
     /// Lives in a non-`#[pymethods]` impl block so `PyO3` does not try
     /// to expose it as a Python method (the `&mrrc::Record` argument
     /// is not a Python-extractable type).
-    fn note_record_errors(&mut self, record: &mrrc::Record) -> Result<(), Box<mrrc::MarcError>> {
+    fn note_record_errors(
+        &mut self,
+        record: &mrrc::Record,
+        record_index: usize,
+        record_start: usize,
+    ) -> Result<(), Box<mrrc::MarcError>> {
         let Some(cap) = self.max_errors else {
             return Ok(());
         };
@@ -344,7 +348,8 @@ impl PyMARCReader {
         if self.accumulated_errors > cap {
             return Err(Box::new(
                 mrrc::MarcError::fatal_reader_error(cap, self.accumulated_errors)
-                    .with_record_index(Some(self.records_yielded.saturating_add(1))),
+                    .with_record_index(Some(record_index))
+                    .with_byte_offset(Some(record_start)),
             ));
         }
         Ok(())

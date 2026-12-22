@@ -90,10 +90,14 @@ while record := pipeline.next():
     process(record)
 ```
 
-The pipeline yields the extension's record type, `mrrc._mrrc.Record`, not the
-`mrrc.Record` that `mrrc.read()` and `MARCReader` return. On it `title()` is a
-method, and pymarc conveniences such as `record['245']`, `subjects`, and
-`as_marc()` are not available.
+The pipeline yields `Record` objects, the class `mrrc.read()` and `MARCReader`
+return. It cuts the file into records as `MARCReader` does, parses them in
+strict mode, and keeps them in file order, so it yields the records
+`MARCReader(path, recovery_mode="strict")` yields. A record that fails to parse
+raises the exception that reader raises for it, with the same class and
+positions, when the consumer reaches it; the next call continues with the
+record after it. An error reading the file raises `OSError` and ends the
+stream. `from_file` raises `FileNotFoundError` for a missing file.
 
 ### Configuration Options
 

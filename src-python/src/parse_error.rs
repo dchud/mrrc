@@ -1,6 +1,7 @@
-// ParseError — error type used by parsing primitives that run with the GIL
-// released (boundary scanner, buffered reader). Holds owned data only (no
-// Py<T> references), making construction safe inside `Python::detach`.
+// ParseError — error type used by the buffered reader while it cuts its
+// input into records. Holds owned data, except for an exception raised by a
+// Python file object's `read()`, which it keeps (a `PyErr`, which is `Send`
+// and `Sync`) to raise again unchanged.
 //
 // ParseError carries an optional positional context (record index, byte
 // offset, source filename) populated by callers that have that information
@@ -10,8 +11,9 @@
 // including positional attributes when populated.
 
 use mrrc::{BytesNear, MarcError};
-use pyo3::PyErr;
+use pyo3::{PyErr, Python};
 use std::fmt;
+use std::sync::Arc;
 
 /// Error type for record parsing operations.
 ///
@@ -47,8 +49,14 @@ pub enum ParseErrorKind {
     /// runs, so the typed [`MarcError::RecordLengthInvalid`] (E001) surfaces
     /// at the Python boundary as well as in pure-Rust paths.
     RecordLengthInvalid { found: Vec<u8>, expected: String },
-    /// I/O error reading from file or Python file object.
+    /// I/O error reading from a file.
     IoError(String),
+    /// The exception a Python file object's `read()` raised; raised again
+    /// unchanged.
+    Python(Arc<PyErr>),
+    /// A Python file object's `read()` returned something other than
+    /// bytes; raised as `TypeError` with this message.
+    TypeError(String),
 }
 
 /// Optional positional context attached to a [`ParseError`]. Populated by
@@ -84,6 +92,8 @@ impl fmt::Display for ParseError {
                 write!(f, "Invalid record length: expected {expected}")
             },
             ParseErrorKind::IoError(msg) => write!(f, "IO error: {msg}"),
+            ParseErrorKind::Python(err) => write!(f, "{err}"),
+            ParseErrorKind::TypeError(msg) => write!(f, "{msg}"),
         }
     }
 }
@@ -162,6 +172,24 @@ impl ParseError {
         }
     }
 
+    /// Keep the exception a Python file object's `read()` raised, to raise
+    /// it again unchanged.
+    pub fn python(err: PyErr) -> Self {
+        Self {
+            kind: ParseErrorKind::Python(Arc::new(err)),
+            context: Box::new(ParseErrorContext::default()),
+        }
+    }
+
+    /// Construct a `TypeError` with the given message: a source that does
+    /// not supply bytes.
+    pub fn type_error(msg: impl Into<String>) -> Self {
+        Self {
+            kind: ParseErrorKind::TypeError(msg.into()),
+            context: Box::new(ParseErrorContext::default()),
+        }
+    }
+
     /// Attach a 1-based record index to this error.
     #[must_use]
     pub fn with_record_index(mut self, n: usize) -> Self {
@@ -183,6 +211,23 @@ impl ParseError {
     #[must_use]
     pub fn with_record_byte_offset(mut self, n: usize) -> Self {
         self.context.record_byte_offset = Some(n);
+        self
+    }
+
+    /// Place an error raised for one record in its stream. The record is
+    /// the `record_index`-th (1-based) and starts at stream offset
+    /// `record_start`; the error's `byte_offset` becomes `record_start` plus
+    /// its record-relative offset (zero when unset), and a captured
+    /// `bytes_near` window, taken with record-relative offsets, moves by
+    /// `record_start`.
+    #[must_use]
+    pub fn at_record(mut self, record_index: usize, record_start: usize) -> Self {
+        let relative = self.context.record_byte_offset.unwrap_or(0);
+        self.context.record_index = Some(record_index);
+        self.context.byte_offset = Some(record_start.saturating_add(relative));
+        if let Some(window) = self.context.bytes_near.as_mut() {
+            window.start_offset = window.start_offset.saturating_add(record_start);
+        }
         self
     }
 
@@ -215,9 +260,14 @@ impl ParseError {
     /// Each kind maps to the equivalent `MarcError`, with any populated
     /// positional context attached, and is then routed through the main
     /// typed-exception construction so callers see the same Python class
-    /// hierarchy as the synchronous reader path.
+    /// hierarchy as the synchronous reader path. An exception raised by a
+    /// file object's `read()` is returned as the same exception object.
     pub fn to_py_err(&self) -> PyErr {
         let marc_err = match &self.kind {
+            ParseErrorKind::Python(err) => return Python::attach(|py| err.clone_ref(py)),
+            ParseErrorKind::TypeError(msg) => {
+                return pyo3::exceptions::PyTypeError::new_err(msg.clone());
+            },
             ParseErrorKind::InvalidRecord(msg) => MarcError::invalid_field(msg.clone()),
             ParseErrorKind::RecordBoundaryError(msg) => {
                 MarcError::invalid_field(format!("record boundary error: {msg}"))

@@ -21,7 +21,7 @@ mod backend;
 mod batched_reader;
 mod bibframe;
 mod boundary_scanner_wrapper;
-mod chunked_py_reader;
+mod chunked_reader;
 mod error;
 mod formats;
 mod holdings_readers;
@@ -46,8 +46,12 @@ use readers::PyMARCReader;
 use wrappers::{PyAuthorityRecord, PyField, PyHoldingsRecord, PyLeader, PyRecord, PySubfield};
 use writers::PyMARCWriter;
 
-/// Initialize the Python module
-#[pymodule]
+/// Initialize the Python module.
+///
+/// `gil_used = true` declares that the module relies on the GIL: a
+/// free-threaded interpreter re-enables the GIL when it imports `_mrrc`,
+/// since the extension has not been verified to run without it.
+#[pymodule(gil_used = true)]
 fn _mrrc(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyLeader>()?;
     m.add_class::<PySubfield>()?;

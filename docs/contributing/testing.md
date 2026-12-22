@@ -264,15 +264,17 @@ message, goes in a `text` fence. With `check_paths` set in `mkdocs.yml`,
 
 ## Memory safety checks
 
-`.cargo/check.sh --memory-checks` runs the library tests under AddressSanitizer
-(ASAN) to catch use-after-free, leaks, and heap buffer overflows. It needs a
-nightly toolchain installed with rustup; known or expected reports are
-suppressed via `.cargo/asan_suppressions.txt`.
+`.cargo/check.sh --memory-checks` runs the library tests and the integration
+tests (including `tests/memory_safety_asan.rs`) under AddressSanitizer (ASAN)
+to catch use-after-free, leaks, and heap buffer overflows, with the same
+command CI runs (`-Zbuild-std` and an explicit `--target`). It needs a nightly
+toolchain installed with rustup and its `rust-src` component
+(`rustup component add rust-src --toolchain nightly`); known or expected
+reports are suppressed via `.cargo/asan_suppressions.txt`.
 
 Run it after changes to memory-critical code, when updating dependencies, or as
 part of pre-release validation. CI runs ASAN daily via
-`.github/workflows/memory-safety.yml`, over the library tests and the
-integration tests (including `tests/memory_safety_asan.rs`).
+`.github/workflows/memory-safety.yml`.
 
 ## CI Integration
 

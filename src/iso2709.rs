@@ -237,6 +237,29 @@ impl ParseContext {
         }
     }
 
+    /// Construct the [`MarcError::TruncatedRecord`] for `bytes`, fewer than a
+    /// leader, left at the end of the input. The context points at their
+    /// first byte, the start of the record they begin.
+    #[must_use]
+    pub fn err_partial_leader(&self, bytes: &[u8]) -> MarcError {
+        self.err_truncated_record(Some(LEADER_LEN), Some(bytes.len()))
+            .with_bytes_near(bytes, self.stream_byte_offset)
+    }
+
+    /// Construct the [`MarcError::RecordLengthInvalid`] for a record whose
+    /// `leader` holds a record length that cannot be used; `expected` says
+    /// what bytes 0-4 must hold (see [`leader_record_length`]). The context
+    /// points at the record's first byte.
+    #[must_use]
+    pub fn err_record_length(&self, leader: &[u8; LEADER_LEN], expected: &str) -> MarcError {
+        MarcError::record_length_invalid(
+            Some(crate::error::truncate_bytes(&leader[0..5])),
+            Some(expected.to_string()),
+        )
+        .with_position(self)
+        .with_bytes_near(leader, self.stream_byte_offset)
+    }
+
     /// Construct an [`MarcError::EndOfRecordNotFound`] inheriting the
     /// current stream/record positional state.
     #[must_use]
@@ -380,31 +403,308 @@ impl ParseContext {
     }
 }
 
-/// Read the 24-byte MARC leader from `reader`.
+/// What [`read_leader_bytes`] found at a record boundary.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeaderRead {
+    /// A complete 24-byte leader.
+    Leader([u8; LEADER_LEN]),
+    /// The end of the input: no bytes were left after the whitespace
+    /// [`is_record_gap`] accepts.
+    End,
+    /// The input ended after `len` bytes, fewer than a leader: a truncated
+    /// record. `bytes[..len]` holds them.
+    Partial {
+        /// The bytes read, in `bytes[..len]`.
+        bytes: [u8; LEADER_LEN],
+        /// How many bytes were read.
+        len: usize,
+    },
+}
+
+/// Read the 24-byte MARC leader from `reader`, after skipping the
+/// whitespace that may separate records (see [`is_record_gap`]).
 ///
-/// Returns `Ok(None)` on a clean end-of-file (no bytes available), `Ok(Some(bytes))`
-/// when a full leader is read, and `Err(MarcError::IoError)` for partial reads or
-/// other I/O errors.
+/// Returns how many whitespace bytes were skipped, with
+/// [`LeaderRead::Leader`] when a full leader follows them,
+/// [`LeaderRead::End`] when the input ends, and [`LeaderRead::Partial`] when
+/// it ends after fewer than 24 bytes. Reads no byte past the leader.
 ///
 /// # Errors
 ///
-/// Returns [`MarcError::IoError`] if reading from the underlying source fails for
-/// any reason other than a clean EOF before the first byte.
-///
-/// The error path uses the context-free `From<std::io::Error>` conversion
-/// rather than [`ParseContext::err_io`]. This is deliberate: the leader is
-/// read at a record boundary, *before* the caller runs
-/// [`ParseContext::begin_record`] for the record about to be parsed (the
-/// read may yet return a clean EOF, meaning there is no such record). At
-/// that point the context's `record_index` still names the *previous*
-/// record, so enriching here would misattribute a boundary-read failure.
-/// Once data-area reads begin, [`read_record_data`] does carry context.
-pub fn read_leader_bytes<R: Read>(reader: &mut R) -> Result<Option<[u8; LEADER_LEN]>> {
+/// Returns [`MarcError::IoError`] if reading from the underlying source
+/// fails. The error carries no position: the caller, which knows the
+/// stream offset and the index of the record about to be read, adds it.
+pub fn read_leader_bytes<R: Read>(reader: &mut R) -> Result<(usize, LeaderRead)> {
     let mut buf = [0u8; LEADER_LEN];
-    match reader.read_exact(&mut buf) {
-        Ok(()) => Ok(Some(buf)),
-        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => Ok(None),
-        Err(e) => Err(e.into()),
+    let mut filled = 0;
+    let mut skipped = 0;
+    let mut at_end = false;
+    loop {
+        while !at_end && filled < LEADER_LEN {
+            match reader.read(&mut buf[filled..]) {
+                Ok(0) => at_end = true,
+                Ok(n) => filled += n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {},
+                Err(e) => return Err(e.into()),
+            }
+        }
+        let gap = buf[..filled]
+            .iter()
+            .take_while(|&&b| is_record_gap(b))
+            .count();
+        if gap == 0 {
+            break;
+        }
+        skipped += gap;
+        buf.copy_within(gap..filled, 0);
+        filled -= gap;
+        if at_end && filled == 0 {
+            break;
+        }
+    }
+    let read = if filled == LEADER_LEN {
+        LeaderRead::Leader(buf)
+    } else if filled == 0 {
+        LeaderRead::End
+    } else {
+        LeaderRead::Partial {
+            bytes: buf,
+            len: filled,
+        }
+    };
+    Ok((skipped, read))
+}
+
+/// Whether `byte` may separate records, or follow the last one: a space,
+/// tab, line feed, or carriage return, such as the line ending many files
+/// carry after each record. A leader cannot begin with one, since its first
+/// five bytes are the record length in digits, so the readers skip these
+/// bytes wherever a leader is expected, and input that holds nothing else
+/// after the last record ends there.
+#[must_use]
+pub fn is_record_gap(byte: u8) -> bool {
+    matches!(byte, b' ' | b'\t' | b'\n' | b'\r')
+}
+
+/// Whether `bytes` holds only whitespace that may separate records (see
+/// [`is_record_gap`]). An empty slice does.
+#[must_use]
+pub fn is_trailing_padding(bytes: &[u8]) -> bool {
+    bytes.iter().all(|&b| is_record_gap(b))
+}
+
+/// Read the record length from leader bytes 0-4.
+///
+/// # Errors
+///
+/// Returns what the field must hold, for a
+/// [`MarcError::RecordLengthInvalid`] (E001) message, when the length cannot
+/// be used to find the record's end: `"5 ASCII digits"` when the bytes are
+/// not five ASCII digits, `"at least 24"` when the length is shorter than
+/// the leader.
+pub fn leader_record_length(leader: &[u8; LEADER_LEN]) -> std::result::Result<usize, &'static str> {
+    let digits = &leader[0..5];
+    if !digits.iter().all(u8::is_ascii_digit) {
+        return Err("5 ASCII digits");
+    }
+    let length = digits
+        .iter()
+        .fold(0usize, |n, d| n * 10 + usize::from(d - b'0'));
+    if length < LEADER_LEN {
+        return Err("at least 24");
+    }
+    Ok(length)
+}
+
+/// Position of the first [`RECORD_TERMINATOR`] in `bytes`.
+///
+/// A reader that meets a leader whose record length cannot be used (see
+/// [`leader_record_length`]) does not know where that record ends; it skips
+/// from the leader's first byte through the next record terminator and reads
+/// the next record from the byte after it.
+#[must_use]
+pub fn find_record_terminator(bytes: &[u8]) -> Option<usize> {
+    bytes.iter().position(|&b| b == RECORD_TERMINATOR)
+}
+
+/// How the unread input of a buffered ISO 2709 reader begins, as decided by
+/// [`frame_record`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Frame {
+    /// The next record is the first `n` bytes, as long as its leader says.
+    Record(usize),
+    /// The input ends inside the next record: it holds `len` bytes of a
+    /// record whose leader declares `declared` bytes. Strict mode reports a
+    /// [`MarcError::TruncatedRecord`]; the other modes parse what is there.
+    Truncated {
+        /// Bytes left in the input, leader included.
+        len: usize,
+        /// The record length the leader declares.
+        declared: usize,
+    },
+    /// Not decidable until at least this many bytes are available. Only
+    /// returned before the end of the input.
+    NeedMore(usize),
+    /// The input begins with `n` bytes of whitespace (see
+    /// [`is_record_gap`]): consume them and frame again.
+    Gap(usize),
+    /// The input has ended.
+    End,
+    /// The input ends after `n` bytes, fewer than a leader: a
+    /// [`MarcError::TruncatedRecord`].
+    PartialLeader(usize),
+    /// The next record's length cannot be used (see
+    /// [`leader_record_length`]; the value says what bytes 0-4 must hold), so
+    /// its end is unknown: report a [`MarcError::RecordLengthInvalid`], then
+    /// skip from its first byte through the next record terminator, or to
+    /// the end of the input when there is none.
+    BadLength(&'static str),
+}
+
+/// Decide what the unread input `buf` of a buffered reader begins with;
+/// `at_end` says no bytes follow `buf`. Every reader cuts its input into
+/// records by these rules, the streaming readers included:
+///
+/// - Whitespace before a leader (see [`is_record_gap`]) is skipped, and
+///   input that holds nothing else has ended.
+/// - A record is as long as the record length in its leader.
+/// - Fewer than 24 bytes at the end of the input are a truncated record.
+/// - A record length that is not five ASCII digits, or is less than 24,
+///   cannot be used; the record runs through the next record terminator.
+#[must_use]
+pub fn frame_record(buf: &[u8], at_end: bool) -> Frame {
+    let gap = buf.iter().take_while(|&&b| is_record_gap(b)).count();
+    if gap > 0 {
+        return Frame::Gap(gap);
+    }
+    let Some(leader) = buf.first_chunk::<LEADER_LEN>() else {
+        return if !at_end {
+            Frame::NeedMore(LEADER_LEN)
+        } else if buf.is_empty() {
+            Frame::End
+        } else {
+            Frame::PartialLeader(buf.len())
+        };
+    };
+    match leader_record_length(leader) {
+        Err(expected) => Frame::BadLength(expected),
+        Ok(length) if buf.len() >= length => Frame::Record(length),
+        Ok(length) if !at_end => Frame::NeedMore(length),
+        Ok(length) => Frame::Truncated {
+            len: buf.len(),
+            declared: length,
+        },
+    }
+}
+
+/// A byte source for the ISO 2709 streaming readers that can take back bytes
+/// read past a record boundary, and that ends after an I/O error.
+///
+/// Skipping a record whose length cannot be used means reading to the next
+/// record terminator; the bytes read after the terminator belong to the next
+/// record and are returned here, to be read again first.
+///
+/// An I/O error leaves the source at an unknown point inside a record, so
+/// after returning one error the stream reads as ended. An error met while
+/// skipping a record is held back and returned by the next read, so the
+/// reader reports the skipped record's error first.
+#[derive(Debug)]
+pub struct RecordStream<R> {
+    inner: R,
+    /// Bytes returned by [`RecordStream::unread`], served before `inner`.
+    pending: Vec<u8>,
+    /// Offset of the first unserved byte of `pending`.
+    pending_pos: usize,
+    /// An I/O error met while skipping, returned by the next read.
+    held_error: Option<std::io::Error>,
+    /// Set by an I/O error: later reads return end of input.
+    failed: bool,
+}
+
+impl<R: Read> RecordStream<R> {
+    /// Wrap `inner`.
+    pub fn new(inner: R) -> Self {
+        RecordStream {
+            inner,
+            pending: Vec::new(),
+            pending_pos: 0,
+            held_error: None,
+            failed: false,
+        }
+    }
+
+    /// Put `bytes` back in front of the unread input.
+    pub fn unread(&mut self, bytes: &[u8]) {
+        if bytes.is_empty() {
+            return;
+        }
+        let mut pending = Vec::with_capacity(bytes.len() + self.pending.len() - self.pending_pos);
+        pending.extend_from_slice(bytes);
+        pending.extend_from_slice(&self.pending[self.pending_pos..]);
+        self.pending = pending;
+        self.pending_pos = 0;
+    }
+
+    /// Skip a record whose length cannot be used: `leader` is its first 24
+    /// bytes, already read. Consumes input through the next
+    /// [`RECORD_TERMINATOR`], counting from the leader's first byte, or to the
+    /// end of the input when there is none, and returns how many bytes the
+    /// record occupied, leader included.
+    ///
+    /// An I/O error ends the skip there; the next read returns it, and the
+    /// stream ends after it.
+    pub fn skip_record(&mut self, leader: &[u8; LEADER_LEN]) -> usize {
+        if let Some(i) = find_record_terminator(leader) {
+            self.unread(&leader[i + 1..]);
+            return i + 1;
+        }
+        let mut skipped = LEADER_LEN;
+        let mut buf = [0u8; 4096];
+        loop {
+            let n = match self.read(&mut buf) {
+                Ok(0) => return skipped,
+                Ok(n) => n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(e) => {
+                    self.held_error = Some(e);
+                    return skipped;
+                },
+            };
+            if let Some(i) = find_record_terminator(&buf[..n]) {
+                self.unread(&buf[i + 1..n]);
+                return skipped + i + 1;
+            }
+            skipped += n;
+        }
+    }
+}
+
+impl<R: Read> Read for RecordStream<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.pending_pos < self.pending.len() {
+            let available = &self.pending[self.pending_pos..];
+            let n = available.len().min(buf.len());
+            buf[..n].copy_from_slice(&available[..n]);
+            self.pending_pos += n;
+            if self.pending_pos == self.pending.len() {
+                self.pending.clear();
+                self.pending_pos = 0;
+            }
+            return Ok(n);
+        }
+        if let Some(e) = self.held_error.take() {
+            return Err(e);
+        }
+        if self.failed {
+            return Ok(0);
+        }
+        let result = self.inner.read(buf);
+        if let Err(e) = &result
+            && e.kind() != std::io::ErrorKind::Interrupted
+        {
+            self.failed = true;
+        }
+        result
     }
 }
 
@@ -1117,25 +1417,166 @@ mod tests {
     }
 
     #[test]
-    fn read_leader_bytes_eof_returns_none() {
+    fn read_leader_bytes_eof_returns_end() {
         let mut reader = Cursor::new(Vec::<u8>::new());
-        assert!(matches!(read_leader_bytes(&mut reader), Ok(None)));
+        assert!(matches!(
+            read_leader_bytes(&mut reader),
+            Ok((0, LeaderRead::End))
+        ));
     }
 
     #[test]
     fn read_leader_bytes_full_returns_bytes() {
         let leader = b"00100nam a2200049 i 4500".to_vec();
         let mut reader = Cursor::new(leader.clone());
-        let bytes = read_leader_bytes(&mut reader).unwrap().unwrap();
+        let (0, LeaderRead::Leader(bytes)) = read_leader_bytes(&mut reader).unwrap() else {
+            panic!("expected a full leader");
+        };
         assert_eq!(&bytes[..], &leader[..]);
     }
 
     #[test]
-    fn read_leader_bytes_partial_treated_as_eof() {
-        // Matches existing reader behavior: any UnexpectedEof while reading the
-        // leader (including a short partial read) is treated as a clean EOF.
+    fn read_leader_bytes_partial_is_reported() {
         let mut reader = Cursor::new(vec![b'0'; 10]);
-        assert!(matches!(read_leader_bytes(&mut reader), Ok(None)));
+        assert!(matches!(
+            read_leader_bytes(&mut reader),
+            Ok((0, LeaderRead::Partial { len: 10, .. }))
+        ));
+    }
+
+    #[test]
+    fn read_leader_bytes_whitespace_tail_is_end() {
+        let mut reader = Cursor::new(b"\r\n".to_vec());
+        assert!(matches!(
+            read_leader_bytes(&mut reader),
+            Ok((2, LeaderRead::End))
+        ));
+    }
+
+    #[test]
+    fn read_leader_bytes_skips_whitespace_before_the_leader() {
+        // More whitespace than one leader's worth, then a leader, then a
+        // byte that must stay unread.
+        let mut data = vec![b' '; 30];
+        data.extend_from_slice(b"\r\n\t00100nam a2200049 i 4500X");
+        let mut reader = Cursor::new(data);
+        let (skipped, LeaderRead::Leader(bytes)) = read_leader_bytes(&mut reader).unwrap() else {
+            panic!("expected a full leader");
+        };
+        assert_eq!(skipped, 33);
+        assert_eq!(&bytes, b"00100nam a2200049 i 4500");
+        let mut rest = Vec::new();
+        reader.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, b"X");
+    }
+
+    #[test]
+    fn frame_record_cases() {
+        let record = b"00030nam a2200025   4500\x1e     ";
+        assert_eq!(frame_record(record, false), Frame::Record(30));
+        assert_eq!(frame_record(&record[..10], false), Frame::NeedMore(24));
+        assert_eq!(frame_record(&record[..26], false), Frame::NeedMore(30));
+        assert_eq!(
+            frame_record(&record[..26], true),
+            Frame::Truncated {
+                len: 26,
+                declared: 30
+            }
+        );
+        assert_eq!(frame_record(&record[..10], true), Frame::PartialLeader(10));
+        assert_eq!(frame_record(b" \r\n00030", false), Frame::Gap(3));
+        assert_eq!(frame_record(b"", true), Frame::End);
+        assert_eq!(frame_record(b"", false), Frame::NeedMore(24));
+        assert_eq!(
+            frame_record(b"0003Xnam a2200025   4500", false),
+            Frame::BadLength("5 ASCII digits")
+        );
+    }
+
+    #[test]
+    fn leader_record_length_rejects_unusable_lengths() {
+        let mut leader = *b"00100nam a2200049 i 4500";
+        assert_eq!(leader_record_length(&leader), Ok(100));
+        leader[0] = b'X';
+        assert_eq!(leader_record_length(&leader), Err("5 ASCII digits"));
+        leader[..5].copy_from_slice(b"00010");
+        assert_eq!(leader_record_length(&leader), Err("at least 24"));
+    }
+
+    #[test]
+    fn record_stream_skip_record_resumes_after_terminator() {
+        let mut data = b"X0100nam a2200049 i 4500".to_vec();
+        data.extend_from_slice(b"body\x1dNEXT");
+        let mut stream = RecordStream::new(Cursor::new(data));
+        let mut leader = [0u8; LEADER_LEN];
+        stream.read_exact(&mut leader).unwrap();
+        assert_eq!(stream.skip_record(&leader), 29);
+        let mut rest = Vec::new();
+        stream.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, b"NEXT");
+    }
+
+    #[test]
+    fn record_stream_skip_record_returns_bytes_after_terminator_in_leader() {
+        let data = b"tail\x1d00100nam a2200049 i 4500".to_vec();
+        let mut stream = RecordStream::new(Cursor::new(data));
+        let mut leader = [0u8; LEADER_LEN];
+        stream.read_exact(&mut leader).unwrap();
+        assert_eq!(stream.skip_record(&leader), 5);
+        let mut rest = Vec::new();
+        stream.read_to_end(&mut rest).unwrap();
+        assert_eq!(rest, b"00100nam a2200049 i 4500");
+    }
+
+    #[test]
+    fn record_stream_skip_record_without_terminator_consumes_input() {
+        let mut stream = RecordStream::new(Cursor::new(vec![b'X'; 5000]));
+        let mut leader = [0u8; LEADER_LEN];
+        stream.read_exact(&mut leader).unwrap();
+        assert_eq!(stream.skip_record(&leader), 5000);
+        let mut rest = Vec::new();
+        stream.read_to_end(&mut rest).unwrap();
+        assert!(rest.is_empty());
+    }
+
+    /// Returns `data`, then fails every read.
+    struct FailAfter {
+        data: Cursor<Vec<u8>>,
+    }
+
+    impl Read for FailAfter {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            match self.data.read(buf)? {
+                0 => Err(std::io::Error::other("device error")),
+                n => Ok(n),
+            }
+        }
+    }
+
+    #[test]
+    fn record_stream_ends_after_a_read_error() {
+        let mut stream = RecordStream::new(FailAfter {
+            data: Cursor::new(b"abc".to_vec()),
+        });
+        let mut buf = [0u8; 8];
+        assert_eq!(stream.read(&mut buf).unwrap(), 3);
+        assert!(stream.read(&mut buf).is_err());
+        assert_eq!(stream.read(&mut buf).unwrap(), 0);
+    }
+
+    #[test]
+    fn record_stream_holds_back_a_read_error_met_while_skipping() {
+        let mut data = b"X0100nam a2200049 i 4500".to_vec();
+        data.extend_from_slice(b"body without a terminator");
+        let mut stream = RecordStream::new(FailAfter {
+            data: Cursor::new(data),
+        });
+        let mut leader = [0u8; LEADER_LEN];
+        stream.read_exact(&mut leader).unwrap();
+        assert_eq!(stream.skip_record(&leader), 49);
+        let mut buf = [0u8; 8];
+        assert!(stream.read(&mut buf).is_err());
+        assert_eq!(stream.read(&mut buf).unwrap(), 0);
     }
 
     #[test]

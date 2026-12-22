@@ -494,9 +494,10 @@ class FatalReaderError(MrrcException):
     also reserved for future catastrophic reader states.
 
     When the cap has been exceeded, ``cap`` and ``errors_seen`` carry
-    the configured limit and the count at the moment of the trip. After
-    this exception is raised the reader is exhausted; subsequent
-    iteration returns nothing.
+    the configured limit and the count at the moment of the trip, and
+    ``record_index`` and ``byte_offset`` point at the record whose errors
+    exceeded the cap. After this exception is raised the reader is
+    exhausted; subsequent iteration returns nothing.
     """
 
     code = "E099"
