@@ -71,7 +71,7 @@ def test_strict_marc_accepts_defined_indicators(tag, valid, invalid):
     records = _read_strict_marc(_record_bytes(tag, *valid))
     assert len(records) == 1
     field = records[0].get_fields(tag)[0]
-    assert field.indicators == list(valid)
+    assert field.indicators == valid
 
 
 @pytest.mark.parametrize(("tag", "valid", "invalid"), CASES)
