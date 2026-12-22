@@ -92,32 +92,6 @@ with mrrc.JSONWriter(open("records.json", "w")) as writer:
 records = mrrc.parse_json_to_array("records.json")
 ```
 
-### BIBFRAME
-
-**Use when:**
-- Building linked data applications
-- Publishing bibliographic data as RDF
-- Integrating with SPARQL endpoints or triple stores
-- Following Library of Congress modernization initiatives
-
-**Avoid when:**
-- Simple record exchange between library systems
-- Need for compact binary format
-- Systems that only support traditional MARC
-
-```python
-from mrrc import marc_to_bibframe, BibframeConfig
-
-config = BibframeConfig()
-config.set_base_uri("http://library.example.org/")
-graph = marc_to_bibframe(record, config)
-
-# Serialize to Turtle, RDF/XML, JSON-LD, or N-Triples
-turtle = graph.serialize("turtle")
-```
-
-See the [BIBFRAME Conversion Guide](bibframe-conversion.md) for details.
-
 ### Dublin Core
 
 **Use when:**
