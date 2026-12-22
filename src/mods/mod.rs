@@ -37,7 +37,9 @@
 //! which identifier subfields share a field; the subfield code of an
 //! invalid ISSN (`$y` and `$z` both become `invalid="yes"`); the 008
 //! positions MODS does not carry; and every field the mapping does not
-//! cover. A second 1XX comes back as a 7XX.
+//! cover. A second 1XX comes back as a 7XX; in a record without a 1XX, the
+//! first added name whose role is creator comes back as the 1XX; and the
+//! 260 fields of a record come back as one 260.
 //!
 //! # Differences from LC's stylesheet
 //!
@@ -58,12 +60,17 @@
 //!   at its closing bracket; a 1XX or 7XX meeting name takes its role from
 //!   `$j`; and the MARC-8 script code `(3` is `Arab`, not `>Arab`.
 //! - 110 and 111 main entries are marked `usage="primary"` as 100 is; 600
-//!   with first indicator 3 is a family name, as 100 and 700 are; a 700
-//!   with a first indicator other than 0, 1, or 3 is a personal name (the
-//!   stylesheet drops it); 024 with first indicator 3 is an `ean`
+//!   with first indicator 3 is a family name, as 100 and 700 are; a 100 or
+//!   700 with a first indicator other than 0, 1, or 3 is a personal name
+//!   (the stylesheet drops it); 024 with first indicator 3 is an `ean`
 //!   identifier.
+//! - Each 130 or 240 `$s` is in the uniform title once, as the mapping has
+//!   it; the stylesheet drops a 240 `$s` that follows `$n` or `$p` and
+//!   writes a 130 `$s` twice unless it follows them.
 //! - An 041 code in `$b` through `$j` is written even when 008/35-37 gives
-//!   the same language; the stylesheet skips it.
+//!   the same language; the stylesheet skips it. 041 `$j` is a language
+//!   with `objectPart="subtitle or caption"`, as the mapping has it; the
+//!   stylesheet skips `$j`.
 //! - A 740 with second indicator 2 is a related item only; the stylesheet
 //!   also writes it as an alternative title. An 856 with second indicator
 //!   2 is a related item only; the stylesheet also writes it as a location
@@ -72,7 +79,8 @@
 //!   `relatedItem` with the `altRepGroup` of its linked field; the
 //!   stylesheet nests it in the linked field's `relatedItem` and, for
 //!   unlinked 880s (`$6` occurrence `00`), puts all of them in one
-//!   `relatedItem`. An unlinked 880 gets `altRepGroup="00"`.
+//!   `relatedItem`, written once for each of them. An unlinked 880 gets
+//!   `altRepGroup="00"`.
 //! - `nameTitleGroup` pairs the names and titles of regular fields; the
 //!   stylesheet numbers 880 fields so that their names and titles do not
 //!   pair. The statement-of-responsibility note of a linked 245 carries the

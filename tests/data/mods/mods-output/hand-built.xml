@@ -163,6 +163,7 @@
         <placeTerm type="code" authority="marccountry">fr</placeTerm>
       </place>
       <issuance>monographic</issuance>
+      <issuance>single unit</issuance>
       <place>
         <placeTerm type="text">Paris</placeTerm>
       </place>
@@ -189,6 +190,7 @@
         <namePart>Producer,</namePart>
       </agent>
       <dateOther type="production">2019.</dateOther>
+      <issuance>single unit</issuance>
     </originInfo>
     <originInfo eventType="publication">
       <place>
@@ -201,6 +203,7 @@
         </role>
       </agent>
       <dateIssued>2020.</dateIssued>
+      <issuance>single unit</issuance>
     </originInfo>
     <originInfo eventType="distribution">
       <place>
@@ -213,6 +216,7 @@
         </role>
       </agent>
       <dateOther type="distribution">2020.</dateOther>
+      <issuance>single unit</issuance>
     </originInfo>
     <originInfo eventType="manufacture">
       <place>
@@ -225,6 +229,7 @@
         </role>
       </agent>
       <dateOther type="manufacture">2020.</dateOther>
+      <issuance>single unit</issuance>
     </originInfo>
     <language>
       <languageTerm authority="iso639-2b" type="code">fre</languageTerm>

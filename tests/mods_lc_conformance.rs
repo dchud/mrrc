@@ -1,10 +1,11 @@
 //! MODS conformance with the Library of Congress stylesheet
 //! `MARC21slim_MODS3-8_XSLT1-0.xsl` (MARCXML to MODS 3.8).
 //!
-//! `tests/data/mods/marc-input/` and `tests/data/lc-books-2016/records.xml`
-//! hold MARCXML records, and `tests/data/mods/mods-output/` and
-//! `tests/data/lc-books-2016/mods.xml` the stylesheet's output for them; the
-//! READMEs there say how both were made. For each record, these tests
+//! `tests/data/mods/marc-input/`, `tests/data/lc-books-2016/records.xml`, and
+//! `tests/data/lc-materials-2016/records.xml` hold MARCXML records, and
+//! `tests/data/mods/mods-output/` and the `mods.xml` files beside those
+//! `records.xml` files the stylesheet's output for them; the READMEs there
+//! say how both were made. For each record, these tests
 //! compare mrrc's MODS with the stylesheet's, top-level element by
 //! top-level element, as a multiset. Each element is compared in a
 //! canonical form: attributes in name order (without `xmlns` and `xsi`
@@ -191,6 +192,34 @@ fn chop(text: &str) -> &str {
     text.trim_end_matches(|c| ".:,;/ ".contains(c))
 }
 
+/// The uniform title text of a 130 or 240 as mrrc writes it (`lc` unset):
+/// the title subfields other than `$s` before the last `$n` or `$p` (all of
+/// them when the field has neither), and each `$s`. As the stylesheet writes
+/// it (`lc` set): the title subfields with `$s` before the last `$n` or `$p`
+/// and, for a 130, each `$s` again.
+fn uniform_title(field: &Field, lc: bool) -> String {
+    let subfields = &field.subfields;
+    let has_part = subfields.iter().any(|s| matches!(s.code, 'n' | 'p'));
+    let mut parts: Vec<&str> = Vec::new();
+    for (i, s) in subfields.iter().enumerate() {
+        let before_part = !has_part
+            || subfields[i + 1..]
+                .iter()
+                .any(|t| matches!(t.code, 'n' | 'p'));
+        let title = "adfklmor".contains(s.code) && before_part;
+        if !lc && (title || s.code == 's') {
+            parts.push(&s.value);
+        }
+        if lc && s.code == 's' && field.tag == "130" {
+            parts.push(&s.value);
+        }
+        if lc && (title || (s.code == 's' && before_part)) {
+            parts.push(&s.value);
+        }
+    }
+    parts.join(" ")
+}
+
 /// The stylesheet's `subfieldSelect`: the subfields with `codes`, joined
 /// by spaces.
 fn select(field: &Field, codes: &str) -> String {
@@ -261,12 +290,23 @@ fn adjust_lc(mods: &mut Node, record: &Record) {
         .flat_map(|el| el.children.iter().filter(|c| c.name == "titleInfo"))
         .filter_map(|ti| ti.text_of("title"))
         .collect();
-    let dates_046: Vec<String> = data_fields(record, "046")
+    // The dates the stylesheet writes from 046: element, point, and value.
+    let dates_046: Vec<(&str, &str, String)> = data_fields(record, "046")
         .flat_map(|f| f.subfields.iter())
-        .map(|s| collapse(&s.value))
+        .filter_map(|s| {
+            let (name, point) = match s.code {
+                'c' => ("dateIssued", "start"),
+                'e' => ("dateIssued", "end"),
+                'k' => ("dateCreated", "start"),
+                'l' => ("dateCreated", "end"),
+                _ => return None,
+            };
+            Some((name, point, collapse(&s.value)))
+        })
         .collect();
     let has_340 =
         data_fields(record, "340").next().is_some() || data_fields(record, "344").next().is_some();
+    let extents_340 = values(record, "340", 'b');
 
     mods.children.retain(|el| match el.name.as_str() {
         // Subjects from 034, 045, 255, 656, 662, and 752, which mrrc does
@@ -292,11 +332,13 @@ fn adjust_lc(mods: &mut Node, record: &Record) {
                     .is_some_and(|t| constituent_titles.contains(&t)))
         },
         // 340 and 344, which mrrc does not map, each give a
-        // `physicalDescription` whose forms are typed by label.
+        // `physicalDescription` whose forms are typed by label, with 340
+        // `$b` as an extent.
         "physicalDescription" => {
             !(has_340
                 && el.children.iter().any(|c| {
                     c.attrs.contains_key("displayLabel")
+                        || (c.name == "extent" && extents_340.contains(&collapse(&c.text)))
                         || (c.name == "form"
                             && c.attrs.contains_key("type")
                             && !matches!(c.attr("type"), Some("media" | "carrier")))
@@ -309,8 +351,12 @@ fn adjust_lc(mods: &mut Node, record: &Record) {
         match el.name.as_str() {
             "originInfo" => el.children.retain(|d| {
                 // 046, which mrrc does not map.
-                let from_046 =
-                    d.attrs.contains_key("encoding") && dates_046.contains(&collapse(&d.text));
+                let from_046 = d.attrs.contains_key("encoding")
+                    && dates_046.iter().any(|(name, point, value)| {
+                        d.name == *name
+                            && d.attr("point") == Some(*point)
+                            && *value == collapse(&d.text)
+                    });
                 !(from_046
                     || matches!(
                         d.name.as_str(),
@@ -364,15 +410,20 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
         .map(|v| chop(&v).to_string())
         .collect();
     let sources_041 = values(record, "041", '2');
-    // A 700 with a first indicator other than 0, 1, or 3.
-    let odd_700: Vec<String> = data_fields(record, "700")
+    // A 100 or 700 with a first indicator other than 0, 1, or 3.
+    let odd_x00: Vec<String> = ["100", "700"]
+        .iter()
+        .flat_map(|tag| data_fields(record, tag))
         .filter(|f| !matches!(f.indicator1, '0' | '1' | '3') && f.get_subfield('t').is_none())
         .flat_map(|f| f.subfields.iter().filter(|s| s.code == 'a'))
         .map(|s| collapse(&s.value))
         .collect();
-    // The stylesheet drops the last character of a 730 title before it
-    // removes the trailing punctuation.
-    let titles_730: Vec<(String, String)> = data_fields(record, "730")
+    // mrrc's uniform title and the stylesheet's. The stylesheet drops the
+    // last character of a 730 title before it removes the trailing
+    // punctuation; it leaves a 240 `$s` that follows `$n` or `$p` out of the
+    // title and writes a 130 `$s` twice unless it follows them. The mapping
+    // puts each `$s` in the title once.
+    let mut uniform_titles: Vec<(String, String)> = data_fields(record, "730")
         .filter(|f| f.indicator2 != '2')
         .map(|f| {
             let text = select(f, "adfklmorst");
@@ -381,6 +432,17 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
             (collapse(chop(&text)), collapse(chop(&shortened)))
         })
         .collect();
+    uniform_titles.extend(
+        ["130", "240"]
+            .iter()
+            .flat_map(|tag| data_fields(record, tag))
+            .map(|f| {
+                (
+                    collapse(chop(&uniform_title(f, false))),
+                    collapse(chop(&uniform_title(f, true))),
+                )
+            }),
+    );
     let plain_dates: Vec<(String, String)> = mods
         .children
         .iter()
@@ -389,6 +451,22 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
         .filter(|d| !d.attrs.contains_key("encoding"))
         .map(|d| (d.name.clone(), collapse(&d.text)))
         .collect();
+
+    // The stylesheet puts the unlinked 880s (`altRepGroup="00"`) of one
+    // type of related item in one `relatedItem`, which it writes once for
+    // each of them.
+    let unlinked = |el: &Node| el.name == "relatedItem" && el.attr("altRepGroup") == Some("00");
+    let mut merged: BTreeMap<String, Vec<Node>> = BTreeMap::new();
+    for el in mods.children.iter().filter(|el| unlinked(el)) {
+        merged
+            .entry(el.attr("type").unwrap_or("").to_string())
+            .or_default()
+            .extend(el.children.iter().cloned());
+    }
+    for el in mods.children.iter_mut().filter(|el| unlinked(el)) {
+        let kind = el.attr("type").unwrap_or("").to_string();
+        el.children.clone_from(&merged[&kind]);
+    }
 
     let mut kept: Vec<Node> = Vec::new();
     let mut related: BTreeMap<(String, String), usize> = BTreeMap::new();
@@ -413,14 +491,14 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
                     }
                 }
             },
-            // mrrc writes a 700 with any first indicator; the stylesheet
-            // writes 0 and 1 only.
+            // mrrc writes a 100 or 700 with any first indicator; the
+            // stylesheet writes 0, 1, and 3 only.
             "name"
                 if el.attr("type") == Some("personal")
                     && el.children.iter().any(|c| {
                         c.name == "namePart"
                             && c.attr("type").is_none()
-                            && odd_700.contains(&collapse(&c.text))
+                            && odd_x00.contains(&collapse(&c.text))
                     }) =>
             {
                 continue;
@@ -448,7 +526,7 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
             "classification" if sudocs_086.contains(&collapse(&el.text)) => continue,
             "titleInfo" if el.attr("type") == Some("uniform") => {
                 for title in el.children.iter_mut().filter(|c| c.name == "title") {
-                    if let Some((_, lc)) = titles_730
+                    if let Some((_, lc)) = uniform_titles
                         .iter()
                         .find(|(mrrc, _)| *mrrc == collapse(&title.text))
                     {
@@ -457,10 +535,12 @@ fn adjust_mrrc(mods: &mut Node, record: &Record) {
                 }
             },
             // A language code of 041 `$b`-`$j` that 008/35-37 already
-            // gives; the stylesheet skips it.
+            // gives, and any 041 `$j`, which the mapping has and the
+            // stylesheet skips.
             "language"
                 if el.attrs.contains_key("objectPart")
-                    && el.text_of("languageTerm").as_deref() == Some(lang_008.trim()) =>
+                    && (el.text_of("languageTerm").as_deref() == Some(lang_008.trim())
+                        || el.attr("objectPart") == Some("subtitle or caption")) =>
             {
                 continue;
             },
@@ -597,15 +677,6 @@ fn hand_built_records_match_lc_stylesheet() {
 }
 
 #[test]
-fn lc_conversion_test_records_match_lc_stylesheet() {
-    let n = assert_matches_lc(
-        "mods/marc-input/lc-conversion-tests.xml",
-        "mods/mods-output/lc-conversion-tests.xml",
-    );
-    assert_eq!(n, 20);
-}
-
-#[test]
 fn fixture_records_match_lc_stylesheet() {
     let n = assert_matches_lc(
         "mods/marc-input/fixtures.xml",
@@ -618,4 +689,13 @@ fn fixture_records_match_lc_stylesheet() {
 fn lc_books_2016_records_match_lc_stylesheet() {
     let n = assert_matches_lc("lc-books-2016/records.xml", "lc-books-2016/mods.xml");
     assert_eq!(n, 50);
+}
+
+#[test]
+fn lc_materials_2016_records_match_lc_stylesheet() {
+    let n = assert_matches_lc(
+        "lc-materials-2016/records.xml",
+        "lc-materials-2016/mods.xml",
+    );
+    assert_eq!(n, 62);
 }

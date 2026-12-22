@@ -55,6 +55,7 @@ fn fixture_records() -> Vec<(String, Record)> {
     }
     files.push(data_dir().join("loc_collection.marcxml"));
     files.push(data_dir().join("lc-books-2016/records.xml"));
+    files.push(data_dir().join("lc-materials-2016/records.xml"));
     let mut out = Vec::new();
     for path in files {
         let records = if path.extension().and_then(|e| e.to_str()) == Some("mrc") {
@@ -213,7 +214,8 @@ fn linking_tags(tag: &str, ind2: char) -> &'static [&'static str] {
 }
 
 /// The mapping of a data field converted as `tag` (an 880 is converted as
-/// the tag in its `$6`).
+/// the tag in its `$6`). `repeated` marks a field the reader returns with
+/// another tag: a second 1XX or 245, or the 7XX it makes the main entry.
 #[allow(clippy::too_many_lines, clippy::cognitive_complexity)] // one arm per mapped tag
 fn field_mapping(tag: &str, field: &Field, is_880: bool, repeated: bool) -> Option<Mapping> {
     let has = |code: char| field.subfields.iter().any(|s| s.code == code);
@@ -244,10 +246,13 @@ fn field_mapping(tag: &str, field: &Field, is_880: bool, repeated: bool) -> Opti
         "086" if matches!(field.indicator1, '0' | '1') => mapping("", "a", &["086"]),
         "086" => mapping("", "a2", &["086", "084"]),
         // 1XX does not repeat; the reader returns a second one as a 7XX.
+        // In a record without a 1XX, the reader returns the first 7XX whose
+        // role is creator as the 1XX.
         "100" | "700" if !has('t') => {
             let tags: &[&str] = match (tag, repeated) {
                 ("100", false) => &["100"],
                 ("100", true) => &["100", "700"],
+                ("700", true) => &["700", "100"],
                 _ => &["700"],
             };
             mapping("aqbcdeu41", "", tags).uri(Uri::LastHttp)
@@ -256,6 +261,7 @@ fn field_mapping(tag: &str, field: &Field, is_880: bool, repeated: bool) -> Opti
             let tags: &[&str] = match (tag, repeated) {
                 ("110", false) => &["110"],
                 ("110", true) => &["110", "710"],
+                ("710", true) => &["710", "110"],
                 _ => &["710"],
             };
             mapping("abcdne41", "", tags).uri(Uri::LastHttp)
@@ -264,6 +270,7 @@ fn field_mapping(tag: &str, field: &Field, is_880: bool, repeated: bool) -> Opti
             let tags: &[&str] = match (tag, repeated) {
                 ("111", false) => &["111"],
                 ("111", true) => &["111", "711"],
+                ("711", true) => &["711", "111"],
                 _ => &["711"],
             };
             mapping("acdenqj41", "", tags).uri(Uri::LastHttp)
@@ -747,12 +754,42 @@ fn languages(record: &Record) -> HashSet<(char, String)> {
 // The comparison
 // ---------------------------------------------------------------------------
 
-/// The first thing in `original` that `restored` does not bring back.
 /// The fields whose subfields MODS writes as separate elements (the
-/// identifiers and the 040 sources), so their grouping into fields does not
+/// identifiers and the 040 sources) or joins with the other fields of the
+/// tag in one element (260), so their grouping into fields does not
 /// survive.
-const POOLED: [&str; 5] = ["010", "020", "022", "024", "040"];
+const POOLED: [&str; 6] = ["010", "020", "022", "024", "040", "260"];
 
+/// Whether a name field's role is creator: a relator term (`$e`, or `$j`
+/// of a meeting name) of "creator" or the relator code `cre`.
+fn is_creator(field: &Field) -> bool {
+    field.subfields.iter().any(|s| {
+        (matches!(s.code, 'e' | 'j') && s.value.trim_end_matches(['.', ',', ' ']) == "creator")
+            || (s.code == '4' && s.value.trim() == "cre")
+    })
+}
+
+/// The position in `originals` of the name the reader makes the main entry
+/// of a record without a 1XX: the first whose role is creator, in the
+/// writer's order (700, then 710, then 711).
+fn promoted_name(originals: &[Converted<'_>]) -> Option<usize> {
+    let has_main_entry = originals
+        .iter()
+        .any(|c| !c.is_880 && matches!(c.tag.as_str(), "100" | "110" | "111"));
+    if has_main_entry {
+        return None;
+    }
+    ["700", "710", "711"].iter().find_map(|tag| {
+        originals.iter().position(|c| {
+            !c.is_880
+                && c.tag == *tag
+                && c.field.get_subfield('t').is_none()
+                && is_creator(&c.field)
+        })
+    })
+}
+
+/// The first thing in `original` that `restored` does not bring back.
 fn first_loss(original: &Record, restored: &Record) -> Option<String> {
     let restored_facts = record_facts(restored, true);
     for fact in record_facts(original, false) {
@@ -785,8 +822,10 @@ fn first_loss(original: &Record, restored: &Record) -> Option<String> {
             repeated
         })
         .collect();
-    for (c, repeated) in originals.iter().zip(repeated_flags) {
+    let promoted = promoted_name(&originals);
+    for (i, (c, repeated)) in originals.iter().zip(repeated_flags).enumerate() {
         let repeated = repeated
+            || promoted == Some(i)
             || (c.is_880
                 && c.field
                     .get_subfield('6')

@@ -1,6 +1,6 @@
 # API Coherence Proposals — 1.0
 
-Companion to [`code-review-findings-v0.8.2.md`](code-review-findings-v0.8.2.md), written 2026-07-01
+Companion to `docs/history/code-review-findings-v0.8.2.md`, written 2026-07-01
 against `main` @ `4939465`. That document is the review record; this one reconciles its findings
 against the bead tracker as it stands after the 2026-06-25 epic restructure (Part A), and proposes
 the concrete API shapes for the 1.0 coherence work (Part B).
@@ -135,9 +135,9 @@ this group.
 | Finding | Verified current state | Coverage |
 |---|---|---|
 | ARCH-1 (formats trait covers 1 of 8) | Still true: `Format` enum has one variant (`src/formats/mod.rs:92-95`); Python `read()`/`write()` reject everything but `"marc"` (`mrrc/__init__.py:2252-2256`, `2316-2325`) | `bd-d7aq.3` (open) |
-| ARCH-2 (round-trip contract undeclared) | Still true; MODS does read (`src/mods.rs:600`), DC/CSV remain write-only | `bd-d7aq.3` (open); GitHub #92 open, reframed |
+| ARCH-2 (round-trip contract undeclared) | Still true; MODS does read (`src/mods.rs:600`), DC remains write-only | `bd-d7aq.3` (open); GitHub #92 open, reframed |
 | ARCH-3 (three copy-pasted writers) | Still true: authority/holdings use unchecked `as u32` (`src/authority_writer.rs:131-132`, `src/holdings_writer.rs:133-134`) vs checked `u32::try_from` in the bib writer (`src/writer.rs:243-262`). The PERF-10a `format!`-per-directory-entry portion already landed (`push_zero_padded` at `authority_writer.rs:86-87`, `holdings_writer.rs:86-87`, PR #335) | `bd-d7aq.1` (open; now unblocked — its blocker `bd-pk26.3` closed in PR #306) |
-| ARCH-4 (flat module layout) | Still true: ~38 flat modules beside `bibframe/` and `formats/` (`src/lib.rs:110-158`) | `bd-d7aq.6` (open) |
+| ARCH-4 (flat module layout) | Still true: ~38 flat modules beside `formats/` (`src/lib.rs:110-158`) | `bd-d7aq.6` (open) |
 | ARCH-5 (query trait sprawl) | Still true: all eight query/helper modules flat; `field_collection` still exported (`src/lib.rs:123`) | `bd-d7aq.7` (open); design inputs `bd-2snh`, `bd-1pej` (open) |
 | ARCH-6 (live-handle deep clones) | Still true: `_refresh` fetches a full field clone on every delegated access (`mrrc/__init__.py:275-306` → `src-python/src/wrappers.rs:859-864`); details in Part B | `bd-d7aq.4` (open; now unblocked — its blocker `bd-pk26.5`/PAR-4 closed in PR #301) |
 | ARCH-7 (reader builder parity) | Still true: builder options exist on the bibliographic `MarcReader` only | `bd-d7aq.5` (open); `bd-fe3l` related |
@@ -223,7 +223,7 @@ marcxml_to_record and marcxml_to_records (src/marcxml.rs:465, 509) peak at rough
 on namespace-prefixed input. The reader already walks quick-xml events directly
 (read_marcxml_record); resolving namespace prefixes on element names inside that event loop removes
 the preprocessing pass entirely. This is the second half of PERF-8 in
-docs/design/code-review-findings-v0.8.2.md, named in bd-0pg6.7's description but not delivered by
+docs/history/code-review-findings-v0.8.2.md, named in bd-0pg6.7's description but not delivered by
 its fix (PR #334 hoisted the regexes into LazyLock statics only). Sequencing: if bd-d7aq.3's format
 front door adds streaming MARCXML read (PERF-10d), fold this into that rework rather than doing it
 separately.
@@ -442,22 +442,20 @@ semantics. Most of `mrrc/__init__.py`'s `_refresh`/`_writeback` machinery delete
 
 ### Proposal 3 — Format front door: free functions routed through a completed `Format` enum
 
-**Pick the free-function model; delete the trait surface.** Six of eight formats already ship
-`record_to_<fmt>` / `<fmt>_to_record` free functions (`src/json.rs:52,117`,
-`src/marcjson.rs:42,99`, `src/marcxml.rs:380,463`, `src/mods.rs:74,600`,
-`src/dublin_core.rs:130,176`, `src/csv.rs:78`, `src/bibframe/mod.rs:99,130`); the
+**Pick the free-function model; delete the trait surface.** Every format but ISO 2709 already
+ships `record_to_<fmt>` / `<fmt>_to_record` free functions (`src/json.rs`, `src/marcxml.rs`,
+`src/mods/`, `src/dublin_core.rs`); the
 `FormatReader`/`FormatWriter`/`RecordIterator` traits cover one (`src/formats/mod.rs:68,92-95`)
 and, per the 2026-06-28 comment on `bd-d7aq.3`, likely descend from discarded mrrc-experiments
-exploration. Document-shaped formats (XML collections, CSV with a header row, RDF graphs) do not
+exploration. Document-shaped formats (XML collections, JSON arrays of records) do not
 fit a record-at-a-time trait without contortion, so completing the trait model means forcing it;
 completing the free-function model means normalizing names and filling the enum. Normalize the
 stragglers to one convention while at it: string/bytes in, string/bytes out at the front door
-(`marcjson_to_record` gains the str entry point `bd-c5sh` asks about; typed intermediates like
-`serde_json::Value` and `DublinCoreRecord` stay available in the per-format modules).
+(typed intermediates like `DublinCoreRecord` stay available in the per-format modules).
 
 ```rust
 #[non_exhaustive]
-pub enum Format { Iso2709, Json, MarcJson, MarcXml, Mods, DublinCore, Csv, Bibframe }
+pub enum Format { Iso2709, Json /* MARC-in-JSON */, MarcXml, Mods, DublinCore }
 
 // Generic entry points, routed by the enum; per-format free functions remain
 // the precise API underneath.
@@ -471,24 +469,21 @@ page), replacing absence-of-a-function as the only signal:
 | Format | to `Record` | from `Record` |
 |---|---|---|
 | ISO 2709 | yes | yes |
-| JSON | yes | yes |
-| MARCJSON | yes | yes |
+| MARC-in-JSON | yes | yes |
 | MARCXML | yes | yes |
 | MODS | yes | yes |
 | Dublin Core | declined — lossy projection, no faithful inverse | yes |
-| CSV | declined — same rationale | yes |
-| BIBFRAME | yes | yes |
 
 "Declined" is a recommendation, not a decision — GitHub #92 (implement or document) is decided
 inside `bd-d7aq.3`; whichever way it goes, the table records it as contract.
 
-**Python:** `mrrc.read()` / `mrrc.write()` accept all eight formats, inferring from the extension
+**Python:** `mrrc.read()` / `mrrc.write()` accept all five formats, inferring from the extension
 via the completed enum, instead of raising `Unsupported format` for everything but `"marc"`
 (`mrrc/__init__.py:2252-2256`, `2316-2325`):
 
 ```python
 records = list(mrrc.read("data.xml"))     # infers MARCXML
-mrrc.write(records, "out.json")           # infers JSON
+mrrc.write(records, "out.json")           # infers MARC-in-JSON
 ```
 
 **Parity statement.** pymarc's own format helpers (`parse_xml_to_array`, `record_to_xml`,
@@ -501,18 +496,17 @@ implementation.
 
 - Spec decisions consumed: the front-door convention (string/bytes in, string/bytes out) and the
   normalized function names; the capability table's contents, including implement-or-decline for
-  the Dublin Core and CSV read directions (GitHub #92); whether pymarc's helper names are aliased;
+  the Dublin Core read direction (GitHub #92); whether pymarc's helper names are aliased;
   the scope of streaming variants (PERF-10d).
-- Deliverables: (1) the `Format` enum completed to all eight variants; (2) the generic
+- Deliverables: (1) the `Format` enum completed to all five variants; (2) the generic
   `read_records`/`write_records` entry points routed by it; (3) deletion of the
   `FormatReader`/`FormatWriter`/`RecordIterator` trait surface; (4) the capability table published
   in `formats/` rustdoc and the format docs page; (5) Python `read()`/`write()` accepting all
-  eight formats with extension inference; (6) the `marcjson_to_record` string entry point
-  (`bd-c5sh`); (7) the GAP-1 rework — namespace handling inside the MARCXML event loop, removing
+  five formats with extension inference; (6) the GAP-1 rework — namespace handling inside the MARCXML event loop, removing
   the `strip_marcxml_ns` preprocessing pass (`bd-d7aq.10`).
 - Done when: every format is reachable through the enum-routed entry points; the shipped functions
   match the capability table exactly, and the table is documented as the contract; Python
-  `read()`/`write()` no longer raise `Unsupported format` for the seven non-ISO 2709 formats; the
+  `read()`/`write()` no longer raise `Unsupported format` for the four non-ISO 2709 formats; the
   MARCXML whole-document preprocessing copies are gone.
 - Dependencies: `bd-d7aq.9` (convention, table, aliasing, streaming scope). Shares no surface with
   Proposals 2 and 4, so it runs in parallel with Stages 3 and 4.
@@ -637,8 +631,8 @@ Still open — the spec must decide each of these:
 | 1 | Bulk entry point: final name and return shape | 1 | `read_all` returning `list[Record]` is the placeholder; precedents are tokenizers' `encode_batch` and pymarc's `parse_xml_to_array` |
 | 2 | Ratify Option A after the prototype spike of the `Py<PyRecord>` borrow pattern | 2 | the spike is the spec's one prerequisite experiment |
 | 3 | The double-add rule: rebind-to-last-add or copy-on-second-add when one `Field` is added to two records | 2 | pymarc aliases one object into both; a handle can bind only one |
-| 4 | Format front-door convention (string/bytes in and out) and the normalized function names | 3 | the `marcjson_to_record` string entry (`bd-c5sh`) is one instance |
-| 5 | Capability table contents: implement or decline the Dublin Core and CSV read directions | 3 | GitHub #92; "declined" in Proposal 3's table is a recommendation, not a decision |
+| 4 | Format front-door convention (string/bytes in and out) and the normalized function names | 3 | `json_to_record` takes a `str`, as the convention would have every reader do |
+| 5 | Capability table contents: implement or decline the Dublin Core read direction | 3 | GitHub #92; "declined" in Proposal 3's table is a recommendation, not a decision |
 | 6 | Whether to alias pymarc's format-helper names (`parse_xml_to_array`, `record_to_xml`, …) | 3 | a one-line decision either way |
 | 7 | Scope of streaming variants (PERF-10d) inside the front door | 3 | GAP-1 (`bd-d7aq.10`) folds into whichever path is chosen |
 | 8 | Query-result handle contract: "every field-returning API returns a live handle" | 4 | contingent on decision 2; if Option A fell, snapshots stay documented instead |

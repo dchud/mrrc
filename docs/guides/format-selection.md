@@ -176,12 +176,6 @@ Traditional library systems universally support ISO 2709. Use it for:
 For APIs serving web or mobile clients, MARC-in-JSON gives readable records
 that clients can send back to be converted to MARC without loss.
 
-### Linked Data / BIBFRAME
-
-mrrc does not convert to BIBFRAME. Run the Library of Congress converter
-[marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) on mrrc's MARCXML
-output.
-
 ### Metadata Crosswalks
 
 **Recommended:** Dublin Core or MODS

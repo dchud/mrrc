@@ -4,8 +4,8 @@
 //! `tests/data/dublin-core/marc-input/` holds MARCXML records and
 //! `tests/data/dublin-core/oai-dc-output/` the stylesheet's output for them;
 //! the README there says how both were made. `tests/data/lc-books-2016/`
-//! holds 50 Library of Congress catalog records and the stylesheet's output
-//! for them, described in its README. For each record, these tests
+//! and `tests/data/lc-materials-2016/` hold Library of Congress catalog
+//! records and the stylesheet's output for them, described in their READMEs. For each record, these tests
 //! compare the values of each Dublin Core element, in order, between mrrc's
 //! conversion and the stylesheet's output, with three adjustments:
 //!
@@ -323,4 +323,13 @@ fn test_fixture_records_match_lc_stylesheet() {
 fn test_lc_books_2016_records_match_lc_stylesheet() {
     let expected = assert_files_match_lc("lc-books-2016/records.xml", "lc-books-2016/oai-dc.xml");
     assert_eq!(expected.len(), 50);
+}
+
+#[test]
+fn test_lc_materials_2016_records_match_lc_stylesheet() {
+    let expected = assert_files_match_lc(
+        "lc-materials-2016/records.xml",
+        "lc-materials-2016/oai-dc.xml",
+    );
+    assert_eq!(expected.len(), 62);
 }

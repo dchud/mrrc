@@ -17,13 +17,17 @@ outputs without running the stylesheets, and
 
 ## How the Records Were Chosen
 
-The records come from `BooksAll.2016.part01.utf8.gz`, by position in that
-file (counting from 0): 580, 15722, 36780, 38115, 52847, 53703, 56686, 59731,
-61087, 63407, 68380, 68399, 68897, 68966, 70848, 74507, 78806, 84565, 85803,
-90207, 99608, 112187, 121741, 136154, 143468, 153702, 156312, 162328, 163415,
-170238, 182766, 185836, 188252, 196084, 200496, 202464, 205032, 207365,
-207380, 214408, 219699, 219966, 223778, 223967, 225478, 233285, 236412,
-237315, 237670, 246144.
+The records come from `BooksAll.2016.part01.utf8.gz`, an LC MDSConnect file
+listed at <https://www.loc.gov/cds/products/marcDist.php> and served at
+<https://www.loc.gov/cds/downloads/MDSConnect/BooksAll.2016.part01.utf8.gz>
+(Last-Modified 2019-06-21; SHA-256
+`e7643ca45459604e6a2958d2c825037e4aa179d454030bf09acb6b863d3e59d0`), by
+position in that file (counting from 1): 580, 15722, 36780, 38115, 52847,
+53703, 56686, 59731, 61087, 63407, 68380, 68399, 68897, 68966, 70848, 74507,
+78806, 84565, 85803, 90207, 99608, 112187, 121741, 136154, 143468, 153702,
+156312, 162328, 163415, 170238, 182766, 185836, 188252, 196084, 200496,
+202464, 205032, 207365, 207380, 214408, 219699, 219966, 223778, 223967,
+225478, 233285, 236412, 237315, 237670, 246144.
 
 They were picked from a sample of 439 of the file's 250,000 records, drawn to
 include records with 880, 6XX, 7XX, series, 5XX, and 76X-78X fields. From the

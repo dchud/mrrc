@@ -18,13 +18,12 @@ MARCXML) for each (`NAME_reference.xml`), and that stylesheet.
 |------|----------|
 | `MARC21slim_MODS3-8_XSLT1-0.xsl` | LC's MARCXML to MODS 3.8 stylesheet, with one change: its `xsl:include` names the local `MARC21slimUtils.xsl` instead of the loc.gov URL |
 | `MARC21slimUtils.xsl` | LC's utility templates, unchanged |
-| `marc-input/hand-built.xml` | 7 records written for these tests, one per group of mapped fields: the uniform title, title parts, and subjects of a record whose MODS lost them; titles and names; origin information and physical description; notes; identifiers, classification, and subjects; related items and locations; and alternate scripts (880), linked and unlinked |
-| `marc-input/lc-conversion-tests.xml` | 20 test records of LC's marc2bibframe2 converter (CC0), picked for the fields and leader types the other files lack |
+| `marc-input/hand-built.xml` | 7 records written for these tests, one per group of mapped fields: the uniform title, title parts, and subjects of a record whose MODS lost them; titles and names; origin information (with a 334 mode of issuance) and physical description; notes; identifiers, classification, and subjects; related items and locations; and alternate scripts (880), linked and unlinked |
 | `marc-input/fixtures.xml` | The first record of 5 of mrrc's test fixtures |
 | `mods-output/NAME.xml` | The stylesheet's output for `marc-input/NAME.xml` |
 
-`tests/data/lc-books-2016/` holds 50 Library of Congress catalog records and
-the stylesheet's output for them.
+`tests/data/lc-books-2016/` and `tests/data/lc-materials-2016/` hold Library
+of Congress catalog records and the stylesheet's output for them.
 
 ## Sources
 
@@ -43,26 +42,6 @@ add born digital, 506$u and 540u 2025/03/28". The mapping it follows is LC's
 
 `marc-input/hand-built.xml` was written for these tests.
 
-`marc-input/lc-conversion-tests.xml` holds these records of the test data
-of [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) version 3.2.0
-(`test/data/`; positions count from 1). The test data gives some records no
-leader; those marked "leader added" were given the leader
-`00000nam a2200000 a 4500`.
-
-- `ConvSpec-006,008/marc.xml`: 4, 5, 6, 7, 8, 11
-- `ConvSpec-010-048/marc.xml`: 1 (leader added)
-- `ConvSpec-1XX,6XX,7XX,8XX-names/marc.xml`: 2 (leader added)
-- `ConvSpec-200-247not240-Titles/marc210.xml`: 1 (leader added)
-- `ConvSpec-200-247not240-Titles/marc242.xml`: 1 (leader added)
-- `ConvSpec-250-270/marc.xml`: 1 (leader added)
-- `ConvSpec-3XX/marc.xml`: 1
-- `ConvSpec-5XX/marc.xml`: 1 (leader added)
-- `ConvSpec-760-788-Links/marc.xml`: 1 (leader added), 3
-- `ConvSpec-LDR/marc.xml`: 2, 3
-- `ConvSpec-Preprocess0-Splitting/two007s-notCs.marc.xml`: 1
-- `ConvSpec-Preprocess0-Splitting/two007s-oneAoneC-butno856.marc.xml`: 1
-- `ConvSpec-Preprocess0-Splitting/two007s-oneAoneC-one856.marc.xml`: 1
-
 `marc-input/fixtures.xml` holds the first record of each of these files in
 `tests/data/fixtures/`: `fidelity_test_100.mrc`, `large_records.mrc`,
 `realistic.mrc`, `realistic_marc8.mrc`, `1k_records.mrc`.
@@ -75,7 +54,7 @@ indented two spaces per level with Python's `xml.etree.ElementTree.indent`.
 With `xsltproc` from macOS (libxml 20913, libxslt 10135), in this directory:
 
 ```bash
-for name in fixtures hand-built lc-conversion-tests; do
+for name in fixtures hand-built; do
   xsltproc MARC21slim_MODS3-8_XSLT1-0.xsl marc-input/$name.xml > mods-output/$name.xml
 done
 ```

@@ -13,9 +13,12 @@ lists the adjustments the comparison makes.
 | `MARC21slim2OAIDC.xsl` | LC's stylesheet, with one change: its `xsl:import` names the local `MARC21slimUtils.xsl` instead of the loc.gov URL |
 | `MARC21slimUtils.xsl` | LC's utility templates, unchanged |
 | `marc-input/hand-built.xml` | 21 records written by hand: every element the stylesheet writes, each Leader/06 value with a type, Leader/07 `c`, 008 variants (missing, short, fill characters, blank language), empty values, XML escaping, non-ASCII text, and the fields only LC's crosswalk maps |
-| `marc-input/lc-records.xml` | 15 records from LC: the 2 in `tests/data/loc_collection.marcxml` and 13 from the test data of LC's converter [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) (v3.0.0, CC0) |
+| `marc-input/lc-records.xml` | The 2 records of `tests/data/loc_collection.marcxml`, LC's MARCXML example <https://www.loc.gov/standards/marcxml/xml/collection.xml> |
 | `marc-input/fixtures.xml` | 10 records from mrrc's test fixtures |
 | `oai-dc-output/NAME.xml` | The stylesheet's output for `marc-input/NAME.xml` |
+
+`tests/data/lc-books-2016/` and `tests/data/lc-materials-2016/` hold Library
+of Congress catalog records and the stylesheet's output for them.
 
 ## Sources
 
@@ -36,29 +39,18 @@ type="original" from dc:relation 2010-11-19 tmee".
 `marc-input/lc-records.xml` and `marc-input/fixtures.xml` hold the records
 listed below (positions count from 1), each read with mrrc, written with
 mrrc's MARCXML writer, and indented two spaces per level with Python's
-`xml.etree.ElementTree.indent`. The records were picked to cover the MARC
-fields the conversion reads, the leader types, and records with and without
-an 008. Records with no leader were given the leader
-`00000nam a2200000 a 4500`.
+`xml.etree.ElementTree.indent`. The fixture records were picked to cover the
+MARC fields the conversion reads, the leader types, and records with and
+without an 008.
 
 The inputs are indented with one subfield per line on purpose: for a field it
 copies whole (1XX and 7XX names, 655), the stylesheet writes the MARCXML text
 of the field, so the whitespace between subfield elements separates the
 subfield values in its output.
 
-`lc-records.xml`, with marc2bibframe2 paths under its `test/data/`:
+`lc-records.xml`:
 
-- `collection.xml`: 1, 2
-- `ConvSpec-LDR/marc.xml`: 2, 3, 5
-- `ConvSpec-760-788-Links/marc.xml`: 3
-- `ConvSpec-1XX,6XX,7XX,8XX-names/marc.xml`: 2
-- `ConvSpec-5XX/marc.xml`: 1
-- `ConvSpec-3XX/marc.xml`: 1
-- `ConvSpec-250-270/marc-process8.xml`: 9
-- `marc.xml`: 1
-- `ConvSpec-648-662/marc.xml`: 1
-- `ConvSpec-240andX30-UnifTitle/marc.xml`: 4
-- `tests/data/loc_collection.marcxml` in mrrc: 1, 2
+- `tests/data/loc_collection.marcxml`: 1, 2
 
 `fixtures.xml`:
 

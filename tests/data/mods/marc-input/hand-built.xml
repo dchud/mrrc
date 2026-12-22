@@ -173,6 +173,11 @@
       <marc:subfield code="a">Monthly,</marc:subfield>
       <marc:subfield code="b">1990-2019</marc:subfield>
     </marc:datafield>
+    <marc:datafield tag="334" ind1=" " ind2=" ">
+      <marc:subfield code="a">single unit</marc:subfield>
+      <marc:subfield code="b">mmse</marc:subfield>
+      <marc:subfield code="2">rdami</marc:subfield>
+    </marc:datafield>
     <marc:datafield tag="336" ind1=" " ind2=" ">
       <marc:subfield code="a">text</marc:subfield>
       <marc:subfield code="b">txt</marc:subfield>

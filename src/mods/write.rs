@@ -908,6 +908,16 @@ fn chop_agent(text: &str) -> &str {
 }
 
 impl Writer<'_> {
+    /// An `issuance` with the first `$a` of each 334 (mode of issuance),
+    /// which every originInfo element of the record carries.
+    fn issuance_334(&self) -> Vec<Element> {
+        self.each(&["334"])
+            .filter(|l| !l.is_880())
+            .filter_map(|l| values(l.field, 'a').next())
+            .map(|a| Element::text("issuance", a))
+            .collect()
+    }
+
     /// The originInfo content every originInfo element of the record
     /// repeats: the 008 place, dates, and frequency, and the leader/07
     /// issuance.
@@ -976,11 +986,7 @@ impl Writer<'_> {
         };
         if !issuance.is_empty() {
             out.push(Element::text("issuance", issuance));
-            for l in self.each(&["334"]).filter(|l| !l.is_880()) {
-                if let Some(a) = values(l.field, 'a').next() {
-                    out.push(Element::text("issuance", a));
-                }
-            }
+            out.extend(self.issuance_334());
         }
         if self.material == Some(Material::Serial) {
             let code = self.f008_at(18);
@@ -1109,6 +1115,9 @@ impl Writer<'_> {
                     date.set_attr("type", kind);
                 }
                 origin.push(date);
+            }
+            for issuance in self.issuance_334() {
+                origin.push(issuance);
             }
             out.push(l.mark(origin));
         }

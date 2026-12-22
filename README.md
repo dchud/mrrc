@@ -87,10 +87,6 @@ Dublin Core is write-only: it is a lossy export of a MARC record, so mrrc emits
 it but does not read it back. Bring your own reader if you need to import such
 data into MARC.
 
-For BIBFRAME, run the Library of Congress converter
-[marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) on mrrc's MARCXML
-output.
-
 [Full format reference](https://dchud.github.io/mrrc/reference/formats/)
 
 ## Platforms

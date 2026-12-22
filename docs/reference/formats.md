@@ -12,10 +12,7 @@ MRRC supports multiple serialization formats for MARC records. This page provide
 | Dublin Core | - | Yes | Yes | Yes | 15-element metadata |
 | MODS | Yes | Yes | Yes | Yes | Metadata Object Description Schema |
 
-All formats are available in both Python and Rust. mrrc does not convert to
-BIBFRAME; run the Library of Congress converter
-[marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) on mrrc's MARCXML
-output.
+All formats are available in both Python and Rust.
 
 Dublin Core is **write-only** (export). It is a lossy projection of a MARC
 record, so MRRC emits it but does not parse it back into MARC. If you need to
@@ -224,18 +221,23 @@ not carry everything. A round trip loses field order; most indicators; the
 subfield boundaries of text the mapping joins into one element, such as a 300
 or a note; trailing ISBD punctuation and the brackets of a general material
 designation; which identifier subfields share a field; and every field the
-mapping does not cover. A second 1XX comes back as a 7XX.
+mapping does not cover. A second 1XX comes back as a 7XX; in a record without a
+1XX, the first added name whose role is creator comes back as the 1XX; and the
+260 fields of a record come back as one 260.
 
 **Differences from LC's stylesheet**: MRRC writes no empty elements; writes
 the 008 date even when 260 or 264 gives the same date, and 264 with second
 indicator 4 as `copyrightDate`, as the mapping does; writes 086
 classifications, which the stylesheet drops; keeps the last character of a 730
-title; writes each 880 of a related item as its own `relatedItem`, where the
-stylesheet nests it in its linked field's; and writes a 740 or 856 with second
-indicator 2 only as a related item. The `mrrc::mods` module documentation lists
-every difference. The conformance tests compare MRRC's output with the
-stylesheet's for the records in `tests/data/mods/` and
-`tests/data/lc-books-2016/`.
+title; puts each 130 and 240 `$s` in the uniform title once and writes 041
+`$j`, as the mapping does; writes a 100 or 700 with a first indicator other
+than 0, 1, or 3, which the stylesheet drops; writes each 880 of a related item
+as its own `relatedItem`, where the stylesheet nests it in its linked field's;
+and writes a 740 or 856 with second indicator 2 only as a related item. The
+`mrrc::mods` module documentation lists every difference. The conformance tests
+compare MRRC's output with the stylesheet's for the records in
+`tests/data/mods/`, `tests/data/lc-books-2016/`, and
+`tests/data/lc-materials-2016/`.
 
 **Python**:
 ```python
