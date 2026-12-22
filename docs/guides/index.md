@@ -8,4 +8,3 @@ In-depth guides for specific topics.
 - [Threading (Python)](threading-python.md) - Parallel processing in Python
 - [Performance Tuning](performance-tuning.md) - Optimizing MRRC performance
 - [Query DSL](query-dsl.md) - Advanced field querying
-- [BIBFRAME Conversion](bibframe-conversion.md) - Converting MARC to BIBFRAME RDF

@@ -10,14 +10,6 @@ All formats are available without feature flags:
 --8<-- "doc_examples/format_conversion.rs:core-formats"
 ```
 
-## BIBFRAME Conversion
-
-Convert MARC to BIBFRAME RDF:
-
-```rust
---8<-- "doc_examples/format_conversion.rs:bibframe-conversion"
-```
-
 ## Batch Conversion
 
 ```rust
@@ -33,7 +25,6 @@ Convert MARC to BIBFRAME RDF:
 | MARCXML | MARCXML pipelines |
 | Dublin Core | Simple metadata exchange |
 | MODS | Detailed metadata crosswalks |
-| BIBFRAME | Linked data, RDF |
 
 ## Complete Example
 
@@ -44,5 +35,4 @@ Convert MARC to BIBFRAME RDF:
 ## Next Steps
 
 - [Reading Records](reading-records.md) - Basic record access
-- [BIBFRAME Conversion](../../guides/bibframe-conversion.md) - RDF conversion
 - [Format Support](../../reference/formats.md) - Full format reference

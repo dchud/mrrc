@@ -165,16 +165,6 @@ Query records using a fluent API.
 --8<-- "doc_examples/rust_api.rs:core-formats"
 ```
 
-## BIBFRAME Conversion
-
-Convert MARC to BIBFRAME 2.0 RDF. The `bibframe` module is behind the
-`bibframe` Cargo feature, which is on by default; building with
-`--no-default-features` leaves it out.
-
-```rust
---8<-- "doc_examples/rust_api.rs:bibframe-conversion"
-```
-
 ## Character Encoding
 
 ```rust

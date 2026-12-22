@@ -1,0 +1,1129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modsCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.loc.gov/mods/v3" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-8.xsd">
+  <mods version="3.8">
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">abn</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <recordInfo>
+      <recordCreationDate encoding="marc">200101</recordCreationDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Culture development development modern</title>
+      <subTitle>Nature readings research method critical human language</subTitle>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Century edition edition human</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Analysis revised system</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Readings science modern</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Practice collection</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Collection social history</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Modern, H.,</namePart>
+      <namePart type="date">1950-</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Method, L.</namePart>
+      <namePart type="date">1944-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Society, O.</namePart>
+      <namePart type="date">1908-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Society, S.</namePart>
+      <namePart type="date">1961-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Collection, Q.</namePart>
+      <namePart type="date">1917-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Nature, S.</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Latn">
+      <namePart>Language, T.</namePart>
+      <namePart type="date">1942-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Readings, C.</namePart>
+      <namePart type="date">1954-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>System, B.</namePart>
+      <namePart type="date">1985-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Human, J.</namePart>
+      <namePart type="date">1918-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Method, J.</namePart>
+      <namePart type="date">1909-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Nature, S.</namePart>
+      <namePart type="date">1922-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Research, G.</namePart>
+      <namePart type="date">1948-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Society, X.</namePart>
+      <namePart type="date">1945-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Analysis, X.</namePart>
+      <namePart type="date">1923-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Documents, F.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Readings, V.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Research, H.</namePart>
+      <namePart type="date">1986-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Perspectives, Y.</namePart>
+      <namePart type="date">1936-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Culture, H.</namePart>
+      <namePart type="date">1959-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="01" script="Latn">
+      <namePart>Development, I.</namePart>
+      <namePart type="date">1906-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Collection, Y.</namePart>
+      <namePart type="date">1969-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Analysis, B.</namePart>
+      <namePart type="date">1984-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Economic, P.</namePart>
+      <namePart type="date">1900-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="04" script="Latn">
+      <namePart>Language, H.</namePart>
+      <namePart type="date">1907-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Revised, J.</namePart>
+      <namePart type="date">1931-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Readings, K.</namePart>
+      <namePart type="date">1947-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Structure, Y.</namePart>
+      <namePart type="date">1901-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Language, M.</namePart>
+      <namePart type="date">1940-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Readings, O.</namePart>
+      <namePart type="date">1962-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Introduction, R.</namePart>
+      <namePart type="date">1911-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Literature, N.</namePart>
+      <namePart type="date">1931-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="05" script="Latn">
+      <namePart>Essays, I.</namePart>
+      <namePart type="date">1926-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Research, M.</namePart>
+      <namePart type="date">1943-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="02" script="Latn">
+      <namePart>Documents, T.</namePart>
+      <namePart type="date">1952-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Analysis, H.</namePart>
+      <namePart type="date">1966-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="06" script="Latn">
+      <namePart>History, K.</namePart>
+      <namePart type="date">1933-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Sources, R.</namePart>
+      <namePart type="date">1908-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Social, R.</namePart>
+      <namePart type="date">1975-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Essays, E.</namePart>
+      <namePart type="date">1922-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Nature, K.</namePart>
+      <namePart type="date">1983-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Revised, B.</namePart>
+      <namePart type="date">1964-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Method, B.</namePart>
+      <namePart type="date">1938-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>System, N.</namePart>
+      <namePart type="date">1966-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Social, Z.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Critical, J.</namePart>
+      <namePart type="date">1969-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="03" script="Latn">
+      <namePart>Collection, L.</namePart>
+      <namePart type="date">1967-</namePart>
+      <role>
+        <roleTerm type="text">translator</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Theory, W.</namePart>
+      <namePart type="date">1931-</namePart>
+      <role>
+        <roleTerm type="text">contributor</roleTerm>
+      </role>
+    </name>
+    <name type="personal" altRepGroup="01">
+      <namePart>Δοκίμια</namePart>
+    </name>
+    <name type="personal" altRepGroup="02">
+      <namePart>Συλλογή έργων</namePart>
+    </name>
+    <name type="personal" altRepGroup="03">
+      <namePart>Собрание сочинений</namePart>
+    </name>
+    <name type="personal" altRepGroup="04">
+      <namePart>Ιστορία και θεωρία</namePart>
+    </name>
+    <name type="personal" altRepGroup="05">
+      <namePart>Очерки по истории</namePart>
+    </name>
+    <name type="personal" altRepGroup="06">
+      <namePart>Ιστορία και θεωρία</namePart>
+    </name>
+    <name type="personal" altRepGroup="07">
+      <namePart>Δοκίμια</namePart>
+    </name>
+    <name type="personal" altRepGroup="08">
+      <namePart>Συλλογή έργων</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Century development nature.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Sources research human.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Modern literature system.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Theory readings analysis.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Structure documents edition.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Structure science politics.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Documents research sources.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Language introduction culture.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Sources perspectives world.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Human study culture.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Collection society collection.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>System development critical.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Sources critical sources.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Readings social development.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Critical perspectives science.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>History human development.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Century nature system.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Study practice social.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Collection development development.</namePart>
+    </name>
+    <typeOfResource/>
+    <genre authority="rdacontent">text</genre>
+    <genre authority="lcgft">History.</genre>
+    <genre authority="lcgft">Collection.</genre>
+    <genre authority="lcgft">System.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1951</dateIssued>
+      <edition>Revised edition.</edition>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">Study :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Critical sources,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>2019.</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>662 pages : illustrations ; 24 cm</extent>
+    </physicalDescription>
+    <abstract type="Summary">Introduction critical history nature culture development society structure edition collection structure history society development readings history collection analysis development research practice culture history method economic perspectives politics revised analysis economic science politics development.</abstract>
+    <tableOfContents type="Contents">Essays literature nature social study development -- Introduction introduction economic -- World development practice -- Literature introduction research literature essays world -- Language century society introduction documents nature -- Introduction science language -- Society practice sources practice.</tableOfContents>
+    <tableOfContents type="Contents">Human development development theory -- Economic collection structure -- Critical modern economic sources -- Research perspectives analysis science theory structure -- Practice culture critical century study -- Human modern century -- Essays practice world -- Practice documents history -- Development culture method.</tableOfContents>
+    <tableOfContents type="Contents">Politics social introduction economic analysis -- Method introduction society -- Century modern readings -- Perspectives sources critical -- Literature human social -- Collection documents theory introduction politics.</tableOfContents>
+    <tableOfContents type="Contents">Essays readings analysis culture -- Theory sources history modern -- Analysis documents analysis perspectives -- Readings nature edition documents -- Analysis sources world -- Essays study economic perspectives readings introduction -- Human human edition history structure system -- Politics system critical social study -- Study literature literature system research language -- Human society documents system.</tableOfContents>
+    <tableOfContents type="Contents">Nature practice world modern sources -- Essays research world society study critical -- Language essays culture politics world -- Literature culture critical modern nature -- Structure world perspectives economic revised -- Literature century sources modern language -- Politics revised sources introduction theory science -- Critical social society -- Sources nature theory science system introduction.</tableOfContents>
+    <tableOfContents type="Contents">Critical documents edition -- Revised century research theory language collection -- Modern development collection theory practice language -- Readings perspectives readings critical.</tableOfContents>
+    <tableOfContents type="Contents">Human world research structure language -- Culture modern research -- Documents society world -- Introduction introduction structure introduction language modern -- Nature documents sources revised method science -- Nature collection collection politics politics edition -- Sources literature nature society culture edition -- Research study century system.</tableOfContents>
+    <tableOfContents type="Contents">Collection essays sources revised -- System modern introduction -- Research history revised sources documents analysis -- World culture study literature revised literature -- Method politics documents structure perspectives -- World nature research research method -- Development introduction politics language modern critical -- Readings nature language practice -- Analysis practice human system readings revised -- Method politics society revised perspectives literature.</tableOfContents>
+    <tableOfContents type="Contents">Study practice method documents -- Modern literature documents politics -- Essays edition readings theory study development -- Revised politics modern -- Literature documents structure -- Research study critical research essays modern -- Society critical modern society.</tableOfContents>
+    <tableOfContents type="Contents">Language history society politics culture essays -- System economic collection research -- Theory politics century -- Economic economic history development -- Science documents social culture history -- Structure social modern -- Modern language language edition literature nature -- Society social readings -- World collection science research human.</tableOfContents>
+    <tableOfContents type="Contents">Edition nature collection documents -- Economic language development perspectives sources method -- Culture literature study -- Documents practice science practice -- Economic theory human social collection documents -- World introduction structure -- Collection readings human perspectives -- Study edition sources modern society -- Analysis structure sources -- Development revised world world analysis.</tableOfContents>
+    <tableOfContents type="Contents">Culture society system culture -- Critical introduction society society -- Structure social society theory -- Structure history analysis study nature -- World system economic readings revised critical -- Nature theory perspectives.</tableOfContents>
+    <note type="statement of responsibility">by Documents modern.</note>
+    <note>History social language social nature study system introduction social society history.</note>
+    <note>Readings theory edition politics human perspectives culture edition edition economic critical.</note>
+    <note>Literature theory analysis literature method sources nature.</note>
+    <note>Society perspectives collection modern literature introduction theory sources structure critical development nature economic practice study.</note>
+    <note>Readings language world human method politics century human economic sources politics world edition economic culture.</note>
+    <note>Analysis edition sources science literature society readings study revised readings structure.</note>
+    <note>Structure structure politics development world edition practice perspectives social society politics science.</note>
+    <note>Practice edition literature economic politics analysis research method society introduction.</note>
+    <note>Essays practice system edition introduction practice documents collection method sources world literature readings study method development.</note>
+    <note>Sources theory edition method economic nature sources analysis perspectives.</note>
+    <note>Structure development documents culture society history nature documents study system system method society.</note>
+    <note>Sources structure structure culture study documents perspectives language research system human perspectives human collection development method.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Theory, X.</namePart>
+        <namePart type="date">1895-</namePart>
+      </name>
+      <topic>Sources</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Analysis, F.</namePart>
+        <namePart type="date">1817-</namePart>
+      </name>
+      <topic>Method</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Documents, Y.</namePart>
+        <namePart type="date">1898-</namePart>
+      </name>
+      <topic>Critical</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>System, A.</namePart>
+        <namePart type="date">1943-</namePart>
+      </name>
+      <topic>Literature</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Method, D.</namePart>
+        <namePart type="date">1835-</namePart>
+      </name>
+      <topic>Language</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Method, L.</namePart>
+        <namePart type="date">1909-</namePart>
+      </name>
+      <topic>Sources</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Science, T.</namePart>
+        <namePart type="date">1896-</namePart>
+      </name>
+      <topic>World</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Study, N.</namePart>
+        <namePart type="date">1889-</namePart>
+      </name>
+      <topic>Society</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Research, I.</namePart>
+        <namePart type="date">1838-</namePart>
+      </name>
+      <topic>Century</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Analysis, Y.</namePart>
+        <namePart type="date">1919-</namePart>
+      </name>
+      <topic>World</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Method, B.</namePart>
+        <namePart type="date">1872-</namePart>
+      </name>
+      <topic>Structure</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Documents, Y.</namePart>
+        <namePart type="date">1936-</namePart>
+      </name>
+      <topic>Collection</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Structure, R.</namePart>
+        <namePart type="date">1823-</namePart>
+      </name>
+      <topic>Structure</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Structure perspectives (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>World nature (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>World introduction (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Study science (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Study collection (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Critical research (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Literature society (Firm)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Sources theory</topic>
+      <topic>Human</topic>
+      <geographic>Japan</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>World edition century</topic>
+      <topic>Nature</topic>
+      <geographic>Egypt</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Edition politics</topic>
+      <topic>System</topic>
+      <geographic>Germany</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Sources</topic>
+      <topic>Social</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Century</topic>
+      <topic>Documents</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>History critical</topic>
+      <topic>Social</topic>
+      <geographic>Brazil</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Practice</topic>
+      <topic>Culture</topic>
+      <geographic>Kenya</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>System study human</topic>
+      <topic>Analysis</topic>
+      <geographic>Brazil</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Perspectives history</topic>
+      <topic>Language</topic>
+      <geographic>Norway</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Study perspectives science</topic>
+      <topic>Analysis</topic>
+      <geographic>Italy</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Method analysis language</topic>
+      <topic>Edition</topic>
+      <geographic>Peru</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>System structure nature</topic>
+      <topic>Essays</topic>
+      <geographic>Brazil</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Analysis</topic>
+      <topic>Study</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Research edition century</topic>
+      <topic>Essays</topic>
+      <geographic>Mexico</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Nature collection</topic>
+      <topic>Century</topic>
+      <geographic>Canada</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Method</topic>
+      <topic>System</topic>
+      <geographic>Mexico</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Century literature revised</topic>
+      <topic>Economic</topic>
+      <geographic>Germany</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Human human</topic>
+      <topic>Practice</topic>
+      <geographic>Peru</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Practice</topic>
+      <topic>Human</topic>
+      <geographic>India</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Method system perspectives</topic>
+      <topic>Language</topic>
+      <geographic>India</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Science sources</topic>
+      <topic>Science</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Human sources</topic>
+      <topic>World</topic>
+      <geographic>Peru</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Literature nature</topic>
+      <topic>Introduction</topic>
+      <geographic>Italy</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Society</topic>
+      <topic>Human</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>World research</topic>
+      <topic>Theory</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Century essays</topic>
+      <topic>Edition</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Economic</topic>
+      <topic>Perspectives</topic>
+      <geographic>Japan</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Society language</topic>
+      <topic>Science</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Readings</topic>
+      <topic>Structure</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Culture documents introduction</topic>
+      <topic>Practice</topic>
+      <geographic>Canada</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Collection history</topic>
+      <topic>Development</topic>
+      <geographic>India</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Society readings language</topic>
+      <topic>Practice</topic>
+      <geographic>India</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Documents science</topic>
+      <topic>Nature</topic>
+      <geographic>Kenya</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Theory</topic>
+      <topic>Human</topic>
+      <geographic>India</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Edition structure</topic>
+      <topic>Method</topic>
+      <geographic>Norway</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Nature</topic>
+      <topic>Method</topic>
+      <geographic>Peru</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Economic</topic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Culture human</topic>
+      <topic>Method</topic>
+      <geographic>Norway</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Social sources politics</topic>
+      <topic>Economic</topic>
+      <geographic>France</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Norway</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Peru</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Japan</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Japan</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Canada</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Mexico</geographic>
+      <topic>History</topic>
+    </subject>
+    <location>
+      <url displayLabel="electronic resource" usage="primary display" note="Online version.">https://example.org/item/965465017</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/688948828</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/497535344</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/100845837</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/26755498</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/53624230</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/440538258</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/944809596</url>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" note="Online version.">https://example.org/item/904384649</url>
+    </location>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Method social analysis analysis</title>
+        <partNumber>v. 42</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Critical introduction introduction</title>
+        <partNumber>v. 133</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Nature nature perspectives</title>
+        <partNumber>v. 17</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Structure system century century</title>
+        <partNumber>v. 190</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Century system world structure</title>
+        <partNumber>v. 37</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Social system nature development</title>
+        <partNumber>v. 34</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>History research</title>
+        <partNumber>v. 123</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Nature society theory edition</title>
+        <partNumber>v. 151</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">97801001860</identifier>
+    <recordInfo>
+      <recordCreationDate encoding="marc">813222</recordCreationDate>
+      <recordIdentifier source="OCoLC">ocm64943444</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20260101T120000.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Collection analysis nature world readings</title>
+      <subTitle>Structure documents language world science introduction century nature</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Essays, M.,</namePart>
+      <namePart type="date">1957-</namePart>
+    </name>
+    <name type="personal">
+      <namePart>World, L.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Documents, X.</namePart>
+    </name>
+    <typeOfResource/>
+    <genre authority="rdacontent">text</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1980</dateIssued>
+      <edition>Third edition.</edition>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">History :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Theory practice,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>2012.</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>414 pages : illustrations ; 24 cm</extent>
+    </physicalDescription>
+    <abstract type="Summary">History study century edition culture practice documents social economic science culture study world science century edition essays theory perspectives method literature structure.</abstract>
+    <note type="statement of responsibility">by Social research.</note>
+    <note>Nature essays analysis edition introduction science collection social.</note>
+    <note>Society readings modern structure documents collection method modern development structure modern documents system nature essays collection.</note>
+    <subject authority="lcsh">
+      <topic>Social</topic>
+      <topic>Theory</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Theory</topic>
+      <topic>Theory</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Language</topic>
+      <topic>World</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Human</topic>
+      <topic>System</topic>
+    </subject>
+    <identifier type="isbn">97801299073</identifier>
+    <recordInfo>
+      <recordCreationDate encoding="marc">876215</recordCreationDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Voĭna i mir</title>
+      <subTitle>Research method critical human language documents</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="02">
+      <title>Война и мир</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Theory, R.,</namePart>
+      <namePart type="date">1967-</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01">
+      <namePart>Толстой, Лев Николаевич</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Social, Z.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Readings, V.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Lefèvre, François</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Nature, S.</namePart>
+    </name>
+    <typeOfResource/>
+    <genre authority="rdacontent">text</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2002</dateIssued>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">Study :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Critical sources,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>2019.</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>662 pages : illustrations ; 24 cm</extent>
+    </physicalDescription>
+    <abstract type="Summary">Introduction critical history nature culture development society structure edition collection structure history society development readings history collection analysis development research practice culture history method economic perspectives politics revised analysis economic science politics development.</abstract>
+    <note type="statement of responsibility">by Modern literature.</note>
+    <note>Literature theory analysis literature method sources nature.</note>
+    <note>Society perspectives collection modern literature introduction theory sources structure critical development nature economic practice study.</note>
+    <note>Readings theory edition politics human perspectives culture edition edition economic critical.</note>
+    <subject authority="lcsh">
+      <topic>Readings</topic>
+      <topic>Structure</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Century</topic>
+      <topic>Documents</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Society</topic>
+      <topic>Human</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Analysis</topic>
+      <topic>Study</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Philosophie française</topic>
+      <topic>History</topic>
+    </subject>
+    <identifier type="isbn">97801066110</identifier>
+    <recordInfo>
+      <recordCreationDate encoding="marc">802071</recordCreationDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">abn</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <recordInfo>
+      <recordCreationDate encoding="marc">200101</recordCreationDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+</modsCollection>

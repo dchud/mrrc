@@ -1,0 +1,428 @@
+<?xml version="1.0"?>
+<oai_dc:dcCollection xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ http://www.openarchives.org/OAI/2.0/oai_dc.xsd">
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Collected things : a reader /</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      United States.
+      Congress.
+      Senate.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Editor, A.,
+      editor.
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Includes index.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Includes bibliographical references.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">A 5XX tag outside pymarc's notes list.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Local note.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Things</dc:subject>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:978-0-306-40615-7 (hardcover)</dc:identifier>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Test Book Number 3</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Author, Test 3
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:publisher xmlns:dc="http://purl.org/dc/elements/1.1/">Test City : Test Publishers, 2003</dc:publisher>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">ng|</dc:language>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Fiction</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Contemporary</dc:subject>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">   </dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Literature research society social social : Analysis economic readings /</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Economic, U.,
+      1969-
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Sources, N.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Edition, G.
+      1930-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-05
+      System, C.
+      1985-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Economic, S.
+      1987-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-02
+      Science, Z.
+      1911-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Perspectives, E.
+      1922-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Theory, R.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Study, V.
+      1932-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Practice nature structure.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Study, F.
+      1978-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Culture, S.
+      1965-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Practice method culture.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-06
+      History, L.
+      1931-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Critical, J.
+      1983-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Literature, K.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      History, I.
+      1975-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Structure literature human.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Politics, L.
+      1979-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-01
+      Nature, O.
+      1950-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Analysis, G.
+      1964-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Introduction, P.
+      1975-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Practice, I.
+      1937-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Human, A.
+      1930-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-03
+      Human, J.
+      1942-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-04
+      Edition, Z.
+      1973-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Critical, J.
+      1917-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Language, O.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Research, W.
+      1947-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Study, E.
+      1903-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Documents, I.
+      1904-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Perspectives study collection.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Culture, B.
+      1954-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Sources, F.
+      1940-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Critical, C.
+      1990-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Perspectives, Q.
+      1969-
+      contributor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Structure, X.
+      1924-
+      translator.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Theory, D.
+      1931-
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Politics, G.
+      1928-
+      translator.
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Structure.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Development.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Social.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Human.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Critical.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Perspectives.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Nature.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Study.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Practice.
+      lcgft
+    </dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Sources.
+      lcgft
+    </dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">History development literature society essays literature society practice social collection system method language essays essays practice nature culture introduction edition system edition critical documents nature development method theory research collection documents revised sources literature history world introduction culture.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Research research literature critical collection -- Perspectives century readings research method -- Perspectives culture modern -- Language social culture -- Structure edition nature world revised -- Practice structure structure science -- Analysis science revised language -- Perspectives collection essays readings.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">History development literature society essays literature society practice social collection system method language essays essays practice nature culture introduction edition system edition critical documents nature development method theory research collection documents revised sources literature history world introduction culture.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Critical system social revised nature edition theory century study human critical nature human politics.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Language nature revised society method documents development system practice practice modern revised human structure language history.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Social essays essays revised economic system development analysis practice.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Nature structure century -- Century essays society century -- Edition method analysis research system politics -- System language politics practice sources -- Politics collection theory politics introduction theory -- Development language politics social method documents -- Research study readings method nature -- Social revised practice -- Structure modern culture introduction analysis development.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Development history human world sources research theory world world history edition science.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Documents development research system social culture.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">System readings nature economic science theory introduction society revised perspectives language science sources modern history.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Research modern literature nature world introduction readings world history system nature perspectives introduction world.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Critical society revised structure revised readings modern society.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Research language structure essays study revised theory literature structure world history sources theory development.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Language edition history theory method perspectives history readings modern essays collection world history politics analysis century.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Revised revised research development human practice sources structure edition.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Culture introduction research analysis essays social revised economic.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Culture practice economic perspectives theory research method society practice culture.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Perspectives social century perspectives world analysis.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Literature method world study literature collection development critical structure social science nature method language essays collection.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Nature research world literature nature critical edition edition system critical.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Method research perspectives structure edition human.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">World literature readings edition politics readings nature critical edition literature culture.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Documents analysis readings revised economic nature theory history readings history social study documents introduction edition practice.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Collection science modern method politics introduction perspectives practice readings system collection human introduction.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Culture economic world critical introduction edition century perspectives perspectives history theory modern.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Development human readings economic social edition study revised structure human collection analysis modern language introduction study.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Revised, A. 1863-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Human, F. 1913-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Method, Q. 1932-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Readings, U. 1847-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Culture, X. 1864-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Sources, I. 1885-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Culture, A. 1898-</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Structure perspectives (Firm)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Development literature (Firm)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Literature nature (Firm)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Documents world essays</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">System</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Theory introduction practice</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Method development human</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Analysis</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Perspectives</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Method</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Documents</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Readings study</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Structure critical</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">System literature introduction</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Society modern</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Modern</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Study development practice</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Method literature</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Research perspectives essays</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">History economic</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Politics</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Collection collection</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Essays method</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Analysis</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Research</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Collection world introduction</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Collection essays</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">System critical critical</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Nature</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Introduction method system</dc:subject>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/712445500</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/262521386</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/157307179</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/520182063</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/69723465</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/532069811</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/721324387</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/518474605</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/229596848</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">https://example.org/item/842849939</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:97801354802</dc:identifier>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Collection analysis nature world readings : Structure documents language world science introduction century nature /</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Essays, M.,
+      1957-
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      World, L.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Documents, X.
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">History study century edition culture practice documents social economic science culture study world science century edition essays theory perspectives method literature structure.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Nature essays analysis edition introduction science collection social.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Society readings modern structure documents collection method modern development structure modern documents system nature essays collection.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">History study century edition culture practice documents social economic science culture study world science century edition essays theory perspectives method literature structure.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Social</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Theory</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Language</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Human</dc:subject>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:97801299073</dc:identifier>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Voĭna i mir : Research method critical human language documents /</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      880-01
+      Theory, R.,
+      1967-
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Social, Z.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Readings, V.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Lefèvre, François
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Nature, S.
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Introduction critical history nature culture development society structure edition collection structure history society development readings history collection analysis development research practice culture history method economic perspectives politics revised analysis economic science politics development.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Literature theory analysis literature method sources nature.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Society perspectives collection modern literature introduction theory sources structure critical development nature economic practice study.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Readings theory edition politics human perspectives culture edition edition economic critical.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Introduction critical history nature culture development society structure edition collection structure history society development readings history collection analysis development research practice culture history method economic perspectives politics revised analysis economic science politics development.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Readings</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Century</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Society</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Analysis</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Philosophie française</dc:subject>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:97801066110</dc:identifier>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Beethovens Ninth Symphony</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Beethoven, Ludwig van
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">notated music</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Beethovens Ninth Symphony</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Beethoven, Ludwig van
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">notated music</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">The Great Gatsby</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Fitzgerald, F. Scott
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">American fiction</dc:subject>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Children's Book</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+</oai_dc:dcCollection>

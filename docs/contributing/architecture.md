@@ -334,7 +334,6 @@ The ISO 2709 writers write UTF-8 and set leader position 9 to 'a'.
 - **MARCXML**: The Library of Congress MARC 21 XML schema
 - **Dublin Core**: Simplified 15-element metadata
 - **MODS**: Metadata Object Description Schema
-- **BIBFRAME**: RDF/Linked Data (bidirectional conversion)
 
 ### Conversion Approach
 
@@ -344,7 +343,7 @@ Formats differ in direction and in what a round trip keeps (see
 1. **ISO 2709, MARC-in-JSON, MARCXML**: Serializer and deserializer; a
    record read back has the same fields and subfields (MARCXML puts control
    fields first)
-2. **MODS, BIBFRAME**: Serializer and deserializer for a different data
+2. **MODS**: Serializer and deserializer for a different data
    model, so a round trip keeps only the data the mapping covers;
    round-trip tests check what is kept
 3. **Dublin Core**: Serializer only (lossy export)
@@ -370,9 +369,10 @@ Located in `tests/data/`:
 - `music_score.mrc` - Notated music record (type 'c')
 - `field_shapes.mrc` - Field shapes the pymarc parity tests compare
 - `loc_collection.marcxml` - MARCXML collection
-- `error_fixtures/`, `mods/`, `bibframe-baselines/`, `fuzz-regressions/` -
-  Malformed records per error code, MODS samples, BIBFRAME baselines, and
-  fuzzer-found inputs
+- `error_fixtures/`, `mods/`, `dublin-core/`, `lc-books-2016/`,
+  `fuzz-regressions/` - Malformed records per error code, MARCXML inputs with
+  the Library of Congress MODS and Dublin Core stylesheets' output, real LC
+  catalog records, and fuzzer-found inputs
 
 ### Benchmark Fixtures
 

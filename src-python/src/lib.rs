@@ -19,7 +19,6 @@
 mod authority_readers;
 mod backend;
 mod batched_reader;
-mod bibframe;
 mod boundary_scanner_wrapper;
 mod chunked_reader;
 mod error;
@@ -35,7 +34,6 @@ mod wrappers;
 mod writers;
 
 use authority_readers::PyAuthorityMARCReader;
-use bibframe::{PyBibframeConfig, PyRdfGraph};
 use boundary_scanner_wrapper::PyRecordBoundaryScanner;
 use holdings_readers::PyHoldingsMARCReader;
 use producer_consumer_pipeline_wrapper::PyProducerConsumerPipeline;
@@ -84,12 +82,6 @@ fn _mrrc(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(formats::mods_to_record, m)?)?;
     m.add_function(wrap_pyfunction!(formats::mods_collection_to_records, m)?)?;
     m.add_function(wrap_pyfunction!(formats::dublin_core_to_xml, m)?)?;
-
-    // BIBFRAME conversion (LOC linked data format)
-    m.add_class::<PyBibframeConfig>()?;
-    m.add_class::<PyRdfGraph>()?;
-    m.add_function(wrap_pyfunction!(bibframe::py_marc_to_bibframe, m)?)?;
-    m.add_function(wrap_pyfunction!(bibframe::py_bibframe_to_marc, m)?)?;
 
     // Rayon parser pool functions
     m.add_function(wrap_pyfunction!(parse_batch_parallel, m)?)?;

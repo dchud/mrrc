@@ -11,10 +11,8 @@ MRRC supports multiple serialization formats for MARC records. This page provide
 | MARCXML | Yes | Yes | Yes | Yes | MARC21 XML schema |
 | Dublin Core | - | Yes | Yes | Yes | 15-element metadata |
 | MODS | Yes | Yes | Yes | Yes | Metadata Object Description Schema |
-| BIBFRAME | Yes | Yes | Yes | Yes | RDF/Linked Data (bidirectional) |
 
-All formats are available in both Python and Rust in a default build. In Rust,
-BIBFRAME is behind the `bibframe` Cargo feature, which is on by default.
+All formats are available in both Python and Rust.
 
 Dublin Core is **write-only** (export). It is a lossy projection of a MARC
 record, so MRRC emits it but does not parse it back into MARC. If you need to
@@ -128,15 +126,118 @@ MARC carries far more — so MRRC emits Dublin Core but does not read it back in
 MARC. To import harvested Dublin Core (for example from OAI-PMH), write a
 best-effort reader for your source records.
 
+**Mapping**: MRRC follows the Library of Congress stylesheet
+`MARC21slim2OAIDC.xsl` (MARCXML to OAI Dublin Core) for every field the
+stylesheet reads: the same fields, the same subfields, and the same order of
+values. It adds the fields that LC's
+[MARC to Dublin Core crosswalk](https://www.loc.gov/marc/marc2dc.html) maps and
+the stylesheet does not read, plus 264 as the counterpart of 260; their values
+come after the stylesheet's in each element. Where the crosswalk and the
+stylesheet disagree, MRRC follows the stylesheet: every name field is a
+creator, so `contributor` is always empty, and 786 is a relation only.
+
+| Element | From the stylesheet | Added from the crosswalk |
+|---------|---------------------|--------------------------|
+| title | 245 `$a $b $f $g $h $k` | 246, same subfields |
+| creator | 100, 110, 111, 700, 710, 711, 720, all subfields | |
+| type | Leader/06 and /07, 655 all subfields | |
+| publisher | 260 `$a $b` | 264 (second indicator 1) `$a $b` |
+| date | 260 `$c` | 008/07-10 (four-digit year), 260 `$g`, 264 (second indicator 1) `$c` |
+| language | 008/35-37 | 041 language codes, 546 |
+| format | 856 `$q` | 340 |
+| description | 500-599 except 506, 530, 540, 546, first `$a` | |
+| subject | 600, 610, 611, 630, 650, 653 `$a $b $c $d $q` | 050, 060, 080, 082 `$a` |
+| coverage | 752 `$a $b $c $d` | 651 `$a`, 662 `$a`-`$h`, 751 `$a` |
+| relation | 530 `$a $b $c $d $u`; 760-787 `$o $t` | |
+| identifier | 856 `$u`; 020 `$a` as `URN:ISBN:...` | 022 `$a` as `URN:ISSN:...`; 024 `$a` |
+| rights | 506 `$a`, 540 `$a` | |
+| source | | 534 `$t` |
+
+Each field gives one value, the listed subfields joined by single spaces with
+the cataloging punctuation kept, except that each 260 `$c`, 856 `$q`, and
+classification `$a` is a value of its own, and 041 gives one value per language
+code not already listed. Where a field repeats the subfield, the description,
+identifier, rights, and source values take the first. The leader gives up to
+three type values: `collection` (Leader/07 `c`), `manuscript` (Leader/06 `d`,
+`f`, `p`, `t`), and a resource type such as `text`, `cartographic`, `notated
+music`, or `sound recording`. Fields outside the table, such as 001 and 300, are
+not mapped.
+
+MRRC's output differs from the stylesheet's in four ways: it writes no empty
+elements; it writes each leader type as its own value, where the stylesheet
+runs them together (`collectionmanuscripttext`); it writes each 520 and 521
+description once, where the stylesheet writes them twice; and it joins the
+subfields of a creator or 655 with single spaces, where the stylesheet copies
+the whitespace of its MARCXML input. The records the conformance tests compare
+with the stylesheet's output are in `tests/data/dublin-core/`.
+
+The elements come in the stylesheet's order, as in the table: title, creator,
+type, publisher, date, language, format, description, subject, coverage,
+relation, identifier, and rights, then contributor and source, which the
+stylesheet does not write. The XML output and the keys of the Python dict both
+follow this order.
+
 **Python**:
 ```python
 dc_dict = record.to_dublin_core()  # element name -> list of values
-dc_xml = mrrc.record_to_dublin_core_xml(record)
+dc_dict = mrrc.record_to_dublin_core(record)  # the same dict
+dc_xml = mrrc.record_to_dublin_core_xml(record)  # RDF/XML: rdf:RDF, dc:*
 ```
 
 ### MODS
 
 Metadata Object Description Schema for detailed bibliographic metadata.
+
+**Direction**: read and write. The reader is the inverse of the writer for
+every element the writer produces.
+
+**Mapping**: MRRC writes MODS 3.8 following the Library of Congress
+[MARC 21 to MODS 3.8 mapping](https://www.loc.gov/standards/mods/mods-mapping.html)
+and its stylesheet `MARC21slim_MODS3-8_XSLT1-0.xsl`:
+
+| MODS element | MARC fields |
+|--------------|-------------|
+| titleInfo | 130, 210, 240, 242, 245, 246, 730, 740 (with `$n` and `$p` as part number and name) |
+| name | 100, 110, 111, 700, 710, 711, 720 (with roles from `$e`, `$j`, `$4`) |
+| typeOfResource, genre | Leader/06-07, 008, 047, 336, 655 |
+| originInfo | 008, 044, 250, 260, 264, 310, 321, 334 |
+| language | 008/35-37, 041 |
+| physicalDescription | 008, 245 `$h`, 256, 300, 337, 338, 351, 856 `$q` |
+| abstract, tableOfContents, targetAudience | 520, 505, 008/22 and 521 |
+| accessCondition, note | 506, 540; 245 `$c`, 362, and the 5XX notes |
+| subject | 043, 600, 610, 611, 630, 648, 650, 651, 653 |
+| classification | 050, 060, 080, 082, 084, 086 |
+| location | 852, 856 |
+| relatedItem | 490/440, 510, 534, 7XX with `$t`, 730 and 740 with second indicator 2, 760-787, 8XX, 856 with second indicator 2 |
+| identifier | 010, 020, 022, 024, 028, 035, 037, 856 handles |
+| recordInfo | Leader/18, 001, 003, 005, 008/00-05, 040 |
+
+880 fields become parallel elements that share an `altRepGroup` with the
+field they link to. Not mapped: 007, 033, 034, 045, 046, 255, 340, 344, 656,
+662, and 752.
+
+**Round trips**: MARC to MODS and back keeps the mapped fields, but MODS does
+not carry everything. A round trip loses field order; most indicators; the
+subfield boundaries of text the mapping joins into one element, such as a 300
+or a note; trailing ISBD punctuation and the brackets of a general material
+designation; which identifier subfields share a field; and every field the
+mapping does not cover. A second 1XX comes back as a 7XX; in a record without a
+1XX, the first added name whose role is creator comes back as the 1XX; and the
+260 fields of a record come back as one 260.
+
+**Differences from LC's stylesheet**: MRRC writes no empty elements; writes
+the 008 date even when 260 or 264 gives the same date, and 264 with second
+indicator 4 as `copyrightDate`, as the mapping does; writes 086
+classifications, which the stylesheet drops; keeps the last character of a 730
+title; puts each 130 and 240 `$s` in the uniform title once and writes 041
+`$j`, as the mapping does; writes a 100 or 700 with a first indicator other
+than 0, 1, or 3, which the stylesheet drops; writes each 880 of a related item
+as its own `relatedItem`, where the stylesheet nests it in its linked field's;
+and writes a 740 or 856 with second indicator 2 only as a related item. The
+`mrrc::mods` module documentation lists every difference. The conformance tests
+compare MRRC's output with the stylesheet's for the records in
+`tests/data/mods/`, `tests/data/lc-books-2016/`, and
+`tests/data/lc-materials-2016/`.
 
 **Python**:
 ```python
@@ -147,21 +248,6 @@ record = mrrc.mods_to_record(mods_xml)
 records = mrrc.mods_collection_to_records(mods_collection_xml)
 ```
 
-### BIBFRAME
-
-BIBFRAME 2.0 RDF output for linked data applications.
-
-**Python**:
-```python
-from mrrc import marc_to_bibframe, BibframeConfig
-
-config = BibframeConfig()
-config.set_base_uri("http://example.org/")
-rdf_graph = marc_to_bibframe(record, config)
-turtle_str = rdf_graph.serialize("turtle")
-```
-
-See the [BIBFRAME Conversion Guide](../guides/bibframe-conversion.md) for detailed usage.
 
 ## See Also
 

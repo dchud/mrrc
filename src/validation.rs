@@ -77,7 +77,18 @@ impl IndicatorValidation {
             IndicatorValidation::Undefined => "blank or '#'".to_string(),
             IndicatorValidation::Any | IndicatorValidation::Obsolete => "any value".to_string(),
             IndicatorValidation::Values(values) => {
-                let parts: Vec<String> = values.iter().map(|c| format!("'{c}'")).collect();
+                // Blank is stored as both '#' and ' '; name it once.
+                let blank = values.iter().any(|&c| c == '#' || c == ' ');
+                let parts: Vec<String> = blank
+                    .then(|| "blank".to_string())
+                    .into_iter()
+                    .chain(
+                        values
+                            .iter()
+                            .filter(|&&c| c != '#' && c != ' ')
+                            .map(|c| format!("'{c}'")),
+                    )
+                    .collect();
                 match parts.split_last() {
                     None => "<no allowed values>".to_string(),
                     Some((only, [])) => only.clone(),
@@ -88,6 +99,20 @@ impl IndicatorValidation {
             IndicatorValidation::DigitRange { min, max } => format!("digit {min}-{max}"),
         }
     }
+}
+
+/// A [`IndicatorValidation::Values`] rule from a list of allowed values,
+/// where a space stands for blank and accepts both a space and `#`.
+fn values(spec: &str) -> IndicatorValidation {
+    let mut allowed = Vec::with_capacity(spec.len() + 1);
+    for c in spec.chars() {
+        if c == ' ' {
+            allowed.extend([' ', '#']);
+        } else {
+            allowed.push(c);
+        }
+    }
+    IndicatorValidation::Values(allowed)
 }
 
 /// Semantic descriptions for indicator values
@@ -110,236 +135,252 @@ impl IndicatorValidator {
     }
 
     /// Build MARC21 standard indicator validation rules
+    ///
+    /// The values follow the MARC 21 Format for Bibliographic Data. Values
+    /// MARC 21 marks obsolete are not accepted.
     #[allow(clippy::too_many_lines)]
     fn build_standard_rules() -> HashMap<String, IndicatorRules> {
-        let mut rules = HashMap::new();
+        use IndicatorValidation::Undefined;
 
-        // Control fields (010-039): Generally undefined indicators
-        let undefined_undefined = IndicatorRules {
-            tag: String::new(),
-            indicator1: IndicatorValidation::Undefined,
-            indicator2: IndicatorValidation::Undefined,
-        };
+        // Second indicator of 600-655: source of heading or term (0-7)
+        let thesaurus = || IndicatorValidation::DigitRange { min: 0, max: 7 };
+        // Number of nonfiling characters (0-9)
+        let nonfiling = || IndicatorValidation::DigitRange { min: 0, max: 9 };
 
-        for tag in &["010", "020", "024", "028", "030", "035", "037", "040"] {
-            let mut rule = undefined_undefined.clone();
-            rule.tag = (*tag).to_string();
-            rules.insert((*tag).to_string(), rule);
-        }
+        let table: Vec<(&str, IndicatorValidation, IndicatorValidation)> = vec![
+            // 010 - Library of Congress Control Number
+            ("010", Undefined, Undefined),
+            // 020 - International Standard Book Number
+            ("020", Undefined, Undefined),
+            // 024 - Other standard identifier
+            // Ind1: 0=ISRC, 1=UPC, 2=ISMN, 3=EAN, 4=SICI, 7=Source in $2,
+            //       8=Unspecified type of standard number or code
+            // Ind2: #=No information provided, 0=No difference,
+            //       1=Difference (scanned and eye-readable forms)
+            ("024", values("0123478"), values(" 01")),
+            // 028 - Publisher or distributor number
+            // Ind1: 0=Issue number, 1=Matrix number, 2=Plate number,
+            //       3=Other music publisher number, 4=Video recording publisher
+            //       number, 5=Other publisher number, 6=Distributor number
+            // Ind2: 0=No note, no added entry, 1=Note, added entry,
+            //       2=Note, no added entry, 3=No note, added entry
+            ("028", values("0123456"), values("0123")),
+            // 030 - CODEN designation
+            ("030", Undefined, Undefined),
+            // 035 - System control number
+            ("035", Undefined, Undefined),
+            // 037 - Source of acquisition
+            // Ind1: #=Not applicable/No information provided/Earliest,
+            //       2=Intervening, 3=Current/Latest
+            ("037", values(" 23"), Undefined),
+            // 040 - Cataloging source
+            ("040", Undefined, Undefined),
+            // 100 - Main entry -- Personal name
+            // Ind1: 0=Forename, 1=Surname, 3=Family name
+            ("100", values("013"), Undefined),
+            // 110 - Main entry -- Corporate name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("110", values("012"), Undefined),
+            // 111 - Main entry -- Meeting name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("111", values("012"), Undefined),
+            // 130 - Main entry -- Uniform title
+            // Ind1: 0-9=Number of nonfiling characters
+            ("130", nonfiling(), Undefined),
+            // 240 - Uniform title
+            // Ind1: 0=Not printed or displayed, 1=Printed or displayed
+            // Ind2: 0-9=Number of nonfiling characters
+            ("240", values("01"), nonfiling()),
+            // 245 - Title statement
+            // Ind1: 0=No added entry, 1=Added entry
+            // Ind2: 0-9=Number of nonfiling characters
+            ("245", values("01"), nonfiling()),
+            // 260 - Publication, distribution, etc. (imprint)
+            // Ind1: #=Not applicable/No information provided/Earliest
+            //       available publisher, 2=Intervening publisher,
+            //       3=Current/Latest publisher
+            ("260", values(" 23"), Undefined),
+            // 264 - Production, publication, distribution, manufacture, and
+            // copyright notice
+            // Ind1: #=Not applicable/No information provided/Earliest,
+            //       2=Intervening, 3=Current/Latest
+            // Ind2: 0=Production, 1=Publication, 2=Distribution,
+            //       3=Manufacture, 4=Copyright notice date
+            ("264", values(" 23"), values("01234")),
+            // 300 - Physical description
+            ("300", Undefined, Undefined),
+            // 490 - Series statement
+            // Ind1: 0=Series not traced, 1=Series traced
+            ("490", values("01"), Undefined),
+            // 500 - General note
+            ("500", Undefined, Undefined),
+            // 501 - With note
+            ("501", Undefined, Undefined),
+            // 502 - Dissertation note
+            ("502", Undefined, Undefined),
+            // 504 - Bibliography, etc. note
+            ("504", Undefined, Undefined),
+            // 505 - Formatted contents note
+            // Ind1: 0=Contents, 1=Incomplete contents, 2=Partial contents,
+            //       8=No display constant generated
+            // Ind2: #=Basic, 0=Enhanced
+            ("505", values("0128"), values(" 0")),
+            // 506 - Restrictions on access note
+            // Ind1: #=No information provided, 0=No restrictions,
+            //       1=Restrictions apply
+            ("506", values(" 01"), Undefined),
+            // 508 - Creation/production credits note
+            ("508", Undefined, Undefined),
+            // 511 - Participant or performer note
+            // Ind1: 0=No display constant generated, 1=Cast
+            ("511", values("01"), Undefined),
+            // 520 - Summary, etc.
+            // Ind1: #=Summary, 0=Subject, 1=Review, 2=Scope and content,
+            //       3=Abstract, 4=Content advice, 8=No display constant generated
+            ("520", values(" 012348"), Undefined),
+            // 521 - Target audience note
+            // Ind1: #=Audience, 0=Reading grade level, 1=Interest age level,
+            //       2=Interest grade level, 3=Special audience characteristics,
+            //       4=Motivation/interest level, 8=No display constant generated
+            ("521", values(" 012348"), Undefined),
+            // 522 - Geographic coverage note
+            // Ind1: #=Geographic coverage, 8=No display constant generated
+            ("522", values(" 8"), Undefined),
+            // 524 - Preferred citation of described materials note
+            // Ind1: #=Cite as, 8=No display constant generated
+            ("524", values(" 8"), Undefined),
+            // 525 - Supplement note
+            ("525", Undefined, Undefined),
+            // 526 - Study program information note
+            // Ind1: 0=Reading program, 8=No display constant generated
+            ("526", values("08"), Undefined),
+            // 530 - Additional physical form available note
+            ("530", Undefined, Undefined),
+            // 533 - Reproduction note
+            ("533", Undefined, Undefined),
+            // 535 - Location of originals/duplicates note
+            // Ind1: 1=Holder of originals, 2=Holder of duplicates
+            ("535", values("12"), Undefined),
+            // 538 - System details note
+            ("538", Undefined, Undefined),
+            // 541 - Immediate source of acquisition note
+            // Ind1: #=No information provided, 0=Private, 1=Not private
+            ("541", values(" 01"), Undefined),
+            // 546 - Language note
+            ("546", Undefined, Undefined),
+            // 547 - Former title complexity note
+            ("547", Undefined, Undefined),
+            // 550 - Issuing body note
+            ("550", Undefined, Undefined),
+            // 552 - Entity and attribute information note
+            ("552", Undefined, Undefined),
+            // 555 - Cumulative index/finding aids note
+            // Ind1: #=Indexes, 0=Finding aids, 8=No display constant generated
+            ("555", values(" 08"), Undefined),
+            // 556 - Information about documentation note
+            // Ind1: #=Documentation, 8=No display constant generated
+            ("556", values(" 8"), Undefined),
+            // 561 - Ownership and custodial history
+            // Ind1: #=No information provided, 0=Private, 1=Not private
+            ("561", values(" 01"), Undefined),
+            // 562 - Copy and version identification note
+            ("562", Undefined, Undefined),
+            // 563 - Binding information
+            ("563", Undefined, Undefined),
+            // 565 - Case file characteristics note
+            // Ind1: #=File size, 0=Case file characteristics,
+            //       8=No display constant generated
+            ("565", values(" 08"), Undefined),
+            // 567 - Methodology note
+            // Ind1: #=Methodology, 8=No display constant generated
+            ("567", values(" 8"), Undefined),
+            // 580 - Linking entry complexity note
+            ("580", Undefined, Undefined),
+            // 581 - Publications about described materials note
+            // Ind1: #=Publications, 8=No display constant generated
+            ("581", values(" 8"), Undefined),
+            // 583 - Action note
+            // Ind1: #=No information provided, 0=Private, 1=Not private
+            ("583", values(" 01"), Undefined),
+            // 586 - Awards note
+            // Ind1: #=Awards, 8=No display constant generated
+            ("586", values(" 8"), Undefined),
+            // 588 - Source of description note
+            // Ind1: #=No information provided, 0=Source of description,
+            //       1=Latest issue consulted
+            ("588", values(" 01"), Undefined),
+            // 600 - Subject added entry -- Personal name
+            // Ind1: 0=Forename, 1=Surname, 3=Family name
+            // Ind2: 0-7=Source of heading or term
+            ("600", values("013"), thesaurus()),
+            // 610 - Subject added entry -- Corporate name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("610", values("012"), thesaurus()),
+            // 611 - Subject added entry -- Meeting name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("611", values("012"), thesaurus()),
+            // 650 - Subject added entry -- Topical term
+            // Ind1: #=No information provided, 0=No level specified,
+            //       1=Primary, 2=Secondary
+            ("650", values(" 012"), thesaurus()),
+            // 651 - Subject added entry -- Geographic name
+            ("651", Undefined, thesaurus()),
+            // 655 - Index term -- Genre/form
+            // Ind1: #=Basic, 0=Faceted
+            ("655", values(" 0"), thesaurus()),
+            // 700 - Added entry -- Personal name
+            // Ind1: 0=Forename, 1=Surname, 3=Family name
+            // Ind2: #=No information provided, 2=Analytical entry
+            ("700", values("013"), values(" 2")),
+            // 710 - Added entry -- Corporate name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            // Ind2: #=No information provided, 2=Analytical entry
+            ("710", values("012"), values(" 2")),
+            // 711 - Added entry -- Meeting name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            // Ind2: #=No information provided, 2=Analytical entry
+            ("711", values("012"), values(" 2")),
+            // 740 - Added entry -- Uncontrolled related/analytical title
+            // Ind1: 0-9=Number of nonfiling characters
+            // Ind2: #=No information provided, 2=Analytical entry
+            ("740", nonfiling(), values(" 2")),
+            // 800 - Series added entry -- Personal name
+            // Ind1: 0=Forename, 1=Surname, 3=Family name
+            ("800", values("013"), Undefined),
+            // 810 - Series added entry -- Corporate name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("810", values("012"), Undefined),
+            // 811 - Series added entry -- Meeting name
+            // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+            ("811", values("012"), Undefined),
+            // 830 - Series added entry -- Uniform title
+            // Ind2: 0-9=Number of nonfiling characters
+            ("830", Undefined, nonfiling()),
+            // 856 - Electronic location and access
+            // Ind1: #=No information provided, 0=Email, 1=FTP,
+            //       2=Remote login (Telnet), 3=Dial-up, 4=HTTP,
+            //       7=Method specified in $2
+            // Ind2: #=No information provided, 0=Resource,
+            //       1=Version of resource, 2=Related resource,
+            //       3=Component part(s) of resource,
+            //       4=Version of component part(s) of resource,
+            //       8=No display constant generated
+            ("856", values(" 012347"), values(" 012348")),
+        ];
 
-        // 100 - Main entry -- Personal name
-        // Ind1: 0=Forename, 1=Surname, 3=Family name
-        // Ind2: undefined (obsolete, was 0-2)
-        rules.insert(
-            "100".to_string(),
-            IndicatorRules {
-                tag: "100".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '3']),
-                indicator2: IndicatorValidation::Undefined,
-            },
-        );
-
-        // 110 - Main entry -- Corporate name
-        // Ind1: 1=Jurisdiction, 2=Name in direct order
-        // Ind2: undefined
-        rules.insert(
-            "110".to_string(),
-            IndicatorRules {
-                tag: "110".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['1', '2']),
-                indicator2: IndicatorValidation::Undefined,
-            },
-        );
-
-        // 111 - Main entry -- Meeting name
-        // Ind1: 0=Inverted name, 1=Jurisdiction, 2=Name in direct order
-        // Ind2: undefined
-        rules.insert(
-            "111".to_string(),
-            IndicatorRules {
-                tag: "111".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '2']),
-                indicator2: IndicatorValidation::Undefined,
-            },
-        );
-
-        // 130 - Main entry -- Uniform title
-        // Ind1: 0-9 = nonfiling characters
-        // Ind2: undefined (obsolete)
-        rules.insert(
-            "130".to_string(),
-            IndicatorRules {
-                tag: "130".to_string(),
-                indicator1: IndicatorValidation::DigitRange { min: 0, max: 9 },
-                indicator2: IndicatorValidation::Undefined,
-            },
-        );
-
-        // 240 - Uniform title
-        // Ind1: 0=Not printed, 1=Printed
-        // Ind2: 0-9 = nonfiling characters
-        rules.insert(
-            "240".to_string(),
-            IndicatorRules {
-                tag: "240".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1']),
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 9 },
-            },
-        );
-
-        // 245 - Title statement
-        // Ind1: 0=No title added entry, 1=Title added entry
-        // Ind2: 0-9 = nonfiling characters
-        rules.insert(
-            "245".to_string(),
-            IndicatorRules {
-                tag: "245".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1']),
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 9 },
-            },
-        );
-
-        // 490 - Series statement
-        // Ind1: 0=Not traced, 1=Traced
-        // Ind2: undefined
-        rules.insert(
-            "490".to_string(),
-            IndicatorRules {
-                tag: "490".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1']),
-                indicator2: IndicatorValidation::Undefined,
-            },
-        );
-
-        // 5XX - Notes (generally undefined)
-        for tag in &[
-            "500", "501", "502", "504", "505", "506", "508", "511", "520", "521", "522", "524",
-            "525", "526", "530", "533", "535", "538", "541", "546", "547", "550", "552", "555",
-            "556", "561", "562", "563", "565", "567", "570", "580", "581", "583", "586", "588",
-        ] {
-            let mut rule = undefined_undefined.clone();
-            rule.tag = (*tag).to_string();
-            rules.insert((*tag).to_string(), rule);
-        }
-
-        // 600 - Subject added entry -- Personal name
-        // Ind1: 0=Forename, 1=Surname, 3=Family name
-        // Ind2: 0=LCSH, 1=LCSH, 2=mesh, 3=nal, 4=source not specified, 5=Canadian subjects, 6=rvm, 7=Source in $2
-        rules.insert(
-            "600".to_string(),
-            IndicatorRules {
-                tag: "600".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '3']),
-                indicator2: IndicatorValidation::Values(vec![
-                    '0', '1', '2', '3', '4', '5', '6', '7',
-                ]),
-            },
-        );
-
-        // 610 - Subject added entry -- Corporate name
-        // Ind1: 1=Jurisdiction, 2=Name in direct order
-        // Ind2: 0-7 = thesaurus
-        rules.insert(
-            "610".to_string(),
-            IndicatorRules {
-                tag: "610".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['1', '2']),
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 7 },
-            },
-        );
-
-        // 611 - Subject added entry -- Meeting name
-        // Ind1: 0=Inverted name, 1=Jurisdiction, 2=Name in direct order
-        // Ind2: 0-7 = thesaurus
-        rules.insert(
-            "611".to_string(),
-            IndicatorRules {
-                tag: "611".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '2']),
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 7 },
-            },
-        );
-
-        // 650 - Subject added entry -- Topical term
-        // Ind1: undefined
-        // Ind2: 0-7 = thesaurus
-        rules.insert(
-            "650".to_string(),
-            IndicatorRules {
-                tag: "650".to_string(),
-                indicator1: IndicatorValidation::Undefined,
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 7 },
-            },
-        );
-
-        // 651 - Subject added entry -- Geographic name
-        // Ind1: undefined
-        // Ind2: 0-7 = thesaurus
-        rules.insert(
-            "651".to_string(),
-            IndicatorRules {
-                tag: "651".to_string(),
-                indicator1: IndicatorValidation::Undefined,
-                indicator2: IndicatorValidation::DigitRange { min: 0, max: 7 },
-            },
-        );
-
-        // 700 - Added entry -- Personal name
-        // Ind1: 0=Forename, 1=Surname, 3=Family name
-        // Ind2: #=No info, 2=Analytical entry
-        rules.insert(
-            "700".to_string(),
-            IndicatorRules {
-                tag: "700".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '3']),
-                indicator2: IndicatorValidation::Values(vec!['#', ' ', '2']),
-            },
-        );
-
-        // 710 - Added entry -- Corporate name
-        // Ind1: 1=Jurisdiction, 2=Name in direct order
-        // Ind2: #=No info, 2=Analytical entry
-        rules.insert(
-            "710".to_string(),
-            IndicatorRules {
-                tag: "710".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['1', '2']),
-                indicator2: IndicatorValidation::Values(vec!['#', ' ', '2']),
-            },
-        );
-
-        // 711 - Added entry -- Meeting name
-        // Ind1: 0=Inverted, 1=Jurisdiction, 2=Name in direct order
-        // Ind2: #=No info, 2=Analytical entry
-        rules.insert(
-            "711".to_string(),
-            IndicatorRules {
-                tag: "711".to_string(),
-                indicator1: IndicatorValidation::Values(vec!['0', '1', '2']),
-                indicator2: IndicatorValidation::Values(vec!['#', ' ', '2']),
-            },
-        );
-
-        // 740 - Added entry -- Uncontrolled related/analytical title
-        // Ind1: 0-9 = nonfiling characters
-        // Ind2: #=No info, 2=Analytical entry
-        rules.insert(
-            "740".to_string(),
-            IndicatorRules {
-                tag: "740".to_string(),
-                indicator1: IndicatorValidation::DigitRange { min: 0, max: 9 },
-                indicator2: IndicatorValidation::Values(vec!['#', ' ', '2']),
-            },
-        );
-
-        // 8XX - Added entries and notes for series, related works, etc
-        for tag in &["800", "810", "811", "830", "840", "856"] {
-            let mut rule = undefined_undefined.clone();
-            rule.tag = (*tag).to_string();
-            rules.insert((*tag).to_string(), rule);
-        }
-
-        rules
+        table
+            .into_iter()
+            .map(|(tag, indicator1, indicator2)| {
+                (
+                    tag.to_string(),
+                    IndicatorRules {
+                        tag: tag.to_string(),
+                        indicator1,
+                        indicator2,
+                    },
+                )
+            })
+            .collect()
     }
 
     /// Validate a field's indicators
@@ -360,14 +401,18 @@ impl IndicatorValidator {
         if let Some(rules) = self.rules.get(tag) {
             if !rules.indicator1.is_valid(indicator1) {
                 return Err(MarcError::invalid_field_msg(format!(
-                    "Invalid indicator1 '{}' for field {}: expected {:?}",
-                    indicator1, tag, rules.indicator1
+                    "Invalid indicator1 '{}' for field {}: expected {}",
+                    indicator1,
+                    tag,
+                    rules.indicator1.expected_human()
                 )));
             }
             if !rules.indicator2.is_valid(indicator2) {
                 return Err(MarcError::invalid_field_msg(format!(
-                    "Invalid indicator2 '{}' for field {}: expected {:?}",
-                    indicator2, tag, rules.indicator2
+                    "Invalid indicator2 '{}' for field {}: expected {}",
+                    indicator2,
+                    tag,
+                    rules.indicator2.expected_human()
                 )));
             }
         }
@@ -391,6 +436,7 @@ impl IndicatorValidator {
 
         // 110 - Main entry -- Corporate name
         let mut ind1 = HashMap::new();
+        ind1.insert('0', "Inverted name".to_string());
         ind1.insert('1', "Jurisdiction".to_string());
         ind1.insert('2', "Name in direct order".to_string());
         let ind2 = HashMap::new(); // undefined
@@ -411,8 +457,8 @@ impl IndicatorValidator {
 
         // 240 - Uniform title
         let mut ind1 = HashMap::new();
-        ind1.insert('0', "Not printed".to_string());
-        ind1.insert('1', "Printed".to_string());
+        ind1.insert('0', "Not printed or displayed".to_string());
+        ind1.insert('1', "Printed or displayed".to_string());
         // Ind2: 0-9 = nonfiling characters
         semantics.insert("240".to_string(), (ind1, HashMap::new()));
 
@@ -437,7 +483,10 @@ impl IndicatorValidator {
         ind1.insert('3', "Family name".to_string());
         let mut ind2 = HashMap::new();
         ind2.insert('0', "LCSH".to_string());
-        ind2.insert('1', "LCSH (conflict)".to_string());
+        ind2.insert(
+            '1',
+            "LC Children's and Young Adults' Subject Headings".to_string(),
+        );
         ind2.insert('2', "MeSH".to_string());
         ind2.insert('3', "NAL".to_string());
         ind2.insert('4', "Source not specified".to_string());
@@ -448,11 +497,15 @@ impl IndicatorValidator {
 
         // 610 - Subject added entry -- Corporate name
         let mut ind1 = HashMap::new();
+        ind1.insert('0', "Inverted name".to_string());
         ind1.insert('1', "Jurisdiction".to_string());
         ind1.insert('2', "Name in direct order".to_string());
         let mut ind2 = HashMap::new();
         ind2.insert('0', "LCSH".to_string());
-        ind2.insert('1', "LCSH (conflict)".to_string());
+        ind2.insert(
+            '1',
+            "LC Children's and Young Adults' Subject Headings".to_string(),
+        );
         ind2.insert('2', "MeSH".to_string());
         ind2.insert('3', "NAL".to_string());
         ind2.insert('4', "Source not specified".to_string());
@@ -468,7 +521,10 @@ impl IndicatorValidator {
         ind1.insert('2', "Name in direct order".to_string());
         let mut ind2 = HashMap::new();
         ind2.insert('0', "LCSH".to_string());
-        ind2.insert('1', "LCSH (conflict)".to_string());
+        ind2.insert(
+            '1',
+            "LC Children's and Young Adults' Subject Headings".to_string(),
+        );
         ind2.insert('2', "MeSH".to_string());
         ind2.insert('3', "NAL".to_string());
         ind2.insert('4', "Source not specified".to_string());
@@ -478,10 +534,18 @@ impl IndicatorValidator {
         semantics.insert("611".to_string(), (ind1, ind2));
 
         // 650 - Subject added entry -- Topical term
-        let ind1 = HashMap::new(); // undefined
+        let mut ind1 = HashMap::new();
+        ind1.insert('#', "No information provided".to_string());
+        ind1.insert(' ', "No information provided".to_string());
+        ind1.insert('0', "No level specified".to_string());
+        ind1.insert('1', "Primary".to_string());
+        ind1.insert('2', "Secondary".to_string());
         let mut ind2 = HashMap::new();
         ind2.insert('0', "LCSH".to_string());
-        ind2.insert('1', "LCSH (conflict)".to_string());
+        ind2.insert(
+            '1',
+            "LC Children's and Young Adults' Subject Headings".to_string(),
+        );
         ind2.insert('2', "MeSH".to_string());
         ind2.insert('3', "NAL".to_string());
         ind2.insert('4', "Source not specified".to_string());
@@ -494,7 +558,10 @@ impl IndicatorValidator {
         let ind1 = HashMap::new(); // undefined
         let mut ind2 = HashMap::new();
         ind2.insert('0', "LCSH".to_string());
-        ind2.insert('1', "LCSH (conflict)".to_string());
+        ind2.insert(
+            '1',
+            "LC Children's and Young Adults' Subject Headings".to_string(),
+        );
         ind2.insert('2', "MeSH".to_string());
         ind2.insert('3', "NAL".to_string());
         ind2.insert('4', "Source not specified".to_string());
@@ -509,37 +576,38 @@ impl IndicatorValidator {
         ind1.insert('1', "Surname".to_string());
         ind1.insert('3', "Family name".to_string());
         let mut ind2 = HashMap::new();
-        ind2.insert('#', "No additional information".to_string());
-        ind2.insert(' ', "No additional information".to_string());
+        ind2.insert('#', "No information provided".to_string());
+        ind2.insert(' ', "No information provided".to_string());
         ind2.insert('2', "Analytical entry".to_string());
         semantics.insert("700".to_string(), (ind1, ind2));
 
         // 710 - Added entry -- Corporate name
         let mut ind1 = HashMap::new();
+        ind1.insert('0', "Inverted name".to_string());
         ind1.insert('1', "Jurisdiction".to_string());
         ind1.insert('2', "Name in direct order".to_string());
         let mut ind2 = HashMap::new();
-        ind2.insert('#', "No additional information".to_string());
-        ind2.insert(' ', "No additional information".to_string());
+        ind2.insert('#', "No information provided".to_string());
+        ind2.insert(' ', "No information provided".to_string());
         ind2.insert('2', "Analytical entry".to_string());
         semantics.insert("710".to_string(), (ind1, ind2));
 
         // 711 - Added entry -- Meeting name
         let mut ind1 = HashMap::new();
-        ind1.insert('0', "Inverted".to_string());
+        ind1.insert('0', "Inverted name".to_string());
         ind1.insert('1', "Jurisdiction".to_string());
         ind1.insert('2', "Name in direct order".to_string());
         let mut ind2 = HashMap::new();
-        ind2.insert('#', "No additional information".to_string());
-        ind2.insert(' ', "No additional information".to_string());
+        ind2.insert('#', "No information provided".to_string());
+        ind2.insert(' ', "No information provided".to_string());
         ind2.insert('2', "Analytical entry".to_string());
         semantics.insert("711".to_string(), (ind1, ind2));
 
         // 740 - Added entry -- Uncontrolled related/analytical title
         // Ind1: 0-9 = nonfiling characters
         let mut ind2 = HashMap::new();
-        ind2.insert('#', "No additional information".to_string());
-        ind2.insert(' ', "No additional information".to_string());
+        ind2.insert('#', "No information provided".to_string());
+        ind2.insert(' ', "No information provided".to_string());
         ind2.insert('2', "Analytical entry".to_string());
         semantics.insert("740".to_string(), (HashMap::new(), ind2));
 
@@ -671,8 +739,30 @@ mod tests {
         assert!(validator.validate_indicators("650", '#', '0').is_ok());
         assert!(validator.validate_indicators("650", ' ', '7').is_ok());
         assert!(validator.validate_indicators("650", '#', '2').is_ok()); // Valid 0-7 range
-        assert!(validator.validate_indicators("650", '0', '0').is_err()); // Invalid ind1
+        // Ind1: 0=No level specified, 1=Primary, 2=Secondary
+        assert!(validator.validate_indicators("650", '0', '0').is_ok());
+        assert!(validator.validate_indicators("650", '1', '0').is_ok());
+        assert!(validator.validate_indicators("650", '2', '0').is_ok());
+        assert!(validator.validate_indicators("650", '3', '0').is_err()); // Invalid ind1
         assert!(validator.validate_indicators("650", '#', '8').is_err()); // Invalid ind2 (out of range)
+    }
+
+    #[test]
+    fn test_values_blank_accepts_hash_and_space() {
+        let validation = values(" 01");
+        assert!(validation.is_valid('#'));
+        assert!(validation.is_valid(' '));
+        assert!(validation.is_valid('0'));
+        assert!(validation.is_valid('1'));
+        assert!(!validation.is_valid('2'));
+    }
+
+    #[test]
+    fn test_expected_human_names_blank_once() {
+        assert_eq!(values(" 01").expected_human(), "blank, '0', or '1'");
+        assert_eq!(values(" 2").expected_human(), "blank or '2'");
+        assert_eq!(values("01").expected_human(), "'0' or '1'");
+        assert_eq!(values("013").expected_human(), "'0', '1', or '3'");
     }
 
     #[test]
@@ -732,7 +822,15 @@ mod tests {
             validator.get_indicator_meaning("650", 2, '7'),
             Some("Source in $2".to_string())
         );
-        assert_eq!(validator.get_indicator_meaning("650", 1, '0'), None); // Ind1 undefined
+        assert_eq!(
+            validator.get_indicator_meaning("650", 1, '0'),
+            Some("No level specified".to_string())
+        );
+        assert_eq!(
+            validator.get_indicator_meaning("650", 1, '1'),
+            Some("Primary".to_string())
+        );
+        assert_eq!(validator.get_indicator_meaning("651", 1, '0'), None); // Ind1 undefined
     }
 
     #[test]

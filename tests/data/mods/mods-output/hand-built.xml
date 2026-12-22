@@ -1,0 +1,703 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modsCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.loc.gov/mods/v3" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-8.xsd">
+  <mods version="3.8">
+    <titleInfo>
+      <title>Title</title>
+      <partNumber>Part 2</partNumber>
+      <partName>The sequel</partName>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="1">
+      <title>Works</title>
+    </titleInfo>
+    <name type="personal" usage="primary" nameTitleGroup="1">
+      <namePart>Smith, John,</namePart>
+      <namePart type="date">1900-1980</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="lcgft">Novels.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2020</dateIssued>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <note type="statement of responsibility">John Smith.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Lincoln, Abraham,</namePart>
+        <namePart type="date">1809-1865</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Cats</topic>
+      <topic>History</topic>
+    </subject>
+    <recordInfo>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-probe</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">The  </nonSort>
+      <title>collected papers</title>
+      <subTitle>a subtitle</subTitle>
+    </titleInfo>
+    <titleInfo type="abbreviated">
+      <title>Abbrev. title</title>
+    </titleInfo>
+    <titleInfo type="translated">
+      <title>Collected papers</title>
+    </titleInfo>
+    <titleInfo type="alternative" displayLabel="Cover title:">
+      <title>Papers</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Another work</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Variant title</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Bible. Authorized</title>
+      <partName>Psalms. English</partName>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Beowulf</title>
+    </titleInfo>
+    <titleInfo type="translated" lang="fre">
+      <title>Translated title</title>
+    </titleInfo>
+    <name type="corporate">
+      <namePart>United States.</namePart>
+      <namePart>Congress.</namePart>
+      <role>
+        <roleTerm type="text">author</roleTerm>
+      </role>
+      <role>
+        <roleTerm authority="marcrelator" type="code">aut</roleTerm>
+      </role>
+    </name>
+    <name type="personal" valueURI="http://id.loc.gov/authorities/names/n00000001">
+      <namePart>Roe, Jane,</namePart>
+      <namePart type="date">1950-</namePart>
+      <role>
+        <roleTerm type="text">editor</roleTerm>
+      </role>
+    </name>
+    <name type="family">
+      <namePart>Adams family.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Library of Congress.</namePart>
+      <namePart>Manuscript Division.</namePart>
+    </name>
+    <name type="conference">
+      <namePart>Conference on Things (2nd : 2018 : Paris, France)</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Doe, Richard.</namePart>
+      <role>
+        <roleTerm type="text">illustrator</roleTerm>
+      </role>
+    </name>
+    <name>
+      <namePart>Example Society.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">enk</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2019</dateIssued>
+      <copyrightDate encoding="marc">2018</copyrightDate>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <note type="statement of responsibility">edited by Jane Roe.</note>
+    <relatedItem>
+      <titleInfo>
+        <title>Republic. English</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Plato.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Another work</title>
+      </titleInfo>
+    </relatedItem>
+    <recordInfo>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-names</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Origins</title>
+    </titleInfo>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="rdacontent">text</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">fr</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <issuance>single unit</issuance>
+      <place>
+        <placeTerm type="text">Paris</placeTerm>
+      </place>
+      <agent>
+        <namePart>Gallimard</namePart>
+      </agent>
+      <agent>
+        <namePart>Imprimerie</namePart>
+      </agent>
+      <role>
+        <roleTerm>manufacturer</roleTerm>
+      </role>
+      <dateIssued>2020</dateIssued>
+      <dateCreated>2021)</dateCreated>
+      <edition>2nd edition.</edition>
+      <frequency>Annual, 2020-</frequency>
+      <frequency>Monthly, 1990-2019</frequency>
+    </originInfo>
+    <originInfo eventType="production">
+      <place>
+        <placeTerm type="text">Lyon :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Producer,</namePart>
+      </agent>
+      <dateOther type="production">2019.</dateOther>
+      <issuance>single unit</issuance>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">Paris :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Publisher,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>2020.</dateIssued>
+      <issuance>single unit</issuance>
+    </originInfo>
+    <originInfo eventType="distribution">
+      <place>
+        <placeTerm type="text">London :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Distributor,</namePart>
+        <role>
+          <roleTerm>distributor</roleTerm>
+        </role>
+      </agent>
+      <dateOther type="distribution">2020.</dateOther>
+      <issuance>single unit</issuance>
+    </originInfo>
+    <originInfo eventType="manufacture">
+      <place>
+        <placeTerm type="text">Berlin :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Printer,</namePart>
+        <role>
+          <roleTerm>manufacturer</roleTerm>
+        </role>
+      </agent>
+      <dateOther type="manufacture">2020.</dateOther>
+      <issuance>single unit</issuance>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">fre</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form authority="gmd">electronic resource</form>
+      <form>Computer data.</form>
+      <form type="media" authority="rdamedia">computer</form>
+      <form type="carrier" authority="rdacarrier">online resource</form>
+      <extent>1 online resource (300 pages) : illustrations ; 24 cm + 1 map.</extent>
+      <note type="arrangement">Records: Organized in three series. Arranged by date.</note>
+    </physicalDescription>
+    <targetAudience authority="marctarget">general</targetAudience>
+    <note type="statement of responsibility">by nobody.</note>
+    <recordInfo>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-origin</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Notes</title>
+    </titleInfo>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">xxu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2020</dateIssued>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <abstract xmlns:xlink="http://www.w3.org/1999/xlink" type="Abstract" xlink:href="http://example.org/abstract">An abstract.</abstract>
+    <tableOfContents type="Contents">Part one -- Part two.</tableOfContents>
+    <targetAudience displayLabel="Interest age level">Ages 9-12.</targetAudience>
+    <accessCondition type="restriction on access" valueURI="http://example.org/rights">Restricted.</accessCondition>
+    <accessCondition type="use and reproduction">Use freely.</accessCondition>
+    <note>General note.</note>
+    <note type="thesis">Thesis (Ph.D.)--Somewhere, 2019.</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <note type="creation/production credits">Note 508.</note>
+    <note type="performers">Note 511.</note>
+    <note type="numbering">Note 515.</note>
+    <note type="venue">Note 518.</note>
+    <note type="preferred citation">Note 524.</note>
+    <note type="additional physical form">Note 530.</note>
+    <note type="reproduction">Note 533.</note>
+    <note type="original location">Note 535.</note>
+    <note type="funding">Note 536.</note>
+    <note type="system details">Note 538.</note>
+    <note type="acquisition">Note 541.</note>
+    <note type="biographical/historical">Note 545.</note>
+    <note type="language">In French.</note>
+    <note type="ownership">Note 561.</note>
+    <note type="version identification">Note 562.</note>
+    <note type="publications">Note 581.</note>
+    <note type="action">Note 583.</note>
+    <note type="exhibitions">Note 585.</note>
+    <note>Description based on print version.</note>
+    <note>Source of title.</note>
+    <note>Note 501.</note>
+    <note>Note 507.</note>
+    <note>Note 513.</note>
+    <note>Note 514.</note>
+    <note>Note 522.</note>
+    <note>Note 525.</note>
+    <note>Note 526.</note>
+    <note>Note 544.</note>
+    <note>Note 547.</note>
+    <note>Note 550.</note>
+    <note>Note 552.</note>
+    <note>Note 555.</note>
+    <note>Note 556.</note>
+    <note>Note 565.</note>
+    <note>Note 567.</note>
+    <note>Note 580.</note>
+    <note>Note 584.</note>
+    <note>Note 586.</note>
+    <relatedItem type="original">
+      <name>
+        <namePart>Note 534.</namePart>
+      </name>
+    </relatedItem>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-notes</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Identifiers</title>
+    </titleInfo>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="Library of Congress Subject Headings">Detective and mystery fiction.</genre>
+    <genre authority="Source not specified">Handbooks.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">xxu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2020</dateIssued>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">fre</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <subject>
+      <geographicCode authority="marcgac">n-us---</geographicCode>
+      <geographicCode authority="marcgac">e-fr---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Adams family.</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>United Nations</namePart>
+      </name>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="conference">
+        <namePart>Olympic Games (2020 : Tokyo, Japan)</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <titleInfo>
+        <title>Bible</title>
+      </titleInfo>
+      <topic>Criticism, interpretation, etc</topic>
+    </subject>
+    <subject authority="fast">
+      <temporal>1900-1999</temporal>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Computer programming</topic>
+      <geographic>United States</geographic>
+      <temporal>21st century</temporal>
+      <genre>Handbooks, manuals, etc</genre>
+    </subject>
+    <subject authority="mesh">
+      <topic>Programming Languages</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Paris (France)</geographic>
+      <topic>Description and travel</topic>
+    </subject>
+    <subject>
+      <topic>rust</topic>
+      <topic>systems</topic>
+    </subject>
+    <classification authority="lcc">QA76.73.R87 S65 2020</classification>
+    <classification authority="lcc">QA76.6</classification>
+    <classification authority="nlm">WA 100</classification>
+    <classification authority="udc">004.43</classification>
+    <classification authority="ddc" edition="23">005.13/3</classification>
+    <classification authority="rvk">ST 250</classification>
+    <location>
+      <url displayLabel="electronic resource" usage="primary display">http://hdl.loc.gov/loc.gdc/example.01</url>
+    </location>
+    <identifier type="isbn">9780000000002</identifier>
+    <identifier type="isbn" invalid="yes">9780000000019</identifier>
+    <identifier type="isrc">USRC17607839</identifier>
+    <identifier type="ismn">M571100511</identifier>
+    <identifier type="sici">0000-0000(2020)1:1&lt;1:T&gt;2.0.CO;2-X</identifier>
+    <identifier type="doi">10.1000/xyz</identifier>
+    <identifier>Unspecified 123</identifier>
+    <identifier type="issn">1234-5679</identifier>
+    <identifier type="issn" invalid="yes">1234-5671</identifier>
+    <identifier type="issn" invalid="yes">1234-5670</identifier>
+    <identifier type="issn-l">1234-5679</identifier>
+    <identifier type="lccn">2020000001</identifier>
+    <identifier type="lccn" invalid="yes">2019000001</identifier>
+    <identifier type="issue number">ABC-123 Label</identifier>
+    <identifier type="oclc">12345678</identifier>
+    <identifier type="stock number">STOCK-1 Supplier</identifier>
+    <identifier type="hdl">hdl:loc.gdc/example.01</identifier>
+    <identifier type="upc">012345678905</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <descriptionStandard>rda</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-identifiers</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Related</title>
+    </titleInfo>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">periodical</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">xxu</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1990</dateIssued>
+      <dateIssued encoding="marc" point="end">9999</dateIssued>
+      <issuance>serial</issuance>
+      <frequency authority="marcfrequency">Monthly</frequency>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <internetMediaType>application/pdf</internetMediaType>
+    </physicalDescription>
+    <location>
+      <physicalLocation>DLC Main</physicalLocation>
+      <shelfLocator>QA76 .S65</shelfLocator>
+    </location>
+    <location>
+      <url displayLabel="electronic resource" usage="primary display" note="Full text">http://example.org/item</url>
+    </location>
+    <location>
+      <url displayLabel="Version">http://example.org/version</url>
+    </location>
+    <location>
+      <url displayLabel="Table of contents">http://example.org/toc</url>
+    </location>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Untraced series</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="isReferencedBy">
+      <titleInfo>
+        <title>Index Medicus,</title>
+      </titleInfo>
+      <part>
+        <detail type="part">
+          <number>v. 1, p. 2</number>
+        </detail>
+      </part>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Main series</title>
+      </titleInfo>
+      <identifier type="issn">1111-1111</identifier>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Subseries</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="otherVersion">
+      <titleInfo>
+        <title>Original language</title>
+      </titleInfo>
+      <identifier type="local">(DLC)12345</identifier>
+    </relatedItem>
+    <relatedItem type="otherVersion">
+      <titleInfo>
+        <title>Translation</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Supplement</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="host">
+      <titleInfo>
+        <title>Parent of supplement</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="host">
+      <titleInfo>
+        <title>Host journal</title>
+      </titleInfo>
+      <part>
+        <text>Vol. 2, no. 3</text>
+      </part>
+      <part>
+        <detail level="1">
+          <number>2</number>
+        </detail>
+        <detail level="2">
+          <number>3</number>
+        </detail>
+        <detail level="3">
+          <number/>
+        </detail>
+        <extent unit="page">
+          <start>45</start>
+        </extent>
+      </part>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Constituent unit</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="otherVersion">
+      <titleInfo>
+        <title>Other edition</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="otherFormat" otherType="Online version:" displayLabel="Online version:">
+      <titleInfo>
+        <title>Related online</title>
+      </titleInfo>
+      <identifier type="isbn">9780000000026</identifier>
+    </relatedItem>
+    <relatedItem>
+      <titleInfo>
+        <title>Issued with</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="preceding">
+      <titleInfo>
+        <title>Earlier title</title>
+      </titleInfo>
+      <identifier type="issn">2222-2222</identifier>
+    </relatedItem>
+    <relatedItem type="succeeding">
+      <titleInfo>
+        <title>Later title</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="original">
+      <titleInfo>
+        <title>Data source</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem>
+      <titleInfo>
+        <title>Other relationship</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Works</title>
+        <partNumber>1</partNumber>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Smith, John.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Reports</title>
+        <partNumber>2</partNumber>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>Example Society.</namePart>
+        <namePart/>
+      </name>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Proceedings</title>
+        <partNumber>3</partNumber>
+      </titleInfo>
+      <name type="conference">
+        <namePart>Symposium.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Series title</title>
+        <partNumber>v. 3</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem>
+      <location>
+        <url displayLabel="Table of contents">http://example.org/toc</url>
+      </location>
+    </relatedItem>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-related</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Voina i mir</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="Cyrl">
+      <title>Война и мир</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Tolstoy, Leo,</namePart>
+      <namePart type="date">1828-1910</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="Cyrl">
+      <namePart>Толстой, Лев,</namePart>
+      <namePart type="date">1828-1910</namePart>
+    </name>
+    <name type="personal" altRepGroup="04" script="Latn">
+      <namePart>Pushkin, Aleksandr,</namePart>
+      <namePart type="date">1799-1837</namePart>
+    </name>
+    <name type="personal" altRepGroup="04" script="Cyrl">
+      <namePart>Пушкин, Александр,</namePart>
+      <namePart type="date">1799-1837</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ru</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Moskva</placeTerm>
+      </place>
+      <agent>
+        <namePart>Nauka</namePart>
+      </agent>
+      <dateIssued>2001</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Cyrl">
+      <place>
+        <placeTerm type="code" authority="marccountry">ru</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Москва</placeTerm>
+      </place>
+      <agent>
+        <namePart>Наука</namePart>
+      </agent>
+      <dateIssued>2001</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">rus</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">L. Tolstoi.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="Cyrl">Л. Толстой.</note>
+    <note script="Cyrl">Примечание.</note>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordCreationDate encoding="marc">240102</recordCreationDate>
+      <recordIdentifier source="XxU">hb-scripts</recordIdentifier>
+      <recordChangeDate encoding="iso8601">20240102T030405.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+</modsCollection>

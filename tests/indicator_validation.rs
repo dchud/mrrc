@@ -31,20 +31,24 @@ fn test_validate_personal_names() {
 fn test_validate_corporate_names() {
     let validator = IndicatorValidator::new();
 
-    // 110 - Main entry -- Corporate name
+    // 110 - Main entry -- Corporate name (ind1 0 = inverted name)
+    assert!(validator.validate_indicators("110", '0', ' ').is_ok());
     assert!(validator.validate_indicators("110", '1', '#').is_ok());
     assert!(validator.validate_indicators("110", '2', ' ').is_ok());
-    assert!(validator.validate_indicators("110", '0', '#').is_err());
+    assert!(validator.validate_indicators("110", '3', '#').is_err());
 
     // 610 - Subject added entry -- Corporate name
+    assert!(validator.validate_indicators("610", '0', '0').is_ok());
     assert!(validator.validate_indicators("610", '1', '0').is_ok());
     assert!(validator.validate_indicators("610", '2', '7').is_ok());
-    assert!(validator.validate_indicators("610", '0', '0').is_err()); // ind1 invalid
+    assert!(validator.validate_indicators("610", '3', '0').is_err()); // ind1 invalid
 
     // 710 - Added entry -- Corporate name
+    assert!(validator.validate_indicators("710", '0', ' ').is_ok());
     assert!(validator.validate_indicators("710", '1', '#').is_ok());
     assert!(validator.validate_indicators("710", '2', ' ').is_ok());
     assert!(validator.validate_indicators("710", '2', '2').is_ok());
+    assert!(validator.validate_indicators("710", '3', ' ').is_err()); // ind1 invalid
 }
 
 #[test]
@@ -98,9 +102,13 @@ fn test_validate_topical_subjects() {
     let validator = IndicatorValidator::new();
 
     // 650 - Subject added entry -- Topical term
+    // Ind1: blank, 0=No level specified, 1=Primary, 2=Secondary
     assert!(validator.validate_indicators("650", '#', '0').is_ok());
     assert!(validator.validate_indicators("650", ' ', '7').is_ok());
-    assert!(validator.validate_indicators("650", '0', '0').is_err()); // ind1 must be undefined
+    assert!(validator.validate_indicators("650", '0', '0').is_ok());
+    assert!(validator.validate_indicators("650", '1', '0').is_ok());
+    assert!(validator.validate_indicators("650", '2', '7').is_ok());
+    assert!(validator.validate_indicators("650", '3', '0').is_err()); // ind1 invalid
 
     // 651 - Subject added entry -- Geographic name
     assert!(validator.validate_indicators("651", '#', '0').is_ok());
@@ -245,7 +253,7 @@ fn test_semantic_meanings_subject_fields() {
     // 651 - Subject -- Geographic name (ind2 = thesaurus)
     assert_eq!(
         validator.get_indicator_meaning("651", 2, '1'),
-        Some("LCSH (conflict)".to_string())
+        Some("LC Children's and Young Adults' Subject Headings".to_string())
     );
     assert_eq!(
         validator.get_indicator_meaning("651", 2, '4'),
@@ -264,11 +272,11 @@ fn test_semantic_meanings_added_entries() {
     );
     assert_eq!(
         validator.get_indicator_meaning("700", 2, '#'),
-        Some("No additional information".to_string())
+        Some("No information provided".to_string())
     );
     assert_eq!(
         validator.get_indicator_meaning("700", 2, ' '),
-        Some("No additional information".to_string())
+        Some("No information provided".to_string())
     );
     assert_eq!(
         validator.get_indicator_meaning("700", 2, '2'),
@@ -282,13 +290,13 @@ fn test_semantic_meanings_added_entries() {
     );
     assert_eq!(
         validator.get_indicator_meaning("710", 2, '#'),
-        Some("No additional information".to_string())
+        Some("No information provided".to_string())
     );
 
     // 711 - Added entry -- Meeting name (ind2 = type)
     assert_eq!(
         validator.get_indicator_meaning("711", 1, '0'),
-        Some("Inverted".to_string())
+        Some("Inverted name".to_string())
     );
     assert_eq!(
         validator.get_indicator_meaning("711", 2, '2'),
@@ -361,7 +369,7 @@ fn test_no_meanings_for_undefined_indicators() {
     let meanings = validator.get_indicator_meanings("100", 2);
     assert!(meanings.is_empty());
 
-    let meanings = validator.get_indicator_meanings("650", 1);
+    let meanings = validator.get_indicator_meanings("651", 1);
     assert!(meanings.is_empty());
 
     let meanings = validator.get_indicator_meanings("010", 1);
@@ -399,16 +407,31 @@ fn test_series_added_entries() {
     let validator = IndicatorValidator::new();
 
     // 800 - Series added entry -- Personal name
-    assert!(validator.validate_indicators("800", '#', '#').is_ok());
-    assert!(validator.validate_indicators("800", '0', '0').is_err());
+    // Ind1: 0=Forename, 1=Surname, 3=Family name; ind2 undefined
+    assert!(validator.validate_indicators("800", '1', ' ').is_ok());
+    assert!(validator.validate_indicators("800", '3', '#').is_ok());
+    assert!(validator.validate_indicators("800", ' ', ' ').is_err());
+    assert!(validator.validate_indicators("800", '2', ' ').is_err());
+    assert!(validator.validate_indicators("800", '1', '0').is_err());
 
     // 810 - Series added entry -- Corporate name
-    assert!(validator.validate_indicators("810", ' ', ' ').is_ok());
+    // Ind1: 0=Inverted name, 1=Jurisdiction name, 2=Name in direct order
+    assert!(validator.validate_indicators("810", '2', ' ').is_ok());
+    assert!(validator.validate_indicators("810", '0', ' ').is_ok());
+    assert!(validator.validate_indicators("810", ' ', ' ').is_err());
     assert!(validator.validate_indicators("810", '1', '1').is_err());
 
     // 811 - Series added entry -- Meeting name
-    assert!(validator.validate_indicators("811", '#', '#').is_ok());
+    assert!(validator.validate_indicators("811", '2', '#').is_ok());
+    assert!(validator.validate_indicators("811", '#', '#').is_err());
     assert!(validator.validate_indicators("811", '2', '2').is_err());
+
+    // 830 - Series added entry -- Uniform title
+    // Ind1 undefined; ind2 0-9 nonfiling characters
+    assert!(validator.validate_indicators("830", ' ', '0').is_ok());
+    assert!(validator.validate_indicators("830", ' ', '4').is_ok());
+    assert!(validator.validate_indicators("830", ' ', ' ').is_err());
+    assert!(validator.validate_indicators("830", '0', '0').is_err());
 }
 
 #[test]
@@ -417,12 +440,236 @@ fn test_all_rules_have_validator() {
 
     // Verify that we can get rules for all defined tags
     let defined_tags = vec![
-        "010", "020", "100", "110", "111", "130", "240", "245", "490", "600", "610", "611", "650",
-        "651", "700", "710", "711", "740", "800", "810", "811", "830", "840", "856",
+        "010", "020", "024", "028", "037", "100", "110", "111", "130", "240", "245", "260", "264",
+        "300", "490", "505", "520", "600", "610", "611", "650", "651", "655", "700", "710", "711",
+        "740", "800", "810", "811", "830", "856",
     ];
 
     for tag in defined_tags {
         let rules = validator.get_rules(tag);
         assert!(rules.is_some(), "Expected validation rules for field {tag}");
     }
+
+    // Obsolete fields (570 Editor note, 840 Series added entry -- title)
+    // have no current indicator definitions and no rule.
+    for tag in ["570", "840"] {
+        assert!(
+            validator.get_rules(tag).is_none(),
+            "Unexpected rule for {tag}"
+        );
+    }
+}
+
+/// Tags whose rule follows the MARC 21 bibliographic format, each with one
+/// indicator pair that MARC 21 defines and one it does not. `' '` is blank.
+const STRICT_MARC_CASES: &[(&str, [char; 2], [char; 2])] = &[
+    ("024", ['7', ' '], [' ', ' ']),
+    ("024", ['8', '1'], ['5', ' ']),
+    ("028", ['6', '2'], [' ', ' ']),
+    ("028", ['0', '3'], ['0', '4']),
+    ("037", ['3', ' '], ['1', ' ']),
+    ("110", ['0', ' '], ['3', ' ']),
+    ("260", ['3', ' '], ['1', ' ']),
+    ("260", [' ', ' '], [' ', '0']),
+    ("264", [' ', '1'], [' ', ' ']),
+    ("264", ['3', '4'], [' ', '5']),
+    ("264", ['2', '0'], ['1', '1']),
+    ("300", [' ', ' '], ['0', ' ']),
+    ("505", ['0', '0'], [' ', ' ']),
+    ("505", ['8', ' '], ['3', ' ']),
+    ("505", ['1', ' '], ['0', '1']),
+    ("506", ['1', ' '], ['2', ' ']),
+    ("511", ['1', ' '], [' ', ' ']),
+    ("520", ['4', ' '], ['5', ' ']),
+    ("521", ['8', ' '], ['5', ' ']),
+    ("522", ['8', ' '], ['0', ' ']),
+    ("524", ['8', ' '], ['0', ' ']),
+    ("526", ['0', ' '], [' ', ' ']),
+    ("535", ['2', ' '], ['0', ' ']),
+    ("541", ['0', ' '], ['2', ' ']),
+    ("555", ['0', ' '], ['1', ' ']),
+    ("556", ['8', ' '], ['0', ' ']),
+    ("561", ['1', ' '], ['2', ' ']),
+    ("565", ['0', ' '], ['1', ' ']),
+    ("567", ['8', ' '], ['0', ' ']),
+    ("581", ['8', ' '], ['0', ' ']),
+    ("583", ['1', ' '], ['2', ' ']),
+    ("586", ['8', ' '], ['0', ' ']),
+    ("588", ['0', ' '], ['2', ' ']),
+    ("610", ['0', '0'], ['3', '0']),
+    ("650", ['0', '0'], ['3', '0']),
+    ("650", ['1', '7'], [' ', '8']),
+    ("650", ['2', '2'], ['4', '0']),
+    ("650", [' ', '0'], ['9', '0']),
+    ("655", ['0', '7'], ['1', '7']),
+    ("655", [' ', '0'], [' ', '8']),
+    ("710", ['0', ' '], ['3', ' ']),
+    ("800", ['1', ' '], [' ', ' ']),
+    ("800", ['0', ' '], ['1', '0']),
+    ("810", ['2', ' '], [' ', ' ']),
+    ("811", ['2', ' '], [' ', ' ']),
+    ("830", [' ', '0'], [' ', ' ']),
+    ("830", [' ', '4'], ['0', '0']),
+    ("856", ['4', '1'], ['5', ' ']),
+    ("856", [' ', '8'], ['4', '5']),
+];
+
+#[allow(clippy::result_large_err)]
+fn strict_marc_read(tag: &str, indicators: [char; 2]) -> mrrc::Result<Option<mrrc::Record>> {
+    use mrrc::{Field, Leader, MarcReader, MarcWriter, Record, ValidationLevel};
+    use std::io::Cursor;
+
+    let leader = Leader::from_bytes(b"00000nam a2200000 i 4500").expect("valid leader");
+    let mut record = Record::new(leader);
+    record.add_control_field("001", "ind-test");
+    let mut field = Field::new(tag, indicators[0], indicators[1]);
+    field.add_subfield_str('a', "value");
+    record.add_field(field);
+
+    let mut bytes = Vec::new();
+    MarcWriter::new(&mut bytes)
+        .write_record(&record)
+        .expect("write");
+    MarcReader::new(Cursor::new(bytes))
+        .with_validation_level(ValidationLevel::StrictMarc)
+        .read_record()
+}
+
+#[test]
+fn test_strict_marc_accepts_defined_and_rejects_undefined_indicators() {
+    for &(tag, valid, invalid) in STRICT_MARC_CASES {
+        let read = strict_marc_read(tag, valid);
+        assert!(
+            matches!(read, Ok(Some(_))),
+            "{tag} {valid:?} should be accepted at strict_marc, got {read:?}",
+        );
+        match strict_marc_read(tag, invalid) {
+            Err(mrrc::MarcError::InvalidIndicator { .. }) => {},
+            other => panic!("{tag} {invalid:?} should raise InvalidIndicator, got {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn test_strict_marc_accepts_any_indicators_for_obsolete_fields() {
+    // 570 and 840 are obsolete in MARC 21 and have no rule.
+    for tag in ["570", "840"] {
+        let read = strict_marc_read(tag, ['1', '4']);
+        assert!(
+            matches!(read, Ok(Some(_))),
+            "{tag} should be accepted at strict_marc, got {read:?}",
+        );
+    }
+}
+
+// ============================================================================
+// Record types: the per-tag rules are MARC 21 Bibliographic, so the authority
+// and holdings readers apply only the byte-level check at strict_marc.
+// ============================================================================
+
+#[allow(clippy::result_large_err)]
+fn strict_marc_read_authority(
+    tag: &str,
+    indicators: [char; 2],
+) -> mrrc::Result<Option<mrrc::AuthorityRecord>> {
+    use mrrc::{AuthorityMarcReader, AuthorityMarcWriter, AuthorityRecord, Field, Leader};
+    use mrrc::{RecoveryMode, ValidationLevel};
+    use std::io::Cursor;
+
+    let leader = Leader::from_bytes(b"00000nz  a2200000n  4500").expect("valid leader");
+    let mut field = Field::new(tag, indicators[0], indicators[1]);
+    field.add_subfield_str('a', "value");
+    let record = AuthorityRecord::builder(leader)
+        .control_field("001", "auth-ind")
+        .add_field(field)
+        .build();
+    let mut bytes = Vec::new();
+    AuthorityMarcWriter::new(&mut bytes)
+        .write_record(&record)
+        .expect("write");
+    AuthorityMarcReader::new(Cursor::new(bytes))
+        .with_recovery_mode(RecoveryMode::Strict)
+        .with_validation_level(ValidationLevel::StrictMarc)
+        .read_record()
+}
+
+#[allow(clippy::result_large_err)]
+fn strict_marc_read_holdings(
+    tag: &str,
+    indicators: [char; 2],
+) -> mrrc::Result<Option<mrrc::HoldingsRecord>> {
+    use mrrc::{Field, HoldingsMarcReader, HoldingsMarcWriter, HoldingsRecord, Leader};
+    use mrrc::{RecoveryMode, ValidationLevel};
+    use std::io::Cursor;
+
+    let leader = Leader::from_bytes(b"00000nx  a22000001  4500").expect("valid leader");
+    let mut field = Field::new(tag, indicators[0], indicators[1]);
+    field.add_subfield_str('a', "value");
+    let record = HoldingsRecord::builder(leader)
+        .control_field("001", "hold-ind")
+        .add_field(field)
+        .build();
+    let mut bytes = Vec::new();
+    HoldingsMarcWriter::new(&mut bytes)
+        .write_record(&record)
+        .expect("write");
+    HoldingsMarcReader::new(Cursor::new(bytes))
+        .with_recovery_mode(RecoveryMode::Strict)
+        .with_validation_level(ValidationLevel::StrictMarc)
+        .read_record()
+}
+
+#[test]
+fn test_strict_marc_authority_skips_bibliographic_rules() {
+    // Authority 500 (See Also From Tracing - Personal Name) first indicator
+    // '1' is a surname; bibliographic 500 (General Note) defines no
+    // indicators. Authority 650 second indicator '4' is not a thesaurus code.
+    for (tag, indicators) in [
+        ("500", ['1', ' ']),
+        ("100", ['1', ' ']),
+        ("650", [' ', '4']),
+    ] {
+        let read = strict_marc_read_authority(tag, indicators);
+        assert!(
+            matches!(read, Ok(Some(_))),
+            "authority {tag} {indicators:?} should be accepted, got {read:?}",
+        );
+    }
+}
+
+#[test]
+fn test_strict_marc_holdings_skips_bibliographic_rules() {
+    // Holdings 852 first indicator '8' (other scheme), and a 500 note with a
+    // first indicator the bibliographic table rejects.
+    for (tag, indicators) in [("852", ['8', ' ']), ("500", ['1', ' '])] {
+        let read = strict_marc_read_holdings(tag, indicators);
+        assert!(
+            matches!(read, Ok(Some(_))),
+            "holdings {tag} {indicators:?} should be accepted, got {read:?}",
+        );
+    }
+}
+
+#[test]
+fn test_strict_marc_authority_and_holdings_keep_byte_check() {
+    match strict_marc_read_authority("500", [':', ' ']) {
+        Err(mrrc::MarcError::InvalidIndicator { .. }) => {},
+        other => panic!("authority ':' should raise InvalidIndicator, got {other:?}"),
+    }
+    match strict_marc_read_holdings("852", ['8', ':']) {
+        Err(mrrc::MarcError::InvalidIndicator { .. }) => {},
+        other => panic!("holdings ':' should raise InvalidIndicator, got {other:?}"),
+    }
+}
+
+#[test]
+fn test_strict_marc_bibliographic_keeps_tag_rules() {
+    assert!(matches!(
+        strict_marc_read("650", ['3', '0']),
+        Err(mrrc::MarcError::InvalidIndicator { .. })
+    ));
+    assert!(matches!(
+        strict_marc_read("500", ['1', ' ']),
+        Err(mrrc::MarcError::InvalidIndicator { .. })
+    ));
 }

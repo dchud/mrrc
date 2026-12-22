@@ -40,16 +40,6 @@ Runnable example code demonstrating MRRC capabilities.
 | Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file copying, one reader and writer per thread (Python); records split into parts, each part transformed and written by its own `MarcWriter`, then read back and counted (Rust) |
 | Producer-Consumer | [concurrent_reading_producer_consumer.py] | - | `ProducerConsumerPipeline`: one file read in a background thread and parsed in parallel |
 
-### BIBFRAME Conversion
-
-| Example | Python | Rust | Description |
-|---------|--------|------|-------------|
-| MARC to BIBFRAME | [marc_to_bibframe.py] | [marc_to_bibframe.rs] | Convert MARC to BIBFRAME RDF |
-| BIBFRAME to MARC | - | [bibframe_to_marc.rs] | Convert BIBFRAME back to MARC |
-| BIBFRAME Config | [bibframe_config.py] | - | Configuration options |
-| BIBFRAME Batch | - | [bibframe_batch.rs] | Batch conversion |
-| Round-trip | [bibframe_roundtrip.py] | - | MARC → BIBFRAME → MARC |
-
 ## Running Examples
 
 ### Python
@@ -57,9 +47,6 @@ Runnable example code demonstrating MRRC capabilities.
 ```bash
 # Run directly
 python examples/reading_and_querying.py
-
-# The BIBFRAME examples are in examples/python/
-python examples/python/marc_to_bibframe.py
 ```
 
 ### Rust
@@ -81,7 +68,7 @@ The examples by complexity:
 
 - **Beginner**: Reading, creating, basic format conversion
 - **Intermediate**: Encoding, queries, format workflows
-- **Advanced**: Concurrency, BIBFRAME
+- **Advanced**: Concurrency
 
 ## Sample Data
 
@@ -117,9 +104,3 @@ root, or pass file paths as arguments.
 [concurrent_writing.py]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_writing.py
 [concurrent_writing.rs]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_writing.rs
 [concurrent_reading_producer_consumer.py]: https://github.com/dchud/mrrc/blob/main/examples/concurrent_reading_producer_consumer.py
-[marc_to_bibframe.py]: https://github.com/dchud/mrrc/blob/main/examples/python/marc_to_bibframe.py
-[marc_to_bibframe.rs]: https://github.com/dchud/mrrc/blob/main/examples/marc_to_bibframe.rs
-[bibframe_to_marc.rs]: https://github.com/dchud/mrrc/blob/main/examples/bibframe_to_marc.rs
-[bibframe_config.py]: https://github.com/dchud/mrrc/blob/main/examples/python/bibframe_config.py
-[bibframe_batch.rs]: https://github.com/dchud/mrrc/blob/main/examples/bibframe_batch.rs
-[bibframe_roundtrip.py]: https://github.com/dchud/mrrc/blob/main/examples/python/bibframe_roundtrip.py

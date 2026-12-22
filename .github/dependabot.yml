@@ -25,12 +25,11 @@ updates:
         patterns:
           - "*"
         # Dependabot labels a 0.x -> 0.(x+1) bump "minor", but for a pre-1.0
-        # crate that is the breaking-change slot. These three have each needed a
+        # crate that is the breaking-change slot. These two have each needed a
         # dedicated upgrade investigation, so they keep arriving individually.
         exclude-patterns:
           - "pyo3"
           - "quick-xml"
-          - "oxrdf*"
         update-types:
           - "minor"
           - "patch"

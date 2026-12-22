@@ -128,7 +128,7 @@ fn benchmark_read_marc8(c: &mut Criterion) {
     c.bench_function("read_marc8_records", |b| b.iter(|| read_all(&fixture)));
 }
 
-/// Data-field tags the BIBFRAME and MODS converters look up on each record.
+/// Data-field tags the MODS and Dublin Core converters look up on each record.
 /// Several are absent from most records, so those lookups miss.
 const LOOKUP_TAGS: &[&str] = &[
     "010", "020", "022", "024", "035", "041", "050", "082", "100", "110", "111", "240", "245",

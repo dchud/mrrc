@@ -10,8 +10,6 @@
 //! |--------|--------|-------------|
 //! | ISO 2709 | `iso2709` | Standard MARC interchange format (baseline) |
 //!
-//! BIBFRAME linked data support is available via the [`bibframe`](crate::bibframe) module.
-//!
 //! # Usage
 //!
 //! ## Reading Records

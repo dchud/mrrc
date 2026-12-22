@@ -1907,36 +1907,21 @@ impl PyRecord {
     /// Convert record to Dublin Core metadata
     ///
     /// # Returns
-    /// A dictionary mapping Dublin Core field names to lists of values
+    /// A dictionary that maps each of the 15 Dublin Core element names to a
+    /// list of values, in the order of `DublinCoreRecord::ELEMENT_NAMES`
     ///
     /// # Example
     /// ```python
     /// dc = record.to_dublin_core()
     /// print(dc['title'])
     /// ```
-    pub fn to_dublin_core(&self) -> PyResult<std::collections::HashMap<String, Vec<String>>> {
-        use mrrc::dublin_core;
-        dublin_core::record_to_dublin_core(&self.inner)
-            .map(|dc| {
-                let mut map = std::collections::HashMap::new();
-                map.insert("title".to_string(), dc.title);
-                map.insert("creator".to_string(), dc.creator);
-                map.insert("subject".to_string(), dc.subject);
-                map.insert("description".to_string(), dc.description);
-                map.insert("publisher".to_string(), dc.publisher);
-                map.insert("contributor".to_string(), dc.contributor);
-                map.insert("date".to_string(), dc.date);
-                map.insert("type".to_string(), dc.dc_type);
-                map.insert("format".to_string(), dc.format);
-                map.insert("identifier".to_string(), dc.identifier);
-                map.insert("source".to_string(), dc.source);
-                map.insert("language".to_string(), dc.language);
-                map.insert("relation".to_string(), dc.relation);
-                map.insert("coverage".to_string(), dc.coverage);
-                map.insert("rights".to_string(), dc.rights);
-                map
-            })
-            .map_err(crate::error::marc_error_to_py_err)
+    pub fn to_dublin_core<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<Bound<'py, pyo3::types::PyDict>> {
+        let dc = mrrc::dublin_core::record_to_dublin_core(&self.inner)
+            .map_err(crate::error::marc_error_to_py_err)?;
+        crate::formats::dublin_core_dict(py, &dc)
     }
 
     /// Convert record to MODS XML format

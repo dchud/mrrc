@@ -86,7 +86,6 @@
 //! - [`reader`] — Reading MARC records from binary data streams
 //! - [`writer`] — Writing MARC records to binary format
 //! - [`formats`] — Format traits and ISO 2709 support
-//! - [`bibframe`] — BIBFRAME linked data conversion (cargo feature `bibframe`, on by default)
 //! - [`boundary_scanner`] — Record boundary detection for parallel processing
 //! - [`leader`] — MARC record leader (24-byte header)
 //! - [`json`] — MARC-in-JSON serialization/deserialization
@@ -99,7 +98,6 @@
 //! ## Format Support
 //!
 //! - **ISO 2709 Binary Format** — The standard MARC interchange format
-//! - **BIBFRAME** — LOC linked data format for bibliographic description
 //! - **MARC-in-JSON** — The JSON form of MARC records that pymarc reads and writes
 //! - **MARCXML** — Standard MARC 21 XML with proper attributes and namespace
 //! - **Dublin Core** — Simplified metadata schema for discovery
@@ -110,8 +108,6 @@ pub mod authority_queries;
 pub mod authority_reader;
 pub mod authority_record;
 pub mod authority_writer;
-#[cfg(feature = "bibframe")]
-pub mod bibframe;
 pub mod bibliographic_helpers;
 pub mod boundary_scanner;
 pub mod dublin_core;
@@ -152,7 +148,6 @@ pub mod record_helpers;
 pub mod record_validation;
 pub mod recovery;
 pub mod tag;
-mod tag_groups;
 pub mod validation;
 pub mod writer;
 

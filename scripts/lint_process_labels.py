@@ -45,7 +45,9 @@ INCLUDE_PREFIXES = (
 INCLUDE_FILES = ("README.md",)
 # docs/history/ and docs/design/ are archival investigation and proposal
 # material, not published reference; they legitimately carry planning language.
-EXCLUDE_PREFIXES = ("docs/history/", "docs/design/")
+# tests/data/ holds record data from outside sources (e.g. LC catalog records),
+# whose values such as "#2" are data, not labels.
+EXCLUDE_PREFIXES = ("docs/history/", "docs/design/", "tests/data/")
 EXCLUDE_FILES = ("CHANGELOG.md",)
 
 

@@ -7,7 +7,6 @@ __version__: str
 __all__ = [
     "AuthorityMARCReader",
     "AuthorityRecord",
-    "BibframeConfig",
     "Field",
     "FieldQuery",
     "HoldingsMARCReader",
@@ -16,7 +15,6 @@ __all__ = [
     "MARCReader",
     "MARCWriter",
     "ProducerConsumerPipeline",
-    "RdfGraph",
     "Record",
     "RecordBoundaryScanner",
     "Subfield",
@@ -25,11 +23,9 @@ __all__ = [
     "TagRangeQuery",
     "__doc__",
     "__version__",
-    "bibframe_to_marc",
     "dublin_core_to_xml",
     "json_to_record",
     "json_to_records",
-    "marc_to_bibframe",
     "mods_collection_to_records",
     "mods_to_record",
     "parse_batch_parallel",
@@ -1141,173 +1137,6 @@ def record_to_mods(record: Record) -> str: ...
 def mods_to_record(xml_str: str) -> Record: ...
 def mods_collection_to_records(xml_str: str) -> list[Record]: ...
 def dublin_core_to_xml(dublin_core: dict[str, list[str]]) -> str: ...
-
-# =============================================================================
-# BIBFRAME Conversion (LOC Linked Data Format)
-# =============================================================================
-
-@final
-class BibframeConfig:
-    """Configuration for BIBFRAME conversion.
-
-    Controls how MARC records are converted to BIBFRAME entities and how
-    the resulting RDF graph is serialized.
-
-    Examples:
-        Default configuration::
-
-            config = mrrc.BibframeConfig()
-
-        Custom configuration::
-
-            config = mrrc.BibframeConfig()
-            config.set_base_uri("http://example.org/")
-            config.set_output_format("turtle")
-            config.set_authority_linking(True)
-    """
-    def __init__(self) -> None: ...
-    def __repr__(self) -> str: ...
-    def set_base_uri(self, uri: str) -> None:
-        """Set the base URI for generated resources.
-
-        When set, entities are given minted URIs like ``{base}/work/{id}``.
-        When not set, blank nodes are used.
-        """
-        ...
-    @property
-    def base_uri(self) -> str | None:
-        """Get the current base URI."""
-        ...
-    def set_output_format(self, format: str) -> None:
-        """Set the output format stored on the config (default
-        ``"jsonld"``). ``RdfGraph.serialize()`` takes its format as an
-        argument and does not read this setting.
-
-        Args:
-            format: One of: "rdf-xml", "jsonld", "turtle", "ntriples"
-
-        Raises:
-            ValueError: If format is not recognized
-        """
-        ...
-    @property
-    def output_format(self) -> str:
-        """Get the current output format."""
-        ...
-    def set_authority_linking(self, enabled: bool) -> None:
-        """Set the authority linking flag (default False). The conversion
-        does not read it."""
-        ...
-    @property
-    def authority_linking(self) -> bool:
-        """Get the current authority linking setting."""
-        ...
-    def set_include_bflc(self, enabled: bool) -> None:
-        """Enable or disable BFLC extensions (default True)."""
-        ...
-    @property
-    def include_bflc(self) -> bool:
-        """Get the current BFLC extension setting."""
-        ...
-    def set_strict(self, enabled: bool) -> None:
-        """Set the strict flag (default False). The conversion does not
-        read it."""
-        ...
-    @property
-    def strict(self) -> bool:
-        """Get the current strict mode setting."""
-        ...
-    def set_fail_fast(self, enabled: bool) -> None:
-        """Set the fail-fast flag (default False). The conversion does not
-        read it."""
-        ...
-    @property
-    def fail_fast(self) -> bool:
-        """Get the current fail-fast setting."""
-        ...
-
-@final
-class RdfGraph:
-    """An RDF graph containing BIBFRAME triples.
-
-    Wraps the RDF graph produced by MARC-to-BIBFRAME conversion
-    and provides serialization to various RDF formats.
-
-    Examples:
-        ::
-
-            record = mrrc.Record(leader=mrrc.Leader())
-            config = mrrc.BibframeConfig()
-            graph = mrrc.marc_to_bibframe(record, config)
-
-            print(f"Graph has {len(graph)} triples")
-            turtle = graph.serialize("turtle")
-    """
-    def __init__(self) -> None: ...
-    def __repr__(self) -> str: ...
-    def __len__(self) -> int:
-        """Get the number of triples in the graph."""
-        ...
-    def is_empty(self) -> bool:
-        """Check if the graph is empty."""
-        ...
-    def serialize(self, format: str) -> str:
-        """Serialize the graph to a string in the specified format.
-
-        Args:
-            format: One of: "rdf-xml", "jsonld", "turtle", "ntriples"
-
-        Returns:
-            The serialized RDF as a string
-
-        Raises:
-            ValueError: If format is not recognized or serialization fails
-        """
-        ...
-    @staticmethod
-    def parse(data: str, format: str) -> RdfGraph:
-        """Parse an RDF graph from a string.
-
-        Args:
-            data: The RDF data as a string
-            format: One of: "rdf-xml", "jsonld", "turtle", "ntriples"
-
-        Returns:
-            A new RdfGraph instance
-
-        Raises:
-            ValueError: If format is not recognized or parsing fails
-        """
-        ...
-    def triples(self) -> list[tuple[str, str, str]]:
-        """Get all triples as a list of (subject, predicate, object) tuples."""
-        ...
-
-def marc_to_bibframe(record: Record, config: BibframeConfig) -> RdfGraph:
-    """Convert a MARC record to a BIBFRAME RDF graph.
-
-    Args:
-        record: The MARC record to convert
-        config: Configuration options for the conversion
-
-    Returns:
-        An RdfGraph containing the BIBFRAME representation
-    """
-    ...
-
-def bibframe_to_marc(graph: RdfGraph) -> Record:
-    """Convert a BIBFRAME RDF graph to a MARC record.
-
-    Args:
-        graph: The BIBFRAME RDF graph to convert
-
-    Returns:
-        A MARC Record representing the BIBFRAME data
-
-    Raises:
-        ValueError: If the graph cannot be converted
-    """
-    ...
 
 # =============================================================================
 # Parallel Processing Utilities

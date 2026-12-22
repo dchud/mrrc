@@ -13,6 +13,7 @@ use mrrc::{Leader, Record, VariableField, dublin_core, json, marcxml, mods};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
+use pyo3::types::PyDict;
 
 /// Extract a Rust `Record` from either a raw `PyRecord` or a wrapped Python `Record`
 /// (which stores the inner `PyRecord` as `self._inner`).
@@ -292,13 +293,16 @@ pub fn xml_to_records(xml_str: &str, strict: bool) -> PyResult<Vec<PyRecord>> {
 
 /// Convert a MARC record to Dublin Core metadata.
 ///
-/// Returns a dictionary with Dublin Core elements extracted from the record.
+/// Returns a dictionary that maps each of the 15 Dublin Core element names
+/// to a list of values, following the Library of Congress MARC to Dublin Core
+/// mapping (see the `mrrc::dublin_core` module documentation). The keys are
+/// in the order of `DublinCoreRecord::ELEMENT_NAMES`.
 ///
 /// # Arguments
 /// * `record` - A `PyRecord` instance
 ///
 /// # Returns
-/// A dictionary mapping Dublin Core field names to values
+/// A dictionary mapping Dublin Core element names to lists of values
 ///
 /// # Example
 /// ```python
@@ -308,31 +312,26 @@ pub fn xml_to_records(xml_str: &str, strict: bool) -> PyResult<Vec<PyRecord>> {
 /// print(dc['title'])
 /// ```
 #[pyfunction]
-pub fn record_to_dublin_core(
-    record: &pyo3::Bound<'_, pyo3::PyAny>,
-) -> PyResult<std::collections::HashMap<String, Vec<String>>> {
+pub fn record_to_dublin_core<'py>(
+    py: Python<'py>,
+    record: &pyo3::Bound<'py, pyo3::PyAny>,
+) -> PyResult<pyo3::Bound<'py, PyDict>> {
     let inner = extract_record(record)?;
-    dublin_core::record_to_dublin_core(&inner)
-        .map(|dc| {
-            let mut map = std::collections::HashMap::new();
-            map.insert("title".to_string(), dc.title);
-            map.insert("creator".to_string(), dc.creator);
-            map.insert("subject".to_string(), dc.subject);
-            map.insert("description".to_string(), dc.description);
-            map.insert("publisher".to_string(), dc.publisher);
-            map.insert("contributor".to_string(), dc.contributor);
-            map.insert("date".to_string(), dc.date);
-            map.insert("type".to_string(), dc.dc_type);
-            map.insert("format".to_string(), dc.format);
-            map.insert("identifier".to_string(), dc.identifier);
-            map.insert("source".to_string(), dc.source);
-            map.insert("language".to_string(), dc.language);
-            map.insert("relation".to_string(), dc.relation);
-            map.insert("coverage".to_string(), dc.coverage);
-            map.insert("rights".to_string(), dc.rights);
-            map
-        })
-        .map_err(marc_error_to_py_err)
+    let dc = dublin_core::record_to_dublin_core(&inner).map_err(marc_error_to_py_err)?;
+    dublin_core_dict(py, &dc)
+}
+
+/// The elements of `dc` as a dictionary from each Dublin Core element name to
+/// its list of values, in the order of `DublinCoreRecord::elements`.
+pub(crate) fn dublin_core_dict<'py>(
+    py: Python<'py>,
+    dc: &dublin_core::DublinCoreRecord,
+) -> PyResult<pyo3::Bound<'py, PyDict>> {
+    let dict = PyDict::new(py);
+    for (name, values) in dc.elements() {
+        dict.set_item(name, values)?;
+    }
+    Ok(dict)
 }
 
 /// Convert a MARC record to MODS XML.

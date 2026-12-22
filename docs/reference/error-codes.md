@@ -384,15 +384,17 @@ tag. Two failure shapes are reported under this code at
    per-tag rule for the field. For example, the first indicator of `245`
    (Title statement) is restricted to `0` or `1` per MARC 21; a `9` is
    byte-valid but tag-invalid. `expected` describes the tag-specific rule
-   (e.g., `"'0' or '1'"`, `"digit 0-9"`).
+   (e.g., `"'0' or '1'"`, `"blank, '0', '1', or '2'"`, `"digit 0-9"`).
 
 The two shapes share an error code because they share a position
 (`field_tag`, `indicator_position`) and a remedy (fix the indicator); they
 differ only in the `expected` string.
 
 **Context:** Parse-side.
-**Applies to:** Bibliographic, Authority, Holdings readers — fired
-uniformly when `validation_level="strict_marc"`. At the default
+**Applies to:** Bibliographic, Authority, Holdings readers when
+`validation_level="strict_marc"`: the byte-level shape in all three, the
+per-tag shape in the bibliographic reader only, since the per-tag rules
+follow the MARC 21 Bibliographic format. At the default
 `validation_level="structural"` indicator bytes are accepted as-is and
 this code does not fire.
 **Populates:** `record_index`, `byte_offset`, `record_byte_offset`,

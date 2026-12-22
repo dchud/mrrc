@@ -29,7 +29,7 @@ For Rust developers. Covers the native API with builder patterns and traits.
 
 1. [Reading Records](rust/reading-records.md) - Parse MARC files with MarcReader
 2. [Writing Records](rust/writing-records.md) - Build records with the builder pattern
-3. [Format Conversion](rust/format-conversion.md) - Serialize to JSON, XML, BIBFRAME, and more
+3. [Format Conversion](rust/format-conversion.md) - Serialize to JSON, XML, MODS, and more
 4. [Querying Fields](rust/querying-fields.md) - Use query types for field filtering
 5. [Concurrency](rust/concurrency.md) - Parallel processing with Rayon
 

@@ -36,9 +36,14 @@ Per-tag MARC 21 indicator rules — e.g., `245` first indicator must be
 `130` first indicator is the digit count of nonfiling characters
 (`0`-`9`).
 
-When `validation_level="strict_marc"`, the parser checks both the
-universal byte rule (must be ASCII digit or space) and the per-tag
-semantic rule for every data field. Violations surface as
+When `validation_level="strict_marc"`, the bibliographic reader checks
+both the universal byte rule (must be ASCII digit or space) and the
+per-tag semantic rule for every data field. The authority and holdings
+readers check only the byte rule: the per-tag rules are those of the
+Bibliographic format, and the Authority and Holdings formats define
+different indicators for many of the same tags (authority 500 is a
+see-also tracing whose first indicator is `0`, `1`, or `3`; bibliographic
+500 is a general note with no indicators). Violations surface as
 [E201 `invalid_indicator`](error-codes.md#E201) with an `expected:`
 string that names the per-tag rule.
 
@@ -56,10 +61,44 @@ import mrrc
 reader = mrrc.MARCReader("records.mrc", validation_level="strict_marc")
 ```
 
-Tags without an entry in the rule table are accepted regardless of
-indicator value. The table covers a selection of MARC 21 tags, among them
-100, 245, 490, many 5XX notes, 650, and 700; tags such as 260, 264, 300,
-and 655 have no entry.
+The rule table follows the MARC 21 Format for Bibliographic Data and
+applies to bibliographic records. It accepts only the values that format
+defines; values MARC 21 marks obsolete are rejected. It covers 68 tags:
+
+| Tags | First indicator | Second indicator |
+|---|---|---|
+| 010, 020, 030, 035, 040, 300, 500, 501, 502, 504, 508, 525, 530, 533, 538, 546, 547, 550, 552, 562, 563, 580 | blank | blank |
+| 024 | `0`-`4`, `7`, `8` | blank, `0`, `1` |
+| 028 | `0`-`6` | `0`-`3` |
+| 037, 260 | blank, `2`, `3` | blank |
+| 100, 800 | `0`, `1`, `3` | blank |
+| 110, 111, 810, 811 | `0`, `1`, `2` | blank |
+| 130 | `0`-`9` | blank |
+| 240, 245 | `0`, `1` | `0`-`9` |
+| 264 | blank, `2`, `3` | `0`-`4` |
+| 490 | `0`, `1` | blank |
+| 505 | `0`, `1`, `2`, `8` | blank, `0` |
+| 506, 541, 561, 583, 588 | blank, `0`, `1` | blank |
+| 511 | `0`, `1` | blank |
+| 520, 521 | blank, `0`-`4`, `8` | blank |
+| 522, 524, 556, 567, 581, 586 | blank, `8` | blank |
+| 526 | `0`, `8` | blank |
+| 535 | `1`, `2` | blank |
+| 555, 565 | blank, `0`, `8` | blank |
+| 600 | `0`, `1`, `3` | `0`-`7` |
+| 610, 611 | `0`, `1`, `2` | `0`-`7` |
+| 650 | blank, `0`, `1`, `2` | `0`-`7` |
+| 651 | blank | `0`-`7` |
+| 655 | blank, `0` | `0`-`7` |
+| 700 | `0`, `1`, `3` | blank, `2` |
+| 710, 711 | `0`, `1`, `2` | blank, `2` |
+| 740 | `0`-`9` | blank, `2` |
+| 830 | blank | `0`-`9` |
+| 856 | blank, `0`-`4`, `7` | blank, `0`-`4`, `8` |
+
+Blank is a space in the record; `IndicatorValidator` also accepts `#`
+for blank. Tags without an entry, such as the obsolete 570 and 840, are
+accepted regardless of indicator value.
 
 ### `RecordStructureValidator`
 

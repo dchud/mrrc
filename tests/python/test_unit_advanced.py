@@ -235,9 +235,65 @@ class TestFormatConversions:
         dc = record.to_dublin_core()
 
         assert isinstance(dc, dict)
-        assert "title" in dc
-        assert "creator" in dc
-        assert "publisher" in dc
+        assert dc["title"] == ["Test Title"]
+        assert dc["creator"] == ["Test Author"]
+        assert dc["publisher"] == ["Test Publisher"]
+        assert dc["date"] == ["2023"]
+
+    def test_dublin_core_dict_matches_lc_mapping(self):
+        """Both Dublin Core dict functions give the LC mapping, keyed by the
+        15 element names in the order of LC's stylesheet, then contributor
+        and source."""
+        leader = Leader()
+        leader.record_type = "t"
+        leader.bibliographic_level = "c"
+        record = Record(leader)
+        record.add_control_field(
+            "008", "950615i19001950xx" + " " * 18 + "eng d"
+        )
+        record.add_field(
+            create_field("100", "1", " ", a="Doe, Jane,", d="1950-")
+        )
+        record.add_field(
+            create_field("245", "1", "0", a="Papers /", c="Jane Doe.")
+        )
+        record.add_field(create_field("700", "1", " ", a="Roe, Richard."))
+        record.add_field(create_field("020", " ", " ", a="0471958697"))
+        record.add_field(create_field("651", " ", "0", a="Paris (France)"))
+
+        dc = record.to_dublin_core()
+
+        order = [
+            "title",
+            "creator",
+            "type",
+            "publisher",
+            "date",
+            "language",
+            "format",
+            "description",
+            "subject",
+            "coverage",
+            "relation",
+            "identifier",
+            "rights",
+            "contributor",
+            "source",
+        ]
+        assert dc == mrrc.record_to_dublin_core(record)
+        assert list(dc) == order
+        assert list(mrrc.record_to_dublin_core(record)) == order
+        assert dc["title"] == ["Papers /"]
+        assert dc["creator"] == ["Doe, Jane, 1950-", "Roe, Richard."]
+        assert dc["contributor"] == []
+        assert dc["type"] == ["collection", "manuscript", "text"]
+        assert dc["identifier"] == ["URN:ISBN:0471958697"]
+        assert dc["language"] == ["eng"]
+        assert dc["date"] == ["1900"]
+        assert dc["coverage"] == ["Paris (France)"]
+        assert mrrc.dublin_core_to_xml(dc) == mrrc.record_to_dublin_core_xml(
+            record
+        )
 
 
 class TestFormatConversionWrapping:

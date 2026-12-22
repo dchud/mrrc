@@ -24,7 +24,6 @@ playbook for investigating CI findings.
 | `parse_json` | MARC-in-JSON reader, with a write and re-read of each record it reads | Active |
 | `parse_authority` | `AuthorityMarcReader::read_record` over ISO 2709 authority records | Active |
 | `parse_holdings` | `HoldingsMarcReader::read_record` over ISO 2709 holdings records | Active |
-| `parse_bibframe` | RDF parsing (oxrdfio) plus BIBFRAME-to-MARC reverse conversion | Active |
 | `parse_lenient` | Full ISO 2709 reader stream in `RecoveryMode::Lenient` | Active |
 
 `parse_record` is the first target and the highest-value one — any bytes
@@ -84,13 +83,6 @@ record builders and leader/06 type checks, and their fields land in
 type-specific record structures rather than the bibliographic one —
 that divergent builder code is what these targets reach and
 `parse_record` does not.
-
-`parse_bibframe` covers the BIBFRAME read path: RDF parsing via oxrdfio
-(the largest external-parser dependency surface in the read stack)
-followed by the BIBFRAME-to-MARC reverse conversion when the bytes
-parse as a graph. The first input byte selects the RDF concrete syntax
-(RDF/XML, JSON-LD, Turtle, or N-Triples); the rest is fed to the
-parser as-is.
 
 `parse_lenient` drains a whole stream through the reader in
 `RecoveryMode::Lenient`. `parse_record` runs the same reader in its
@@ -180,7 +172,7 @@ add an explicit `!corpus/<target>/<filename>` line to
 
 **Complementary corpus from the testbed:** the
 [mrrc-testbed](https://github.com/dchud/mrrc-testbed) repo curates MARC
-fixtures from real-world public datasets (LoC BIBFRAME samples, OCLC
+fixtures from real-world public datasets (LoC samples, OCLC
 samples, etc.). Its fixtures are an excellent source of additional seed
 inputs. The testbed's `formal-methods-implementation-plan.md` anticipates
 a `just fuzz-seed` recipe that exports fixture data for mrrc's fuzz
@@ -379,14 +371,17 @@ Original CI run: <URL from step 1>
 
 Branch: `fix/fuzz-<slug>`. One finding per PR unless the root cause is
 literally identical across multiple artifacts. CHANGELOG entry under
-`### Fixed` in `[Unreleased]` citing the bead ID and the CI run URL;
+`### Fixed` in `[Unreleased]` describing the bug for users, without the
+bead ID or CI run URL (those belong in the bead and the PR description);
 the `[Unreleased]` block must keep Keep-a-Changelog ordering (Breaking,
 Added, Changed, Deprecated, Removed, Fixed, Performance, Documentation,
 Security, Dependencies) — `scripts/lint-changelog.sh`, which runs in
 `.cargo/check.sh` and the CHANGELOG lint workflow, fails if a section is
 out of that order, such as `### Fixed` before `### Added`.
 
-Only close the bead after CI is green on all platforms.
+Close the bead in the fix PR: the closure rides in `.beads/issues.jsonl`
+and takes effect when the PR merges, which requires CI to pass on every
+platform. Reopen the bead if the PR is abandoned.
 
 ### Regression test harness
 
@@ -415,8 +410,8 @@ the pattern of `parse_record_regressions`:
   original bug — legitimate errors start being silently swallowed.
 - **Never skip the regression test.** Fixing the bug without a test
   means the same crash can regress silently on the next refactor.
-- **Never close the bead before CI is green on every platform.** Local
-  check.sh passing is necessary but not sufficient.
+- **Never merge a fix on a local check.sh pass alone.** The fix must pass
+  CI on every platform before it merges.
 - **Never write artifacts or test data to `/tmp` or outside the repo
   tree.** Triage belongs inside the repo so the reproducer, test, and
   fix all live together and survive a session ending.

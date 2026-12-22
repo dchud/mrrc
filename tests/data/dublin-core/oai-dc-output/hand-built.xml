@@ -1,0 +1,181 @@
+<?xml version="1.0"?>
+<oai_dc:dcCollection xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ http://www.openarchives.org/OAI/2.0/oai_dc.xsd">
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Collected papers : a selection, 1900-1950, bulk 1920-1930 [electronic resource] / Correspondence.</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Doe, Jane,
+      1950-
+      author.
+      aut
+      http://id.loc.gov/authorities/names/n00000001
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Roe, Richard,
+      editor.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Example Society.
+      Publications Committee.
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Annual Meeting on Examples
+      (3rd :
+      1994 :
+      Chicago)
+    </dc:creator>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Uncontrolled Name
+      photographer
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Detective and mystery fiction.
+      lcgft
+    </dc:type>
+    <dc:publisher xmlns:dc="http://purl.org/dc/elements/1.1/">New York : Wiley,</dc:publisher>
+    <dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">c1995,</dc:date>
+    <dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">1996 printing.</dc:date>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:format xmlns:dc="http://purl.org/dc/elements/1.1/">text/html</dc:format>
+    <dc:format xmlns:dc="http://purl.org/dc/elements/1.1/">application/pdf</dc:format>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">First summary paragraph.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">General adult audience.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">General note.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Includes bibliographical references and index.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">First summary paragraph.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">General adult audience.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Local note.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Lincoln, Abraham, President, 1809-1865 (Abe)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">United Nations. Security Council</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Olympic Games (1936 : Berlin, Germany)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Bible.</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Programming languages (Electronic computers)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">uncontrolled keyword second keyword</dc:subject>
+    <dc:coverage xmlns:dc="http://purl.org/dc/elements/1.1/">United States Ohio Franklin Columbus.</dc:coverage>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Also available online. Example Library, subscription; ORD123 http://example.org/online</dc:relation>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Host journal. HOST-1</dc:relation>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Collected papers.</dc:relation>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Data source title</dc:relation>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">http://example.org/papers?a=1&amp;b=2</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:0471958697 (cloth)</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">URN:ISBN:</dc:identifier>
+    <dc:rights xmlns:dc="http://purl.org/dc/elements/1.1/">Open access.</dc:rights>
+    <dc:rights xmlns:dc="http://purl.org/dc/elements/1.1/">Public domain.</dc:rights>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Manuscript collection of letters.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">collectionmanuscripttext</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Family papers.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">collectionmanuscriptmixed material</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Printed map.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">cartographic</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Manuscript map.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">manuscriptcartographic</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Printed score.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">notated music</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">zxx</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Manuscript score.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">manuscriptnotated music</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">zxx</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Spoken word recording.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">sound recording</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Music recording.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">sound recording</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">zxx</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Photograph.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">still image</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Motion picture.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">moving image</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Sculpture.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">three dimensional object</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">zxx</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Software.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">software, multimedia</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Kit, which has no type.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Collection of printed books.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">collectiontext</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Serial title.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Earlier serial title</dc:relation>
+    <dc:relation xmlns:dc="http://purl.org/dc/elements/1.1/">Later serial title</dc:relation>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Record without an 008.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Record with a short 008.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Record with fill characters for language.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">|||</dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Record with a blank language.</dc:title>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">   </dc:language>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Fish &amp; chips &lt;and&gt; "quotes" 'apostrophes' : l'été à Paris</dc:title>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">Second 245</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Müller, Zoë
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">text</dc:type>
+    <dc:publisher xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">2001.</dc:date>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">fre</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/"/>
+  </oai_dc:dc>
+</oai_dc:dcCollection>

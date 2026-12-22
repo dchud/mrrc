@@ -29,8 +29,9 @@ use smallvec::SmallVec;
 use std::io::Read;
 use std::sync::OnceLock;
 
-/// MARC 21 per-tag indicator rules, lazily built once and reused by every
-/// `parse_data_field` call when `IndicatorMode::Strict` is selected.
+/// MARC 21 Bibliographic per-tag indicator rules, lazily built once and
+/// reused by every `parse_data_field` call when `IndicatorMode::Strict` is
+/// selected.
 fn marc21_indicator_validator() -> &'static IndicatorValidator {
     static V: OnceLock<IndicatorValidator> = OnceLock::new();
     V.get_or_init(IndicatorValidator::new)
@@ -1094,8 +1095,7 @@ pub fn decode_field_value(
     }
 }
 
-/// How to handle indicator bytes that aren't an ASCII digit (`0`-`9`)
-/// or space.
+/// How to check indicator bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IndicatorMode {
     /// Accept any byte as an indicator without validation. Selected by
@@ -1103,8 +1103,25 @@ pub enum IndicatorMode {
     Lossy,
     /// Raise [`crate::MarcError::InvalidIndicator`] (E201) on any
     /// byte that isn't an ASCII digit or space. Selected by
-    /// [`crate::ValidationLevel::StrictMarc`].
+    /// [`crate::ValidationLevel::StrictMarc`] for authority and holdings
+    /// records.
+    Bytes,
+    /// As [`Self::Bytes`], and also raise E201 on a value the MARC 21
+    /// Bibliographic format does not define for the field's tag (see
+    /// [`IndicatorValidator`]). Selected by
+    /// [`crate::ValidationLevel::StrictMarc`] for bibliographic records.
     Strict,
+}
+
+impl IndicatorMode {
+    /// The mode for authority and holdings records: the per-tag rules are
+    /// bibliographic, so they keep only the byte check.
+    const fn without_tag_rules(self) -> Self {
+        match self {
+            Self::Strict => Self::Bytes,
+            mode => mode,
+        }
+    }
 }
 
 /// How to handle subfield-code bytes that aren't printable ASCII
@@ -1123,9 +1140,10 @@ pub enum SubfieldCodeMode {
 /// Configuration for [`parse_data_field`].
 ///
 /// `structure` is per-reader-type (bibliographic = Strict, authority +
-/// holdings = Permissive). The other three flow from
-/// [`crate::ValidationLevel`]: every reader behaves the same way at
-/// each level.
+/// holdings = Permissive). `marc8`, `indicator`, and `subfield_code` flow
+/// from [`crate::ValidationLevel`] and behave the same way in every reader
+/// at each level, except that only the bibliographic reader checks
+/// indicators against per-tag rules ([`IndicatorMode::Strict`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DataFieldParseConfig {
     /// How to handle unrecognized bytes between subfields.
@@ -1185,7 +1203,7 @@ impl DataFieldParseConfig {
     }
 
     /// Authority reader config (permissive structure: unrecognized bytes
-    /// between subfields are silently skipped).
+    /// between subfields are silently skipped; no per-tag indicator rules).
     #[must_use]
     pub const fn authority(level: crate::ValidationLevel) -> Self {
         let (marc8, indicator, subfield_code) = Self::modes_for(level);
@@ -1194,13 +1212,13 @@ impl DataFieldParseConfig {
             marc8,
             utf8: Utf8Handling::Strict,
             encoding: MarcEncoding::Utf8,
-            indicator,
+            indicator: indicator.without_tag_rules(),
             subfield_code,
         }
     }
 
     /// Holdings reader config (permissive structure: unrecognized bytes
-    /// between subfields are silently skipped).
+    /// between subfields are silently skipped; no per-tag indicator rules).
     #[must_use]
     pub const fn holdings(level: crate::ValidationLevel) -> Self {
         let (marc8, indicator, subfield_code) = Self::modes_for(level);
@@ -1209,7 +1227,7 @@ impl DataFieldParseConfig {
             marc8,
             utf8: Utf8Handling::Strict,
             encoding: MarcEncoding::Utf8,
-            indicator,
+            indicator: indicator.without_tag_rules(),
             subfield_code,
         }
     }
@@ -1266,18 +1284,20 @@ pub fn parse_data_field(
     let i2 = field_data[1];
     // Per MARC 21, indicator bytes are ASCII digit (b'0'..=b'9') or
     // space (b' '); any other byte fires `InvalidIndicator` (E201) at
-    // `IndicatorMode::Strict`. Under `IndicatorMode::Lossy` the byte
-    // is accepted as-is.
-    if config.indicator == IndicatorMode::Strict {
+    // `IndicatorMode::Bytes` and `IndicatorMode::Strict`. Under
+    // `IndicatorMode::Lossy` the byte is accepted as-is.
+    if config.indicator != IndicatorMode::Lossy {
         if !is_valid_indicator(i1) {
             return Err(ctx.err_invalid_indicator(0, &[i1], "ASCII digit (0-9) or space"));
         }
         if !is_valid_indicator(i2) {
             return Err(ctx.err_invalid_indicator(1, &[i2], "ASCII digit (0-9) or space"));
         }
-        // Per-tag MARC 21 indicator semantics (e.g., 245 ind1 must be 0/1).
-        // Tags without rules are accepted as-is.
-        if let Some(rules) = marc21_indicator_validator().get_rules(&tag) {
+        // Per-tag MARC 21 Bibliographic indicator semantics (e.g., 245 ind1
+        // must be 0/1). Tags without rules are accepted as-is.
+        if config.indicator == IndicatorMode::Strict
+            && let Some(rules) = marc21_indicator_validator().get_rules(&tag)
+        {
             if !rules.indicator1.is_valid(i1 as char) {
                 return Err(ctx.err_invalid_indicator(0, &[i1], rules.indicator1.expected_human()));
             }

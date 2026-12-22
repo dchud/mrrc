@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<oai_dc:dcCollection xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc/ http://www.openarchives.org/OAI/2.0/oai_dc.xsd">
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">The Great Ray Charles [sound recording].</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      Charles, Ray,
+      1930-
+      prf
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">sound recording</dc:type>
+    <dc:publisher xmlns:dc="http://purl.org/dc/elements/1.1/">New York, N.Y. : Atlantic,</dc:publisher>
+    <dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">[1957?]</dc:date>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Ray Charles, piano &amp; celeste.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">The Ray -- My melancholy baby -- Black coffee -- There's no you -- Doodlin' -- Sweet sixteen bars -- I surrender dear -- Undecided.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Brief record.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Jazz</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">Piano with jazz ensemble.</dc:subject>
+  </oai_dc:dc>
+  <oai_dc:dc>
+    <dc:title xmlns:dc="http://purl.org/dc/elements/1.1/">The White House [computer file].</dc:title>
+    <dc:creator xmlns:dc="http://purl.org/dc/elements/1.1/">
+      White House Web Team.
+    </dc:creator>
+    <dc:type xmlns:dc="http://purl.org/dc/elements/1.1/">software, multimedia</dc:type>
+    <dc:publisher xmlns:dc="http://purl.org/dc/elements/1.1/">Washington, D.C. : White House Web Team,</dc:publisher>
+    <dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">1994-</dc:date>
+    <dc:language xmlns:dc="http://purl.org/dc/elements/1.1/">eng</dc:language>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Features the White House. Highlights the Executive Office of the President, which includes senior policy advisors and offices responsible for the President's correspondence and communications, the Office of the Vice President, and the Office of the First Lady. Posts contact information via mailing address, telephone and fax numbers, and e-mail. Contains the Interactive Citizens' Handbook with information on health, travel and tourism, education and training, and housing. Provides a tour and the history of the White House. Links to White House for Kids.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Mode of access: Internet.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Title from home page as viewed on Aug. 19, 2000.</dc:description>
+    <dc:description xmlns:dc="http://purl.org/dc/elements/1.1/">Features the White House. Highlights the Executive Office of the President, which includes senior policy advisors and offices responsible for the President's correspondence and communications, the Office of the Vice President, and the Office of the First Lady. Posts contact information via mailing address, telephone and fax numbers, and e-mail. Contains the Interactive Citizens' Handbook with information on health, travel and tourism, education and training, and housing. Provides a tour and the history of the White House. Links to White House for Kids.</dc:description>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">White House (Washington, D.C.)</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">United States. Executive Office of the President.</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">United States. Office of the Vice President.</dc:subject>
+    <dc:subject xmlns:dc="http://purl.org/dc/elements/1.1/">United States. Office of the First Lady.</dc:subject>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">http://www.whitehouse.gov</dc:identifier>
+    <dc:identifier xmlns:dc="http://purl.org/dc/elements/1.1/">http://lcweb.loc.gov/staff/wpp/whitehouse.html</dc:identifier>
+  </oai_dc:dc>
+</oai_dc:dcCollection>

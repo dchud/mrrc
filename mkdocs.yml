@@ -117,7 +117,6 @@ nav:
     - Threading (Python): guides/threading-python.md
     - Performance Tuning: guides/performance-tuning.md
     - Query DSL: guides/query-dsl.md
-    - BIBFRAME Conversion: guides/bibframe-conversion.md
   - Reference:
     - reference/index.md
     - Python API: reference/python-api.md

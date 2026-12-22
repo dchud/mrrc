@@ -130,6 +130,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CSV export (Rust `mrrc::csv`; Python `record_to_csv`, `records_to_csv`, and
   `records_to_csv_filtered`). Its one row per subfield follows no published format and drops
   the leader.
+- BIBFRAME conversion: the Rust `bibframe` module and its Cargo feature, and Python's
+  `marc_to_bibframe`, `bibframe_to_marc`, `BibframeConfig`, and `RdfGraph`. To produce BIBFRAME,
+  run the Library of Congress converter [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2)
+  on mrrc's MARCXML output.
 
 ### Fixed
 
@@ -225,6 +229,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `mrrc.__all__` lists the exception classes `mrrc` exports: `EncodingError`, `Marc8Error`,
   `XmlError`, `JsonError`, `WriterError`, `InvalidIndicator`, `BadSubfieldCode`, `InvalidField`,
   `TruncatedRecord`, and `BadLeaderValue`.
+- The MARC 21 indicator rules that `validation_level="strict_marc"` applies follow the current
+  Bibliographic format. It rejected valid values such as a 650 first indicator of `0`-`2` and a
+  110/610/710 first indicator of `0`, and missed or misstated the rules for 024, 028, 037, many
+  5XX notes, 8XX series, and 856. 260, 264, 300, and 655 are checked; obsolete 570 and 840 are not.
+- At `validation_level="strict_marc"`, the authority and holdings readers no longer check
+  indicators against the bibliographic per-tag rules, which rejected valid values such as an
+  authority 500 first indicator of `1`. They keep the check that each indicator is a digit or blank.
+- Converting a record to MODS and back keeps a 100, 110, or 111 main entry; it came back as a
+  700. MODS output marks the main entry `usage="primary"` and includes 111 and 711 names, and
+  the MODS reader makes the first `usage="primary"` name, else the first creator, the 1XX.
+- MODS output follows the Library of Congress MARC 21 to MODS 3.8 mapping and stylesheet; it
+  dropped most mapped fields, such as 240, 245 `$n $p $c`, 600, 650 `$x`, 655, and 880. The MODS
+  reader is the writer's inverse and restores the indicators MODS carries; the formats reference
+  lists what a round trip loses.
+- Dublin Core output follows the Library of Congress `MARC21slim2OAIDC.xsl` stylesheet and adds
+  the fields LC's MARC to Dublin Core crosswalk maps; it read 17 fields, most for `$a` only. 7XX
+  names are creators, ISBNs are `URN:ISBN:` identifiers, and 001 and 300 are not mapped. Python
+  stubs type the element dict as `dict[str, list[str]]`, not `str`.
+- Python `record_to_dublin_core()` and `Record.to_dublin_core()` return their keys in one fixed
+  order, the stylesheet's, then contributor and source; the order changed from run to run. Dublin
+  Core XML and Rust `DublinCoreRecord::elements()` use the same order.
 
 ### Performance
 
@@ -272,12 +297,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pymarc migration guide describes how pymarc reads whitespace between records, short
   trailing bytes, and record lengths such as `+0150`.
 
-### Security
-
-- The BIBFRAME output path no longer contains quick-xml 0.37.5: oxrdfio 0.2.8 and oxrdfxml 0.2.6
-  use quick-xml 0.42, so the RUSTSEC-2026-0194/0195 DoS advisories no longer apply to a default
-  build or to the Python wheels.
-
 ### Dependencies
 
 - Bump actions/checkout from 7.0.0 to 7.0.1
@@ -298,8 +317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump mkdocstrings from 1.0.4 to 1.0.8
 - Bump mypy from 2.3.0 to 2.4.1
 - Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
-- Bump oxrdf from 0.3.3 to 0.3.6
-- Bump oxrdfio from 0.2.5 to 0.2.8
+- Remove oxrdf and oxrdfio, used only by BIBFRAME conversion
 - Bump proptest from 1.11.0 to 1.12.0
 - Bump pymarc from 5.4.0 to 5.4.1
 - Bump pymdown-extensions from 11.0.1 to 12.3

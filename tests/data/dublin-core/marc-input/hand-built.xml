@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<collection xmlns="http://www.loc.gov/MARC21/slim">
+  <!-- Every element the stylesheet writes, plus the fields only the crosswalk maps. -->
+  <record>
+    <leader>02000cam a2200400 a 4500</leader>
+    <controlfield tag="001">hb0001</controlfield>
+    <controlfield tag="008">950615s1995    nyua     b    001 0 eng d</controlfield>
+    <datafield tag="020" ind1=" " ind2=" ">
+      <subfield code="a">0471958697 (cloth)</subfield>
+      <subfield code="c">$45.00</subfield>
+    </datafield>
+    <datafield tag="020" ind1=" " ind2=" ">
+      <subfield code="z">0000000000</subfield>
+    </datafield>
+    <datafield tag="022" ind1="0" ind2=" ">
+      <subfield code="a">1234-5679</subfield>
+    </datafield>
+    <datafield tag="024" ind1="1" ind2=" ">
+      <subfield code="a">012345678905</subfield>
+    </datafield>
+    <datafield tag="041" ind1="1" ind2=" ">
+      <subfield code="a">engfre</subfield>
+      <subfield code="h">ger</subfield>
+    </datafield>
+    <datafield tag="050" ind1="0" ind2="0">
+      <subfield code="a">QA76.73.R87</subfield>
+      <subfield code="b">S65 1995</subfield>
+    </datafield>
+    <datafield tag="082" ind1="0" ind2="4">
+      <subfield code="a">005.13/3</subfield>
+      <subfield code="2">20</subfield>
+    </datafield>
+    <datafield tag="100" ind1="1" ind2=" ">
+      <subfield code="a">Doe, Jane,</subfield>
+      <subfield code="d">1950-</subfield>
+      <subfield code="e">author.</subfield>
+      <subfield code="4">aut</subfield>
+      <subfield code="0">http://id.loc.gov/authorities/names/n00000001</subfield>
+    </datafield>
+    <datafield tag="245" ind1="1" ind2="0">
+      <subfield code="6">880-01</subfield>
+      <subfield code="a">Collected papers :</subfield>
+      <subfield code="b">a selection,</subfield>
+      <subfield code="f">1900-1950,</subfield>
+      <subfield code="g">bulk 1920-1930</subfield>
+      <subfield code="h">[electronic resource] /</subfield>
+      <subfield code="k">Correspondence.</subfield>
+      <subfield code="n">Part 1,</subfield>
+      <subfield code="p">Letters /</subfield>
+      <subfield code="c">compiled by Jane Doe.</subfield>
+    </datafield>
+    <datafield tag="246" ind1="3" ind2="0">
+      <subfield code="a">Papers</subfield>
+    </datafield>
+    <datafield tag="260" ind1=" " ind2=" ">
+      <subfield code="a">New York :</subfield>
+      <subfield code="b">Wiley,</subfield>
+      <subfield code="c">c1995,</subfield>
+      <subfield code="c">1996 printing.</subfield>
+      <subfield code="g">(1997 reissue)</subfield>
+    </datafield>
+    <datafield tag="264" ind1=" " ind2="1">
+      <subfield code="a">Boston :</subfield>
+      <subfield code="b">Beacon Press,</subfield>
+      <subfield code="c">[2015]</subfield>
+    </datafield>
+    <datafield tag="300" ind1=" " ind2=" ">
+      <subfield code="a">xii, 345 p. :</subfield>
+      <subfield code="b">ill. ;</subfield>
+      <subfield code="c">24 cm.</subfield>
+    </datafield>
+    <datafield tag="340" ind1=" " ind2=" ">
+      <subfield code="a">paper</subfield>
+      <subfield code="b">24 cm</subfield>
+    </datafield>
+    <datafield tag="500" ind1=" " ind2=" ">
+      <subfield code="a">General note.</subfield>
+    </datafield>
+    <datafield tag="504" ind1=" " ind2=" ">
+      <subfield code="a">Includes bibliographical references and index.</subfield>
+    </datafield>
+    <datafield tag="505" ind1="0" ind2="0">
+      <subfield code="t">Enhanced contents without $a /</subfield>
+      <subfield code="r">Somebody.</subfield>
+    </datafield>
+    <datafield tag="506" ind1="0" ind2=" ">
+      <subfield code="a">Open access.</subfield>
+    </datafield>
+    <datafield tag="520" ind1=" " ind2=" ">
+      <subfield code="a">First summary paragraph.</subfield>
+      <subfield code="a">Second $a of the same 520.</subfield>
+      <subfield code="b">Expansion.</subfield>
+    </datafield>
+    <datafield tag="521" ind1="8" ind2=" ">
+      <subfield code="a">General adult audience.</subfield>
+    </datafield>
+    <datafield tag="530" ind1=" " ind2=" ">
+      <subfield code="a">Also available online.</subfield>
+      <subfield code="b">Example Library,</subfield>
+      <subfield code="c">subscription;</subfield>
+      <subfield code="d">ORD123</subfield>
+      <subfield code="u">http://example.org/online</subfield>
+    </datafield>
+    <datafield tag="534" ind1=" " ind2=" ">
+      <subfield code="p">Reprint. Originally published:</subfield>
+      <subfield code="t">Old papers.</subfield>
+      <subfield code="c">London : Smith, 1900.</subfield>
+    </datafield>
+    <datafield tag="540" ind1=" " ind2=" ">
+      <subfield code="a">Public domain.</subfield>
+    </datafield>
+    <datafield tag="546" ind1=" " ind2=" ">
+      <subfield code="a">Text in English and French.</subfield>
+    </datafield>
+    <datafield tag="590" ind1=" " ind2=" ">
+      <subfield code="a">Local note.</subfield>
+    </datafield>
+    <datafield tag="600" ind1="1" ind2="0">
+      <subfield code="a">Lincoln, Abraham,</subfield>
+      <subfield code="c">President,</subfield>
+      <subfield code="d">1809-1865</subfield>
+      <subfield code="q">(Abe)</subfield>
+      <subfield code="t">Gettysburg address.</subfield>
+      <subfield code="x">Criticism.</subfield>
+    </datafield>
+    <datafield tag="610" ind1="2" ind2="0">
+      <subfield code="a">United Nations.</subfield>
+      <subfield code="b">Security Council</subfield>
+      <subfield code="x">History.</subfield>
+    </datafield>
+    <datafield tag="611" ind1="2" ind2="0">
+      <subfield code="a">Olympic Games</subfield>
+      <subfield code="d">(1936 :</subfield>
+      <subfield code="c">Berlin, Germany)</subfield>
+    </datafield>
+    <datafield tag="630" ind1="0" ind2="0">
+      <subfield code="a">Bible.</subfield>
+      <subfield code="p">Genesis</subfield>
+      <subfield code="x">Commentaries.</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="0">
+      <subfield code="a">Programming languages (Electronic computers)</subfield>
+      <subfield code="v">Handbooks, manuals, etc.</subfield>
+      <subfield code="x">History</subfield>
+      <subfield code="y">20th century.</subfield>
+      <subfield code="z">United States.</subfield>
+    </datafield>
+    <datafield tag="651" ind1=" " ind2="0">
+      <subfield code="a">Paris (France)</subfield>
+      <subfield code="x">History.</subfield>
+    </datafield>
+    <datafield tag="653" ind1=" " ind2=" ">
+      <subfield code="a">uncontrolled keyword</subfield>
+      <subfield code="a">second keyword</subfield>
+    </datafield>
+    <datafield tag="655" ind1=" " ind2="7">
+      <subfield code="a">Detective and mystery fiction.</subfield>
+      <subfield code="2">lcgft</subfield>
+    </datafield>
+    <datafield tag="662" ind1=" " ind2=" ">
+      <subfield code="a">Canada</subfield>
+      <subfield code="b">Ontario</subfield>
+      <subfield code="d">Toronto.</subfield>
+    </datafield>
+    <datafield tag="700" ind1="1" ind2=" ">
+      <subfield code="a">Roe, Richard,</subfield>
+      <subfield code="e">editor.</subfield>
+    </datafield>
+    <datafield tag="710" ind1="2" ind2=" ">
+      <subfield code="a">Example Society.</subfield>
+      <subfield code="b">Publications Committee.</subfield>
+    </datafield>
+    <datafield tag="711" ind1="2" ind2=" ">
+      <subfield code="a">Annual Meeting on Examples</subfield>
+      <subfield code="n">(3rd :</subfield>
+      <subfield code="d">1994 :</subfield>
+      <subfield code="c">Chicago)</subfield>
+    </datafield>
+    <datafield tag="720" ind1=" " ind2=" ">
+      <subfield code="a">Uncontrolled Name</subfield>
+      <subfield code="e">photographer</subfield>
+    </datafield>
+    <datafield tag="751" ind1=" " ind2=" ">
+      <subfield code="a">Rome (Italy)</subfield>
+      <subfield code="e">place of printing.</subfield>
+    </datafield>
+    <datafield tag="752" ind1=" " ind2=" ">
+      <subfield code="a">United States</subfield>
+      <subfield code="b">Ohio</subfield>
+      <subfield code="c">Franklin</subfield>
+      <subfield code="d">Columbus.</subfield>
+      <subfield code="g">Not selected</subfield>
+    </datafield>
+    <datafield tag="773" ind1="0" ind2=" ">
+      <subfield code="t">Host journal.</subfield>
+      <subfield code="g">Vol. 1, no. 2 (1995)</subfield>
+      <subfield code="o">HOST-1</subfield>
+      <subfield code="w">(DLC)12345</subfield>
+    </datafield>
+    <datafield tag="776" ind1="0" ind2="8">
+      <subfield code="i">Online version:</subfield>
+      <subfield code="t">Collected papers.</subfield>
+      <subfield code="w">(OCoLC)999</subfield>
+    </datafield>
+    <datafield tag="786" ind1="0" ind2=" ">
+      <subfield code="t">Data source title</subfield>
+    </datafield>
+    <datafield tag="787" ind1="0" ind2=" ">
+      <subfield code="w">(DLC)only-w</subfield>
+    </datafield>
+    <datafield tag="856" ind1="4" ind2="0">
+      <subfield code="u">http://example.org/papers?a=1&amp;b=2</subfield>
+      <subfield code="u">http://example.org/mirror</subfield>
+      <subfield code="q">text/html</subfield>
+    </datafield>
+    <datafield tag="856" ind1="4" ind2="2">
+      <subfield code="3">Publisher description</subfield>
+      <subfield code="q">application/pdf</subfield>
+    </datafield>
+    <datafield tag="880" ind1="1" ind2="0">
+      <subfield code="6">245-01</subfield>
+      <subfield code="a">論文集</subfield>
+    </datafield>
+  </record>
+  <!-- Leader/06 and Leader/07 combinations. -->
+  <record>
+    <leader>00200ctc a2200100 a 4500</leader>
+    <controlfield tag="008">950615i19001950xx                  eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Manuscript collection of letters.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cpc a2200100 a 4500</leader>
+    <controlfield tag="008">950615i19001950xx                  eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Family papers.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cem a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx            0   a eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Printed map.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cfm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1790    xx            0   a eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Manuscript map.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200ccm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx zzz              zxx d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Printed score.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cdm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1790    xx zzz              zxx d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Manuscript score.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cim a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx nnn              eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Spoken word recording.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cjm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx mun              zxx d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Music recording.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200ckm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx nnn            kneng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Photograph.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cgm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx 090            vleng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Motion picture.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200crm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx nnn            rnzxx d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Sculpture.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cmm a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx         m        eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Software.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200com a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1990    xx nnn            bneng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Kit, which has no type.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cac a2200100 a 4500</leader>
+    <controlfield tag="008">950615i19001950xx                  eng d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Collection of printed books.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200cas a2200100 a 4500</leader>
+    <controlfield tag="008">950615c19959999nyuqr p       0   a0eng d</controlfield>
+    <datafield tag="022" ind1="0" ind2=" ">
+      <subfield code="a">0000-0019</subfield>
+    </datafield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Serial title.</subfield>
+    </datafield>
+    <datafield tag="264" ind1=" " ind2="1">
+      <subfield code="a">Chicago :</subfield>
+      <subfield code="b">Example Press,</subfield>
+      <subfield code="c">1995-</subfield>
+    </datafield>
+    <datafield tag="264" ind1=" " ind2="4">
+      <subfield code="c">©1995</subfield>
+    </datafield>
+    <datafield tag="780" ind1="0" ind2="0">
+      <subfield code="t">Earlier serial title</subfield>
+      <subfield code="x">0000-0000</subfield>
+    </datafield>
+    <datafield tag="785" ind1="0" ind2="0">
+      <subfield code="t">Later serial title</subfield>
+    </datafield>
+  </record>
+  <!-- 008 variants: missing, short, fill characters, blank language. -->
+  <record>
+    <leader>00200nam a2200100 a 4500</leader>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Record without an 008.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200nam a2200100 a 4500</leader>
+    <controlfield tag="008">950615s19uu</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Record with a short 008.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200nam a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1995    xx            000 0 ||| d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Record with fill characters for language.</subfield>
+    </datafield>
+  </record>
+  <record>
+    <leader>00200nam a2200100 a 4500</leader>
+    <controlfield tag="008">950615s1995    xx            000 0     d</controlfield>
+    <datafield tag="245" ind1="0" ind2="0">
+      <subfield code="a">Record with a blank language.</subfield>
+    </datafield>
+  </record>
+  <!-- Text edge cases: escaping, non-ASCII, empty subfields, repeated fields. -->
+  <record>
+    <leader>00200nam a2200100 a 4500</leader>
+    <controlfield tag="008">950615s2001    fr            000 0 fre d</controlfield>
+    <datafield tag="100" ind1="1" ind2=" ">
+      <subfield code="a">Müller, Zoë</subfield>
+    </datafield>
+    <datafield tag="245" ind1="1" ind2="0">
+      <subfield code="a">Fish &amp; chips &lt;and&gt; "quotes" 'apostrophes' :</subfield>
+      <subfield code="b">l'été à Paris</subfield>
+    </datafield>
+    <datafield tag="245" ind1="1" ind2="0">
+      <subfield code="a">Second 245</subfield>
+    </datafield>
+    <datafield tag="260" ind1=" " ind2=" ">
+      <subfield code="c">2001.</subfield>
+    </datafield>
+    <datafield tag="500" ind1=" " ind2=" ">
+      <subfield code="a"></subfield>
+    </datafield>
+    <datafield tag="500" ind1=" " ind2=" ">
+      <subfield code="5">DLC</subfield>
+    </datafield>
+    <datafield tag="650" ind1=" " ind2="0">
+      <subfield code="x">Subdivision only.</subfield>
+    </datafield>
+    <datafield tag="856" ind1="4" ind2="0">
+      <subfield code="z">Link text without a URL</subfield>
+    </datafield>
+  </record>
+</collection>

@@ -2,16 +2,14 @@
 //! Benchmarks for serialization formats beyond ISO 2709/JSON/MARCXML, plus
 //! the single-thread parser-pool path.
 //!
-//! Covers MODS, Dublin Core, BIBFRAME (RDF), and MARC-in-JSON
-//! serialization of parsed records, the parse-from direction where one exists, conversion of
-//! the realistic and large-record fixtures to MARCXML, MODS, Dublin Core, and
-//! BIBFRAME, and the
-//! boundary-scan + batch-parse path used by the producer-consumer pipeline,
-//! pinned to one rayon worker so the per-record instruction cost is a
-//! deterministic single-thread signal.
+//! Covers MODS, Dublin Core, and MARC-in-JSON serialization of parsed
+//! records, the parse-from direction where one exists, conversion of the
+//! realistic and large-record fixtures to MARCXML, MODS, and Dublin Core,
+//! and the boundary-scan + batch-parse path used by the producer-consumer
+//! pipeline, pinned to one rayon worker so the per-record instruction cost
+//! is a deterministic single-thread signal.
 
 use criterion::{Criterion, black_box, criterion_group, criterion_main};
-use mrrc::bibframe::{BibframeConfig, RdfFormat, marc_to_bibframe};
 use mrrc::boundary_scanner::RecordBoundaryScanner;
 use mrrc::rayon_parser_pool::parse_batch_parallel;
 use mrrc::{MarcReader, Record, dublin_core, json, marcxml, mods};
@@ -123,27 +121,7 @@ fn benchmark_serialize_to_dublin_core_1k(c: &mut Criterion) {
     });
 }
 
-/// Benchmark BIBFRAME conversion plus Turtle serialization of 1,000 MARC
-/// records.
-fn benchmark_serialize_to_bibframe_turtle_1k(c: &mut Criterion) {
-    let records = black_box(parse_fixture("1k_records.mrc"));
-    let config = BibframeConfig::default();
-
-    c.bench_function("serialize_1k_to_bibframe_turtle", |b| {
-        b.iter(|| {
-            let mut count = 0;
-            for record in &records {
-                let graph = marc_to_bibframe(record, &config);
-                if graph.serialize(RdfFormat::Turtle).is_ok() {
-                    count += 1;
-                }
-            }
-            count
-        });
-    });
-}
-
-/// Benchmark MARCXML, MODS, Dublin Core, and BIBFRAME (Turtle) conversion of
+/// Benchmark MARCXML, MODS, and Dublin Core conversion of
 /// the realistic fixture (2,000 records of 12-30 fields) and the large-record
 /// fixture (100 records of 150-250 fields).
 ///
@@ -151,7 +129,6 @@ fn benchmark_serialize_to_bibframe_turtle_1k(c: &mut Criterion) {
 /// work that grows with field count: each converter looks up dozens of tags
 /// per record and walks every field.
 fn benchmark_convert_realistic_and_large(c: &mut Criterion) {
-    let config = BibframeConfig::default();
     for (label, file) in [
         ("realistic", "realistic.mrc"),
         ("large", "large_records.mrc"),
@@ -178,18 +155,6 @@ fn benchmark_convert_realistic_and_large(c: &mut Criterion) {
                 records
                     .iter()
                     .filter(|r| dublin_core::record_to_dublin_core_xml(r).is_ok())
-                    .count()
-            });
-        });
-        c.bench_function(&format!("serialize_{label}_to_bibframe_turtle"), |b| {
-            b.iter(|| {
-                records
-                    .iter()
-                    .filter(|r| {
-                        marc_to_bibframe(r, &config)
-                            .serialize(RdfFormat::Turtle)
-                            .is_ok()
-                    })
                     .count()
             });
         });
@@ -228,7 +193,6 @@ criterion_group!(
     benchmark_serialize_to_mods_1k,
     benchmark_parse_from_mods_1k,
     benchmark_serialize_to_dublin_core_1k,
-    benchmark_serialize_to_bibframe_turtle_1k,
     benchmark_parser_pool_single_thread_1k,
     benchmark_convert_realistic_and_large,
 );

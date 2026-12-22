@@ -15,13 +15,10 @@ from . import _mrrc
 from ._mrrc import (
     AuthorityMARCReader,
     AuthorityRecord,
-    # BIBFRAME conversion support (LOC linked data format)
-    BibframeConfig,
     # Query DSL classes
     FieldQuery,
     HoldingsMARCReader,
     HoldingsRecord,
-    RdfGraph,
     RecordBoundaryScanner,
     Subfield,
     SubfieldPatternQuery,
@@ -52,16 +49,10 @@ from ._mrrc import (
     Record as _Record,
 )
 from ._mrrc import (
-    bibframe_to_marc as _bibframe_to_marc,
-)
-from ._mrrc import (
     json_to_record as _json_to_record,
 )
 from ._mrrc import (
     json_to_records as _json_to_records,
-)
-from ._mrrc import (
-    marc_to_bibframe as _marc_to_bibframe,
 )
 from ._mrrc import (
     mods_collection_to_records as _mods_collection_to_records,
@@ -1968,9 +1959,15 @@ class Record:
 
     def to_dublin_core(self) -> dict[str, list[str]]:
         """Return the Dublin Core elements as a dict that maps each of the
-        15 element names to a list of values.
+        15 element names to a list of values. The keys are in the order of
+        LC's stylesheet (title, creator, type, publisher, date, language,
+        format, description, subject, coverage, relation, identifier,
+        rights), then contributor and source.
 
-        For Dublin Core XML, use :func:`mrrc.record_to_dublin_core_xml`.
+        The mapping follows the Library of Congress MARC to Dublin Core
+        stylesheet and crosswalk; see the Dublin Core section of the
+        formats reference. For Dublin Core XML, use
+        :func:`mrrc.record_to_dublin_core_xml`.
         """
         return self._inner.to_dublin_core()
 
@@ -2893,74 +2890,6 @@ def write(records, path: str | Any, format: str | None = None) -> int:
     return count
 
 
-# =============================================================================
-# BIBFRAME Conversion Functions (LOC Linked Data Format)
-# =============================================================================
-
-
-def marc_to_bibframe(record, config: BibframeConfig | None = None) -> RdfGraph:
-    """Convert a MARC record to a BIBFRAME RDF graph.
-
-    This function transforms a MARC bibliographic record into a BIBFRAME 2.0
-    RDF graph containing Work, Instance, and optionally Item entities.
-
-    Args:
-        record: The MARC record to convert (Record or wrapped Record)
-        config: Configuration options for the conversion (default: BibframeConfig())
-
-    Returns:
-        An RdfGraph containing the BIBFRAME representation
-
-    Example:
-        ```pycon
-        >>> import mrrc
-        >>> record = mrrc.Record(leader=mrrc.Leader())
-        >>> record.add_control_field("001", "12345")
-        >>> config = mrrc.BibframeConfig()
-        >>> graph = mrrc.marc_to_bibframe(record, config)
-        >>> print(graph.serialize("jsonld"))
-        ```
-    """
-    if config is None:
-        config = BibframeConfig()
-    # Handle wrapped Record (get inner PyRecord)
-    inner_record = record._inner if hasattr(record, "_inner") else record
-    return _marc_to_bibframe(inner_record, config)
-
-
-def bibframe_to_marc(graph: RdfGraph) -> "Record":
-    """Convert a BIBFRAME RDF graph to a MARC record.
-
-    This function transforms a BIBFRAME 2.0 RDF graph back into a MARC
-    bibliographic record. Note that some information loss is inherent
-    because BIBFRAME is semantically richer than MARC.
-
-    Args:
-        graph: The BIBFRAME RDF graph to convert
-
-    Returns:
-        A MARC Record representing the BIBFRAME data
-
-    Raises:
-        ValueError: If the graph cannot be converted
-
-    Example:
-        ```pycon
-        >>> import mrrc
-        >>> # Round-trip conversion
-        >>> record = mrrc.Record(leader=mrrc.Leader())
-        >>> config = mrrc.BibframeConfig()
-        >>> graph = mrrc.marc_to_bibframe(record, config)
-        >>> recovered = mrrc.bibframe_to_marc(graph)
-        ```
-    """
-    inner_record = _bibframe_to_marc(graph)
-    # Wrap in Python Record class
-    wrapped = Record.__new__(Record)
-    wrapped._inner = inner_record
-    return wrapped
-
-
 def map_records(func, *files: str) -> None:
     """Apply a function to each record in one or more MARC files (pymarc compatibility)."""
     for path in files:
@@ -2995,8 +2924,6 @@ __all__ = [
     "BadSubfieldCodeWarning",
     "BaseAddressInvalid",
     "BaseAddressNotFound",
-    # BIBFRAME conversion support (LOC linked data format)
-    "BibframeConfig",
     "ControlField",
     "EncodingError",
     "EndOfRecordNotFound",
@@ -3021,7 +2948,6 @@ __all__ = [
     # Exception hierarchy
     "MrrcException",
     "ProducerConsumerPipeline",
-    "RdfGraph",
     "Record",
     "RecordBoundaryScanner",
     "RecordDirectoryInvalid",
@@ -3035,7 +2961,6 @@ __all__ = [
     "TruncatedRecord",
     "WriterError",
     "XmlError",
-    "bibframe_to_marc",
     "dublin_core_to_xml",
     "get_leader_is_valid_value",
     "get_leader_valid_values",
@@ -3043,7 +2968,6 @@ __all__ = [
     "json_to_record",
     # Convenience functions
     "map_records",
-    "marc_to_bibframe",
     "mods_collection_to_records",
     "mods_to_record",
     # Functions

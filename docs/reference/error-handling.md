@@ -352,8 +352,8 @@ Two orthogonal axes govern parsing behavior:
 - **`recovery_mode`** — *what to do when one fires*.
 
 The single rule, statable in one sentence: **`structural` is lossy
-across every reader; `strict_marc` is strict across every reader — every
-reader behaves the same way at each level.**
+across every reader; `strict_marc` applies every MARC 21 check mrrc has
+for the reader's record type.**
 
 Concretely:
 
@@ -361,7 +361,7 @@ Concretely:
 |---|---|---|
 | ISO 2709 structural errors (E001–E007, E101, E106) | fire | fire |
 | Indicator byte validation (E201, byte-level) | skipped | fires |
-| Per-tag MARC 21 indicator semantics (E201, e.g. 245 ind1 ∈ {0,1}) | skipped | fires |
+| Per-tag MARC 21 indicator semantics (E201, e.g. 245 ind1 ∈ {0,1}) | skipped | fires for bibliographic records; authority and holdings records get the byte-level check only |
 | Subfield-code byte validation (E202) | skipped | fires |
 | MARC 21 leader semantics (E002, e.g. record_status ∈ {a,c,d,n,p}) | skipped | fires |
 | MARC-8 strictness (E302) | lossy decode (`U+FFFD` substitution) across bibliographic + authority + holdings | strict decode raises across all three readers |

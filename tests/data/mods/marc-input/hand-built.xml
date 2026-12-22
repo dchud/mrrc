@@ -1,0 +1,665 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<marc:collection xmlns:marc="http://www.loc.gov/MARC21/slim">
+  <marc:record>
+    <marc:leader>00000nam a2200000 i 4500</marc:leader>
+    <marc:controlfield tag="001">hb-probe</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102s2020    nyu           000 1 eng d</marc:controlfield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Smith, John,</marc:subfield>
+      <marc:subfield code="d">1900-1980.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="240" ind1="1" ind2="0">
+      <marc:subfield code="a">Works.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Title.</marc:subfield>
+      <marc:subfield code="n">Part 2,</marc:subfield>
+      <marc:subfield code="p">The sequel /</marc:subfield>
+      <marc:subfield code="c">John Smith.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Lincoln, Abraham,</marc:subfield>
+      <marc:subfield code="d">1809-1865.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Cats</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Novels.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000cam a2200000 i 4500</marc:leader>
+    <marc:controlfield tag="001">hb-names</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102t20192018enka     b    001 0 eng d</marc:controlfield>
+    <marc:datafield tag="110" ind1="2" ind2=" ">
+      <marc:subfield code="a">United States.</marc:subfield>
+      <marc:subfield code="b">Congress.</marc:subfield>
+      <marc:subfield code="e">author.</marc:subfield>
+      <marc:subfield code="4">aut</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="130" ind1="0" ind2=" ">
+      <marc:subfield code="a">Bible.</marc:subfield>
+      <marc:subfield code="p">Psalms.</marc:subfield>
+      <marc:subfield code="l">English.</marc:subfield>
+      <marc:subfield code="s">Authorized.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="210" ind1="0" ind2=" ">
+      <marc:subfield code="a">Abbrev. title</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="242" ind1="1" ind2="0">
+      <marc:subfield code="a">Translated title.</marc:subfield>
+      <marc:subfield code="y">fre</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="4">
+      <marc:subfield code="a">The collected papers :</marc:subfield>
+      <marc:subfield code="b">a subtitle /</marc:subfield>
+      <marc:subfield code="c">edited by Jane Roe.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="246" ind1="3" ind2="1">
+      <marc:subfield code="a">Collected papers</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="246" ind1="1" ind2=" ">
+      <marc:subfield code="i">Cover title:</marc:subfield>
+      <marc:subfield code="a">Papers</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Roe, Jane,</marc:subfield>
+      <marc:subfield code="d">1950-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+      <marc:subfield code="0">http://id.loc.gov/authorities/names/n00000001</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="0" ind2=" ">
+      <marc:subfield code="a">Plato.</marc:subfield>
+      <marc:subfield code="t">Republic.</marc:subfield>
+      <marc:subfield code="l">English.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="3" ind2=" ">
+      <marc:subfield code="a">Adams family.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="710" ind1="2" ind2=" ">
+      <marc:subfield code="a">Library of Congress.</marc:subfield>
+      <marc:subfield code="b">Manuscript Division.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="711" ind1="2" ind2=" ">
+      <marc:subfield code="a">Conference on Things</marc:subfield>
+      <marc:subfield code="n">(2nd :</marc:subfield>
+      <marc:subfield code="d">2018 :</marc:subfield>
+      <marc:subfield code="c">Paris, France)</marc:subfield>
+      <marc:subfield code="j">organizer.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="720" ind1="1" ind2=" ">
+      <marc:subfield code="a">Doe, Richard.</marc:subfield>
+      <marc:subfield code="e">illustrator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="720" ind1=" " ind2=" ">
+      <marc:subfield code="a">Example Society.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Beowulf.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="740" ind1="0" ind2="2">
+      <marc:subfield code="a">Another work.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="740" ind1="0" ind2=" ">
+      <marc:subfield code="a">Variant title.</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000nam a2200000 i 4500</marc:leader>
+    <marc:controlfield tag="001">hb-origin</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102r20202015fr a   g      000 0 fre d</marc:controlfield>
+    <marc:datafield tag="245" ind1="0" ind2="0">
+      <marc:subfield code="a">Origins /</marc:subfield>
+      <marc:subfield code="h">[electronic resource] :</marc:subfield>
+      <marc:subfield code="c">by nobody.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="250" ind1=" " ind2=" ">
+      <marc:subfield code="a">2nd edition.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="256" ind1=" " ind2=" ">
+      <marc:subfield code="a">Computer data.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="260" ind1=" " ind2=" ">
+      <marc:subfield code="a">Paris :</marc:subfield>
+      <marc:subfield code="b">Gallimard,</marc:subfield>
+      <marc:subfield code="c">2020</marc:subfield>
+      <marc:subfield code="e">(Lyon :</marc:subfield>
+      <marc:subfield code="f">Imprimerie,</marc:subfield>
+      <marc:subfield code="g">2021)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="0">
+      <marc:subfield code="a">Lyon :</marc:subfield>
+      <marc:subfield code="b">Producer,</marc:subfield>
+      <marc:subfield code="c">2019.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="1">
+      <marc:subfield code="a">Paris :</marc:subfield>
+      <marc:subfield code="b">Publisher,</marc:subfield>
+      <marc:subfield code="c">2020.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="2">
+      <marc:subfield code="a">London :</marc:subfield>
+      <marc:subfield code="b">Distributor,</marc:subfield>
+      <marc:subfield code="c">2020.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="3">
+      <marc:subfield code="a">Berlin :</marc:subfield>
+      <marc:subfield code="b">Printer,</marc:subfield>
+      <marc:subfield code="c">2020.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="4">
+      <marc:subfield code="c">©2015</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">1 online resource (300 pages) :</marc:subfield>
+      <marc:subfield code="b">illustrations ;</marc:subfield>
+      <marc:subfield code="c">24 cm +</marc:subfield>
+      <marc:subfield code="e">1 map.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="310" ind1=" " ind2=" ">
+      <marc:subfield code="a">Annual,</marc:subfield>
+      <marc:subfield code="b">2020-</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="321" ind1=" " ind2=" ">
+      <marc:subfield code="a">Monthly,</marc:subfield>
+      <marc:subfield code="b">1990-2019</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="334" ind1=" " ind2=" ">
+      <marc:subfield code="a">single unit</marc:subfield>
+      <marc:subfield code="b">mmse</marc:subfield>
+      <marc:subfield code="2">rdami</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="336" ind1=" " ind2=" ">
+      <marc:subfield code="a">text</marc:subfield>
+      <marc:subfield code="b">txt</marc:subfield>
+      <marc:subfield code="2">rdacontent</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="337" ind1=" " ind2=" ">
+      <marc:subfield code="a">computer</marc:subfield>
+      <marc:subfield code="b">c</marc:subfield>
+      <marc:subfield code="2">rdamedia</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="338" ind1=" " ind2=" ">
+      <marc:subfield code="a">online resource</marc:subfield>
+      <marc:subfield code="b">cr</marc:subfield>
+      <marc:subfield code="2">rdacarrier</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="351" ind1=" " ind2=" ">
+      <marc:subfield code="3">Records</marc:subfield>
+      <marc:subfield code="a">Organized in three series.</marc:subfield>
+      <marc:subfield code="b">Arranged by date.</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000nam a2200000 a 4500</marc:leader>
+    <marc:controlfield tag="001">hb-notes</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102s2020    xxu     j     000 0 eng d</marc:controlfield>
+    <marc:datafield tag="245" ind1="0" ind2="0">
+      <marc:subfield code="a">Notes.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">General note.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="505" ind1="0" ind2=" ">
+      <marc:subfield code="a">Part one -- Part two.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="520" ind1="3" ind2=" ">
+      <marc:subfield code="a">An abstract.</marc:subfield>
+      <marc:subfield code="u">http://example.org/abstract</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="521" ind1="1" ind2=" ">
+      <marc:subfield code="a">Ages 9-12.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="506" ind1="1" ind2=" ">
+      <marc:subfield code="a">Restricted.</marc:subfield>
+      <marc:subfield code="u">http://example.org/rights</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="540" ind1=" " ind2=" ">
+      <marc:subfield code="a">Use freely.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="502" ind1=" " ind2=" ">
+      <marc:subfield code="a">Thesis (Ph.D.)--Somewhere, 2019.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="504" ind1=" " ind2=" ">
+      <marc:subfield code="a">Includes bibliographical references.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="546" ind1=" " ind2=" ">
+      <marc:subfield code="a">In French.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="588" ind1="0" ind2=" ">
+      <marc:subfield code="a">Description based on print version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="588" ind1=" " ind2=" ">
+      <marc:subfield code="a">Source of title.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="501" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 501.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="507" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 507.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="508" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 508.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="511" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 511.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="513" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 513.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="514" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 514.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="515" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 515.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="518" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 518.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="522" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 522.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="524" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 524.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="525" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 525.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="526" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 526.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="530" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 530.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="533" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 533.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="534" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 534.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="535" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 535.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="536" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 536.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="538" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 538.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="541" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 541.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="544" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 544.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="545" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 545.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="547" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 547.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="550" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 550.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="552" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 552.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="555" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 555.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="556" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 556.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="561" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 561.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="562" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 562.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="565" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 565.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="567" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 567.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="580" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 580.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="581" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 581.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="583" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 583.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="584" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 584.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="585" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 585.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="586" ind1=" " ind2=" ">
+      <marc:subfield code="a">Note 586.</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000nam a2200000 a 4500</marc:leader>
+    <marc:controlfield tag="001">hb-identifiers</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102s2020    xxu           000 0 eng d</marc:controlfield>
+    <marc:datafield tag="010" ind1=" " ind2=" ">
+      <marc:subfield code="a">2020000001</marc:subfield>
+      <marc:subfield code="z">2019000001</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="a">9780000000002</marc:subfield>
+      <marc:subfield code="q">(paperback)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="z">9780000000019</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="022" ind1="0" ind2=" ">
+      <marc:subfield code="a">1234-5679</marc:subfield>
+      <marc:subfield code="l">1234-5679</marc:subfield>
+      <marc:subfield code="y">1234-5670</marc:subfield>
+      <marc:subfield code="z">1234-5671</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="0" ind2=" ">
+      <marc:subfield code="a">USRC17607839</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="1" ind2=" ">
+      <marc:subfield code="a">012345678905</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="2" ind2=" ">
+      <marc:subfield code="a">M571100511</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="3" ind2=" ">
+      <marc:subfield code="a">9780000000002</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="4" ind2=" ">
+      <marc:subfield code="a">0000-0000(2020)1:1&lt;1:T&gt;2.0.CO;2-X</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="7" ind2=" ">
+      <marc:subfield code="a">10.1000/xyz</marc:subfield>
+      <marc:subfield code="2">doi</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="024" ind1="8" ind2=" ">
+      <marc:subfield code="a">Unspecified 123</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="028" ind1="0" ind2="1">
+      <marc:subfield code="a">ABC-123</marc:subfield>
+      <marc:subfield code="b">Label</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="035" ind1=" " ind2=" ">
+      <marc:subfield code="a">(OCoLC)12345678</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="037" ind1=" " ind2=" ">
+      <marc:subfield code="a">STOCK-1</marc:subfield>
+      <marc:subfield code="b">Supplier</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="040" ind1=" " ind2=" ">
+      <marc:subfield code="a">DLC</marc:subfield>
+      <marc:subfield code="b">eng</marc:subfield>
+      <marc:subfield code="c">DLC</marc:subfield>
+      <marc:subfield code="e">rda</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="041" ind1="1" ind2=" ">
+      <marc:subfield code="a">eng</marc:subfield>
+      <marc:subfield code="h">fre</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="043" ind1=" " ind2=" ">
+      <marc:subfield code="a">n-us---</marc:subfield>
+      <marc:subfield code="a">e-fr---</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="050" ind1="0" ind2="0">
+      <marc:subfield code="a">QA76.73.R87</marc:subfield>
+      <marc:subfield code="b">S65 2020</marc:subfield>
+      <marc:subfield code="a">QA76.6</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="060" ind1="0" ind2="0">
+      <marc:subfield code="a">WA 100</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="080" ind1=" " ind2=" ">
+      <marc:subfield code="a">004.43</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="082" ind1="0" ind2="4">
+      <marc:subfield code="a">005.13/3</marc:subfield>
+      <marc:subfield code="2">23</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="084" ind1=" " ind2=" ">
+      <marc:subfield code="a">ST 250</marc:subfield>
+      <marc:subfield code="2">rvk</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="086" ind1="0" ind2=" ">
+      <marc:subfield code="a">Y 4.B 22/3:S.HRG.105-1027</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="086" ind1=" " ind2=" ">
+      <marc:subfield code="a">CA1 YC</marc:subfield>
+      <marc:subfield code="2">cadocs</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="0" ind2="0">
+      <marc:subfield code="a">Identifiers.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="3" ind2="0">
+      <marc:subfield code="a">Adams family.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="610" ind1="2" ind2="0">
+      <marc:subfield code="a">United Nations</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="611" ind1="2" ind2="0">
+      <marc:subfield code="a">Olympic Games</marc:subfield>
+      <marc:subfield code="d">(2020 :</marc:subfield>
+      <marc:subfield code="c">Tokyo, Japan)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="630" ind1="0" ind2="0">
+      <marc:subfield code="a">Bible.</marc:subfield>
+      <marc:subfield code="x">Criticism, interpretation, etc.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="648" ind1=" " ind2="7">
+      <marc:subfield code="a">1900-1999</marc:subfield>
+      <marc:subfield code="2">fast</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Computer programming</marc:subfield>
+      <marc:subfield code="z">United States</marc:subfield>
+      <marc:subfield code="y">21st century</marc:subfield>
+      <marc:subfield code="v">Handbooks, manuals, etc.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="2">
+      <marc:subfield code="a">Programming Languages</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Paris (France)</marc:subfield>
+      <marc:subfield code="x">Description and travel.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="653" ind1=" " ind2=" ">
+      <marc:subfield code="a">rust</marc:subfield>
+      <marc:subfield code="a">systems</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="0">
+      <marc:subfield code="a">Detective and mystery fiction.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="4">
+      <marc:subfield code="a">Handbooks.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">http://hdl.loc.gov/loc.gdc/example.01</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000nas a2200000 a 4500</marc:leader>
+    <marc:controlfield tag="001">hb-related</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102c19909999xxumr p       0   a0eng d</marc:controlfield>
+    <marc:datafield tag="245" ind1="0" ind2="0">
+      <marc:subfield code="a">Related.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="490" ind1="1" ind2=" ">
+      <marc:subfield code="a">Series title ;</marc:subfield>
+      <marc:subfield code="v">v. 3</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="490" ind1="0" ind2=" ">
+      <marc:subfield code="a">Untraced series</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="510" ind1="4" ind2=" ">
+      <marc:subfield code="a">Index Medicus,</marc:subfield>
+      <marc:subfield code="c">v. 1, p. 2</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="760" ind1="0" ind2=" ">
+      <marc:subfield code="t">Main series</marc:subfield>
+      <marc:subfield code="x">1111-1111</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="762" ind1="0" ind2=" ">
+      <marc:subfield code="t">Subseries</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="765" ind1="0" ind2=" ">
+      <marc:subfield code="t">Original language</marc:subfield>
+      <marc:subfield code="w">(DLC)12345</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="767" ind1="0" ind2=" ">
+      <marc:subfield code="t">Translation</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="770" ind1="0" ind2=" ">
+      <marc:subfield code="t">Supplement</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="772" ind1="0" ind2=" ">
+      <marc:subfield code="t">Parent of supplement</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="773" ind1="0" ind2=" ">
+      <marc:subfield code="t">Host journal.</marc:subfield>
+      <marc:subfield code="g">Vol. 2, no. 3</marc:subfield>
+      <marc:subfield code="q">2:3&lt;45</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="774" ind1="0" ind2=" ">
+      <marc:subfield code="t">Constituent unit</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="775" ind1="0" ind2=" ">
+      <marc:subfield code="t">Other edition</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="776" ind1="0" ind2="8">
+      <marc:subfield code="i">Online version:</marc:subfield>
+      <marc:subfield code="t">Related online</marc:subfield>
+      <marc:subfield code="z">9780000000026</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="777" ind1="0" ind2=" ">
+      <marc:subfield code="t">Issued with</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="780" ind1="0" ind2="0">
+      <marc:subfield code="t">Earlier title</marc:subfield>
+      <marc:subfield code="x">2222-2222</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="785" ind1="0" ind2="0">
+      <marc:subfield code="t">Later title</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="786" ind1="0" ind2=" ">
+      <marc:subfield code="t">Data source</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="787" ind1="0" ind2=" ">
+      <marc:subfield code="t">Other relationship</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="800" ind1="1" ind2=" ">
+      <marc:subfield code="a">Smith, John.</marc:subfield>
+      <marc:subfield code="t">Works ;</marc:subfield>
+      <marc:subfield code="v">1</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="810" ind1="2" ind2=" ">
+      <marc:subfield code="a">Example Society.</marc:subfield>
+      <marc:subfield code="t">Reports ;</marc:subfield>
+      <marc:subfield code="v">2</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="811" ind1="2" ind2=" ">
+      <marc:subfield code="a">Symposium.</marc:subfield>
+      <marc:subfield code="t">Proceedings ;</marc:subfield>
+      <marc:subfield code="v">3</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">Series title ;</marc:subfield>
+      <marc:subfield code="v">v. 3.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="852" ind1=" " ind2=" ">
+      <marc:subfield code="a">DLC</marc:subfield>
+      <marc:subfield code="b">Main</marc:subfield>
+      <marc:subfield code="h">QA76</marc:subfield>
+      <marc:subfield code="i">.S65</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">http://example.org/item</marc:subfield>
+      <marc:subfield code="z">Full text</marc:subfield>
+      <marc:subfield code="q">application/pdf</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="1">
+      <marc:subfield code="3">Version</marc:subfield>
+      <marc:subfield code="u">http://example.org/version</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="2">
+      <marc:subfield code="3">Table of contents</marc:subfield>
+      <marc:subfield code="u">http://example.org/toc</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00000nam a2200000 a 4500</marc:leader>
+    <marc:controlfield tag="001">hb-scripts</marc:controlfield>
+    <marc:controlfield tag="003">XxU</marc:controlfield>
+    <marc:controlfield tag="005">20240102030405.0</marc:controlfield>
+    <marc:controlfield tag="008">240102s2001    ru            000 0 rus d</marc:controlfield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-01</marc:subfield>
+      <marc:subfield code="a">Tolstoy, Leo,</marc:subfield>
+      <marc:subfield code="d">1828-1910.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="6">880-02</marc:subfield>
+      <marc:subfield code="a">Voina i mir /</marc:subfield>
+      <marc:subfield code="c">L. Tolstoi.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="260" ind1=" " ind2=" ">
+      <marc:subfield code="6">880-03</marc:subfield>
+      <marc:subfield code="a">Moskva :</marc:subfield>
+      <marc:subfield code="b">Nauka,</marc:subfield>
+      <marc:subfield code="c">2001.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-04</marc:subfield>
+      <marc:subfield code="a">Pushkin, Aleksandr,</marc:subfield>
+      <marc:subfield code="d">1799-1837.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">100-01/(N</marc:subfield>
+      <marc:subfield code="a">Толстой, Лев,</marc:subfield>
+      <marc:subfield code="d">1828-1910.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2="0">
+      <marc:subfield code="6">245-02/(N</marc:subfield>
+      <marc:subfield code="a">Война и мир /</marc:subfield>
+      <marc:subfield code="c">Л. Толстой.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1=" " ind2=" ">
+      <marc:subfield code="6">260-03/(N</marc:subfield>
+      <marc:subfield code="a">Москва :</marc:subfield>
+      <marc:subfield code="b">Наука,</marc:subfield>
+      <marc:subfield code="c">2001.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-04/(N</marc:subfield>
+      <marc:subfield code="a">Пушкин, Александр,</marc:subfield>
+      <marc:subfield code="d">1799-1837.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1=" " ind2=" ">
+      <marc:subfield code="6">500-00/(N</marc:subfield>
+      <marc:subfield code="a">Примечание.</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+</marc:collection>

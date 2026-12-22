@@ -57,6 +57,10 @@ dc = record.to_dublin_core()
 dc_xml = mrrc.record_to_dublin_core_xml(record)
 ```
 
+The mapping follows the Library of Congress MARC to Dublin Core stylesheet and
+crosswalk; [Format Support](../../reference/formats.md#dublin-core) lists the
+fields each element reads.
+
 ## MODS
 
 ```python
@@ -67,24 +71,9 @@ mods_str = record.to_mods()
 record = mrrc.mods_to_record(mods_xml_str)
 ```
 
-## BIBFRAME Conversion
-
-Convert MARC to BIBFRAME RDF:
-
-```python
-from mrrc import marc_to_bibframe, BibframeConfig
-
-# Basic conversion
-config = BibframeConfig()
-graph = marc_to_bibframe(record, config)
-
-# Serialize to different RDF formats
-turtle = graph.serialize("turtle")
-rdfxml = graph.serialize("rdf-xml")
-jsonld = graph.serialize("jsonld")
-```
-
-See [BIBFRAME Conversion Guide](../../guides/bibframe-conversion.md) for details.
+The mapping follows the Library of Congress MARC 21 to MODS 3.8 mapping;
+[Format Support](../../reference/formats.md#mods) lists the fields each MODS
+element reads and what a round trip through MODS loses.
 
 ## Batch Conversion
 
@@ -116,12 +105,10 @@ convert_file("library.mrc")
 | MARCXML | MARCXML pipelines |
 | Dublin Core | Simple metadata exchange |
 | MODS | Detailed metadata crosswalks |
-| BIBFRAME | Linked data applications |
 
 See [Format Selection Guide](../../guides/format-selection.md) for detailed recommendations.
 
 ## Next Steps
 
 - [Reading Records](reading-records.md) - Basic record access
-- [BIBFRAME Conversion](../../guides/bibframe-conversion.md) - RDF conversion
 - [Format Support](../../reference/formats.md) - Full format reference

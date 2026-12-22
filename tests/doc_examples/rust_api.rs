@@ -212,25 +212,6 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     Ok(())
 }
 
-fn bibframe_conversion(record: Record) -> mrrc::Result<()> {
-    // --8<-- [start:bibframe-conversion]
-    use mrrc::bibframe::{BibframeConfig, RdfFormat, marc_to_bibframe};
-
-    let config = BibframeConfig {
-        base_uri: Some("http://example.org/".to_string()),
-        ..Default::default()
-    };
-
-    let graph = marc_to_bibframe(&record, &config);
-
-    // Serialize to various RDF formats
-    let turtle = graph.serialize(RdfFormat::Turtle)?;
-    let rdfxml = graph.serialize(RdfFormat::RdfXml)?;
-    let jsonld = graph.serialize(RdfFormat::JsonLd)?;
-    // --8<-- [end:bibframe-conversion]
-    Ok(())
-}
-
 fn character_encoding(leader: Leader, bytes: Vec<u8>) -> mrrc::Result<()> {
     // --8<-- [start:character-encoding]
     use mrrc::encoding::{MarcEncoding, decode_bytes, encode_string};
@@ -320,7 +301,6 @@ fn fragments_run_against_fixtures() {
         std::fs::read_to_string("tests/data/loc_collection.marcxml").expect("read fixture");
     for record in crate::fixtures::records() {
         query_dsl(record.clone());
-        core_formats(record.clone(), collection_xml.clone()).unwrap();
-        bibframe_conversion(record).unwrap();
+        core_formats(record, collection_xml.clone()).unwrap();
     }
 }
