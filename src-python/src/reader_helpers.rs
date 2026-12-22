@@ -5,7 +5,8 @@
 use mrrc::recovery::{RecoveryMode, ValidationLevel};
 use mrrc::{CharacterCoding, Utf8Handling};
 use pyo3::prelude::*;
-use pyo3::types::{PyBytes, PyString};
+use pyo3::sync::PyOnceLock;
+use pyo3::types::{PyBytes, PyString, PyType};
 use std::fs::File;
 use std::io::{BufReader, Cursor, Read};
 
@@ -186,8 +187,11 @@ pub fn non_bytes_read_message(result: &Bound<'_, PyAny>) -> String {
 ///
 /// `TypeError` when `source` is an `io.TextIOBase`.
 pub fn reject_text_stream(source: &Bound<'_, PyAny>) -> PyResult<()> {
-    let text_io = source.py().import("io")?.getattr("TextIOBase")?;
-    if source.is_instance(&text_io)? {
+    // Looked up once: a reader is created per source, and importing `io` on
+    // each creation showed up in per-record reader benchmarks.
+    static TEXT_IO_BASE: PyOnceLock<Py<PyType>> = PyOnceLock::new();
+    let text_io = TEXT_IO_BASE.import(source.py(), "io", "TextIOBase")?;
+    if source.is_instance(text_io)? {
         return Err(pyo3::exceptions::PyTypeError::new_err(text_mode_message(
             "the file object reads text",
         )));
