@@ -97,8 +97,6 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
-use std::fmt::Write;
-
 use crate::error::Result;
 use crate::record::{Field, Record, Subfield};
 
@@ -327,7 +325,7 @@ fn tagged<'a>(fields: &'a [&'a Field], tags: &'a [&str]) -> impl Iterator<Item =
     fields
         .iter()
         .copied()
-        .filter(move |field| tags.contains(&field.tag.as_str()))
+        .filter(move |field| tags.iter().any(|tag| field.tag == *tag))
 }
 
 /// The values of the subfields of `field` whose codes are in `codes`, in
@@ -622,7 +620,13 @@ pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> String {
 
     for (name, values) in dc.elements() {
         for value in values {
-            writeln!(xml, "    <dc:{name}>{}</dc:{name}>", escape_xml(value)).ok();
+            xml.push_str("    <dc:");
+            xml.push_str(name);
+            xml.push('>');
+            escape_xml_into(&mut xml, value);
+            xml.push_str("</dc:");
+            xml.push_str(name);
+            xml.push_str(">\n");
         }
     }
 
@@ -632,13 +636,21 @@ pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> String {
     xml
 }
 
-/// Escape XML special characters
-fn escape_xml(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+/// Append `s` to `out` with the XML special characters escaped.
+fn escape_xml_into(out: &mut String, s: &str) {
+    let mut rest = s;
+    while let Some(i) = rest.find(['&', '<', '>', '"', '\'']) {
+        out.push_str(&rest[..i]);
+        out.push_str(match rest.as_bytes()[i] {
+            b'&' => "&amp;",
+            b'<' => "&lt;",
+            b'>' => "&gt;",
+            b'"' => "&quot;",
+            _ => "&apos;",
+        });
+        rest = &rest[i + 1..];
+    }
+    out.push_str(rest);
 }
 
 #[cfg(test)]

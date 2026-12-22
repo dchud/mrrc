@@ -192,7 +192,7 @@ impl<'a> Linked<'a> {
     }
 
     fn is_880(&self) -> bool {
-        self.field.tag.as_str() == "880"
+        self.field.tag == "880"
     }
 
     /// Add the `altRepGroup` and `script` attributes to `element`.
@@ -271,11 +271,16 @@ impl<'a> Writer<'a> {
     }
 
     /// The fields converted as one of `tags`, in record order.
-    fn each(&self, tags: &[&str]) -> impl Iterator<Item = &Linked<'a>> + use<'_, 'a> {
-        let tags: Vec<String> = tags.iter().map(|t| (*t).to_string()).collect();
-        self.fields
-            .iter()
-            .filter(move |l| tags.iter().any(|t| t == l.tag))
+    fn each<'s>(
+        &'s self,
+        tags: &'s [&'s str],
+    ) -> impl Iterator<Item = &'s Linked<'a>> + use<'s, 'a> {
+        self.fields.iter().filter(move |l| tags.contains(&l.tag))
+    }
+
+    /// The fields converted as `tag`, in record order.
+    fn each_tag<'s>(&'s self, tag: &'s str) -> impl Iterator<Item = &'s Linked<'a>> + use<'s, 'a> {
+        self.fields.iter().filter(move |l| l.tag == tag)
     }
 
     /// 008 positions `start..end` as a string (empty when the 008 is shorter).
@@ -614,7 +619,7 @@ impl Writer<'_> {
             .fields()
             .iter()
             .filter_map(|f| f.as_control())
-            .filter(|f| f.tag.as_str() == "007")
+            .filter(|f| f.tag == "007")
             .any(|f| {
                 let mut chars = f.value.chars();
                 chars.next() == Some(c0) && c1.is_none_or(|c| chars.next() == Some(c))
@@ -1053,7 +1058,7 @@ impl Writer<'_> {
         };
         let regular: Vec<&Linked<'_>> = TAGS
             .iter()
-            .flat_map(|t| self.each(&[t]))
+            .flat_map(|t| self.each_tag(t))
             .filter(|l| !l.is_880())
             .collect();
         let (linked, unlinked): (Vec<_>, Vec<_>) =
@@ -2181,7 +2186,7 @@ fn identifier(kind: Option<&str>, value: &str, invalid: bool) -> Element {
 impl Writer<'_> {
     #[allow(clippy::too_many_lines, clippy::cognitive_complexity)] // one branch per identifier field
     fn identifiers(&self, out: &mut Vec<Element>) {
-        let regular = |tag: &'static str| self.each(&[tag]).filter(|l| !l.is_880());
+        let regular = |tag: &'static str| self.each_tag(tag).filter(|l| !l.is_880());
         for l in regular("020") {
             for (code, invalid) in [('a', false), ('z', true)] {
                 if let Some(value) = values(l.field, code).next() {
