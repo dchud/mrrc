@@ -4,9 +4,12 @@ Tests API compatibility with pymarc.
 """
 
 import io
+import types
+import typing
 
 import pytest
 
+import mrrc
 from mrrc import Field, Leader, MARCReader, Record, Subfield
 
 
@@ -371,7 +374,8 @@ class TestRecordEquality:
     """Test record equality comparison."""
 
     def test_record_equality(self):
-        """Test comparing two identical records."""
+        """Records compare by identity, as in pymarc; two records with the
+        same content serialize to the same bytes."""
         leader1 = Leader()
         record1 = Record(leader1)
         record1.add_control_field("001", "test-id")
@@ -380,22 +384,22 @@ class TestRecordEquality:
         record2 = Record(leader2)
         record2.add_control_field("001", "test-id")
 
-        # Equality should work
-        assert record1 == record2
+        assert record1 == record1
+        assert record1 != record2
+        assert record1.as_marc() == record2.as_marc()
 
 
 class TestRecordSerialization:
     """Test converting records to various formats."""
 
-    def test_to_json(self):
+    def test_as_json(self):
         """Test JSON serialization."""
         leader = Leader()
         record = Record(leader)
         record.add_control_field("001", "test-id")
 
-        json_str = record.to_json()
-        assert json_str is not None
-        assert "001" in json_str or "test-id" in json_str
+        json_str = record.as_json()
+        assert '{"001": "test-id"}' in json_str
 
     def test_to_xml(self):
         """Test XML serialization."""
@@ -420,6 +424,13 @@ class TestRecordSerialization:
         dc = record.to_dublin_core()
         assert isinstance(dc, dict)
         assert "title" in dc
+        assert dc["title"] == ["Test Title"]
+        assert "Test Title" in mrrc.dublin_core_to_xml(dc)
+
+    def test_dublin_core_annotations_name_the_dict(self):
+        """The wrapper annotates to_dublin_core with the dict it returns."""
+        hints = typing.get_type_hints(Record.to_dublin_core)
+        assert hints["return"] == dict[str, list[str]]
 
     def test_to_marc21(self):
         """Test MARC21 binary serialization."""
@@ -483,3 +494,58 @@ class TestIndicators:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestPublicNames:
+    """``mrrc.__all__`` lists every public name the package exports."""
+
+    def test_all_lists_every_exported_name(self):
+        """Every public name, other than modules and the typing names
+        the package imports, is in ``__all__``."""
+        imported = {"collections.abc", "typing"}
+        exported = {
+            name
+            for name, value in vars(mrrc).items()
+            if not name.startswith("_")
+            and not isinstance(value, types.ModuleType)
+            and getattr(value, "__module__", None) not in imported
+        }
+        assert exported - set(mrrc.__all__) == set()
+
+    def test_all_names_exist(self):
+        assert [n for n in mrrc.__all__ if not hasattr(mrrc, n)] == []
+
+    def test_exceptions_are_listed(self):
+        for name in mrrc.exceptions.__all__:
+            assert name in mrrc.__all__, name
+            assert getattr(mrrc, name) is getattr(mrrc.exceptions, name)
+
+
+class TestHashMatchesEquality:
+    """Objects that compare equal hash equal."""
+
+    def test_equal_fields_hash_equal(self):
+        first = create_field("245", "1", "0", a="Title")
+        second = create_field("245", "1", "0", a="Title")
+        assert first == second
+        assert hash(first) == hash(second)
+        control = Field("001", data="x")
+        assert control == Field("001", data="x")
+        assert hash(control) == hash(Field("001", data="x"))
+
+    def test_equal_subfields_and_indicators_hash_equal(self):
+        assert Subfield("a", "x") == Subfield("a", "x") == ("a", "x")
+        assert hash(Subfield("a", "x")) == hash(("a", "x"))
+        indicators = mrrc.Indicators("1", "0")
+        assert indicators == ("1", "0")
+        assert hash(indicators) == hash(("1", "0"))
+
+    def test_records_and_leaders_hash_by_identity(self):
+        record = Record()
+        assert record == record
+        assert record != Record()
+        assert {record: 1}[record] == 1
+        leader = Leader()
+        assert leader == leader
+        assert leader != Leader()
+        assert {leader: 1}[leader] == 1

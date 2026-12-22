@@ -27,8 +27,8 @@ class TestRecordEdgeCases:
         record = Record()
 
         # Should serialize without error
-        json_str = record.to_json()
-        assert json_str is not None
+        json_str = record.as_json()
+        assert json_str.endswith('"fields": []}')
 
         xml_str = record.to_xml()
         assert xml_str is not None
@@ -201,17 +201,17 @@ class TestRecordRoundTrip:
 class TestFormatConversions:
     """Test conversions to various formats."""
 
-    def test_to_json_format(self):
+    def test_as_json_format(self):
         """Test JSON serialization produces valid output."""
         record = Record()
         record.add_field(create_field("245", "1", "0", a="Test Title"))
 
-        json_str = record.to_json()
+        json_str = record.as_json()
         assert isinstance(json_str, str)
-        assert len(json_str) > 0
-
-        # Should contain field data
-        assert "245" in json_str or "Test Title" in json_str
+        assert (
+            '{"245": {"ind1": "1", "ind2": "0", "subfields": [{"a": "Test Title"}]}}'
+            in json_str
+        )
 
     def test_to_xml_format(self):
         """Test XML serialization produces valid output."""
@@ -222,16 +222,6 @@ class TestFormatConversions:
         assert isinstance(xml_str, str)
         assert len(xml_str) > 0
         assert "<" in xml_str
-
-    def test_to_marcjson_format(self):
-        """Test MARCJSON serialization."""
-        record = Record()
-        record.add_control_field("001", "test-id")
-        record.add_field(create_field("245", "1", "0", a="Title"))
-
-        marcjson_str = record.to_marcjson()
-        assert isinstance(marcjson_str, str)
-        assert len(marcjson_str) > 0
 
     def test_dublin_core_conversion(self):
         """Test Dublin Core metadata conversion."""
@@ -253,44 +243,38 @@ class TestFormatConversions:
 class TestFormatConversionWrapping:
     """Test that format conversion functions return properly wrapped Python objects."""
 
-    def _make_marcjson(self):
-        """Create a MARCJSON string for testing."""
+    def _make_json(self):
+        """Create a MARC-in-JSON string for testing."""
         import json
 
         return json.dumps(
-            [
-                {"leader": "01826cam a2200421 a 4500"},
-                {"001": "12345"},
-                {
-                    "245": {
-                        "ind1": "1",
-                        "ind2": "0",
-                        "subfields": [{"a": "Test title /"}],
-                    }
-                },
-                {
-                    "650": {
-                        "ind1": " ",
-                        "ind2": "0",
-                        "subfields": [{"a": "Testing."}],
-                    }
-                },
-            ]
+            {
+                "leader": "01826cam a2200421 a 4500",
+                "fields": [
+                    {"001": "12345"},
+                    {
+                        "245": {
+                            "ind1": "1",
+                            "ind2": "0",
+                            "subfields": [{"a": "Test title /"}],
+                        }
+                    },
+                    {
+                        "650": {
+                            "ind1": " ",
+                            "ind2": "0",
+                            "subfields": [{"a": "Testing."}],
+                        }
+                    },
+                ],
+            }
         )
 
-    def test_marcjson_to_record_returns_wrapped_record(self):
-        """Test that marcjson_to_record returns a Python Record, not a raw Rust object."""
-        from mrrc import marcjson_to_record
+    def test_json_to_record_fields_are_wrapped(self):
+        """Test that fields from json_to_record records support subscript access."""
+        from mrrc import json_to_record
 
-        record = marcjson_to_record(self._make_marcjson())
-        assert type(record).__name__ == "Record"
-        assert type(record).__module__ == "mrrc"
-
-    def test_marcjson_to_record_fields_are_wrapped(self):
-        """Test that fields from marcjson_to_record records support subscript access."""
-        from mrrc import marcjson_to_record
-
-        record = marcjson_to_record(self._make_marcjson())
+        record = json_to_record(self._make_json())
         fields = record.get_fields("245")
         assert len(fields) == 1
         f = fields[0]
@@ -299,23 +283,36 @@ class TestFormatConversionWrapping:
         # Subscript access should work
         assert f["a"] == "Test title /"
 
-    def test_marcjson_to_record_leader_is_wrapped(self):
-        """Test that leader from marcjson_to_record records supports indexing."""
-        from mrrc import marcjson_to_record
+    def test_json_to_record_leader_is_wrapped(self):
+        """Test that leader from json_to_record records supports indexing."""
+        from mrrc import json_to_record
 
-        record = marcjson_to_record(self._make_marcjson())
+        record = json_to_record(self._make_json())
         ldr = record.leader
         assert type(ldr).__name__ == "Leader"
         assert type(ldr).__module__ == "mrrc"
-        assert ldr[9] is not None
+        assert ldr[9] == "a"
 
-    def test_marcjson_to_record_helper_methods_work(self):
-        """Test that helper methods work on marcjson_to_record records."""
-        from mrrc import marcjson_to_record
+    def test_json_to_record_helper_methods_work(self):
+        """Test that helper methods work on json_to_record records."""
+        from mrrc import json_to_record
 
-        record = marcjson_to_record(self._make_marcjson())
+        record = json_to_record(self._make_json())
         assert record.title == "Test title /"
         assert [f["a"] for f in record.subjects] == ["Testing."]
+
+    def test_json_reader_records_are_wrapped(self):
+        """Test that JSONReader and parse_json_to_array yield wrapped Records."""
+        import mrrc
+
+        text = "[" + self._make_json() + "]"
+        for record in [
+            *mrrc.JSONReader(text),
+            *mrrc.parse_json_to_array(text),
+        ]:
+            assert type(record).__name__ == "Record"
+            assert type(record).__module__ == "mrrc"
+            assert record.title == "Test title /"
 
     def test_json_to_record_returns_wrapped_record(self):
         """Test that json_to_record returns a wrapped Python Record."""
@@ -323,7 +320,7 @@ class TestFormatConversionWrapping:
 
         record = Record()
         record.add_field(create_field("245", "1", "0", a="Test Title"))
-        json_str = record.to_json()
+        json_str = record.as_json()
         restored = json_to_record(json_str)
         assert type(restored).__name__ == "Record"
         assert type(restored).__module__ == "mrrc"
@@ -1263,66 +1260,71 @@ class TestLinkedFields:
         assert linked[0]["a"] == "Πολιτεία /"
 
 
-class TestLinkedFieldMARCJSON:
-    """Test get_linked_fields with records loaded via marcjson_to_record."""
+class TestLinkedFieldJSON:
+    """Test get_linked_fields with records loaded via json_to_record."""
 
     def test_soncino_mishneh_torah(self):
         """Full Soncino Mishneh Torah example."""
         import json
 
-        from mrrc import marcjson_to_record
+        from mrrc import json_to_record
 
-        marcjson = json.dumps(
-            [
-                {"leader": "05723cam a22006251a 4500"},
-                {"001": "2018751272"},
-                {
-                    "245": {
-                        "ind1": "1",
-                        "ind2": "0",
-                        "subfields": [
-                            {"6": "880-01"},
-                            {"a": "Mishneh Torah."},
-                        ],
-                    }
-                },
-                {
-                    "260": {
-                        "ind1": " ",
-                        "ind2": " ",
-                        "subfields": [
-                            {"6": "880-03"},
-                            {"a": "Śontsino :"},
-                            {"b": "Gershom ben Mosheh ish Śontsino,"},
-                            {"c": "r.ḥ. Nisan shenat 250 [March 23, 1490]"},
-                        ],
-                    }
-                },
-                {
-                    "880": {
-                        "ind1": "1",
-                        "ind2": "0",
-                        "subfields": [
-                            {"6": "245-01/(2/r"},
-                            {"a": "משנה תורה."},
-                        ],
-                    }
-                },
-                {
-                    "880": {
-                        "ind1": " ",
-                        "ind2": " ",
-                        "subfields": [
-                            {"6": "260-03/(2/r"},
-                            {"a": "שונצינו :"},
-                            {"b": "גרשם בן משה איש שונצינו,"},
-                            {"c": 'ר"ח ניסן שנת נ"ר'},
-                        ],
-                    }
-                },
-            ]
+        text = json.dumps(
+            {
+                "leader": "05723cam a22006251a 4500",
+                "fields": [
+                    {"001": "2018751272"},
+                    {
+                        "245": {
+                            "ind1": "1",
+                            "ind2": "0",
+                            "subfields": [
+                                {"6": "880-01"},
+                                {"a": "Mishneh Torah."},
+                            ],
+                        }
+                    },
+                    {
+                        "260": {
+                            "ind1": " ",
+                            "ind2": " ",
+                            "subfields": [
+                                {"6": "880-03"},
+                                {"a": "Śontsino :"},
+                                {"b": "Gershom ben Mosheh ish Śontsino,"},
+                                {
+                                    "c": "r.ḥ. Nisan shenat 250 [March 23, 1490]"
+                                },
+                            ],
+                        }
+                    },
+                    {
+                        "880": {
+                            "ind1": "1",
+                            "ind2": "0",
+                            "subfields": [
+                                {"6": "245-01/(2/r"},
+                                {"a": "משנה תורה."},
+                            ],
+                        }
+                    },
+                    {
+                        "880": {
+                            "ind1": " ",
+                            "ind2": " ",
+                            "subfields": [
+                                {"6": "260-03/(2/r"},
+                                {"a": "שונצינו :"},
+                                {"b": "גרשם בן משה איש שונצינו,"},
+                                {"c": 'ר"ח ניסן שנת נ"ר'},
+                            ],
+                        }
+                    },
+                ],
+            }
         )
-        record = marcjson_to_record(marcjson)
+
+        record = json_to_record(text)
 
         # Look up linked 880 for title
         f245 = record.get_fields("245")[0]
@@ -1340,12 +1342,12 @@ class TestLinkedFieldMARCJSON:
 class TestSerializationRoundTrip:
     """Test that records from deserialization functions can be re-serialized.
 
-    Regression test: record_to_json/xml previously failed on records returned
-    by xml_to_record() with "'Record' object is not an instance of 'Record'".
+    Regression test: serializing a record returned by xml_to_record() must not
+    fail with "'Record' object is not an instance of 'Record'".
     """
 
-    def test_xml_to_record_then_record_to_json(self):
-        """xml_to_record() result can be passed to record_to_json()."""
+    def test_xml_to_record_then_as_json(self):
+        """xml_to_record() result can be serialized with as_json()."""
         xml = """<record xmlns="http://www.loc.gov/MARC21/slim">
           <leader>00000cam a2200000 a 4500</leader>
           <controlfield tag="001">test123</controlfield>
@@ -1354,7 +1356,7 @@ class TestSerializationRoundTrip:
           </datafield>
         </record>"""
         rec = mrrc.xml_to_record(xml)
-        json_str = mrrc.record_to_json(rec)
+        json_str = rec.as_json()
         assert '"245"' in json_str
         assert "Test title" in json_str
 
@@ -1369,10 +1371,10 @@ class TestSerializationRoundTrip:
         </record>"""
         rec = mrrc.xml_to_record(xml)
         xml_out = mrrc.record_to_xml(rec)
-        assert "Test title" in xml_out
+        assert b"Test title" in xml_out
 
-    def test_xml_to_record_then_record_to_marcjson(self):
-        """xml_to_record() result can be passed to record_to_marcjson()."""
+    def test_xml_to_record_then_json_writer(self):
+        """xml_to_record() result can be written with JSONWriter."""
         xml = """<record xmlns="http://www.loc.gov/MARC21/slim">
           <leader>00000cam a2200000 a 4500</leader>
           <controlfield tag="001">test123</controlfield>
@@ -1381,8 +1383,11 @@ class TestSerializationRoundTrip:
           </datafield>
         </record>"""
         rec = mrrc.xml_to_record(xml)
-        mj = mrrc.record_to_marcjson(rec)
-        assert "Test title" in mj
+        out = io.StringIO()
+        writer = mrrc.JSONWriter(out)
+        writer.write(rec)
+        writer.close(close_fh=False)
+        assert "Test title" in out.getvalue()
 
     def test_xml_to_record_then_record_to_mods(self):
         """xml_to_record() result can be passed to record_to_mods()."""
@@ -1429,10 +1434,10 @@ class TestSerializationRoundTrip:
         """json_to_record() result can be passed to record_to_xml()."""
         record = Record()
         record.add_field(create_field("245", "1", "0", a="JSON Test"))
-        json_str = mrrc.record_to_json(record)
+        json_str = record.as_json()
         restored = mrrc.json_to_record(json_str)
         xml_out = mrrc.record_to_xml(restored)
-        assert "JSON Test" in xml_out
+        assert b"JSON Test" in xml_out
 
     def test_raw_record_still_works(self):
         """Direct _mrrc.Record (unwrapped) still works with serialization."""
@@ -1441,7 +1446,12 @@ class TestSerializationRoundTrip:
 
         raw = _Record(_Leader())
         # Should not raise
-        mrrc.record_to_json(raw)
+        assert mrrc.json_to_record(raw.as_json()).as_dict() == raw.as_dict()
+        out = io.StringIO()
+        writer = mrrc.JSONWriter(out)
+        writer.write(raw)
+        writer.close(close_fh=False)
+        assert out.getvalue().startswith('[{"leader":')
 
 
 if __name__ == "__main__":

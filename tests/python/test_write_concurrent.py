@@ -193,7 +193,7 @@ class TestRoundTrip:
         for orig, roundtrip in zip(
             records_original, records_roundtrip, strict=False
         ):
-            assert orig == roundtrip
+            assert orig.as_marc() == roundtrip.as_marc()
 
     def test_round_trip_preserves_fields(self, fixture_1k):
         """Round-trip preserves field data."""
@@ -290,7 +290,7 @@ class TestRoundTrip:
             zip(records_original[3:], records_roundtrip[3:], strict=False),
             start=3,
         ):
-            assert orig.leader == roundtrip.leader
+            assert str(orig.leader) == str(roundtrip.leader)
 
     def test_round_trip_large_file(self, fixture_10k):
         """Round-trip test with large file (10k records)."""
@@ -314,8 +314,10 @@ class TestRoundTrip:
         assert len(records_roundtrip) == count_original
 
         # Verify first and last records match
-        assert records_original[0] == records_roundtrip[0]
-        assert records_original[-1] == records_roundtrip[-1]
+        assert records_original[0].as_marc() == records_roundtrip[0].as_marc()
+        assert (
+            records_original[-1].as_marc() == records_roundtrip[-1].as_marc()
+        )
 
 
 class TestWriteEdgeCases:
@@ -400,7 +402,7 @@ class TestRustFileBackend:
             for orig, roundtrip in zip(
                 records_original, records_roundtrip, strict=False
             ):
-                assert orig == roundtrip
+                assert orig.as_marc() == roundtrip.as_marc()
 
         finally:
             if os.path.exists(temp_path):
@@ -434,7 +436,7 @@ class TestRustFileBackend:
             for orig, roundtrip in zip(
                 records_original, records_roundtrip, strict=False
             ):
-                assert orig == roundtrip
+                assert orig.as_marc() == roundtrip.as_marc()
 
         finally:
             if temp_path.exists():

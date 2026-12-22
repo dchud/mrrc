@@ -8,7 +8,6 @@ This test suite validates:
 """
 
 import io
-import json
 import os
 import threading
 from pathlib import Path
@@ -24,8 +23,7 @@ class TestParityRustFileVsPythonFile:
     @staticmethod
     def _record_to_comparable(record):
         """Convert record to JSON-serializable dict for comparison"""
-        marcjson = json.loads(record.to_marcjson())
-        return marcjson
+        return record.as_dict()
 
     @staticmethod
     def read_all_records(source):
@@ -59,7 +57,7 @@ class TestParityRustFileVsPythonFile:
         for i, (rec_rust, rec_py) in enumerate(
             zip(records_rustfile, records_pythonfile, strict=False)
         ):
-            # Compare marcjson for content parity
+            # Compare the MARC-in-JSON dicts for content parity
             rust_json = self._record_to_comparable(rec_rust)
             py_json = self._record_to_comparable(rec_py)
             assert rust_json == py_json, (
@@ -110,8 +108,7 @@ class TestParityCursorBackendVsRustFile:
     @staticmethod
     def _record_to_comparable(record):
         """Convert record to JSON-serializable dict for comparison"""
-        marcjson = json.loads(record.to_marcjson())
-        return marcjson
+        return record.as_dict()
 
     @staticmethod
     def read_all_records(source):
@@ -304,12 +301,12 @@ class TestBackendParityAcceptanceCriteria:
 
         # RustFile
         reader1 = mrrc.MARCReader(test_file)
-        records_rust = [json.loads(r.to_marcjson()) for r in reader1]
+        records_rust = [r.as_dict() for r in reader1]
 
         # PythonFile
         with open(test_file, "rb") as f:
             reader2 = mrrc.MARCReader(f)
-            records_py = [json.loads(r.to_marcjson()) for r in reader2]
+            records_py = [r.as_dict() for r in reader2]
 
         assert records_rust == records_py, (
             "RustFile and PythonFile outputs differ"
@@ -326,11 +323,11 @@ class TestBackendParityAcceptanceCriteria:
 
         # CursorBackend
         reader1 = mrrc.MARCReader(file_data)
-        records_cursor = [json.loads(r.to_marcjson()) for r in reader1]
+        records_cursor = [r.as_dict() for r in reader1]
 
         # RustFile
         reader2 = mrrc.MARCReader(test_file)
-        records_rust = [json.loads(r.to_marcjson()) for r in reader2]
+        records_rust = [r.as_dict() for r in reader2]
 
         assert records_cursor == records_rust, (
             "CursorBackend and RustFile outputs differ"

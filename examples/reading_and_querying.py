@@ -7,8 +7,8 @@ information using the pymarc-compatible dictionary and method-based APIs.
 
 The mrrc Python wrapper follows pymarc's API. Three things shown here
 differ from pymarc: record.fields() and field.subfields() are methods
-where pymarc has list attributes, and to_json(), to_marcjson(), and
-to_xml() are mrrc methods that pymarc records do not have.
+where pymarc has list attributes, and to_xml() is an mrrc method that
+pymarc records do not have.
 """
 
 import sys
@@ -213,25 +213,17 @@ def format_conversions(record):
     """
     Demonstrate format conversions available in mrrc.
     
-    Records can be converted to JSON, XML, and MARCJSON formats.
+    Records can be converted to MARC-in-JSON and MARCXML.
     """
     print("=== Format Conversions ===\n")
     
-    # Convert to JSON
+    # Convert to MARC-in-JSON (as pymarc's as_json() writes it)
     try:
-        json_str = record.to_json()
-        print("JSON format (first 100 chars):")
+        json_str = record.as_json()
+        print("MARC-in-JSON format (first 100 chars):")
         print(f"  {json_str[:100]}...")
     except Exception as e:
         print(f"JSON conversion: {e}")
-    
-    # Convert to MARCJSON (standard MARC-JSON)
-    try:
-        marcjson_str = record.to_marcjson()
-        print("\nMARCJSON format (first 100 chars):")
-        print(f"  {marcjson_str[:100]}...")
-    except Exception as e:
-        print(f"MARCJSON conversion: {e}")
     
     # Convert to MARCXML
     try:

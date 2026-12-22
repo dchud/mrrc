@@ -4,18 +4,17 @@ Format conversion examples (Python/pymarc-compatible API)
 
 This example demonstrates how to convert MARC records to various
 serialization formats using the mrrc Python wrapper:
-- JSON (mrrc-specific format)
-- MARCJSON (mrrc's MARCJSON: an array of the leader and the fields)
+- MARC-in-JSON (the JSON format pymarc reads and writes)
 - MARCXML (Library of Congress MARC 21 XML)
-- CSV (tabular format)
 
 These conversions are useful for:
 - Data interchange with other systems
 - Integration with web APIs (JSON)
 - Search indexing (various formats)
-- Data analysis and reporting (CSV)
 """
 
+import io
+import json
 import sys
 from pathlib import Path
 
@@ -24,8 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
     from mrrc import (
-        MARCReader, Record, Field, Leader, json_to_record,
-        record_to_csv, records_to_csv, records_to_csv_filtered
+        Record, Field, Leader, JSONReader, JSONWriter, json_to_record,
     )
 except ImportError:
     print("Error: mrrc not installed")
@@ -124,102 +122,99 @@ def demonstrate_record_structure(record):
 
 def convert_to_json(record):
     """
-    Convert record to JSON format (mrrc-specific).
-    
-    An array: the leader, then one object per field. Subfields are an
-    object keyed by code, so a repeated code keeps only its last value.
+    Convert record to MARC-in-JSON, the JSON format pymarc reads and writes.
+
+    A record is an object with the leader and a list of fields. A control
+    field maps its tag to its value; a data field maps its tag to its
+    indicators and a list of one-key subfield objects, so subfield order
+    and repeated subfield codes are kept.
     Useful for:
-    - Data interchange
+    - Data interchange with pymarc, ruby-marc, marc4j, and MARC::File::MiJ
     - API responses
     - Document storage (MongoDB, etc.)
     """
     print("=" * 70)
-    print("1. JSON FORMAT (mrrc-specific)")
+    print("1. MARC-IN-JSON FORMAT")
     print("=" * 70 + "\n")
-    
+
     try:
-        json_str = record.to_json()
-        
-        # Show pretty-printed version (limit length)
-        import json
-        json_obj = json.loads(json_str)
-        
-        # The first entry is the leader; each later entry is one field
-        leader_str = json_obj[0]['leader']
+        # as_json() returns json.dumps(record.as_dict()), as in pymarc;
+        # keyword arguments go to json.dumps
+        json_str = record.as_json()
+        record_dict = record.as_dict()
+
+        leader_str = record_dict['leader']
         print("Structure:")
         print(f"  Leader: record_type={leader_str[6]}, "
               f"bibliographic_level={leader_str[7]}")
-        print(f"  Fields: {len(json_obj) - 1} fields")
+        print(f"  Fields: {len(record_dict['fields'])} fields")
         print()
-        
-        # Show sample fields
+
         print("Sample JSON output (first 300 chars):")
         print(f"  {json_str[:300]}...")
         print()
-        
-        # Count field types
+
+        print("One data field, indented:")
+        title = next(f for f in record_dict['fields'] if '245' in f)
+        for line in json.dumps(title, indent=2).splitlines():
+            print(f"  {line}")
+        print()
+
+        # Count field types: a control field maps its tag to a string
         field_types = {}
-        for field in json_obj[1:]:
-            # A control field maps its tag to a string
+        for field in record_dict['fields']:
             value = next(iter(field.values()))
             field_type = 'control' if isinstance(value, str) else 'data'
             field_types[field_type] = field_types.get(field_type, 0) + 1
-        
+
         print("Field breakdown:")
         for field_type, count in field_types.items():
             print(f"  {field_type}: {count} field(s)")
-        
+
     except Exception as e:
         print(f"Error: {e}")
-    
+
     print()
 
 
-def convert_to_marcjson(record):
+def write_and_read_json_file(record):
     """
-    Convert record to MARCJSON format.
-    
-    mrrc's MARCJSON is an array: the leader, then one object per field,
-    with each field's subfields as a list in field order. For the
-    MARC-in-JSON format pymarc writes, use record.as_json().
+    Write records to a JSON file and read them back.
+
+    JSONWriter writes a JSON array of MARC-in-JSON records, the same text
+    pymarc's JSONWriter writes; JSONReader reads such an array, or a single
+    record object, as pymarc's JSONReader does.
     """
     print("=" * 70)
-    print("2. MARCJSON FORMAT")
+    print("2. MARC-IN-JSON FILES (JSONWriter and JSONReader)")
     print("=" * 70 + "\n")
-    
+
     try:
-        marcjson_str = record.to_marcjson()
-        
-        # Parse and analyze
-        import json
-        marcjson_obj = json.loads(marcjson_str)
-        
-        print("Structure:")
-        print(f"  Array entries: {len(marcjson_obj)} "
-              "(the leader, then one per field)")
-        
-        # Show the first 5 entries; each maps one key to its value
-        for entry in marcjson_obj[:5]:
-            for key, value in entry.items():
-                if isinstance(value, dict):
-                    print(f"    {key}: object with "
-                          f"{len(value['subfields'])} subfield(s)")
-                else:
-                    print(f"    {key}: {type(value).__name__}")
-        
+        second = Record(record.leader)
+        second.add_control_field('001', 'test002')
+        title2 = Field('245', '1', '0')
+        title2.add_subfield('a', 'Python systems programming /')
+        title2.add_subfield('c', 'Alice Brown.')
+        second.add_field(title2)
+
+        # A file opened in text mode; io.StringIO stands in for one here
+        buffer = io.StringIO()
+        writer = JSONWriter(buffer)
+        writer.write(record)
+        writer.write(second)
+        writer.close(close_fh=False)  # writes the closing ]
+        text = buffer.getvalue()
+
+        print(f"Wrote {len(text)} chars: {text[:60]}...")
         print()
-        print("Sample MARCJSON output (first 300 chars):")
-        print(f"  {marcjson_str[:300]}...")
-        print()
-        
-        # Show use case
-        print("Use cases:")
-        print("  - Data interchange that keeps subfield order")
-        print("  - Reading back with mrrc.marcjson_to_record()")
-        
+
+        print("Read back with JSONReader:")
+        for index, restored in enumerate(JSONReader(text), start=1):
+            print(f"  {index}. {restored['001'].data}: {restored.title}")
+
     except Exception as e:
         print(f"Error: {e}")
-    
+
     print()
 
 
@@ -272,73 +267,6 @@ def convert_to_xml(record):
     print()
 
 
-def convert_to_csv(record):
-    """
-    Convert records to CSV format for tabular analysis.
-    
-    CSV is useful for:
-    - Data analysis and reporting
-    - Spreadsheet import
-    - SQL database loading
-    - BI tools integration
-    """
-    print("=" * 70)
-    print("4. CSV FORMAT (Tabular)")
-    print("=" * 70 + "\n")
-    
-    try:
-        # Create multiple records for CSV output
-        records = [record]
-        
-        # Add a second record for demonstration
-        record2 = Record(record.leader)
-        record2.add_control_field('001', 'test002')
-        record2.add_control_field('008', '210115s2021    xxu|||||||||||||||||eng||')
-        
-        title2 = Field('245', '1', '0')
-        title2.add_subfield('a', 'Python systems programming /')
-        title2.add_subfield('c', 'Alice Brown.')
-        record2.add_field(title2)
-        
-        author2 = Field('100', '1', ' ')
-        author2.add_subfield('a', 'Brown, Alice,')
-        author2.add_subfield('e', 'author.')
-        record2.add_field(author2)
-        
-        records.append(record2)
-        
-        # Convert to CSV - full tabular output
-        print("Full CSV export (all fields):")
-        csv_str = records_to_csv(records)
-        lines = csv_str.split('\n')
-        for line in lines[:10]:
-            print(f"  {line}")
-        print()
-        
-        # Filtered CSV export
-        print("Filtered CSV export (only 245, 100, 650 fields):")
-        csv_filtered = records_to_csv_filtered(
-            records, 
-            lambda tag: tag in ('245', '100', '650')
-        )
-        lines_filtered = csv_filtered.split('\n')
-        for line in lines_filtered[:10]:
-            print(f"  {line}")
-        print()
-        
-        print("Use cases:")
-        print("  - Data analysis in Excel/Sheets")
-        print("  - SQL database import")
-        print("  - Python pandas DataFrames")
-        print("  - Statistical analysis tools")
-        print("  - Field-level filtering for reporting")
-        
-    except Exception as e:
-        print(f"Error: {e}")
-    
-    print()
-
-
 def round_trip_conversion(record):
     """
     Demonstrate round-trip conversion (JSON → Record → JSON).
@@ -346,24 +274,25 @@ def round_trip_conversion(record):
     Shows that conversions preserve data fidelity.
     """
     print("=" * 70)
-    print("5. ROUND-TRIP CONVERSION (Fidelity Check)")
+    print("4. ROUND-TRIP CONVERSION (Fidelity Check)")
     print("=" * 70 + "\n")
     
     try:
         # Convert to JSON
-        json1 = record.to_json()
+        json1 = record.as_json()
         
         # Convert back to a Record
         record2 = json_to_record(json1)
         
         # Convert again to compare
-        json2 = record2.to_json()
+        json2 = record2.as_json()
         
         # Compare
         match = json1 == json2
         print(f"Original JSON → Record → JSON: {'✓ Match' if match else '✗ Differs'}")
         print(f"  Original size: {len(json1)} chars")
         print(f"  Round-trip size: {len(json2)} chars")
+        print(f"  ISO 2709 bytes match: {record.as_marc() == record2.as_marc()}")
         print()
         
         # Verify field counts
@@ -390,28 +319,20 @@ def comparison_table():
     print("""
 FORMAT       | NATIVE | SIZE    | USE CASE
 ─────────────┼────────┼─────────┼──────────────────────────────────
-JSON         | mrrc   | Medium  | API responses, document stores
-MARCJSON     | mrrc   | Medium  | Interchange that keeps subfield order
+MARC-in-JSON | Common | Medium  | API responses, document stores
 MARCXML      | Std    | Large   | XML pipelines, XSLT transforms
-CSV          | N/A    | Varies  | Spreadsheets, data analysis
 ISO 2709     | Binary | Small   | Archive storage, interchange
 ─────────────┼────────┼─────────┼──────────────────────────────────
 
-JSON:
-  Pros: Compact, language-neutral, easy to parse
-  Cons: Not standard for MARC
-  
-MARCJSON:
-  Pros: Keeps subfield order and repeated subfield codes
-  Cons: Larger than binary; not pymarc's MARC-in-JSON (as_json())
+MARC-in-JSON:
+  Pros: Language-neutral, easy to parse, keeps subfield order and
+        repeated subfield codes; read and written by pymarc, ruby-marc,
+        marc4j, and MARC::File::MiJ
+  Cons: Larger than binary
   
 MARCXML:
   Pros: Standard format, XSLT support, widely supported
   Cons: Larger file size, slower parsing
-  
-CSV:
-  Pros: Spreadsheet-friendly, simple structure
-  Cons: Loses MARC structure, subfield complexity
 
 ISO 2709:
   Pros: Compact binary, original MARC format
@@ -435,9 +356,8 @@ def main():
     
     # Show all conversions
     convert_to_json(record)
-    convert_to_marcjson(record)
+    write_and_read_json_file(record)
     convert_to_xml(record)
-    convert_to_csv(record)
     round_trip_conversion(record)
     comparison_table()
     
@@ -451,22 +371,18 @@ CHOOSE YOUR FORMAT BASED ON YOUR USE CASE:
    → ISO 2709 binary (most compact, original format)
 
 2. Web APIs / JSON Services:
-   → JSON (mrrc format - compact and clean)
-   → MARCJSON (if interoperability needed)
+   → MARC-in-JSON (record.as_json(), JSONWriter)
 
-3. Data Analysis / Reporting:
-   → CSV (simple, spreadsheet-friendly)
-
-4. XML Processing / XSLT:
+3. XML Processing / XSLT:
    → MARCXML (standard, tool support)
 
-5. Linked Data / RDF:
+4. Linked Data / RDF:
    → BIBFRAME (mrrc.marc_to_bibframe)
 
 MIGRATION FROM PYMARC:
-record.to_json(), record.to_marcjson(), and record.to_xml() are mrrc
-methods. pymarc's record.as_json() and record.as_marc() also work in
-mrrc.
+pymarc's record.as_json(), record.as_dict(), record.as_marc(),
+JSONReader, and JSONWriter work the same way in mrrc. record.to_xml()
+is an mrrc method.
     """)
     print()
 

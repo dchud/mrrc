@@ -30,10 +30,17 @@ record.add_control_field("001", "123456789")
 field = Field("245", "1", "0")
 field.add_subfield("a", "Title")
 record.add_field(field)
+
+# The leader may be a Leader or a 24-character string, as in pymarc
+record = Record(leader="00000nam a2200000 a 4500")
 ```
 
 All record accessors (`title`, `author`, `isbn`, …) are read-only
 properties, matching pymarc.
+
+As in pymarc, records compare and hash by identity: `a == b` only when `a`
+and `b` are the same object. To compare the content of two records, compare
+their serializations, such as `a.as_marc() == b.as_marc()`.
 
 ::: mrrc.Record
 
@@ -89,9 +96,17 @@ for a code that is not exactly one character, where pymarc stores any string;
 lookups such as `field[code]`, `field.get(code)`, and `code in field` match no
 subfield for such a code.
 
-`field.indicators` returns an `Indicators` object, which indexes, unpacks, and
-compares like a two-item tuple. It is a copy: to change the field, assign
+An indicator is one character. The constructor, `indicator1`, `indicator2`,
+and assigning to `indicators` raise `ValueError` for a string that is not
+exactly one character, where pymarc stores any string.
+
+`field.indicators` returns an `Indicators` named tuple of `first` and
+`second`, as in pymarc. It is a copy, and being a tuple it cannot be changed:
+`field.indicators[0] = "1"` raises `TypeError`. To change the field, assign
 `field.indicators = ("0", "4")` or set `indicator1` and `indicator2`.
+
+Iterating a field yields its subfields in field order, as in pymarc; a control
+field yields none.
 
 ```python
 from mrrc import Field, Subfield
@@ -114,8 +129,8 @@ field.add_subfield("a", "Main title :")
 # Access subfields
 print(field["a"])      # "Main title :"
 print(field.get("z"))  # None; field["z"] raises KeyError (no $z)
-for sf in field.subfields():
-    print(f"${sf.code} {sf.value}")
+for code, value in field:
+    print(f"${code} {value}")
 ```
 
 ::: mrrc.Field
@@ -139,7 +154,9 @@ print(ControlField("FMT", "BK").control_field)  # True
 
 ### Subfield
 
-A subfield within a MARC field.
+A subfield within a MARC field. It behaves as pymarc's `Subfield` named tuple
+does: it unpacks as `code, value`, indexes as the tuple `(code, value)`,
+compares and hashes as that tuple, and cannot be changed after it is created.
 
 ```python
 from mrrc import Subfield
@@ -147,6 +164,9 @@ from mrrc import Subfield
 sf = Subfield("a", "value")
 print(sf.code)   # "a"
 print(sf.value)  # "value"
+code, value = sf
+print(sf[0], len(sf))           # "a" 2
+print(sf == ("a", "value"))     # True
 ```
 
 ::: mrrc.Subfield
@@ -182,15 +202,19 @@ leader.character_coding = "a"      # UTF-8
 | `multipart_level` | 19 | Multipart resource record level |
 | `reserved` | 20-23 | Entry map (usually "4500") |
 
-Every property is a string, as in pymarc. The four numeric positions
-(`record_length`, `indicator_count`, `subfield_code_count`, and
-`data_base_address`) take a string of digits of their full width, such as
-`leader.record_length = "00321"`. A string of another length, or one
-containing anything but ASCII digits, raises `ValueError`; a value that is
-not a string, such as an `int`, raises `TypeError`. pymarc also raises
-`TypeError` for an `int`, but accepts any characters of the right length.
-`MARCWriter` and `as_marc()` compute the record length and base address
-when they write a record.
+Every property is a string, as in pymarc, and each setter takes a string of
+its position's width: one character, or four for `reserved`. A string of
+another length raises `mrrc.BadLeaderValue`, as in pymarc; it is also a
+`ValueError`. A value that is not a string, such as an `int`, raises
+`TypeError`. The four numeric positions (`record_length`, `indicator_count`,
+`subfield_code_count`, and `data_base_address`) take a string of digits of
+their full width, such as `leader.record_length = "00321"`, and raise
+`BadLeaderValue` for one containing anything but ASCII digits, where pymarc
+accepts any characters of the right length. `MARCWriter` and `as_marc()`
+compute the record length and base address when they write a record.
+
+As in pymarc, leaders compare and hash by identity; compare `str(leader)` to
+compare two leaders' values.
 
 `mrrc.get_leader_valid_values(position)`,
 `get_leader_value_description(position, value)`, and
@@ -260,9 +284,10 @@ type they yield and their constructor keywords.
 | [`AuthorityMARCReader`](#authoritymarcreader) | `AuthorityRecord` | Authority records |
 | [`HoldingsMARCReader`](#holdingsmarcreader) | `HoldingsRecord` | Holdings records |
 
-There are no authority or holdings *writers* in Python, and
-[`MARCWriter`](#marcwriter) accepts only a `Record`: to write an authority or
-holdings record, copy its leader and fields into a `Record`.
+[`MARCWriter`](#marcwriter) writes all three record types as ISO 2709: a
+`Record`, an `AuthorityRecord`, or a `HoldingsRecord`.
+[`JSONReader`](#jsonreader) and [`JSONWriter`](#jsonwriter) read and write
+files of MARC-in-JSON records, as pymarc's classes of the same names do.
 
 ### MARCReader
 
@@ -369,11 +394,19 @@ for pymarc-compatible "skip bad records" behavior, or `recovery_mode` for mrrc's
 Writes MARC records to files.
 
 ```python
-from mrrc import MARCWriter
+from mrrc import AuthorityMARCReader, MARCWriter
 
 with MARCWriter("output.mrc") as writer:
     writer.write(record)
+
+# Authority and holdings records are written the same way
+with MARCWriter("authorities-out.mrc") as writer:
+    for authority in AuthorityMARCReader("authorities.mrc"):
+        writer.write(authority)
 ```
+
+`write()` raises `TypeError` for an object that is not a `Record`,
+`AuthorityRecord`, or `HoldingsRecord`.
 
 ::: mrrc.MARCWriter
 
@@ -404,6 +437,36 @@ for record in HoldingsMARCReader("holdings.mrc"):
 ```
 
 ::: mrrc.HoldingsMARCReader
+
+### JSONReader
+
+Reads MARC-in-JSON records, yielding [`Record`](#record). The source is JSON
+text, a path, or a file object, holding a JSON array of records or one record
+object.
+
+```python
+from mrrc import JSONReader
+
+for record in JSONReader("records.json"):
+    print(record.title)
+```
+
+::: mrrc.JSONReader
+
+### JSONWriter
+
+Writes records to a text file as a JSON array of MARC-in-JSON objects, the
+same text pymarc's `JSONWriter` writes.
+
+```python
+from mrrc import JSONWriter
+
+# The writer closes the file when the with block ends
+with JSONWriter(open("records.json", "w")) as writer:
+    writer.write(record)
+```
+
+::: mrrc.JSONWriter
 
 ## Query DSL
 
@@ -448,13 +511,9 @@ for field in record.fields_matching_value(
 ### Record Methods
 
 ```python
-# JSON formats
-json_str = record.to_json()
-marcjson_str = record.to_marcjson()
-
-# pymarc-compatible serialization
-json_str = record.as_json()     # pymarc MARC-in-JSON format
-record_dict = record.as_dict()  # pymarc-compatible dict
+# MARC-in-JSON, as pymarc writes it
+json_str = record.as_json()     # json.dumps(record.as_dict(), **kwargs)
+record_dict = record.as_dict()  # the record as a dict
 
 # MARCXML
 xml_str = record.to_xml()
@@ -476,11 +535,8 @@ marc_bytes = record.as_marc21() # alias
 ```python
 import mrrc
 
-# Parse from JSON
+# Parse one MARC-in-JSON record object
 record = mrrc.json_to_record(json_str)
-
-# Parse from MARCJSON
-record = mrrc.marcjson_to_record(marcjson_str)
 
 # Parse from MARCXML
 record = mrrc.xml_to_record(xml_str)
@@ -495,21 +551,17 @@ record = mrrc.mods_to_record(mods_xml)
 records = mrrc.mods_collection_to_records(mods_collection_xml)
 
 # Serialize a record: the same output as the Record methods
-json_str = mrrc.record_to_json(record)
-marcjson_str = mrrc.record_to_marcjson(record)
-xml_str = mrrc.record_to_xml(record)
 mods_str = mrrc.record_to_mods(record)
 dc_dict = mrrc.record_to_dublin_core(record)
+
+# MARCXML as pymarc's record_to_xml returns it: the <record> element as
+# bytes, without an XML declaration (record.to_xml() returns a document)
+xml_bytes = mrrc.record_to_xml(record)
+xml_bytes = mrrc.record_to_xml(record, namespace=True)  # with the namespace
 
 # Dublin Core XML, from a record or from the element dict
 dc_xml = mrrc.record_to_dublin_core_xml(record)
 dc_xml = mrrc.dublin_core_to_xml(dc_dict)
-
-# Convert to CSV
-csv_str = mrrc.record_to_csv(record)
-csv_str = mrrc.records_to_csv(records)
-# Only the fields whose tag the function accepts
-csv_str = mrrc.records_to_csv_filtered(records, lambda tag: tag == "245")
 
 # Read or write an ISO 2709 file; the format comes from the extension
 # (.mrc or .marc) or the format argument ("marc")
@@ -519,8 +571,11 @@ count = mrrc.write(records, "output.mrc")  # returns the number written
 
 # pymarc-compatible convenience functions
 records = mrrc.parse_xml_to_array(xml_str)  # also a path or file object
-# pymarc MARC-in-JSON (record.as_json()): one record or an array of them
-records = mrrc.parse_json_to_array(marc_in_json_str)
+# pymarc's options: only MARCXML-namespace elements, Unicode normalization
+records = mrrc.parse_xml_to_array(xml_str, strict=True, normalize_form="NFC")
+# MARC-in-JSON: a path, file object, or JSON text holding
+# one record or an array of them
+records = mrrc.parse_json_to_array("records.json")
 mrrc.map_records(func, "a.mrc", "b.mrc")  # calls func on each record
 ```
 
@@ -631,7 +686,10 @@ specific failures, and `StaleFieldError` signals that a live field handle was
 invalidated by a field removal or an insertion before the end (re-fetch the
 field from the record and retry). `MissingLinkedFields`, as in pymarc, is
 raised by `Record.get_linked_fields(field)` when `field`'s `$6` has an
-occurrence number that no 880 field shares.
+occurrence number that no 880 field shares. `FieldNotFound`, as in pymarc, is
+raised by `Record.remove_field()` for a field that is not in the record, and
+`BadLeaderValue`, as in pymarc, by a `Leader` setter given a value that does
+not fit its position.
 
 See the [error handling reference](error-handling.md) for the full exception
 hierarchy, pymarc name mapping, and guidance on choosing what to catch.

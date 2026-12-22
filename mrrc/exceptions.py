@@ -3,7 +3,8 @@
 The pymarc-named classes (``RecordLengthInvalid``, ``RecordLeaderInvalid``,
 ``BaseAddressInvalid``, ``BaseAddressNotFound``, ``RecordDirectoryInvalid``,
 ``EndOfRecordNotFound``, ``FieldNotFound``, ``FatalReaderError``,
-``MissingLinkedFields``) preserve pymarc's names and parent relationships.
+``MissingLinkedFields``, ``BadLeaderValue``) preserve pymarc's names and
+parent relationships.
 mrrc-specific subclasses (``InvalidIndicator``, ``BadSubfieldCode``,
 ``InvalidField``, ``TruncatedRecord``, ``EncodingError``, ``Marc8Error``,
 ``XmlError``, ``JsonError``, ``WriterError``) extend the closest pymarc
@@ -539,6 +540,23 @@ class MissingLinkedFields(MrrcException):
         )
 
 
+class BadLeaderValue(MrrcException, ValueError):
+    """A value assigned to a leader position does not fit it.
+
+    Raised by the ``Leader`` property setters, as in pymarc, for a string
+    that is not the width of its position (one character for
+    ``record_status``, five for ``record_length``). mrrc also raises it
+    for a numeric position (``record_length``, ``base_address``,
+    ``indicator_count``, ``subfield_code_count``) given characters other
+    than ASCII digits, which pymarc accepts. It subclasses ``ValueError``
+    as well, so ``except ValueError:`` also catches it. It is an error in
+    setting a value, not in reading a record, so it carries no E-code.
+    """
+
+    def _body_text(self) -> str:
+        return "bad leader value"
+
+
 # --- mrrc-specific subclasses (extend the pymarc-named parents) -----------
 
 
@@ -652,7 +670,8 @@ class XmlError(MrrcException):
 
 
 class JsonError(MrrcException):
-    """An error occurred during MARCJSON parsing."""
+    """MARC-in-JSON text could not be read: it is not JSON, or it is not
+    a MARC-in-JSON record object or array of record objects."""
 
     code = "E402"
     slug = "marcjson_invalid"
@@ -687,6 +706,7 @@ class BadSubfieldCodeWarning(UserWarning):
 
 
 __all__ = [
+    "BadLeaderValue",
     "BadSubfieldCode",
     "BadSubfieldCodeWarning",
     "BaseAddressInvalid",

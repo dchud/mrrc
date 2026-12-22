@@ -17,7 +17,10 @@ use serde::{Deserialize, Serialize};
 /// fields, control fields and data fields together, in record order. The role
 /// accessors, such as [`see_from_tracings`](Self::see_from_tracings), select
 /// fields from that list by tag.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// With serde, the record serializes and deserializes as MARC-in-JSON; see
+/// [`json`](crate::json).
+#[derive(Debug, Clone)]
 pub struct AuthorityRecord {
     /// Record leader (24 bytes)
     pub leader: Leader,
@@ -25,8 +28,7 @@ pub struct AuthorityRecord {
     fields: Vec<VariableField>,
     /// Non-fatal errors accumulated while parsing this record. Always
     /// empty in `RecoveryMode::Strict`. Wrapped in `Arc` so cloning is
-    /// cheap. Skipped during serialization.
-    #[serde(skip)]
+    /// cheap. Not part of the record's serialization.
     pub errors: std::sync::Arc<Vec<crate::error::MarcError>>,
 }
 

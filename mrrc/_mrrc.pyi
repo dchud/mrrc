@@ -1,7 +1,7 @@
 """Type stubs for the mrrc native extension module."""
 
 from collections.abc import Iterator
-from typing import Any, final
+from typing import Any, final, overload
 
 __version__: str
 __all__ = [
@@ -28,21 +28,16 @@ __all__ = [
     "bibframe_to_marc",
     "dublin_core_to_xml",
     "json_to_record",
+    "json_to_records",
     "marc_to_bibframe",
-    "marcjson_to_record",
     "mods_collection_to_records",
     "mods_to_record",
     "parse_batch_parallel",
     "parse_batch_parallel_limited",
-    "record_to_csv",
     "record_to_dublin_core",
     "record_to_dublin_core_xml",
-    "record_to_json",
-    "record_to_marcjson",
     "record_to_mods",
     "record_to_xml",
-    "records_to_csv",
-    "records_to_csv_filtered",
     "xml_to_record",
     "xml_to_records",
 ]
@@ -57,10 +52,22 @@ class Subfield:
 
     Subfields are named data elements within fields, consisting of a
     single-character code and a value.
+
+    A subfield behaves as pymarc's ``Subfield`` named tuple does: it
+    unpacks as ``code, value = subfield``, ``subfield[0]`` is the code
+    and ``subfield[1]`` the value, ``len(subfield)`` is 2, it compares
+    and hashes as the tuple ``(code, value)``, and it cannot be changed
+    after it is created.
     """
 
-    code: str
-    value: str
+    @property
+    def code(self) -> str:
+        """The subfield code, one character."""
+        ...
+    @property
+    def value(self) -> str:
+        """The subfield value."""
+        ...
     def __new__(cls, code: str, value: str) -> Subfield:
         """Create a subfield.
 
@@ -71,7 +78,19 @@ class Subfield:
         ...
     def __repr__(self) -> str: ...
     def __str__(self) -> str: ...
+    def __len__(self) -> int: ...
+    @overload
+    def __getitem__(self, index: int, /) -> str: ...
+    @overload
+    def __getitem__(self, index: slice, /) -> tuple[str, ...]: ...
+    def __iter__(self) -> Iterator[str]: ...
+    def __hash__(self) -> int: ...
     def __eq__(self, other: object, /) -> bool: ...
+    def __ne__(self, other: object, /) -> bool: ...
+    def __lt__(self, other: Subfield | tuple[Any, ...], /) -> bool: ...
+    def __le__(self, other: Subfield | tuple[Any, ...], /) -> bool: ...
+    def __gt__(self, other: Subfield | tuple[Any, ...], /) -> bool: ...
+    def __ge__(self, other: Subfield | tuple[Any, ...], /) -> bool: ...
 
 @final
 class Leader:
@@ -79,6 +98,14 @@ class Leader:
 
     The MARC leader contains metadata about the record structure and content.
     All MARC records must begin with exactly 24 bytes of leader information.
+
+    Each property setter takes a string of its position's width: one
+    character, five digits for ``record_length`` and ``data_base_address``,
+    one digit for ``indicator_count`` and ``subfield_code_count``, and four
+    characters for ``reserved``. Any other string raises
+    ``mrrc.BadLeaderValue`` (a ``ValueError``), as pymarc's setters do for
+    a value of the wrong length; a value that is not a string raises
+    TypeError.
     """
     @property
     def record_length(self) -> str:
@@ -179,10 +206,22 @@ class Field:
     A field consists of a 3-character tag, two indicators, and one or more subfields.
     """
 
-    tag: str
-    indicator1: str
-    indicator2: str
-
+    @property
+    def tag(self) -> str: ...
+    @property
+    def indicator1(self) -> str: ...
+    @indicator1.setter
+    def indicator1(self, value: str) -> None:
+        """Set the first indicator. Raises ValueError if ``value`` is not
+        exactly one character."""
+        ...
+    @property
+    def indicator2(self) -> str: ...
+    @indicator2.setter
+    def indicator2(self, value: str) -> None:
+        """Set the second indicator. Raises ValueError if ``value`` is not
+        exactly one character."""
+        ...
     def __new__(
         cls,
         tag: str,
@@ -190,10 +229,23 @@ class Field:
         indicator2: str | None = None,
         *,
         subfields: list[Subfield] | None = None,
-        indicators: list[str] | None = None,
-    ) -> Field: ...
+        indicators: list[str] | tuple[str, str] | None = None,
+    ) -> Field:
+        """Create a data field.
+
+        Raises:
+            ValueError: If the tag is not three characters, an indicator is
+                not exactly one character, or ``indicators`` does not have
+                exactly two items.
+        """
+        ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The field as pymarc's ``Field.__str__`` writes it.
+
+        ``=245  10$aTitle``: a blank indicator is written as a backslash.
+        """
+        ...
     def __eq__(self, other: object, /) -> bool: ...
     def __deepcopy__(self, _memo: object) -> Field: ...
     def add_subfield(self, code: str, value: str) -> None:
@@ -209,6 +261,10 @@ class Field:
         ...
     def subfields(self) -> list[Subfield]:
         """Get all subfields in this field."""
+        ...
+    def __iter__(self) -> Iterator[Subfield]:
+        """Iterate over the subfields, in field order (pymarc's
+        ``for subfield in field``)."""
         ...
     def subfields_by_code(self, code: str) -> list[str]:
         """Get all subfield values for a given code, in field order.
@@ -286,7 +342,15 @@ class Record:
     """
     def __new__(cls, leader: Leader) -> Record: ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
     def __eq__(self, other: object, /) -> bool: ...
     def __deepcopy__(self, _memo: object) -> Record: ...
     @property
@@ -484,7 +548,11 @@ class Record:
         *,
         indicator1: str | None = None,
         indicator2: str | None = None,
-    ) -> list[Field]: ...
+    ) -> list[Field]:
+        """Get the data fields with ``tag`` and the given indicators; None
+        matches any indicator. Raises ValueError for an indicator that is
+        not exactly one character."""
+        ...
     def fields_in_range(self, start_tag: str, end_tag: str) -> list[Field]: ...
     def get_linked_fields(self, field: Field) -> list[Field]:
         """Find all 880 fields linked to a given field via subfield $6."""
@@ -551,10 +619,19 @@ class Record:
     def is_serial(self) -> bool: ...
     def is_music(self) -> bool: ...
     def is_audiovisual(self) -> bool: ...
-    def to_json(self) -> str: ...
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text: ``json.dumps(record.as_dict(),
+        **kwargs)``, as pymarc's ``Record.as_json`` returns."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, ``{"leader": ..., "fields":
+        [...]}``, as pymarc's ``Record.as_dict`` returns."""
+        ...
     def to_xml(self) -> str: ...
-    def to_dublin_core(self) -> str: ...
-    def to_marcjson(self) -> str: ...
+    def to_dublin_core(self) -> dict[str, list[str]]:
+        """The Dublin Core elements as a dict that maps each of the 15
+        element names to a list of values."""
+        ...
     def to_mods(self) -> str: ...
     def to_marc21(self) -> bytes:
         """Serialize the record to ISO 2709 binary format."""
@@ -616,13 +693,24 @@ class AuthorityRecord:
         ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str:
-        """A JSON object holding the main heading's tag, such as
-        ``{"heading": 100}``, or ``{}`` with no heading. It does not
-        serialize the record."""
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text, as ``Record.as_json(**kwargs)``
+        returns it. ``mrrc.json_to_record()`` reads it as a ``Record``."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, as ``Record.as_dict()``
+        returns it."""
         ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
 
 @final
 class HoldingsRecord:
@@ -692,12 +780,24 @@ class HoldingsRecord:
         ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str:
-        """A JSON object holding the number of location (852) fields, such
-        as ``{"locations": 1}``. It does not serialize the record."""
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text, as ``Record.as_json(**kwargs)``
+        returns it. ``mrrc.json_to_record()`` reads it as a ``Record``."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, as ``Record.as_dict()``
+        returns it."""
         ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
 
 # =============================================================================
 # Query DSL Classes
@@ -709,8 +809,9 @@ class FieldQuery:
 
     Each method returns a new query and leaves the one it is called on
     unchanged, so chain the calls or assign the result:
-    ``FieldQuery().tag("650").indicator2("0")``. A subfield code that is
-    not exactly one character raises ValueError.
+    ``FieldQuery().tag("650").indicator2("0")``. A subfield code or an
+    indicator that is not exactly one character raises ValueError; an
+    indicator of None matches any indicator.
     """
     def __init__(self) -> None: ...
     def tag(self, tag: str) -> FieldQuery: ...
@@ -724,8 +825,9 @@ class FieldQuery:
 class TagRangeQuery:
     """Query for fields within a tag range.
 
-    A required subfield code that is not exactly one character raises
-    ValueError.
+    An indicator or a required subfield code that is not exactly one
+    character raises ValueError; an indicator of None matches any
+    indicator.
     """
     def __new__(
         cls,
@@ -919,19 +1021,24 @@ class MARCWriter:
     def __exit__(
         self, _exc_type: Any = None, _exc_val: Any = None, _exc_tb: Any = None
     ) -> bool: ...
-    def write_record(self, record: Record) -> None:
-        """Write a record to the file.
+    def write_record(
+        self, record: Record | AuthorityRecord | HoldingsRecord
+    ) -> None:
+        """Write a record to the file as ISO 2709.
 
         Args:
-            record: Record instance to write
+            record: Record, AuthorityRecord, or HoldingsRecord to write
 
         Raises:
+            TypeError: If ``record`` is not one of those types
             mrrc.WriterError: If the record cannot be written as ISO 2709,
                 such as a field too long for a directory entry
             RuntimeError: If the writer is closed or writing fails
         """
         ...
-    def write(self, record: Record) -> None: ...
+    def write(
+        self, record: Record | AuthorityRecord | HoldingsRecord
+    ) -> None: ...
     def close(self) -> None:
         """Close the writer and flush the buffer.
 
@@ -985,22 +1092,55 @@ class HoldingsMARCReader:
 # Format Conversion Functions
 # =============================================================================
 
-def record_to_json(record: Record) -> str: ...
-def json_to_record(json_str: str) -> Record: ...
-def record_to_xml(record: Record) -> str: ...
+def json_to_record(json_str: str) -> Record:
+    """Read one MARC-in-JSON record object.
+
+    Raises:
+        mrrc.JsonError: If the text is not a MARC-in-JSON record object
+        mrrc.RecordLeaderInvalid: If the leader is not 24 characters or
+            does not parse
+    """
+    ...
+
+def json_to_records(json_str: str) -> list[Record]:
+    """Read a JSON array of MARC-in-JSON record objects, or one record
+    object, as a list of records."""
+    ...
+
+def record_to_xml(
+    record: Record | AuthorityRecord | HoldingsRecord,
+    quiet: bool = False,
+    namespace: bool = False,
+) -> bytes:
+    """The record as MARCXML bytes, as pymarc's ``record_to_xml`` returns
+    them.
+
+    A ``<record>`` element with no XML declaration: the leader, then the
+    fields in record order, with characters outside ASCII written as
+    ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
+    and schema location to the element. ``quiet`` has no effect; pymarc
+    uses it when it converts MARC-8 bytes. ``Record.to_xml()`` returns a
+    MARCXML document as a string.
+    """
+    ...
+
 def xml_to_record(xml_str: str) -> Record: ...
-def xml_to_records(xml_str: str) -> list[Record]: ...
-def record_to_marcjson(record: Record) -> str: ...
-def marcjson_to_record(marcjson_str: str) -> Record: ...
-def record_to_dublin_core(record: Record) -> str: ...
+def xml_to_records(xml_str: str, strict: bool = False) -> list[Record]:
+    """Read the records of a MARCXML collection, or one record.
+
+    With ``strict=True``, only elements in the MARCXML namespace
+    (``http://www.loc.gov/MARC21/slim``) are read, as pymarc's
+    ``parse_xml_to_array(strict=True)`` does: a document without that
+    namespace holds no records.
+    """
+    ...
+
+def record_to_dublin_core(record: Record) -> dict[str, list[str]]: ...
 def record_to_dublin_core_xml(record: Record) -> str: ...
 def record_to_mods(record: Record) -> str: ...
 def mods_to_record(xml_str: str) -> Record: ...
 def mods_collection_to_records(xml_str: str) -> list[Record]: ...
-def dublin_core_to_xml(dublin_core: str) -> str: ...
-def record_to_csv(record: Record) -> str: ...
-def records_to_csv(records: list[Record]) -> str: ...
-def records_to_csv_filtered(records: list[Record], filter_fn: Any) -> str: ...
+def dublin_core_to_xml(dublin_core: dict[str, list[str]]) -> str: ...
 
 # =============================================================================
 # BIBFRAME Conversion (LOC Linked Data Format)

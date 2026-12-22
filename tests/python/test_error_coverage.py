@@ -18,7 +18,7 @@ Currently supported ``trigger_kind`` values:
     * ``parse_iso2709`` — feed bytes to :class:`mrrc.MARCReader` in
       strict mode and capture the raised exception.
     * ``parse_marcxml`` — feed text to :func:`mrrc.marcxml_to_record`.
-    * ``parse_marcjson`` — feed text to :func:`mrrc.marcjson_to_record`.
+    * ``parse_json`` — feed text to :func:`mrrc.json_to_record`.
     * ``writer`` — construct a record whose serialized length exceeds
       the ISO 2709 99999-byte limit and call
       :meth:`mrrc.MARCWriter.write_record`, capturing the
@@ -103,15 +103,15 @@ def _exercise_strict(case: dict[str, Any]) -> mrrc.MrrcException:
             f"{case['id']} ({case['code']}): expected {case['code']} error from "
             f"xml_to_record, got clean parse"
         )
-    elif kind == "parse_marcjson":
+    elif kind == "parse_json":
         text = _fixture_path(case).read_text()
         try:
-            mrrc.marcjson_to_record(text)
+            mrrc.json_to_record(text)
         except mrrc.MrrcException as e:
             return e
         pytest.fail(
             f"{case['id']} ({case['code']}): expected {case['code']} error from "
-            f"marcjson_to_record, got clean parse"
+            f"json_to_record, got clean parse"
         )
     elif kind == "parse_iso2709_lenient":
         pytest.skip(
@@ -306,7 +306,7 @@ def test_manifest_is_well_formed() -> None:
     assert _CASES, "manifest has no cases"
 
     seen_ids: set[str] = set()
-    parse_kinds = {"parse_iso2709", "parse_marcxml", "parse_marcjson"}
+    parse_kinds = {"parse_iso2709", "parse_marcxml", "parse_json"}
     for case in _CASES:
         case_id = case["id"]
         assert case_id not in seen_ids, f"duplicate case id {case_id}"

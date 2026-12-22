@@ -43,7 +43,7 @@
 #   trigger_kind     how the harness exercises the trigger:
 #                      "parse_iso2709"  — feed bytes to MarcReader
 #                      "parse_marcxml"  — feed string to marcxml_to_record
-#                      "parse_marcjson" — feed string to marcjson_to_record
+#                      "parse_json"     — feed string to json_to_record
 #                      "io_error"       — inject a Read source that errors
 #                      "recovery_cap"   — drive lenient mode past max_errors
 #                      "accessor"       — call a Record accessor on a parsed record
@@ -51,11 +51,9 @@
 #                    The authoritative list of trigger_kinds the Rust
 #                    harness exercises is the module docstring in
 #                    tests/error_coverage.rs. A kind that harness can't
-#                    drive (e.g. parse_marcjson — no Rust str-to-Record
-#                    entry point; covered in the Python harness instead)
-#                    skips with a manifest-driven reason.
+#                    drive skips with a manifest-driven reason.
 #   trigger_fixture  path to fixture bytes (parse_iso2709) or text
-#                    (parse_marcxml / parse_marcjson) that should fire
+#                    (parse_marcxml / parse_json) that should fire
 #                    `code`. Required for parse_* kinds; optional for
 #                    others (their semantics are described in the
 #                    case's `description` and `skip_reason`).
@@ -797,14 +795,14 @@ expected_context = []
 recovery_modes = ["strict"]
 wired = true
 
-# E402: malformed MARCJSON (truncated JSON).
+# E402: malformed MARC-in-JSON (truncated JSON).
 [[case]]
-id = "e402_marcjson_truncated"
+id = "e402_json_truncated"
 code = "E402"
 variant = "JsonError"
 slug = "marcjson_invalid"
-trigger_kind = "parse_marcjson"
-trigger_fixture = "tests/data/error_fixtures/e402_malformed_marcjson.json"
+trigger_kind = "parse_json"
+trigger_fixture = "tests/data/error_fixtures/e402_malformed_json.json"
 description = "JSON document is truncated mid-string in a subfield value."
 expected_context = []
 recovery_modes = ["strict"]

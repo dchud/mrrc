@@ -27,6 +27,8 @@
 //!     fire sites)
 //!   * `parse_marcxml` — feed UTF-8 text to
 //!     [`mrrc::marcxml::marcxml_to_record`] and capture the error
+//!   * `parse_json` — feed UTF-8 text to [`mrrc::json::json_to_record`]
+//!     and capture the error
 //!   * `accessor` — parse the fixture cleanly, then call a hard-coded
 //!     accessor whose lookup is documented to raise the case's variant
 //!     (currently only `e105_field_not_found` →
@@ -69,10 +71,6 @@
 //!     size-check helper that the writer's normal control flow does
 //!     not reach (e.g., `base_address > 99999` while `record_length
 //!     ≤ 99999`).
-//!
-//! The remaining kind (`parse_marcjson`) skips with a per-kind reason
-//! — there is no public Rust `str → Record` API for MARCJSON, so the
-//! case is exercised on the Python side instead.
 
 use std::fs;
 use std::io::{self, Cursor, Read};
@@ -402,9 +400,7 @@ fn fire_trigger(case: &Case) -> TriggerOutcome {
             loop {
                 match reader.read_record() {
                     Ok(Some(record)) => {
-                        if let Some(err) =
-                            record.errors.iter().find(|e| e.code() == case.code)
-                        {
+                        if let Some(err) = record.errors.iter().find(|e| e.code() == case.code) {
                             return TriggerOutcome::Fired(err.clone());
                         }
                     },
@@ -423,11 +419,16 @@ fn fire_trigger(case: &Case) -> TriggerOutcome {
                 Err(e) => TriggerOutcome::Fired(e),
             }
         },
-        "parse_marcjson" => TriggerOutcome::UnsupportedKind(
-            "no public Rust str-to-Record API for MARCJSON; case is exercised in the Python harness".to_string(),
-        ),
+        "parse_json" => {
+            let text = fixture_text(case);
+            match mrrc::json::json_to_record(&text) {
+                Ok(_) => TriggerOutcome::NoError,
+                Err(e) => TriggerOutcome::Fired(e),
+            }
+        },
         "io_error" => {
-            let mut reader = MarcReader::new(FailingReader).with_recovery_mode(RecoveryMode::Strict);
+            let mut reader =
+                MarcReader::new(FailingReader).with_recovery_mode(RecoveryMode::Strict);
             match reader.read_record() {
                 Ok(_) => TriggerOutcome::NoError,
                 Err(e) => TriggerOutcome::Fired(e),
@@ -474,19 +475,17 @@ fn fire_trigger(case: &Case) -> TriggerOutcome {
                 }
             }
         },
-        "parse_holdings" => match first_holdings_error(
-            &fixture_bytes(case),
-            parse_validation_level(case),
-        ) {
-            Some(e) => TriggerOutcome::Fired(e),
-            None => TriggerOutcome::NoError,
+        "parse_holdings" => {
+            match first_holdings_error(&fixture_bytes(case), parse_validation_level(case)) {
+                Some(e) => TriggerOutcome::Fired(e),
+                None => TriggerOutcome::NoError,
+            }
         },
-        "parse_authority" => match first_authority_error(
-            &fixture_bytes(case),
-            parse_validation_level(case),
-        ) {
-            Some(e) => TriggerOutcome::Fired(e),
-            None => TriggerOutcome::NoError,
+        "parse_authority" => {
+            match first_authority_error(&fixture_bytes(case), parse_validation_level(case)) {
+                Some(e) => TriggerOutcome::Fired(e),
+                None => TriggerOutcome::NoError,
+            }
         },
         "programmatic_validator" => exercise_programmatic_validator(case),
         "programmatic_writer_check" => exercise_programmatic_writer_check(case),
@@ -657,7 +656,7 @@ enum WiredOutcome {
 /// exercise the case's `trigger_kind`, but the wiring may still be
 /// in place and exercised by another harness).
 fn run_wired(case: &Case) -> WiredOutcome {
-    // The harness's parse_iso2709/parse_marcxml/parse_marcjson/accessor
+    // The harness's parse_iso2709/parse_marcxml/parse_json/accessor
     // branches all drive the parser in strict mode. Triggers with their
     // own intrinsic mode requirements (recovery_cap drives lenient) carry
     // that mode inside the trigger branch and bypass this gate.
@@ -730,7 +729,7 @@ fn manifest_is_well_formed() {
 
         if matches!(
             case.trigger_kind.as_str(),
-            "parse_iso2709" | "parse_marcxml" | "parse_marcjson" | "accessor"
+            "parse_iso2709" | "parse_marcxml" | "parse_json" | "accessor"
         ) {
             assert!(
                 case.trigger_fixture.is_some(),

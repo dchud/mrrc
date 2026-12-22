@@ -45,6 +45,7 @@ PYMARC_CLASS_NAMES_MRRC_PROVIDES = [
     "FieldNotFound",
     "FatalReaderError",
     "MissingLinkedFields",
+    "BadLeaderValue",
     # Warning, not Exception — pymarc 5.3.1 ships it as a Warning
     # subclass; mrrc mirrors that shape.
     "BadSubfieldCodeWarning",
@@ -61,18 +62,13 @@ PYMARC_CLASS_NAMES_MRRC_OMITS = {
         "Record is a valid in-memory state."
     ),
     "WriteNeedsRecord": (
-        "mrrc.MARCWriter is type-annotated; passing a non-Record is "
-        "caught by static type checking, not a runtime exception."
+        "mrrc.MARCWriter raises TypeError for an object that is not a "
+        "Record, AuthorityRecord, or HoldingsRecord."
     ),
     "NoActiveFile": (
         "mrrc.MARCWriter manages file lifecycle via context manager; "
         "operating on a closed writer raises RuntimeError, not a "
         "typed mrrc exception."
-    ),
-    "BadLeaderValue": (
-        "mrrc.Leader validates fields at construction via its typed "
-        "field accessors; bad values surface as ValueError, not as "
-        "a typed mrrc exception."
     ),
 }
 

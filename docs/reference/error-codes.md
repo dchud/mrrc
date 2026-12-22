@@ -139,7 +139,11 @@ base-address fields. Two failure shapes share this code:
    but invalid for authority).
 
 **Context:** Parse-side.
-**Applies to:** Bibliographic, Authority, Holdings readers.
+**Applies to:** Bibliographic, Authority, Holdings readers. The MARC-in-JSON
+readers (Python `json_to_record`, `JSONReader`, and `parse_json_to_array`;
+Rust `json::json_to_record` and `json::json_to_records`) raise it for a
+leader that is not 24 ASCII characters or that fails the structural check,
+with `record_index` set to the record's 1-based position in the document.
 **Populates:** `record_index`, `byte_offset`, `record_byte_offset` (= 0).
 May also populate: `source`. The `message` attribute describes the failed
 check.
@@ -326,7 +330,9 @@ A requested field was not present in the parsed record. This is an
 **accessor error**, not a parse error — it surfaces when code calls
 `record.get_field_or_err("245")` and the record doesn't contain that tag.
 `record.get_field("245")` returns `None` instead, and Python's
-`record["245"]` raises `KeyError`, as in pymarc.
+`record["245"]` raises `KeyError`, as in pymarc. Python's
+`record.remove_field(field)` also raises it, as pymarc does, for a field
+that is not in the record.
 
 **Context:** Accessor (post-parse).
 **Applies to:** All record types.
@@ -520,21 +526,23 @@ The bytes can't be re-parsed without correction.
 
 ### E402 — `marcjson_invalid` { #E402 }
 
-A MARCJSON document failed to parse.
+Text read as MARC-in-JSON is not JSON, or is JSON without MARC-in-JSON's
+structure: a record with no `leader` or `fields`, a field object without
+exactly one key, a value of the wrong JSON type, or an indicator or
+subfield code that is not exactly one character.
 
-**Context:** Parse-side (JSON parser layer).
-**Applies to:** `mrrc.marcjson_to_record`, `mrrc.json_to_record` (Python).
-The Rust `mrrc::json` and `mrrc::marcjson` functions take an
-already-parsed `serde_json::Value`, so JSON syntax errors reach Rust
-callers as `serde_json::Error`. In both languages, valid JSON without the
-expected structure (no leader, a field that is not an object) is
-[E106](#E106).
-**Populates:** `message`, the `serde_json` error text, which ends with the
-line and column (`... at line 1 column 2`). **Never populates:**
-`byte_offset`.
+**Context:** Parse-side (JSON reader).
+**Applies to:** Python `mrrc.json_to_record`, `mrrc.JSONReader`, and
+`mrrc.parse_json_to_array`; Rust `mrrc::json::json_to_record` and
+`mrrc::json::json_to_records`. A leader that is not 24 characters or does
+not parse is [E002](#E002).
+**Populates:** `message`, the JSON parser's error text, which ends with
+the line and column (`... at line 1 column 2`). May also populate:
+`record_index`, the 1-based position of the record in the document, when
+the error is inside a record. **Never populates:** `byte_offset`.
 
-**Common causes.** Truncated JSON; mixed text encodings; non-MARCJSON
-JSON where MARCJSON was expected.
+**Common causes.** Truncated JSON; mixed text encodings; JSON in another
+layout where MARC-in-JSON was expected.
 
 **How to recover.** Read the line and column from `e.message`; re-encode
 the input or fix upstream.
@@ -562,7 +570,7 @@ actual byte count, or the offending tag. May also populate:
 505 or 520); aggregations of records with many repeated fields.
 
 **How to recover.** Split the record into smaller units; use a different
-serialization format (MARCXML or MARCJSON) that doesn't have the 5-digit
+serialization format (MARCXML or MARC-in-JSON) that doesn't have the 5-digit
 length limit.
 
 **Python class:** `mrrc.WriterError`.

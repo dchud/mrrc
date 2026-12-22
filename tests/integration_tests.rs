@@ -141,19 +141,17 @@ fn test_json_serialization_with_file_data() {
     let record = reader.read_record().expect("Failed to read record");
     let record = record.expect("No record found");
 
-    // Convert to JSON
-    let json = json::record_to_json(&record).expect("Failed to convert to JSON");
+    // Convert to MARC-in-JSON
+    let json = json::record_to_json(&record);
+    assert!(json.starts_with(r#"{"leader":"00150nam a2200061   4500","fields":[{"#));
+    assert!(
+        json.contains(r#"{"245":{"ind1":"1","ind2":"0","subfields":[{"a":"The Great Gatsby"}"#)
+    );
 
-    // Verify JSON structure
-    assert!(json.is_array());
-    let array = json.as_array().unwrap();
-    assert!(!array.is_empty());
-
-    // Convert back from JSON
+    // Convert back from MARC-in-JSON
     let restored = json::json_to_record(&json).expect("Failed to restore from JSON");
-
-    // Verify data
-    assert_eq!(record.leader.record_type, restored.leader.record_type);
+    assert_eq!(restored.leader, record.leader);
+    assert_eq!(restored.fields(), record.fields());
 }
 
 #[test]
@@ -179,29 +177,6 @@ fn test_marcxml_serialization_with_file_data() {
 
     // Verify data
     assert_eq!(record.leader.record_type, restored.leader.record_type);
-}
-
-#[test]
-fn test_marcjson_serialization_with_file_data() {
-    use mrrc::marcjson;
-
-    let file = File::open("tests/data/simple_book.mrc").expect("Could not open test file");
-    let mut reader = MarcReader::new(file);
-    let record = reader.read_record().expect("Failed to read record");
-    let record = record.expect("No record found");
-
-    // Convert to MARCJSON
-    let json = marcjson::record_to_marcjson(&record).expect("Failed to convert to MARCJSON");
-
-    // Convert back from MARCJSON
-    let restored = marcjson::marcjson_to_record(&json).expect("Failed to restore from MARCJSON");
-
-    // Verify data
-    assert_eq!(record.leader.record_type, restored.leader.record_type);
-
-    let orig_title = record.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
-    let restored_title = restored.get_fields("245").collect::<Vec<_>>()[0].get_subfield('a');
-    assert_eq!(orig_title, restored_title);
 }
 
 #[test]

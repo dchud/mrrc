@@ -63,10 +63,9 @@ Key modules:
 | `encoding.rs` | MARC-8 ↔ UTF-8 character conversion |
 | `error.rs` | `MarcError` and its error codes |
 | `field_query.rs` | Query DSL for searching fields |
-| `json.rs`, `marcxml.rs`, `marcjson.rs` | Serialization formats |
+| `json.rs`, `marcxml.rs` | Serialization formats (MARC-in-JSON, MARCXML) |
 | `dublin_core.rs`, `mods.rs` | Metadata crosswalk formats |
 | `bibframe/` | BIBFRAME RDF conversion |
-| `csv.rs` | CSV export |
 | `boundary_scanner.rs` | Fast record boundary detection |
 | `rayon_parser_pool.rs` | Parallel parsing with Rayon |
 | `producer_consumer_pipeline.rs` | Threaded producer-consumer reader |

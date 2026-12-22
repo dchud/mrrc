@@ -1,7 +1,7 @@
 //! Converting MARC records between different formats
 //!
 //! This example demonstrates how to convert MARC records to various serialization formats:
-//! JSON, MARCJSON, XML, CSV, Dublin Core, and MODS.
+//! MARC-in-JSON, MARCXML, Dublin Core, and MODS.
 
 use mrrc::{Field, Leader, Record, RecordHelpers};
 
@@ -13,28 +13,21 @@ fn main() {
     println!("Author (100): {}", record.author().unwrap_or("Unknown"));
     println!("Added authors (700): {:?}", record.authors());
 
-    // JSON format
-    println!("\n=== JSON Format ===\n");
-    if let Ok(json) = mrrc::json::record_to_json(&record) {
-        println!("{json}");
-    }
+    // MARC-in-JSON format
+    println!("\n=== MARC-in-JSON Format ===\n");
+    let json = mrrc::json::record_to_json(&record);
+    println!("{json}");
 
-    // MARCJSON format
-    println!("\n=== MARCJSON Format ===\n");
-    if let Ok(json) = mrrc::marcjson::record_to_marcjson(&record) {
-        println!("{json}");
+    // MARC-in-JSON roundtrip
+    println!("\n=== MARC-in-JSON Roundtrip ===\n");
+    if let Ok(restored) = mrrc::json::json_to_record(&json) {
+        println!("Same fields: {}", restored.fields() == record.fields());
     }
 
     // MARCXML format
     println!("\n=== MARCXML Format ===\n");
     if let Ok(xml) = mrrc::marcxml::record_to_marcxml(&record) {
         println!("{xml}");
-    }
-
-    // CSV format
-    println!("\n=== CSV Format ===\n");
-    if let Ok(csv) = mrrc::csv::record_to_csv(&record) {
-        println!("{csv}");
     }
 
     // Dublin Core format

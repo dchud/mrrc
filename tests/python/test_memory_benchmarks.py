@@ -187,7 +187,7 @@ class TestMemoryBenchmarks:
             reader = MARCReader(data)
             json_outputs = []
             while record := reader.read_record():
-                json_str = record.to_json()
+                json_str = record.as_json()
                 json_outputs.append(json_str)
             return json_outputs
 
@@ -240,9 +240,9 @@ class TestMemoryBenchmarks:
 
             while record := reader.read_record():
                 formats = {
-                    "json": record.to_json(),
+                    "json": record.as_json(),
+                    "dict": record.as_dict(),
                     "xml": record.to_xml(),
-                    "marcjson": record.to_marcjson(),
                 }
                 conversions.append(formats)
 
@@ -324,7 +324,7 @@ class TestMemoryLeaks:
             data = io.BytesIO(fixture_1k)
             reader = MARCReader(data)
             while record := reader.read_record():
-                _ = record.to_json()
+                _ = record.as_json()
 
         # Measure peak memory for each iteration independently
         measurements = []

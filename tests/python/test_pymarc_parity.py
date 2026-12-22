@@ -680,6 +680,308 @@ def test_subfield_code_not_one_character_raises(code) -> None:
     assert str(record["245"]) == "=245  10$a1"
 
 
+# Subfields of the fields the iteration and removal tests build.
+_SUBFIELD_PAIRS = [("a", "Title :"), ("b", "subtitle /"), ("a", "again")]
+
+
+def test_field_iterates_subfields_like_pymarc() -> None:
+    """for subfield in field yields the subfields in field order, each
+    unpacking as (code, value), on a detached field and a live handle."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(
+        tag="245",
+        indicators=pymarc.Indicators("1", "0"),
+        subfields=[pymarc.Subfield(c, v) for c, v in _SUBFIELD_PAIRS],
+    )
+    ours = mrrc.Field(
+        "245",
+        "1",
+        "0",
+        subfields=[mrrc.Subfield(c, v) for c, v in _SUBFIELD_PAIRS],
+    )
+    native = mrrc._mrrc.Field(
+        "245",
+        "1",
+        "0",
+        subfields=[mrrc.Subfield(c, v) for c, v in _SUBFIELD_PAIRS],
+    )
+    record = mrrc.Record()
+    record.add_field(ours)
+    for field in (ours, record["245"], native):
+        assert list(field) == list(theirs) == _SUBFIELD_PAIRS
+        assert [(code, value) for code, value in field] == _SUBFIELD_PAIRS
+
+
+def test_control_field_iterates_nothing_like_pymarc() -> None:
+    """Iterating a control field yields nothing in both libraries."""
+    pymarc = pytest.importorskip("pymarc")
+    record = mrrc.Record()
+    record.add_field(mrrc.Field("001", data="x"))
+    assert list(pymarc.Field(tag="001", data="x")) == []
+    for field in (
+        mrrc.Field("001", data="x"),
+        record["001"],
+        mrrc.ControlField("FMT", "BK"),
+    ):
+        assert list(field) == []
+
+
+def test_subfield_behaves_like_pymarc_named_tuple() -> None:
+    """A Subfield unpacks, indexes, measures, compares, and hashes as
+    pymarc's Subfield named tuple does, and cannot be changed."""
+    pymarc = pytest.importorskip("pymarc")
+    ours, theirs = mrrc.Subfield("a", "x"), pymarc.Subfield("a", "x")
+    code, value = ours
+    assert (code, value) == ("a", "x")
+    assert (ours.code, ours.value) == ("a", "x")
+    for index in (0, 1, -1, -2, slice(0, 1), slice(None)):
+        assert ours[index] == theirs[index]
+    for index in (2, -3):
+        with pytest.raises(IndexError):
+            theirs[index]
+        with pytest.raises(IndexError):
+            ours[index]
+    with pytest.raises(TypeError):
+        ours["a"]
+    assert len(ours) == len(theirs) == 2
+    assert "x" in ours
+    assert ours == theirs == ("a", "x")
+    # A tuple on the left: tuple.__eq__ defers to the Subfield.
+    assert ("a", "x") == ours  # noqa: SIM300
+    assert ours == mrrc.Subfield("a", "x")
+    assert ours != ("a", "y")
+    assert ours != ["a", "x"]
+    assert theirs != ["a", "x"]
+    assert hash(ours) == hash(theirs) == hash(("a", "x"))
+    assert len({ours, theirs, ("a", "x"), mrrc.Subfield("a", "x")}) == 1
+    pairs = [("b", "1"), ("a", "y"), ("a", "x")]
+    assert sorted(mrrc.Subfield(*p) for p in pairs) == sorted(
+        pymarc.Subfield(*p) for p in pairs
+    )
+    with pytest.raises(AttributeError):
+        theirs.value = "y"
+    with pytest.raises(AttributeError):
+        ours.value = "y"
+    assert ours.value == "x"
+
+
+def _removal_records():
+    """The same record built with each library: 001, 245, three 650s,
+    and a 700."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Record()
+    ours = mrrc.Record()
+    theirs.add_field(pymarc.Field(tag="001", data="x"))
+    ours.add_field(mrrc.Field("001", data="x"))
+    for tag, heading in [
+        ("245", "Title"),
+        ("650", "Cats."),
+        ("650", "Dogs."),
+        ("650", "Birds."),
+        ("700", "Name"),
+    ]:
+        theirs.add_field(
+            pymarc.Field(
+                tag=tag,
+                indicators=pymarc.Indicators(" ", "0"),
+                subfields=[pymarc.Subfield("a", heading)],
+            )
+        )
+        ours.add_field(
+            mrrc.Field(tag, " ", "0", subfields=[mrrc.Subfield("a", heading)])
+        )
+    return ours, theirs
+
+
+@pytest.mark.parametrize(
+    "positions", [(2, 3, 4), (4, 2), (1, 5), (0, 3), (5, 0, 3)]
+)
+def test_remove_field_several_handles_like_pymarc(positions) -> None:
+    """record.remove_field(h1, h2, ...) with fields of the same record
+    removes exactly those fields, in either library, whatever the order
+    of the arguments."""
+    ours, theirs = _removal_records()
+    our_fields, their_fields = ours.get_fields(), theirs.get_fields()
+    ours.remove_field(*(our_fields[i] for i in positions))
+    theirs.remove_field(*(their_fields[i] for i in positions))
+    assert [str(f) for f in ours] == [str(f) for f in theirs]
+
+
+def test_remove_field_get_fields_idiom_like_pymarc() -> None:
+    """record.remove_field(*record.get_fields("650")) removes every 650."""
+    ours, theirs = _removal_records()
+    ours.remove_field(*ours.get_fields("650"))
+    theirs.remove_field(*theirs.get_fields("650"))
+    assert [str(f) for f in ours] == [str(f) for f in theirs]
+    assert "650" not in ours
+
+
+def test_remove_field_not_in_record_raises_field_not_found_like_pymarc() -> (
+    None
+):
+    """Removing a field the record does not have raises FieldNotFound in
+    both libraries."""
+    pymarc = pytest.importorskip("pymarc")
+    ours, theirs = _removal_records()
+    with pytest.raises(pymarc.FieldNotFound):
+        theirs.remove_field(pymarc.Field(tag="999", data="x"))
+    with pytest.raises(mrrc.FieldNotFound):
+        ours.remove_field(mrrc.Field("999", " ", " "))
+
+
+def test_record_leader_string_like_pymarc() -> None:
+    """Record(leader=...) takes a 24-character string, as pymarc does,
+    and still takes a Leader."""
+    pymarc = pytest.importorskip("pymarc")
+    leader = "00000nam a2200000 a 4500"
+    assert (
+        str(mrrc.Record(leader=leader).leader)
+        == str(pymarc.Record(leader=leader).leader)
+        == leader
+    )
+    assert str(mrrc.Record(leader).leader) == leader
+    assert str(mrrc.Record(leader=mrrc.Leader(leader)).leader) == leader
+
+
+def test_record_constructor_sets_leader_like_pymarc() -> None:
+    """Both constructors set leader positions 10-11 to 22 and 20-23 to
+    4500, for a string and for a Leader."""
+    pymarc = pytest.importorskip("pymarc")
+    odd = "00000nam a  00000 a     "
+    expected = str(pymarc.Record(leader=odd).leader)
+    assert expected == "00000nam a2200000 a 4500"
+    assert str(mrrc.Record(leader=odd).leader) == expected
+    assert str(mrrc.Record(leader=mrrc.Leader(odd)).leader) == expected
+    assert str(pymarc.Record(leader=pymarc.Leader(odd)).leader) == expected
+
+
+@pytest.mark.parametrize(
+    "key, value",
+    [(5, "c"), (5, "cx"), (slice(0, 4), "1234"), (slice(20, None), "4500")],
+)
+def test_leader_setitem_like_pymarc(key, value) -> None:
+    """leader[pos] = value replaces len(value) characters starting at pos,
+    as pymarc does; a slice's end is not used."""
+    pymarc = pytest.importorskip("pymarc")
+    text = "00000nam a2200000 a 4500"
+    ours, theirs = mrrc.Leader(text), pymarc.Leader(text)
+    ours[key] = value
+    theirs[key] = value
+    assert str(ours) == str(theirs)
+
+
+def test_leader_setitem_errors_like_pymarc() -> None:
+    """A value running past position 23 raises BadLeaderValue and a
+    negative position raises IndexError, in both libraries."""
+    pymarc = pytest.importorskip("pymarc")
+    for lib in (mrrc, pymarc):
+        leader = lib.Leader("00000nam a2200000 a 4500")
+        with pytest.raises(lib.BadLeaderValue):
+            leader[23] = "45"
+        with pytest.raises(IndexError):
+            leader[-1] = "a"
+        assert str(leader) == "00000nam a2200000 a 4500"
+
+
+def test_leader_item_access_by_name_like_pymarc() -> None:
+    """leader["name"] reads and writes the property of that name."""
+    leader = mrrc.Leader("00000nam a2200000 a 4500")
+    assert leader["record_status"] == "n"
+    leader["record_status"] = "c"
+    assert leader.record_status == "c"
+    assert leader[5] == "c"
+
+
+def test_record_and_leader_compare_by_identity_like_pymarc() -> None:
+    """Records and leaders compare and hash by identity in both
+    libraries: two with the same content are not equal."""
+    pymarc = pytest.importorskip("pymarc")
+    for lib in (mrrc, pymarc):
+        first, second = lib.Record(), lib.Record()
+        assert first == first
+        assert first != second
+        assert hash(first) == hash(first)
+        assert len({first, second}) == 2
+        leader, other = lib.Leader(_LEADER), lib.Leader(_LEADER)
+        assert leader == leader
+        assert leader != other
+        assert leader != _LEADER
+        assert len({leader, other}) == 2
+        assert str(leader) == str(other) == _LEADER
+
+
+def test_indicators_are_a_named_tuple_like_pymarc() -> None:
+    """field.indicators is a named tuple of first and second: it compares
+    and hashes as a tuple, and item assignment raises TypeError instead
+    of changing a copy."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(tag="245", indicators=pymarc.Indicators("1", "0"))
+    record = mrrc.Record()
+    record.add_field(mrrc.Field("245", "1", "0"))
+    for ours in (mrrc.Field("245", "1", "0"), record["245"]):
+        assert isinstance(ours.indicators, tuple)
+        assert ours.indicators == theirs.indicators == ("1", "0")
+        assert repr(ours.indicators) == repr(theirs.indicators)
+        assert ours.indicators.first == theirs.indicators.first == "1"
+        assert ours.indicators.second == theirs.indicators.second == "0"
+        assert hash(ours.indicators) == hash(theirs.indicators)
+        with pytest.raises(TypeError):
+            theirs.indicators[0] = "2"
+        with pytest.raises(TypeError):
+            ours.indicators[0] = "2"
+        assert ours.indicator1 == "1"
+        ours.indicators = mrrc.Indicators("2", " ")
+        assert ours.indicators == ("2", " ")
+    assert record["245"].indicators == ("2", " ")
+
+
+@pytest.mark.parametrize("indicator", ["ab", ""])
+def test_indicator_not_one_character_raises(indicator) -> None:
+    """Every way of setting an indicator raises ValueError for a string
+    that is not exactly one character, leaving the field unchanged, where
+    pymarc stores the string. mrrc stores an indicator as one character."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(
+        tag="245", indicators=pymarc.Indicators(indicator, "0")
+    )
+    assert theirs.indicators.first == indicator
+    match = "exactly one character"
+    with pytest.raises(ValueError, match=match):
+        mrrc.Field("245", indicator, "0")
+    with pytest.raises(ValueError, match=match):
+        mrrc.Field("245", "0", indicator)
+    with pytest.raises(ValueError, match=match):
+        mrrc.Field("245", indicators=[indicator, "0"])
+    record = mrrc.Record()
+    record.add_field(mrrc.Field("245", "1", "0"))
+    for field in (mrrc.Field("245", "1", "0"), record["245"]):
+        with pytest.raises(ValueError, match=match):
+            field.indicator1 = indicator
+        with pytest.raises(ValueError, match=match):
+            field.indicator2 = indicator
+        with pytest.raises(ValueError, match=match):
+            field.indicators = ("2", indicator)
+        with pytest.raises(ValueError, match=match):
+            field.indicators = mrrc.Indicators(indicator, "2")
+        assert field.indicators == ("1", "0")
+    assert record["245"].indicators == ("1", "0")
+
+
+def test_indicators_not_two_items_raise() -> None:
+    """An indicators value without exactly two items raises ValueError,
+    as in pymarc."""
+    pymarc = pytest.importorskip("pymarc")
+    theirs = pymarc.Field(tag="245")
+    ours = mrrc.Field("245")
+    for value in (["1"], ["1", "0", "2"]):
+        with pytest.raises(ValueError):
+            theirs.indicators = value
+        with pytest.raises(ValueError):
+            ours.indicators = value
+        with pytest.raises(ValueError):
+            mrrc.Field("245", indicators=value)
+
+
 def _linked_outcome(call):
     """What a call gives: ("value", [str(field), ...]) or ("raises",
     exception class name), so mrrc's and pymarc's exception classes of
@@ -1037,6 +1339,36 @@ def test_leader_numeric_position_rejects_int_like_pymarc(name) -> None:
     with pytest.raises(TypeError):
         setattr(theirs, name, 3)
     assert str(ours) == str(theirs) == _LEADER
+
+
+def _wrong_widths(width: int) -> list[str]:
+    """Strings of digits one shorter and one longer than ``width``."""
+    return ["3" * (width - 1), "3" * (width + 1)]
+
+
+def test_leader_setters_reject_wrong_length_like_pymarc() -> None:
+    """Every pymarc Leader property setter raises BadLeaderValue in both
+    libraries for a string that is not the width of its position, and
+    leaves the leader unchanged."""
+    pymarc = pytest.importorskip("pymarc")
+    for name in _leader_property_names(pymarc.Leader):
+        ours, theirs = mrrc.Leader(_LEADER), pymarc.Leader(_LEADER)
+        for value in _wrong_widths(len(getattr(theirs, name))):
+            with pytest.raises(pymarc.exceptions.BadLeaderValue):
+                setattr(theirs, name, value)
+            with pytest.raises(mrrc.BadLeaderValue):
+                setattr(ours, name, value)
+        assert str(ours) == str(theirs) == _LEADER, name
+
+
+def test_record_leader_setter_rejects_wrong_length() -> None:
+    """A rejected value leaves the record's leader, as written, unchanged."""
+    record = mrrc.Record(leader=_LEADER)
+    for name in ("record_status", "type_of_record", "record_length"):
+        with pytest.raises(mrrc.BadLeaderValue):
+            setattr(record.leader, name, "")
+    assert str(record.leader) == _LEADER
+    assert record.as_marc()[5:12] == _LEADER[5:12].encode()
 
 
 @pytest.mark.parametrize(

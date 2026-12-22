@@ -72,7 +72,7 @@ with open('output.mrc', 'wb') as f:
 | Operation | pymarc | mrrc | Same? |
 |-----------|--------|------|-------|
 | Create empty record | `pymarc.Record()` | `mrrc.Record()` | **Same** |
-| Create with leader | `pymarc.Record(leader='...')` (a string or `Leader`) | `mrrc.Record(mrrc.Leader('...'))` (a `Leader`) | Similar |
+| Create with leader | `pymarc.Record(leader='...')` (a string or `Leader`) | `mrrc.Record(leader='...')` (a string or `Leader`) | **Same** |
 | Add control field | `record.add_field(Field('001', data='value'))` | `record.add_control_field('001', 'value')` or `record.add_field(Field('001', data='value'))` | Similar |
 | Add data field | `record.add_field(field)` | `record.add_field(field)` | **Same** |
 
@@ -88,6 +88,7 @@ with open('output.mrc', 'wb') as f:
 | Add subfield at position | `field.add_subfield('a', 'value', pos=2)` | `field.add_subfield('a', 'value', pos=2)` | **Same** |
 | Get subfields | `field.get_subfields('a')` | `field.get_subfields('a')` | **Same** |
 | All subfields | `field.subfields` (list attribute) | `field.subfields()` (method) | Different |
+| Iterate subfields | `for code, value in field:` | `for code, value in field:` | **Same** |
 | Access subfield | `field['a']` | `field['a']` | **Same** |
 | Missing subfield | `field['z']` raises KeyError | `field['z']` raises KeyError | **Same** |
 | Safe subfield access | `field.get('z')` returns None | `field.get('z')` returns None | **Same** |
@@ -163,8 +164,10 @@ value = field.get('z', '')                  # '' if there is no $z
 # Get all values for a code
 all_subfields = field.get_subfields('a')   # Get list of 'a' subfield values
 
-# Iterate over all subfields (pymarc: the field.subfields attribute)
-for subfield in field.subfields():
+# Iterate over all subfields, as in pymarc; each unpacks as (code, value)
+for code, value in field:
+    print(f"{code}: {value}")
+for subfield in field.subfields():         # pymarc: the field.subfields attribute
     print(f"{subfield.code}: {subfield.value}")
 
 # Get subfields as dictionary
@@ -305,6 +308,13 @@ reader = mrrc.MARCReader(marc_bytes)    # In-memory data
 with open('output.mrc', 'wb') as out:
     with mrrc.MARCWriter(out) as writer:
         writer.write(record)       # Same method name as pymarc
+
+# MARC-in-JSON files, written and read as pymarc writes and reads them
+writer = mrrc.JSONWriter(open('output.json', 'w'))
+writer.write(record)
+writer.close()                     # Writes the closing ] and closes the file
+for record in mrrc.JSONReader('output.json'):
+    print(record.title)
 ```
 
 ## API Differences
@@ -343,9 +353,9 @@ for field in record.fields():
         print(subfield.code, subfield.value)
 ```
 Appending to the returned lists does not change the record or field: use
-`record.add_field()` and `field.add_subfield()`. A `Subfield` has `code`
-and `value` attributes, but is not a tuple: `code, value = subfield` works
-in pymarc only.
+`record.add_field()` and `field.add_subfield()`. As in pymarc, `for subfield
+in field` iterates the subfields, and a `Subfield` unpacks as `code, value =
+subfield`.
 
 ### 3. Optional: Extended Convenience Properties
 mrrc extends pymarc with additional convenience names:
@@ -370,6 +380,7 @@ record.is_music()          # Check if music
 record.as_marc()           # ISO 2709 bytes
 record.as_json()           # pymarc-compatible MARC-in-JSON
 record.as_dict()           # pymarc-compatible dict
+str(record)                # pymarc's text: "=LDR  ...", then one line per field
 field.as_marc()            # Field-level binary (UTF-8; pymarc's takes an encoding)
 field.value()              # Stripped subfield values, space-joined
 field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/$z
@@ -380,7 +391,9 @@ field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/
 import mrrc
 
 records = mrrc.parse_xml_to_array(xml_str)    # Also a path or file object
-records = mrrc.parse_json_to_array(json_str)
+records = mrrc.parse_xml_to_array(xml_str, strict=True, normalize_form='NFC')
+xml_bytes = mrrc.record_to_xml(record, namespace=True)  # pymarc's bytes
+records = mrrc.parse_json_to_array('records.json')  # Also a file object or JSON text
 mrrc.map_records(func, 'a.mrc', 'b.mrc')      # Paths or file objects
 ```
 
@@ -400,7 +413,7 @@ hierarchy and the pymarc exception name mapping.
 ## New Features Beyond pymarc
 
 mrrc adds conversion to and from other formats (`record.to_xml()`,
-`record.to_marcjson()`, `mrrc.read()`, `mrrc.write()`; see
+`record.to_mods()`, `mrrc.read()`, `mrrc.write()`; see
 [Format Support](../reference/formats.md) and
 [Format Selection](format-selection.md)), the [Query DSL](query-dsl.md),
 [BIBFRAME conversion](bibframe-conversion.md), the record-type checks
@@ -414,8 +427,7 @@ above, and the `recovery_mode` reader option described under
 - [ ] Replace `import pymarc` with `import mrrc`
 - [ ] Pass `indicators=` and `subfields=` to `Field()` by keyword where pymarc code passes them positionally
 - [ ] Call `record.fields()` and `field.subfields()` where pymarc code uses the `fields` and `subfields` attributes
-- [ ] Pass a `Leader` to `Record(leader=...)` where pymarc code passes a string (or assign the string to `record.leader`)
-- [ ] Check the remaining [Known Differences](#known-differences-from-pymarc); dictionary access, Record properties, and iterating a reader or record work as in pymarc
+- [ ] Check the remaining [Known Differences](#known-differences-from-pymarc); dictionary access, Record properties, and iterating a reader, record, or field work as in pymarc
 
 **Optional enhancements:**
 
@@ -623,14 +635,14 @@ in the reference for the rationale.
 
 ## Known Differences from pymarc
 
-1. **Record leader argument**: `mrrc.Record(leader)` takes a `Leader` and raises `TypeError` for a string; pymarc's `Record(leader=...)` takes a string, and pymarc's first positional parameter is `data`, the bytes of a record to decode. Assigning a string to `record.leader` works in both
+1. **Record constructor**: mrrc's first positional parameter is the leader, where pymarc's is `data`, the bytes of a record to decode; pass the leader as `leader=` to write code that works in both. The leader may be a string or a `Leader` in both, and both set leader positions 10-11 to `22` and 20-23 to `4500`
 2. **Writing sets leader position 09 in the output only**: mrrc's writers and `as_marc()` write UTF-8 and put `a` at leader position 09 of the written record, leaving `record.leader` unchanged; pymarc's `as_marc()` (with the default `to_unicode=True`) sets position 09 of `record.leader` itself
-3. **No field removal during iteration**: `for field in record` iterates handles taken before the loop, so after a removal the remaining handles raise `mrrc.StaleFieldError` (see 6); collect the fields to remove, then remove them after the loop. pymarc skips the field after each one removed
-4. **`fields()` and `subfields()` are methods**: pymarc's `record.fields` and `field.subfields` are lists (see [API Differences](#fields-and-subfields-are-methods)). `for subfield in field` does not yield subfields in mrrc; iterate `field.subfields()`. A `Subfield` is not a tuple, so `code, value = subfield` works in pymarc only
+3. **No field removal during iteration**: `for field in record` iterates handles taken before the loop, so after a removal the remaining handles raise `mrrc.StaleFieldError` (see 6); collect the fields to remove, then remove them after the loop, in one `remove_field` call or one at a time. pymarc skips the field after each one removed
+4. **`fields()` and `subfields()` are methods**: pymarc's `record.fields` and `field.subfields` are lists (see [API Differences](#fields-and-subfields-are-methods)); iterating a record or a field works as in pymarc
 5. **Field handles, not shared objects**: fields obtained from a record are live handles — in-place edits persist exactly as in pymarc, but each lookup returns a distinct handle object (`record['245'] is record['245']` is `False`), so don't compare fields with `is` or `id()`
-6. **Removals and insertions invalidate field handles**: after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use (including the second handle in `record.remove_field(h1, h2)`, so remove handles from the same record one call at a time, re-fetching in between) instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). Appending with `add_field` leaves handles valid
-7. **Leader numeric positions hold digits**: `record_length`, `base_address`, `indicator_count`, and `subfield_code_count` are strings as in pymarc, but assigning one takes a string of ASCII digits of the position's width and raises `ValueError` for any other string; pymarc accepts any characters of that width (both raise `TypeError` for an `int`)
-8. **Subfield codes are one character**: `Subfield()`, `add_subfield()`, and `field[code] = value` raise `ValueError` for a code that is not exactly one character, including `''`; pymarc stores any string as a code (and `field['ab'] = v` raises `KeyError` there when the field has no `$ab`). Lookups give pymarc's results for a field with no such subfield: `field['ab']` raises `KeyError`, `field.get('ab')` returns `None`, and `'ab' in field` is `False`
+6. **Removals and insertions invalidate field handles**: after a `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). The handles passed to one `remove_field` call are all removed, so `record.remove_field(*record.get_fields('650'))` works as in pymarc. Appending with `add_field` leaves handles valid
+7. **Leader numeric positions hold digits**: `record_length`, `base_address`, `indicator_count`, and `subfield_code_count` are strings as in pymarc, but assigning one takes a string of ASCII digits of the position's width and raises `mrrc.BadLeaderValue` for any other string; pymarc raises `BadLeaderValue` only for a string of the wrong width (both raise `TypeError` for an `int`)
+8. **Subfield codes and indicators are one character**: `Subfield()`, `add_subfield()`, and `field[code] = value` raise `ValueError` for a code that is not exactly one character, including `''`; pymarc stores any string as a code (and `field['ab'] = v` raises `KeyError` there when the field has no `$ab`). Lookups give pymarc's results for a field with no such subfield: `field['ab']` raises `KeyError`, `field.get('ab')` returns `None`, and `'ab' in field` is `False`. Likewise `Field()`, `indicator1`, `indicator2`, and assigning to `indicators` raise `ValueError` for an indicator that is not exactly one character, where pymarc stores any string
 9. **Tags are three characters**: `Field()` normalizes a tag as pymarc does (`'1'` and `1` become `'001'`), but a tag that is still not three characters long, such as `'1234'`, `'ab'`, or `None`, raises `ValueError`; pymarc keeps it as given (or as `str()` of the value)
 10. **`control_field` is read-only**: pymarc lets code assign `field.control_field`, after which its methods treat the field as the other kind; mrrc raises `AttributeError`, since the tag decides the kind of field when it is created
 11. **Malformed `$6` linkage in `get_linked_fields`**: for a field with no `$6` (or an empty one), mrrc returns an empty list, where pymarc returns the 880 fields that also have no `$6`; and an 880 field whose `$6` has no hyphen matches nothing in mrrc, where pymarc raises `IndexError` for every field of that record. mrrc's `get_linked_field`, `get_original_field`, and `get_field_pairs`, which pymarc does not have, match occurrence numbers the same way
@@ -642,6 +654,7 @@ in the reference for the rationale.
 17. **Whitespace between and after records**: mrrc skips spaces, tabs, CRs, and LFs where a leader is expected, so line endings between records or after the last one are not read as records. pymarc reads them as the start of a record: whitespace between records yields `None` with an error such as `EndOfRecordNotFound` and ends the iteration, so every record after it is lost, and whitespace after the last record yields `None` with `TruncatedRecord` in `current_exception` when it is fewer than five bytes and `RecordLengthInvalid` otherwise
 18. **Trailing bytes too few for a leader**: fewer than 24 bytes after the last record, other than whitespace, raise `TruncatedRecord` in mrrc. pymarc gives `TruncatedRecord` when fewer than five bytes remain or the first five read as a number, and `RecordLengthInvalid` otherwise
 19. **Record length format**: mrrc reads a record length only from five ASCII digits, and raises `RecordLengthInvalid` for anything else in leader bytes 0-4. pymarc converts those bytes with `int()`, which also accepts forms such as `" 0150"`, `"+0150"`, and `"0_150"`
+20. **JSON that is not MARC-in-JSON**: `JSONReader`, `parse_json_to_array`, and `json_to_record` raise `mrrc.JsonError` for text that is not JSON or not shaped as MARC-in-JSON, and `mrrc.RecordLeaderInvalid` for a leader that is not 24 characters, when the reader is created. pymarc raises `json.JSONDecodeError` for text that is not JSON, raises `KeyError` for a record with no leader only when iteration reaches that record, and reads some wrong shapes, such as a data field with no `subfields`, as a control field. mrrc reads a field whose value is a string as a control field and one whose value is an object as a data field, whatever its tag, as its MARCXML reader does; pymarc decides by the tag, so it drops the value of a string under a tag of 010 or above and the subfields of an object under a tag below 010
 
 ## Getting Help
 

@@ -2,8 +2,8 @@
 //! Benchmarks for serialization formats beyond ISO 2709/JSON/MARCXML, plus
 //! the single-thread parser-pool path.
 //!
-//! Covers CSV, MODS, Dublin Core, BIBFRAME (RDF), and MARC-in-JSON
-//! serialization, the parse-from direction where one exists, conversion of
+//! Covers MODS, Dublin Core, BIBFRAME (RDF), and MARC-in-JSON
+//! serialization of parsed records, the parse-from direction where one exists, conversion of
 //! the realistic and large-record fixtures to MARCXML, MODS, Dublin Core, and
 //! BIBFRAME, and the
 //! boundary-scan + batch-parse path used by the producer-consumer pipeline,
@@ -14,7 +14,7 @@ use criterion::{Criterion, black_box, criterion_group, criterion_main};
 use mrrc::bibframe::{BibframeConfig, RdfFormat, marc_to_bibframe};
 use mrrc::boundary_scanner::RecordBoundaryScanner;
 use mrrc::rayon_parser_pool::parse_batch_parallel;
-use mrrc::{MarcReader, Record, csv, dublin_core, marcjson, marcxml, mods};
+use mrrc::{MarcReader, Record, dublin_core, json, marcxml, mods};
 use std::io::Cursor;
 
 /// Load test fixtures from the test data directory.
@@ -35,48 +35,32 @@ fn parse_fixture(filename: &str) -> Vec<Record> {
     records
 }
 
-/// Benchmark CSV serialization of 1,000 MARC records.
-fn benchmark_serialize_to_csv_1k(c: &mut Criterion) {
+/// Benchmark MARC-in-JSON serialization of 1,000 parsed MARC records.
+fn benchmark_serialize_parsed_to_json_1k(c: &mut Criterion) {
     let records = black_box(parse_fixture("1k_records.mrc"));
 
-    c.bench_function("serialize_1k_to_csv", |b| {
+    c.bench_function("serialize_parsed_1k_to_json", |b| {
         b.iter(|| {
-            let output = csv::records_to_csv(&records).unwrap();
-            output.len()
-        });
-    });
-}
-
-/// Benchmark MARC-in-JSON serialization of 1,000 MARC records.
-fn benchmark_serialize_to_marcjson_1k(c: &mut Criterion) {
-    let records = black_box(parse_fixture("1k_records.mrc"));
-
-    c.bench_function("serialize_1k_to_marcjson", |b| {
-        b.iter(|| {
-            let mut count = 0;
+            let mut bytes = 0;
             for record in &records {
-                let _ = marcjson::record_to_marcjson(record);
-                count += 1;
+                bytes += json::record_to_json(record).len();
             }
-            count
+            bytes
         });
     });
 }
 
 /// Benchmark MARC-in-JSON parsing of 1,000 records.
-fn benchmark_parse_from_marcjson_1k(c: &mut Criterion) {
+fn benchmark_parse_from_json_1k(c: &mut Criterion) {
     let records = parse_fixture("1k_records.mrc");
-    let values: Vec<_> = records
-        .iter()
-        .map(|r| marcjson::record_to_marcjson(r).unwrap())
-        .collect();
-    let values = black_box(values);
+    let texts: Vec<String> = records.iter().map(json::record_to_json).collect();
+    let texts = black_box(texts);
 
-    c.bench_function("parse_1k_from_marcjson", |b| {
+    c.bench_function("parse_1k_from_json", |b| {
         b.iter(|| {
             let mut count = 0;
-            for value in &values {
-                if marcjson::marcjson_to_record(value).is_ok() {
+            for text in &texts {
+                if json::json_to_record(text).is_ok() {
                     count += 1;
                 }
             }
@@ -239,9 +223,8 @@ fn benchmark_parser_pool_single_thread_1k(c: &mut Criterion) {
 
 criterion_group!(
     benches,
-    benchmark_serialize_to_csv_1k,
-    benchmark_serialize_to_marcjson_1k,
-    benchmark_parse_from_marcjson_1k,
+    benchmark_serialize_parsed_to_json_1k,
+    benchmark_parse_from_json_1k,
     benchmark_serialize_to_mods_1k,
     benchmark_parse_from_mods_1k,
     benchmark_serialize_to_dublin_core_1k,

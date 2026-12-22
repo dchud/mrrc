@@ -33,6 +33,8 @@ use crate::leader::Leader;
 use crate::record::{Field, Record};
 use quick_xml::XmlVersion;
 use quick_xml::events::Event;
+use quick_xml::name::{Namespace, ResolveResult};
+use quick_xml::reader::NsReader;
 use quick_xml::se::to_string as xml_to_string;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -520,6 +522,94 @@ pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
     }
 }
 
+/// Convert a MARCXML document to MARC records, reading only the elements in
+/// the MARCXML namespace (`http://www.loc.gov/MARC21/slim`), as pymarc's
+/// `parse_xml_to_array(strict=True)` does.
+///
+/// Elements in no namespace or another namespace are skipped, so a document
+/// without the MARCXML namespace holds no records. Text inside a skipped
+/// element is part of the text of the MARCXML element around it.
+///
+/// # Examples
+///
+/// ```
+/// # use mrrc::marcxml;
+/// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+/// let leader = "<leader>00000nam a2200000   4500</leader>";
+/// let marc = format!(r#"<collection xmlns="http://www.loc.gov/MARC21/slim"><record>{leader}</record></collection>"#);
+/// assert_eq!(marcxml::marcxml_to_records_strict(&marc)?.len(), 1);
+/// let plain = format!("<collection><record>{leader}</record></collection>");
+/// assert!(marcxml::marcxml_to_records_strict(&plain)?.is_empty());
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// Returns an error if the XML is invalid or cannot be parsed.
+pub fn marcxml_to_records_strict(xml: &str) -> Result<Vec<Record>> {
+    marcxml_to_records(&marcxml_namespace_elements(xml)?)
+}
+
+/// The document with only its elements in the MARCXML namespace, named
+/// without a prefix and without namespace declarations; the text of every
+/// element, character references included, is kept as written.
+fn marcxml_namespace_elements(xml: &str) -> Result<String> {
+    let ctx = ParseContext::new();
+    let mut reader = NsReader::from_str(xml);
+    let mut out = String::with_capacity(xml.len());
+    loop {
+        let (namespace, event) = reader.read_resolved_event().map_err(|e| ctx.err_xml(e))?;
+        let in_marcxml = matches!(
+            namespace,
+            ResolveResult::Bound(Namespace(ns)) if ns == MARCXML_NS
+        );
+        match event {
+            Event::Start(ref e) if in_marcxml => push_start_tag(&mut out, e, ">"),
+            Event::Empty(ref e) if in_marcxml => push_start_tag(&mut out, e, "/>"),
+            Event::End(ref e) if in_marcxml => {
+                out.push_str("</");
+                out.push_str(e.local_name().into_inner());
+                out.push('>');
+            },
+            Event::Text(ref t) => out.push_str(t),
+            Event::CData(ref c) => {
+                out.push_str("<![CDATA[");
+                out.push_str(c);
+                out.push_str("]]>");
+            },
+            Event::GeneralRef(ref r) => {
+                out.push('&');
+                out.push_str(r);
+                out.push(';');
+            },
+            Event::Eof => return Ok(out),
+            _ => {},
+        }
+    }
+}
+
+/// A start tag named by the element's local name, with its attributes
+/// other than namespace declarations, closed with `close`.
+fn push_start_tag(out: &mut String, start: &quick_xml::events::BytesStart, close: &str) {
+    out.push('<');
+    out.push_str(start.local_name().into_inner());
+    for attribute in start.attributes().with_checks(false).flatten() {
+        let key = attribute.key.into_inner();
+        if key == "xmlns" || key.starts_with("xmlns:") {
+            continue;
+        }
+        out.push(' ');
+        out.push_str(key);
+        out.push_str("=\"");
+        // The value as written, which a single-quoted attribute may write
+        // with a double quote.
+        out.push_str(&attribute.value.replace('"', "&quot;"));
+        out.push('"');
+    }
+    out.push_str(close);
+}
+
 /// Internal helper: convert a parsed MARCXML record into a `Record`, keeping
 /// its fields in document order.
 fn marcxml_record_to_record(xml_record: ParsedRecord) -> Result<Record> {
@@ -930,5 +1020,57 @@ mod tests {
             },
             other => panic!("expected InvalidLeader, got {other:?}"),
         }
+    }
+
+    const STRICT_LEADER: &str = "<leader>00000nam a2200000   4500</leader>";
+
+    fn strict_titles(xml: &str) -> Vec<String> {
+        marcxml_to_records_strict(xml)
+            .unwrap()
+            .iter()
+            .map(|record| {
+                record
+                    .get_field("245")
+                    .and_then(|f| f.get_subfield('a'))
+                    .unwrap_or("")
+                    .to_string()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn strict_reads_marcxml_namespace_elements() {
+        let body = format!(
+            r#"{STRICT_LEADER}<datafield tag="245" ind1="1" ind2="0"><subfield code="a">Caf&#233; &amp; tea</subfield></datafield>"#
+        );
+        let default_ns = format!(
+            r#"<collection xmlns="http://www.loc.gov/MARC21/slim"><record>{body}</record></collection>"#
+        );
+        assert_eq!(strict_titles(&default_ns), ["Caf\u{e9} & tea"]);
+        let prefixed = format!(
+            r#"<marc:collection xmlns:marc="http://www.loc.gov/MARC21/slim"><marc:record>{}</marc:record></marc:collection>"#,
+            body.replace('<', "<marc:").replace("<marc:/", "</marc:")
+        );
+        assert_eq!(strict_titles(&prefixed), ["Caf\u{e9} & tea"]);
+        let bare = format!(r#"<record xmlns="http://www.loc.gov/MARC21/slim">{body}</record>"#);
+        assert_eq!(strict_titles(&bare), ["Caf\u{e9} & tea"]);
+    }
+
+    #[test]
+    fn strict_skips_elements_outside_the_marcxml_namespace() {
+        let body = format!(
+            r#"{STRICT_LEADER}<datafield tag="245" ind1="1" ind2="0"><subfield code="a">T</subfield></datafield>"#
+        );
+        let no_ns = format!("<collection><record>{body}</record></collection>");
+        assert!(marcxml_to_records_strict(&no_ns).unwrap().is_empty());
+        let other_ns = format!(
+            r#"<collection xmlns="http://example.org/x"><record>{body}</record></collection>"#
+        );
+        assert!(marcxml_to_records_strict(&other_ns).unwrap().is_empty());
+        // The text of a skipped element is part of the text around it.
+        let mixed = format!(
+            r#"<collection xmlns="http://www.loc.gov/MARC21/slim" xmlns:x="http://example.org/x"><x:note>skipped</x:note><record>{STRICT_LEADER}<datafield tag="245" ind1="1" ind2="0" x:extra="1"><subfield code='a' x:q='say "hi"'>one <x:i>two</x:i> three</subfield></datafield></record></collection>"#
+        );
+        assert_eq!(strict_titles(&mixed), ["one two three"]);
     }
 }

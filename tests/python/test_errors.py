@@ -875,7 +875,7 @@ _OK_LEADER = "00150nam a2200061   4500"
 
 
 class TestNonBinaryReaderLeaderErrorPositionalContext:
-    """Leader errors fired from MARCXML / JSON / marcjson readers must
+    """Leader errors fired from the MARCXML and MARC-in-JSON readers must
     carry ``record_index`` so users of multi-record streams can identify
     which record failed. Regression guard against the bare ``?``
     propagation pattern that surfaces the error with
@@ -906,16 +906,17 @@ class TestNonBinaryReaderLeaderErrorPositionalContext:
         assert excinfo.value.record_index == 3
 
     def test_json_to_record_bad_leader_carries_record_index(self):
-        bad_json = f'[{{"leader": "{_BAD_LEADER}"}}, {{"001": "001-value"}}]'
+        bad_json = f'{{"leader": "{_BAD_LEADER}", "fields": [{{"001": "001-value"}}]}}'
         with pytest.raises(mrrc.RecordLeaderInvalid) as excinfo:
             mrrc.json_to_record(bad_json)
         assert excinfo.value.record_index == 1
 
-    def test_marcjson_to_record_bad_leader_carries_record_index(self):
-        bad_json = f'[{{"leader": "{_BAD_LEADER}"}}, {{"001": "001-value"}}]'
+    def test_json_reader_bad_leader_identifies_failing_record(self):
+        good = f'{{"leader": "{_OK_LEADER}", "fields": []}}'
+        bad = f'{{"leader": "{_BAD_LEADER}", "fields": []}}'
         with pytest.raises(mrrc.RecordLeaderInvalid) as excinfo:
-            mrrc.marcjson_to_record(bad_json)
-        assert excinfo.value.record_index == 1
+            mrrc.JSONReader(f"[{good}, {good}, {bad}]")
+        assert excinfo.value.record_index == 3
 
 
 class TestGetFieldOrErrCrossRecordType:

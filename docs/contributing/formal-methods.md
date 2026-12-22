@@ -91,8 +91,8 @@ records:
 | `indicator_bytes_in_valid_set` | Every indicator byte in every emitted data field is either a digit (`0`–`9`) or an ASCII space. |
 | `subfield_codes_are_lower_alnum` | Every byte immediately following a `SUBFIELD_DELIMITER` (0x1F) is a lowercase ASCII letter or digit. |
 | `marcxml_roundtrip` | A record serialized to MARCXML and parsed back compares equal — including subfield values containing XML metacharacters (`< > & " '`) and arbitrary whitespace. |
-| `marcjson_roundtrip` | A record serialized to MARCJSON and parsed back compares equal — including subfield values containing JSON-special characters (`\t \n \r \\ "`). |
-| `binary_preserves_interleaved_field_order`, `marcjson_preserves_interleaved_field_order` | A record in which a tag recurs with other tags between its occurrences (such as `423 701 423 701`) keeps its field order through ISO 2709 and MARCJSON; writing the parsed ISO 2709 record again reproduces the input bytes. |
+| `json_roundtrip` | A record serialized to MARC-in-JSON and parsed back compares equal — including subfield values containing control characters, `\\`, `"`, and characters outside ASCII — and the serialized text is ASCII. |
+| `binary_preserves_interleaved_field_order`, `json_preserves_interleaved_field_order` | A record in which a tag recurs with other tags between its occurrences (such as `423 701 423 701`) keeps its field order through ISO 2709 and MARC-in-JSON; writing the parsed ISO 2709 record again reproduces the input bytes. |
 | `marcxml_preserves_interleaved_field_order` | Through MARCXML, such a record comes back with its control fields first and its data fields after them, each kind in record order. |
 | `authority_binary_roundtrip`, `holdings_binary_roundtrip`, `authority_writer_emits_valid_iso2709_framing`, `holdings_writer_emits_valid_iso2709_framing`, `authority_writer_field_length_boundary`, `holdings_writer_field_length_boundary` | The round-trip, framing, and field-length properties above, for authority and holdings records and their writers and readers. |
 
@@ -119,7 +119,7 @@ the framing property would fail because the emitted bytes wouldn't match
 the declared structure.
 
 The two non-binary round-trip properties (`marcxml_roundtrip`,
-`marcjson_roundtrip`) deliberately exercise format-specific escaping,
+`json_roundtrip`) deliberately exercise format-specific escaping,
 which is where text-format codecs typically have bugs — XML entity
 references and CDATA sections, JSON backslash escapes, namespace
 handling, whitespace treatment.

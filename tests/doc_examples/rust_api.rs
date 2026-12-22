@@ -194,8 +194,9 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     // --8<-- [start:core-formats]
     use mrrc::marcxml::{marcxml_to_record, marcxml_to_records, record_to_marcxml};
 
-    let json = mrrc::json::record_to_json(&record)?;
-    let marcjson = mrrc::marcjson::record_to_marcjson(&record)?;
+    // MARC-in-JSON conversion (bidirectional)
+    let json = mrrc::json::record_to_json(&record);
+    let restored = mrrc::json::json_to_record(&json)?;
 
     // MARCXML conversion (bidirectional)
     let xml = record_to_marcxml(&record)?;

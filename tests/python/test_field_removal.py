@@ -90,6 +90,107 @@ def test_remove_field_stale_handle_raises() -> None:
 
 
 # ---------------------------------------------------------------------
+# remove_field with several handles in one call
+# ---------------------------------------------------------------------
+
+
+def test_remove_field_several_handles_from_get_fields() -> None:
+    """remove_field(*record.get_fields(tag)) removes every one of them."""
+    record = _build_record()
+    record.remove_field(*record.get_fields("650"))
+    assert record.get_fields("650") == []
+    assert [f.tag for f in record.fields()] == ["001", "005", "245"]
+
+
+@pytest.mark.parametrize("order", [(0, 2), (2, 0), (1, 0), (0, 1)])
+def test_remove_field_several_handles_in_any_order(order) -> None:
+    """Handles passed in one call remove exactly their own fields,
+    whatever order they are passed in."""
+    record = _build_record()
+    subjects = record.get_fields("650")
+    record.remove_field(*(subjects[i] for i in order))
+    kept = [i for i in range(3) if i not in order]
+    expected = [("Cats.", "Dogs.", "Birds.")[i] for i in kept]
+    assert [f["a"] for f in record.get_fields("650")] == expected
+
+
+def test_remove_field_mixed_handles_detached_field_and_tag() -> None:
+    """Control and data handles, a detached field, and a tag string
+    combine in one call."""
+    record = _build_record()
+    detached = mrrc.Field("650", " ", "0")
+    detached.add_subfield("a", "Birds.")
+    detached.add_subfield("9", "local")
+    record.remove_field(
+        record["005"], record.get_fields("650")[0], detached, "245"
+    )
+    assert [f.tag for f in record.fields()] == ["001", "650"]
+    assert record["650"]["a"] == "Dogs."
+
+
+def test_remove_field_same_handle_twice_raises_and_removes_nothing() -> None:
+    """A field named twice in one call raises FieldNotFound, as pymarc
+    does for the second removal; mrrc checks every argument first, so no
+    field is removed."""
+    record = _build_record()
+    handle = record.get_fields("650")[1]
+    with pytest.raises(mrrc.FieldNotFound):
+        record.remove_field(handle, handle)
+    assert len(record.get_fields("650")) == 3
+    assert handle["a"] == "Dogs."
+
+
+def test_remove_field_detached_twice_removes_two_matches() -> None:
+    """A detached field passed twice removes two value-equal fields."""
+    record = _build_record()
+    record.add_field(record.get_fields("650")[0])
+    detached = mrrc.Field("650", " ", "0")
+    detached.add_subfield("a", "Cats.")
+    detached.add_subfield("9", "local")
+    record.remove_field(detached, detached)
+    assert [f["a"] for f in record.get_fields("650")] == ["Dogs.", "Birds."]
+    with pytest.raises(mrrc.FieldNotFound):
+        record.remove_field(detached)
+
+
+def test_remove_field_stale_handle_in_batch_removes_nothing() -> None:
+    """A handle invalidated before the call raises StaleFieldError, and
+    the other fields in the call stay in the record."""
+    record = _build_record()
+    first, _, third = record.get_fields("650")
+    record.remove_field(first)
+    with pytest.raises(mrrc.StaleFieldError):
+        record.remove_field(record["245"], third)
+    assert record.get_field("245") is not None
+    assert len(record.get_fields("650")) == 2
+
+
+# ---------------------------------------------------------------------
+# remove_field_at
+# ---------------------------------------------------------------------
+
+
+def test_remove_field_at_returns_the_removed_field() -> None:
+    record = _build_record()
+    removed = record.remove_field_at("650", 1)
+    assert isinstance(removed, mrrc.Field)
+    assert removed["a"] == "Dogs."
+    assert [f["a"] for f in record.get_fields("650")] == ["Cats.", "Birds."]
+
+
+@pytest.mark.parametrize(
+    "tag,occurrence", [("650", 3), ("999", 0), ("001", 0)]
+)
+def test_remove_field_at_missing_field_returns_none(tag, occurrence) -> None:
+    """With no data field at (tag, occurrence), remove_field_at returns
+    None, as get_field does for a missing field, and removes nothing."""
+    record = _build_record()
+    before = [str(f) for f in record.fields()]
+    assert record.remove_field_at(tag, occurrence) is None
+    assert [str(f) for f in record.fields()] == before
+
+
+# ---------------------------------------------------------------------
 # remove_field with a control-field handle or control tag
 # ---------------------------------------------------------------------
 
@@ -152,11 +253,11 @@ def test_remove_field_detached_control_matches_by_value() -> None:
 
 
 def test_remove_field_not_in_record_raises() -> None:
-    """pymarc raises ValueError when the field is not in the record."""
+    """pymarc raises FieldNotFound when the field is not in the record."""
     record = _build_record()
     missing = mrrc.Field("700", "1", " ")
     missing.add_subfield("a", "Nobody, Here.")
-    with pytest.raises(ValueError):
+    with pytest.raises(mrrc.FieldNotFound):
         record.remove_field(missing)
 
 

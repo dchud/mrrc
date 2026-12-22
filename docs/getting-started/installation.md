@@ -48,7 +48,7 @@ Or with cargo:
 cargo add mrrc
 ```
 
-All formats (ISO 2709, JSON, XML, CSV, Dublin Core, MODS, BIBFRAME) are included by default. No feature flags are needed.
+All formats (ISO 2709, MARC-in-JSON, XML, Dublin Core, MODS, BIBFRAME) are included by default. No feature flags are needed.
 
 ## Building from Source
 

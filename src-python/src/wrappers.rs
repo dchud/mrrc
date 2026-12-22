@@ -1,11 +1,137 @@
 // Python wrapper classes for core MARC data structures
 
 use mrrc::{
-    AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, Record, RecordHelpers, Subfield,
-    Tag, VariableField,
+    AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, MarcRecord, Record,
+    RecordHelpers, Subfield, Tag, VariableField,
 };
+use pyo3::intern;
 use pyo3::prelude::*;
-use pyo3::types::{PyString, PyTuple};
+use pyo3::sync::PyOnceLock;
+use pyo3::types::{PyDict, PyList, PyString, PyTuple};
+
+/// A record as pymarc's `Record.__str__` writes it: `=LDR  ` and the
+/// leader, then each field on its own line as [`push_field_text`] writes
+/// it, each line ending in a newline.
+fn record_text(leader: &Leader, fields: &[VariableField]) -> String {
+    let mut text = String::with_capacity(32 + 64 * fields.len());
+    text.push_str("=LDR  ");
+    text.push_str(&leader.to_string());
+    for field in fields {
+        text.push('\n');
+        match field {
+            VariableField::Control(control) => push_control_field_text(&mut text, control),
+            VariableField::Data(data) => push_field_text(&mut text, data),
+        }
+    }
+    text.push('\n');
+    text
+}
+
+/// A control field as pymarc's `Field.__str__` writes it: `=`, the tag,
+/// two spaces, and the value with each space written as a backslash.
+fn push_control_field_text(text: &mut String, field: &ControlField) {
+    text.push('=');
+    text.push_str(&field.tag);
+    text.push_str("  ");
+    text.extend(field.value.chars().map(|c| if c == ' ' { '\\' } else { c }));
+}
+
+/// A data field as pymarc's `Field.__str__` writes it: `=`, the tag, two
+/// spaces, the indicators with a blank one written as a backslash, and
+/// `$`, the code, and the value of each subfield.
+fn push_field_text(text: &mut String, field: &Field) {
+    text.push('=');
+    text.push_str(&field.tag);
+    text.push_str("  ");
+    for indicator in [field.indicator1, field.indicator2] {
+        text.push(if indicator == ' ' { '\\' } else { indicator });
+    }
+    for subfield in &field.subfields {
+        text.push('$');
+        text.push(subfield.code);
+        text.push_str(&subfield.value);
+    }
+}
+
+/// pymarc's `Record.as_dict()` for any record type: the record's
+/// MARC-in-JSON object as a dict, `{"leader": ..., "fields": [...]}`.
+///
+/// The dict has the structure, keys, and key order `as_json()` writes:
+/// `{tag: value}` for a control field and `{tag: {"ind1": ..., "ind2": ...,
+/// "subfields": [{code: value}, ...]}}` for a data field. It is built
+/// directly rather than by parsing the JSON text.
+fn record_as_dict<R: MarcRecord>(py: Python<'_>, record: &R) -> PyResult<Py<PyAny>> {
+    let fields = PyList::empty(py);
+    for field in record.fields() {
+        let object = PyDict::new(py);
+        match field {
+            VariableField::Control(control) => {
+                object.set_item(control.tag.as_str(), control.value.as_str())?;
+            },
+            VariableField::Data(data) => {
+                let subfields = PyList::empty(py);
+                for subfield in &data.subfields {
+                    let item = PyDict::new(py);
+                    item.set_item(subfield.code, subfield.value.as_str())?;
+                    subfields.append(item)?;
+                }
+                let body = PyDict::new(py);
+                body.set_item(intern!(py, "ind1"), data.indicator1)?;
+                body.set_item(intern!(py, "ind2"), data.indicator2)?;
+                body.set_item(intern!(py, "subfields"), subfields)?;
+                object.set_item(data.tag.as_str(), body)?;
+            },
+        }
+        fields.append(object)?;
+    }
+    let record_dict = PyDict::new(py);
+    // `Display` writes the leader as the JSON writer does.
+    record_dict.set_item(intern!(py, "leader"), record.leader().to_string())?;
+    record_dict.set_item(intern!(py, "fields"), fields)?;
+    Ok(record_dict.into_any().unbind())
+}
+
+/// pymarc's `Record.as_json(**kwargs)` for any record type:
+/// `json.dumps(record.as_dict(), **kwargs)`.
+///
+/// With no arguments, or only `separators`, the text is written directly;
+/// it is the same text `json.dumps` returns. Any other argument goes to
+/// `json.dumps`.
+fn record_as_json<R: MarcRecord>(
+    py: Python<'_>,
+    record: &R,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<String> {
+    static DUMPS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+    if let Some((item, key)) = json_dumps_separators(kwargs)? {
+        return Ok(mrrc::json::record_to_json_with_separators(
+            record, &item, &key,
+        ));
+    }
+    DUMPS
+        .import(py, "json", "dumps")?
+        .call((record_as_dict(py, record)?,), kwargs)?
+        .extract()
+}
+
+/// The item and key separators `json.dumps(obj, **kwargs)` would use, when
+/// `kwargs` is empty or holds only `separators` (`None` or a tuple of two
+/// strings); `None` for any other `kwargs`.
+fn json_dumps_separators(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Option<(String, String)>> {
+    let default = || Some((", ".to_string(), ": ".to_string()));
+    let Some(kwargs) = kwargs else {
+        return Ok(default());
+    };
+    match kwargs.len() {
+        0 => Ok(default()),
+        1 => match kwargs.get_item("separators")? {
+            Some(value) if value.is_none() => Ok(default()),
+            Some(value) => Ok(value.extract::<(String, String)>().ok()),
+            None => Ok(None),
+        },
+        _ => Ok(None),
+    }
+}
 
 /// Read a value assigned to one of the leader's numeric positions
 /// (`record_length`, `indicator_count`, `subfield_code_count`,
@@ -31,10 +157,42 @@ fn leader_digits<T: std::str::FromStr>(
         None
     };
     parsed.ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "{name} must be a {width}-digit str, got '{text}'"
-        ))
+        bad_leader_value(
+            value.py(),
+            format!("{name} must be a {width}-digit str, got '{text}'"),
+        )
     })
+}
+
+/// Read a value assigned to one of the leader's one-character positions.
+/// A string that is not exactly one character raises `BadLeaderValue`, as
+/// in pymarc.
+fn leader_char(py: Python<'_>, value: &str, name: &str) -> PyResult<char> {
+    single_char(value)
+        .ok_or_else(|| bad_leader_value(py, format!("{name} must be 1 character, got '{value}'")))
+}
+
+/// A `mrrc.BadLeaderValue` exception carrying `message`, or a `ValueError`
+/// if `mrrc.exceptions` cannot be imported. `BadLeaderValue` is a subclass
+/// of `ValueError`, so the two are caught the same way.
+fn bad_leader_value(py: Python<'_>, message: String) -> PyErr {
+    py.import("mrrc.exceptions")
+        .and_then(|module| module.getattr("BadLeaderValue"))
+        .and_then(|class| class.call1((message.clone(),)))
+        .map_or_else(
+            |_| pyo3::exceptions::PyValueError::new_err(message),
+            PyErr::from_value,
+        )
+}
+
+/// The character of a string that is exactly one character long, or
+/// `None` for any other string.
+fn single_char(text: &str) -> Option<char> {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    }
 }
 
 /// Python wrapper for a MARC Leader (24-byte record header)
@@ -85,10 +243,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_record_status(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.record_status = ch;
-        }
+    pub fn set_record_status(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.record_status = leader_char(py, value, "record_status")?;
+        Ok(())
     }
 
     /// Type of record (1 char)
@@ -98,10 +255,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_record_type(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.record_type = ch;
-        }
+    pub fn set_record_type(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.record_type = leader_char(py, value, "record_type")?;
+        Ok(())
     }
 
     /// Bibliographic level (1 char)
@@ -111,10 +267,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_bibliographic_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.bibliographic_level = ch;
-        }
+    pub fn set_bibliographic_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.bibliographic_level = leader_char(py, value, "bibliographic_level")?;
+        Ok(())
     }
 
     /// Control record type (1 char)
@@ -124,10 +279,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_control_record_type(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.control_record_type = ch;
-        }
+    pub fn set_control_record_type(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.control_record_type = leader_char(py, value, "control_record_type")?;
+        Ok(())
     }
 
     /// Character coding scheme (1 char)
@@ -137,10 +291,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_character_coding(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.character_coding = ch;
-        }
+    pub fn set_character_coding(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.character_coding = leader_char(py, value, "character_coding")?;
+        Ok(())
     }
 
     /// Indicator count (position 10), a 1-digit string
@@ -186,10 +339,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_encoding_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.encoding_level = ch;
-        }
+    pub fn set_encoding_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.encoding_level = leader_char(py, value, "encoding_level")?;
+        Ok(())
     }
 
     /// Cataloging form (1 char)
@@ -199,10 +351,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_cataloging_form(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.cataloging_form = ch;
-        }
+    pub fn set_cataloging_form(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.cataloging_form = leader_char(py, value, "cataloging_form")?;
+        Ok(())
     }
 
     /// Multipart resource level (1 char)
@@ -212,10 +363,9 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_multipart_level(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.multipart_level = ch;
-        }
+    pub fn set_multipart_level(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        self.inner.multipart_level = leader_char(py, value, "multipart_level")?;
+        Ok(())
     }
 
     /// Reserved (4 chars)
@@ -225,8 +375,15 @@ impl PyLeader {
     }
 
     #[setter]
-    pub fn set_reserved(&mut self, value: &str) {
+    pub fn set_reserved(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
+        if value.chars().count() != 4 {
+            return Err(bad_leader_value(
+                py,
+                format!("reserved must be 4 characters, got '{value}'"),
+            ));
+        }
         self.inner.reserved = value.to_string();
+        Ok(())
     }
 
     fn __repr__(&self) -> String {
@@ -362,17 +519,29 @@ impl Default for PyLeader {
 /// single-character code and a value. For example, subfield 'a' in a
 /// 245 field typically contains the main title.
 ///
+/// A subfield behaves as pymarc's `Subfield` named tuple does: it unpacks
+/// as `code, value`, indexes and compares as the tuple `(code, value)`,
+/// hashes as that tuple, and cannot be changed after it is created.
+///
 /// # Examples
 ///
 /// ```python
 /// import mrrc
 /// sf = mrrc.Subfield('a', 'The Great Gatsby')
 /// print(f"Code: {sf.code}, Value: {sf.value}")
+/// code, value = sf
 /// ```
-#[pyclass(name = "Subfield", from_py_object)]
+#[pyclass(name = "Subfield", frozen, from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PySubfield {
     pub inner: Subfield,
+}
+
+impl PySubfield {
+    /// The tuple `(code, value)` this subfield behaves as.
+    fn as_tuple<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
+        PyTuple::new(py, [self.inner.code.to_string(), self.inner.value.clone()])
+    }
 }
 
 #[pymethods]
@@ -401,11 +570,6 @@ impl PySubfield {
         self.inner.value.clone()
     }
 
-    #[setter]
-    pub fn set_value(&mut self, value: &str) {
-        self.inner.value = value.to_string();
-    }
-
     fn __repr__(&self) -> String {
         format!(
             "<Subfield code={} value={}>",
@@ -417,8 +581,50 @@ impl PySubfield {
         format!("${}{}", self.inner.code, self.inner.value)
     }
 
-    fn __eq__(&self, other: &PySubfield) -> bool {
-        self.inner == other.inner
+    /// 2, the length of `(code, value)`.
+    // Python's `len()` calls this on an instance, so it takes `&self`.
+    #[allow(clippy::unused_self)]
+    fn __len__(&self) -> usize {
+        2
+    }
+
+    /// Index or slice `(code, value)`: `sf[0]` is the code, `sf[1]` the
+    /// value.
+    fn __getitem__<'py>(
+        &self,
+        py: Python<'py>,
+        index: &Bound<'py, PyAny>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        self.as_tuple(py)?.as_any().get_item(index)
+    }
+
+    /// Iterate over `(code, value)`, so `code, value = sf` unpacks.
+    fn __iter__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyIterator>> {
+        self.as_tuple(py)?.as_any().try_iter()
+    }
+
+    /// The hash of the tuple `(code, value)`, so a subfield and the equal
+    /// tuple hash the same.
+    fn __hash__(&self, py: Python<'_>) -> PyResult<isize> {
+        self.as_tuple(py)?.hash()
+    }
+
+    /// Compare as the tuple `(code, value)` with another subfield or a
+    /// tuple. Any other type is not equal and has no order.
+    fn __richcmp__<'py>(
+        &self,
+        py: Python<'py>,
+        other: &Bound<'py, PyAny>,
+        op: pyo3::pyclass::CompareOp,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let other = if let Ok(subfield) = other.cast::<PySubfield>() {
+            subfield.get().as_tuple(py)?.into_any()
+        } else if other.is_instance_of::<PyTuple>() {
+            other.clone()
+        } else {
+            return Ok(py.NotImplemented().into_bound(py));
+        };
+        self.as_tuple(py)?.rich_compare(other, op)
     }
 }
 
@@ -427,11 +633,24 @@ impl PySubfield {
 /// character, so a longer or empty string matches no subfield, as in
 /// pymarc, which compares codes as strings.
 fn subfield_code(code: &str) -> Option<char> {
-    let mut chars = code.chars();
-    match (chars.next(), chars.next()) {
-        (Some(c), None) => Some(c),
-        _ => None,
-    }
+    single_char(code)
+}
+
+/// The indicator to store for a Python string, or a `ValueError` if the
+/// string is not exactly one character long. mrrc stores an indicator as
+/// one character.
+pub(crate) fn stored_indicator(value: &str) -> PyResult<char> {
+    single_char(value).ok_or_else(|| {
+        pyo3::exceptions::PyValueError::new_err(format!(
+            "Indicator must be exactly one character, got '{value}'"
+        ))
+    })
+}
+
+/// An indicator to match: `None` matches any indicator, and a string must
+/// be exactly one character (`ValueError` otherwise).
+pub(crate) fn indicator_filter(value: Option<&str>) -> PyResult<Option<char>> {
+    value.map(stored_indicator).transpose()
 }
 
 /// The subfield code to store for a Python string, or a `ValueError` if
@@ -495,15 +714,13 @@ impl PyField {
         let (ind1, ind2) = if let Some(inds) = indicators {
             // Try to extract [ind1, ind2] from Python list
             if let Ok(list) = inds.extract::<Vec<String>>(py) {
-                if list.len() < 2 {
-                    return Err(pyo3::exceptions::PyValueError::new_err(
-                        "indicators must have at least 2 elements",
-                    ));
+                if list.len() != 2 {
+                    return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                        "indicators must have exactly 2 elements, got {}",
+                        list.len()
+                    )));
                 }
-                (
-                    list[0].chars().next().unwrap_or(' '),
-                    list[1].chars().next().unwrap_or(' '),
-                )
+                (stored_indicator(&list[0])?, stored_indicator(&list[1])?)
             } else {
                 return Err(pyo3::exceptions::PyTypeError::new_err(
                     "indicators must be a list of strings",
@@ -511,8 +728,8 @@ impl PyField {
             }
         } else {
             (
-                indicator1.and_then(|s| s.chars().next()).unwrap_or('0'),
-                indicator2.and_then(|s| s.chars().next()).unwrap_or('0'),
+                indicator1.map_or(Ok('0'), stored_indicator)?,
+                indicator2.map_or(Ok('0'), stored_indicator)?,
             )
         };
 
@@ -545,11 +762,11 @@ impl PyField {
         self.inner.indicator1.to_string()
     }
 
+    /// Raises `ValueError` if `value` is not exactly one character.
     #[setter]
-    pub fn set_indicator1(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.indicator1 = ch;
-        }
+    pub fn set_indicator1(&mut self, value: &str) -> PyResult<()> {
+        self.inner.indicator1 = stored_indicator(value)?;
+        Ok(())
     }
 
     /// Second indicator
@@ -558,11 +775,11 @@ impl PyField {
         self.inner.indicator2.to_string()
     }
 
+    /// Raises `ValueError` if `value` is not exactly one character.
     #[setter]
-    pub fn set_indicator2(&mut self, value: &str) {
-        if let Some(ch) = value.chars().next() {
-            self.inner.indicator2 = ch;
-        }
+    pub fn set_indicator2(&mut self, value: &str) -> PyResult<()> {
+        self.inner.indicator2 = stored_indicator(value)?;
+        Ok(())
     }
 
     /// Add a subfield. Raises `ValueError` if `code` is not exactly one
@@ -582,6 +799,12 @@ impl PyField {
             .iter()
             .map(|sf| PySubfield { inner: sf.clone() })
             .collect()
+    }
+
+    /// Iterate over the subfields, in field order (pymarc's
+    /// `for subfield in field`).
+    fn __iter__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, pyo3::types::PyIterator>> {
+        self.subfields().into_pyobject(py)?.as_any().try_iter()
     }
 
     /// Get the values of the subfields with a given code, in field order.
@@ -665,8 +888,12 @@ impl PyField {
         )
     }
 
+    /// The field as pymarc's `Field.__str__` writes it,
+    /// `=245  10$aTitle`.
     fn __str__(&self) -> String {
-        format!("Field({})", self.inner.tag)
+        let mut text = String::new();
+        push_field_text(&mut text, &self.inner);
+        text
     }
 
     fn __eq__(&self, other: &PyField) -> bool {
@@ -1422,13 +1649,14 @@ impl PyRecord {
         tag: &str,
         indicator1: Option<&str>,
         indicator2: Option<&str>,
-    ) -> Vec<PyField> {
-        let ind1 = indicator1.and_then(|s| s.chars().next());
-        let ind2 = indicator2.and_then(|s| s.chars().next());
-        self.inner
+    ) -> PyResult<Vec<PyField>> {
+        let ind1 = indicator_filter(indicator1)?;
+        let ind2 = indicator_filter(indicator2)?;
+        Ok(self
+            .inner
             .fields_by_indicator(tag, ind1, ind2)
             .map(|f| PyField { inner: f.clone() })
-            .collect()
+            .collect())
     }
 
     /// Get fields within a tag range (inclusive).
@@ -1647,17 +1875,22 @@ impl PyRecord {
             .collect()
     }
 
-    /// Convert record to JSON string
+    /// The record as MARC-in-JSON text: `json.dumps(record.as_dict(),
+    /// **kwargs)`, as pymarc's `Record.as_json` returns.
     ///
     /// # Example
     /// ```python
-    /// json_str = record.to_json()
+    /// json_str = record.as_json()
     /// ```
-    pub fn to_json(&self) -> PyResult<String> {
-        use mrrc::json;
-        json::record_to_json(&self.inner)
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, &self.inner, kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, `{"leader": ..., "fields":
+    /// [...]}`, as pymarc's `Record.as_dict` returns.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, &self.inner)
     }
 
     /// Convert record to MARCXML string
@@ -1669,19 +1902,6 @@ impl PyRecord {
     pub fn to_xml(&self) -> PyResult<String> {
         use mrrc::marcxml;
         marcxml::record_to_marcxml(&self.inner).map_err(crate::error::marc_error_to_py_err)
-    }
-
-    /// Convert record to MARCJSON format
-    ///
-    /// # Example
-    /// ```python
-    /// marcjson_str = record.to_marcjson()
-    /// ```
-    pub fn to_marcjson(&self) -> PyResult<String> {
-        use mrrc::marcjson;
-        marcjson::record_to_marcjson(&self.inner)
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
     }
 
     /// Convert record to Dublin Core metadata
@@ -1767,8 +1987,10 @@ impl PyRecord {
         )
     }
 
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=245  10$a...`).
     fn __str__(&self) -> String {
-        format!("Record(type={})", self.inner.leader.record_type)
+        record_text(&self.inner.leader, self.inner.fields())
     }
 
     fn __eq__(&self, other: &PyRecord) -> bool {
@@ -1827,10 +2049,23 @@ impl From<AuthorityRecord> for PyAuthorityRecord {
 
 impl PyAuthorityRecord {
     /// Read the record's current leader value.
-    fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
+    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
         match &self.leader {
             Some(leader) => f(&leader.borrow(py).inner),
             None => f(&self.inner.leader),
+        }
+    }
+
+    /// The record with its current leader: `inner`, or a copy of it
+    /// holding the leader the `leader` attribute returns.
+    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, AuthorityRecord> {
+        match &self.leader {
+            Some(leader) => {
+                let mut record = self.inner.clone();
+                record.leader = leader.borrow(py).inner.clone();
+                std::borrow::Cow::Owned(record)
+            },
+            None => std::borrow::Cow::Borrowed(&self.inner),
         }
     }
 }
@@ -1974,16 +2209,16 @@ impl PyAuthorityRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert to JSON string
-    pub fn to_json(&self) -> PyResult<String> {
-        // Authority records can be serialized like bibliographic records
-        // by wrapping them in a Record structure
-        // For now, convert the heading field to JSON
-        let heading_json = self.heading().map_or_else(
-            || "{}".to_string(),
-            |f| format!("{{\"heading\": {}}}", f.inner.tag),
-        );
-        Ok(heading_json)
+    /// The record as MARC-in-JSON text, as `Record.as_json(**kwargs)`
+    /// returns it. `json_to_record()` reads it as a `Record`.
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, self.current(py).as_ref(), kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, self.current(py).as_ref())
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {
@@ -1994,11 +2229,10 @@ impl PyAuthorityRecord {
         )
     }
 
-    fn __str__(&self) -> String {
-        format!(
-            "AuthorityRecord({})",
-            self.heading_text().unwrap_or_else(|| "Unknown".to_string())
-        )
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=100  1\$a...`).
+    fn __str__(&self, py: Python<'_>) -> String {
+        self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }
 
@@ -2029,10 +2263,23 @@ impl From<HoldingsRecord> for PyHoldingsRecord {
 
 impl PyHoldingsRecord {
     /// Read the record's current leader value.
-    fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
+    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
         match &self.leader {
             Some(leader) => f(&leader.borrow(py).inner),
             None => f(&self.inner.leader),
+        }
+    }
+
+    /// The record with its current leader: `inner`, or a copy of it
+    /// holding the leader the `leader` attribute returns.
+    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, HoldingsRecord> {
+        match &self.leader {
+            Some(leader) => {
+                let mut record = self.inner.clone();
+                record.leader = leader.borrow(py).inner.clone();
+                std::borrow::Cow::Owned(record)
+            },
+            None => std::borrow::Cow::Borrowed(&self.inner),
         }
     }
 }
@@ -2211,11 +2458,16 @@ impl PyHoldingsRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert to JSON string
-    pub fn to_json(&self) -> PyResult<String> {
-        // Holdings records can include location and enumeration information
-        let loc_count = self.inner.locations().count();
-        Ok(format!("{{\"locations\": {loc_count}}}"))
+    /// The record as MARC-in-JSON text, as `Record.as_json(**kwargs)`
+    /// returns it. `json_to_record()` reads it as a `Record`.
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, self.current(py).as_ref(), kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, self.current(py).as_ref())
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {
@@ -2226,11 +2478,9 @@ impl PyHoldingsRecord {
         )
     }
 
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=852  0\$a...`).
     fn __str__(&self, py: Python<'_>) -> String {
-        format!(
-            "HoldingsRecord(type={}, locations={})",
-            self.with_leader(py, |leader| leader.record_type),
-            self.locations().len()
-        )
+        self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }

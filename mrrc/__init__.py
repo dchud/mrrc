@@ -8,7 +8,8 @@ The Python wrapper aims for API compatibility with pymarc.
 """
 
 import weakref
-from typing import Any, ClassVar, Optional, Union
+from collections.abc import Iterator
+from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union
 
 from . import _mrrc
 from ._mrrc import (
@@ -27,15 +28,10 @@ from ._mrrc import (
     SubfieldValueQuery,
     TagRangeQuery,
     dublin_core_to_xml,
-    record_to_csv,
     record_to_dublin_core,
     record_to_dublin_core_xml,
-    record_to_json,
-    record_to_marcjson,
     record_to_mods,
     record_to_xml,
-    records_to_csv,
-    records_to_csv_filtered,
 )
 from ._mrrc import (
     Field as _Field,
@@ -62,10 +58,10 @@ from ._mrrc import (
     json_to_record as _json_to_record,
 )
 from ._mrrc import (
-    marc_to_bibframe as _marc_to_bibframe,
+    json_to_records as _json_to_records,
 )
 from ._mrrc import (
-    marcjson_to_record as _marcjson_to_record,
+    marc_to_bibframe as _marc_to_bibframe,
 )
 from ._mrrc import (
     mods_collection_to_records as _mods_collection_to_records,
@@ -89,7 +85,8 @@ from ._mrrc import (
 # Exception hierarchy — re-exported from mrrc.exceptions so the public API
 # (`mrrc.InvalidIndicator`, `mrrc.RecordLeaderInvalid`, etc.) is unchanged.
 # See mrrc/exceptions.py for the full hierarchy and per-class behavior.
-from .exceptions import (  # noqa: F401
+from .exceptions import (
+    BadLeaderValue,
     BadSubfieldCode,
     BadSubfieldCodeWarning,
     BaseAddressInvalid,
@@ -244,51 +241,30 @@ MARC_XML_NS = "http://www.loc.gov/MARC21/slim"
 MARC_XML_SCHEMA = "http://www.loc.gov/standards/marcxml/schema/MARC21slim.xsd"
 
 
-class Indicators:
-    """Tuple-like wrapper for field indicators (pymarc compatibility)."""
+class Indicators(NamedTuple):
+    """A data field's two indicators: a named tuple of ``first`` and
+    ``second``, as pymarc's ``Indicators`` is.
 
-    def __init__(self, ind1: str, ind2: str):
-        """Create indicators tuple."""
-        self.ind1 = ind1
-        self.ind2 = ind2
+    Being a tuple, it compares equal to the tuple ``(first, second)`` and
+    cannot be changed: ``field.indicators[0] = '1'`` raises TypeError. To
+    change an indicator, set ``field.indicator1`` or ``field.indicator2``,
+    or assign a new pair to ``field.indicators``.
+    """
 
-    def __getitem__(self, index: int) -> str:
-        """Get indicator by index (0 or 1)."""
-        if index == 0:
-            return self.ind1
-        elif index == 1:
-            return self.ind2
-        else:
-            raise IndexError("Indicator index must be 0 or 1")
+    first: str
+    second: str
 
-    def __setitem__(self, index: int, value: str) -> None:
-        """Set indicator by index (0 or 1)."""
-        if index == 0:
-            self.ind1 = value
-        elif index == 1:
-            self.ind2 = value
-        else:
-            raise IndexError("Indicator index must be 0 or 1")
 
-    def __eq__(self, other: Any) -> bool:
-        """Compare indicators."""
-        if isinstance(other, Indicators):
-            return self.ind1 == other.ind1 and self.ind2 == other.ind2
-        elif isinstance(other, (tuple, list)) and len(other) == 2:
-            return bool(self.ind1 == other[0] and self.ind2 == other[1])
-        return False
-
-    def __repr__(self) -> str:
-        """String representation."""
-        return f"Indicators('{self.ind1}', '{self.ind2}')"
-
-    def __hash__(self) -> int:
-        """Hash based on both indicators."""
-        return hash((self.ind1, self.ind2))
-
-    def __iter__(self):
-        """Allow unpacking like a tuple."""
-        return iter([self.ind1, self.ind2])
+def _check_indicator(value: Any) -> None:
+    """Raise unless ``value`` can be stored as an indicator: TypeError for
+    a value that is not a string, ValueError for a string that is not
+    exactly one character."""
+    if not isinstance(value, str):
+        raise TypeError(f"Indicator must be a str, got {type(value).__name__}")
+    if len(value) != 1:
+        raise ValueError(
+            f"Indicator must be exactly one character, got '{value}'"
+        )
 
 
 class Field:
@@ -496,6 +472,20 @@ class Field:
         if value is None:
             raise KeyError(code)
         return value
+
+    def __iter__(self) -> Iterator[Subfield]:
+        """Iterate over the field's subfields, in field order (pymarc
+        compatibility). A control field has no subfields.
+
+        Each subfield unpacks as ``code, value``:
+
+        Example:
+            ```python
+            for code, value in field:
+                print(code, value)
+            ```
+        """
+        return iter(self.subfields())
 
     def __setitem__(self, code: str, value: str) -> None:
         """Replace the value of the subfield with ``code``, keeping its
@@ -734,7 +724,10 @@ class Field:
 
     @indicator1.setter
     def indicator1(self, value: str) -> None:
-        """Set first indicator; live handles write through to the record."""
+        """Set first indicator; live handles write through to the record.
+
+        Raises ValueError if ``value`` is not exactly one character.
+        """
         self._refresh()
         self._inner.indicator1 = value
         self._writeback()
@@ -747,20 +740,29 @@ class Field:
 
     @indicator2.setter
     def indicator2(self, value: str) -> None:
-        """Set second indicator; live handles write through to the record."""
+        """Set second indicator; live handles write through to the record.
+
+        Raises ValueError if ``value`` is not exactly one character.
+        """
         self._refresh()
         self._inner.indicator2 = value
         self._writeback()
 
     @property
     def indicators(self) -> "Indicators":
-        """Get indicators as tuple-like Indicators object (pymarc compatibility).
+        """The indicators as an :class:`Indicators` named tuple (pymarc
+        compatibility).
+
+        The tuple is a copy: assigning to an item of it raises TypeError,
+        as in pymarc. Assign a new pair to ``indicators``, or set
+        ``indicator1`` or ``indicator2``, to change the field.
 
         Example:
             ```python
             field.indicators[0]      # First indicator
-            field.indicators[1]      # Second indicator
+            field.indicators.second  # Second indicator
             ind1, ind2 = field.indicators  # Unpacking
+            field.indicators = ('1', '0')
             ```
         """
         return Indicators(self.indicator1, self.indicator2)
@@ -769,17 +771,22 @@ class Field:
     def indicators(
         self, value: Union["Indicators", tuple[str, str], list[str]]
     ) -> None:
-        """Set indicators from Indicators object or tuple/list (pymarc compatibility)."""
-        if isinstance(value, Indicators):
-            self.indicator1 = value.ind1
-            self.indicator2 = value.ind2
-        elif isinstance(value, (tuple, list)) and len(value) == 2:
-            self.indicator1 = value[0]
-            self.indicator2 = value[1]
-        else:
+        """Set both indicators from an Indicators, tuple, or list of two
+        one-character strings (pymarc compatibility).
+
+        Raises ValueError, changing neither indicator, if ``value`` does
+        not have two items or an item is not exactly one character.
+        """
+        if not isinstance(value, (tuple, list)) or len(value) != 2:
             raise ValueError(
-                "indicators must be Indicators object or [ind1, ind2] tuple/list"
+                "indicators must be an Indicators, tuple, or list of two "
+                "one-character strings"
             )
+        first, second = value
+        _check_indicator(first)
+        _check_indicator(second)
+        self.indicator1 = first
+        self.indicator2 = second
 
     def is_subject_field(self) -> bool:
         """Check if this is a subject field (6xx)."""
@@ -889,6 +896,11 @@ class Leader:
     """Enhanced Leader wrapper with pymarc-compatible API.
 
     Provides both property-based access and MARC 21 reference information for leader positions.
+
+    The property setters raise :class:`mrrc.BadLeaderValue`, as pymarc's
+    do, for a string that is not the width of its position. As in pymarc,
+    leaders compare and hash by identity; compare ``str(leader)`` to
+    compare the 24-character values.
     """
 
     # MARC 21 Reference: Position 5 - Record Status
@@ -1104,6 +1116,14 @@ class Leader:
             object.__setattr__(self, name, value)
             return
         if name in Leader._PYMARC_POSITIONS:
+            if not isinstance(value, str):
+                raise TypeError(
+                    f"{name} must be a str, got {type(value).__name__}"
+                )
+            if len(value) != 1:
+                raise BadLeaderValue(
+                    f"{name} must be 1 character, got '{value}'"
+                )
             self[Leader._PYMARC_POSITIONS[name]] = value
             return
         setattr(
@@ -1124,56 +1144,62 @@ class Leader:
         if record is not None:
             record._inner.set_leader(self._rust_leader)
 
-    def __getitem__(self, index: int | slice) -> str | str | None:
-        """Get leader character(s) by position (pymarc compatibility).
+    def __getitem__(self, item: int | slice | str) -> str:
+        """Get leader characters by position or slice, or a property by
+        name, as pymarc does.
 
         Examples:
             ```python
-            leader[5]       # Get record status character
-            leader[0:5]     # Get first 5 characters (record length)
-            leader[18]      # Get cataloging form character
+            leader[5]                # Record status character
+            leader[0:5]              # Record length, the first 5 characters
+            leader["record_status"]  # Same as leader.record_status
             ```
         """
-        # Get the leader as a 24-character string
-        leader_str = self._get_leader_as_string()
+        if isinstance(item, str):
+            return str(getattr(self, item))
+        return self._get_leader_as_string()[item]
 
-        if isinstance(index, slice):
-            # Slice access: leader[0:5]
-            start = index.start or 0
-            stop = index.stop or len(leader_str)
-            if start < 0 or stop > len(leader_str):
-                raise IndexError("Leader position out of range")
-            return leader_str[start:stop]
-        else:
-            # Single position access: leader[5]
-            if index < 0 or index >= len(leader_str):
-                raise IndexError("Leader position out of range")
-            return leader_str[index]
+    def __setitem__(self, item: int | slice | str, value: str) -> None:
+        """Set leader characters starting at a position, or a property by
+        name, as pymarc does.
 
-    def __setitem__(self, index: int, value: str) -> None:
-        """Set leader character by position (pymarc compatibility).
+        An integer or a slice gives the starting position; the value
+        replaces as many characters as it has, and the slice's end is not
+        used. A value that would run past position 23 raises
+        :class:`mrrc.BadLeaderValue`, and a negative position raises
+        ``IndexError``.
 
-        Example:
+        Examples:
             ```python
-            leader[5] = 'a'  # Set record status
+            leader[5] = "a"                # Record status
+            leader[0:4] = "0000"           # Positions 0-3
+            leader["record_status"] = "a"  # Same as leader.record_status = "a"
             ```
         """
-        if not isinstance(index, int):
-            raise TypeError("Leader position must be an integer")
-        if not isinstance(value, str) or len(value) != 1:
-            raise ValueError("Leader value must be a single character string")
-
-        # Get current leader as string
+        if isinstance(item, str):
+            setattr(self, item, value)
+            return
+        if not isinstance(value, str):
+            raise TypeError("Leader value must be a string")
+        if isinstance(item, slice):
+            position = item.start or 0
+        elif isinstance(item, int):
+            position = item
+        else:
+            raise TypeError(
+                "Leader position must be an integer, slice, or name"
+            )
+        if position < 0:
+            raise IndexError("Position must be positive")
+        after = position + len(value)
+        if after > 24:
+            raise BadLeaderValue(
+                f"{value} is too long to be inserted at {position}"
+            )
         leader_str = self._get_leader_as_string()
-
-        if index < 0 or index >= len(leader_str):
-            raise IndexError("Leader position out of range")
-
-        # Replace character at position
-        new_leader_str = leader_str[:index] + value + leader_str[index + 1 :]
-
-        # Update the leader based on the position
-        self._update_leader_from_string(new_leader_str)
+        self._update_leader_from_string(
+            leader_str[:position] + value + leader_str[after:]
+        )
 
     def _get_leader_as_string(self) -> str:
         """Get the leader as a 24-character MARC21 leader string."""
@@ -1213,45 +1239,54 @@ class Leader:
         """Leaders are always 24 characters (pymarc-compatible)."""
         return 24
 
-    def __eq__(self, other: Any) -> bool:
-        """Compare leaders by content; strings compare against the
-        24-character form (pymarc's Leader is a str subclass)."""
-        if isinstance(other, str):
-            return self._get_leader_as_string() == other
-        if isinstance(other, Leader):
-            return bool(self._rust_leader == other._rust_leader)
-        return NotImplemented
-
-    def __hash__(self) -> int:
-        """Hash based on rust leader."""
-        return hash(id(self._rust_leader))
-
 
 class Record:
-    """Enhanced Record wrapper with pymarc-compatible API."""
+    """Enhanced Record wrapper with pymarc-compatible API.
+
+    As in pymarc, records compare and hash by identity: ``a == b`` is
+    true only when ``a`` and ``b`` are the same object. To compare the
+    content of two records, compare ``a.as_marc() == b.as_marc()``.
+    """
 
     # None until ``leader`` is first accessed on a record from a reader.
     _leader: Leader | None
 
     def __init__(
         self,
-        leader: Leader | None = None,
+        leader: Leader | str | None = None,
         *,
         fields: list[Field] | None = None,
     ):
         """Create a new Record.
 
         Args:
-            leader: Optional Leader object (defaults to Leader()).
+            leader: Optional Leader, or a 24-character leader string
+                (defaults to ``Leader()``). As in pymarc, the record's
+                leader has positions 10-11 set to ``22`` and 20-23 set to
+                ``4500``; a Leader passed in becomes the record's leader
+                and is changed in place.
             fields: Optional list of Field objects to add to the record.
         """
+        given = leader is not None
         if leader is None:
             leader = Leader()
+        elif isinstance(leader, str):
+            leader = Leader(leader)
         elif not isinstance(leader, Leader):
             # A bare Rust leader: wrap it so edits reach this record.
             wrapped = Leader()
             wrapped._rust_leader = leader
             leader = wrapped
+        # As pymarc's Record constructor does: the indicator and subfield
+        # code counts (10-11) are 22 and the entry map (20-23) is 4500.
+        # Leader() already has both; otherwise rewrite the leader only when
+        # they differ, in one update.
+        if given:
+            text = leader._get_leader_as_string()
+            if text[10:12] != "22" or text[20:24] != "4500":
+                leader._update_leader_from_string(
+                    text[:10] + "22" + text[12:20] + "4500"
+                )
         self._inner = _Record(leader._rust_leader)
         leader._parent_record = weakref.ref(self)
         self._leader = leader
@@ -1374,62 +1409,87 @@ class Record:
         """Remove one or more fields from the record (pymarc compatibility).
 
         A Field argument removes exactly that field: a live handle
-        obtained from this record removes its own field; a
-        detached field removes the first value-equal field, raising
-        ValueError when nothing matches (as pymarc does). A tag string
-        removes all fields with that tag, control tags included.
+        obtained from this record removes its own field; a detached field
+        removes the first value-equal field. Several handles from this
+        record can be removed in one call, such as
+        ``record.remove_field(*record.get_fields('650'))``: every Field
+        argument is found in the record before any field is removed. A
+        tag string removes all fields with that tag, control tags
+        included.
+
+        Raises :class:`mrrc.FieldNotFound`, as pymarc does, if a Field
+        argument is not in the record, or names the same field as an
+        earlier argument; and StaleFieldError for a handle invalidated
+        before the call. Either way, no field is removed.
         """
+        positions: list[int] = []
+        tags: list[str] = []
         for field in fields:
             if isinstance(field, Field):
-                self._remove_one(field)
+                positions.append(self._position_of(field, positions))
             else:
-                self._remove_tag(field)
+                tags.append(field)
+        # Removing from the end first leaves the positions still to be
+        # removed unchanged.
+        for position in sorted(positions, reverse=True):
+            self._inner.remove_at(position)
+        for tag in tags:
+            self._remove_tag(tag)
 
     def remove_fields(self, *tags: str) -> None:
         """Remove all fields with the given tags (pymarc compatibility)."""
         for tag in tags:
             self._remove_tag(tag)
 
-    def remove_field_at(self, tag: str, occurrence: int = 0) -> Field:
-        """Remove the data field at ``(tag, occurrence)`` and return it.
+    def remove_field_at(
+        self, tag: str, occurrence: int = 0
+    ) -> Optional["Field"]:
+        """Remove the data field at ``(tag, occurrence)`` and return it, or
+        return None, removing nothing, if the record has no such field.
 
+        ``occurrence`` counts from zero among the data fields with ``tag``.
         The removed field is returned as a detached :class:`Field` wrapper —
         it carries the pymarc conveniences (``__getitem__`` and the rest),
         owns its data, and no longer writes through to the record — rather
         than the bare ``_mrrc.Field`` extension type.
         """
-        return _wrap_field(self._inner.remove_field_at(tag, occurrence))
+        removed = self._inner.remove_field_at(tag, occurrence)
+        return None if removed is None else _wrap_field(removed)
 
     def _remove_tag(self, tag: str) -> None:
         """Remove all fields with the given tag, control and data fields."""
         self._inner.remove_control_field(tag)
         self._inner.remove_field(tag)
 
-    def _remove_one(self, field: "Field") -> None:
-        """Remove exactly one field.
+    def _position_of(self, field: "Field", taken: list[int]) -> int:
+        """The position in this record of the field ``field`` names,
+        leaving out the positions in ``taken``.
 
-        Live handles bound to this record remove their own field
-        (raising StaleFieldError if the handle was invalidated).
-        Detached or foreign fields remove the first value-equal field in
-        record order, raising ValueError when no field matches.
+        A live handle bound to this record names its own field (raising
+        StaleFieldError if the handle was invalidated). A detached or
+        foreign field names the first value-equal field in record order.
+        Raises FieldNotFound when no field is left to match.
         """
         if field._parent is not None:
             field._refresh()
         if field._parent is self:
-            self._inner.remove_at(field._index)
-            return
-        tag = field._inner.tag
-        is_control = field.is_control_field()
-        wanted = field._data if is_control else _field_value_key(field._inner)
-        for _, index, item in self._inner.field_entries(tag):
-            if isinstance(item, str):
-                if is_control and item == wanted:
-                    self._inner.remove_at(index)
-                    return
-            elif not is_control and _field_value_key(item) == wanted:
-                self._inner.remove_at(index)
-                return
-        raise ValueError(f"field not in record: {field!r}")
+            if field._index not in taken:
+                return field._index
+        else:
+            tag = field._inner.tag
+            is_control = field.is_control_field()
+            wanted = (
+                field._data if is_control else _field_value_key(field._inner)
+            )
+            for _, index, item in self._inner.field_entries(tag):
+                if index in taken:
+                    continue
+                if isinstance(item, str):
+                    if is_control and item == wanted:
+                        return index
+                elif not is_control and _field_value_key(item) == wanted:
+                    return index
+        raise FieldNotFound(field_tag=field._inner.tag)
 
     def add_ordered_field(self, *fields: "Field") -> None:
         """Insert fields in tag order, as pymarc does.
@@ -1902,25 +1962,17 @@ class Record:
             result.append(_wrap_field(field))
         return result
 
-    def to_json(self) -> str:
-        """Serialize to JSON."""
-        return self._inner.to_json()
-
     def to_xml(self) -> str:
         """Serialize to MARCXML."""
         return self._inner.to_xml()
 
-    def to_dublin_core(self) -> str:
+    def to_dublin_core(self) -> dict[str, list[str]]:
         """Return the Dublin Core elements as a dict that maps each of the
         15 element names to a list of values.
 
         For Dublin Core XML, use :func:`mrrc.record_to_dublin_core_xml`.
         """
         return self._inner.to_dublin_core()
-
-    def to_marcjson(self) -> str:
-        """Serialize to MARCJSON."""
-        return self._inner.to_marcjson()
 
     @property
     def leader(self) -> Leader:
@@ -1949,33 +2001,18 @@ class Record:
         self._leader = value
         value._write_through()
 
-    def as_dict(self) -> dict:
-        """Return pymarc-compatible MARC-in-JSON dict (code4lib schema)."""
-        fields_list: list[dict[str, Any]] = []
-        for tag, _, item in self._inner.field_entries():
-            if isinstance(item, str):
-                fields_list.append({tag: item})
-                continue
-            subfields_list = [{sf.code: sf.value} for sf in item.subfields()]
-            fields_list.append(
-                {
-                    tag: {
-                        "ind1": item.indicator1,
-                        "ind2": item.indicator2,
-                        "subfields": subfields_list,
-                    }
-                }
-            )
-        return {
-            "leader": str(self.leader),
-            "fields": fields_list,
-        }
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, as pymarc's ``as_dict``
+        returns it: ``{"leader": ..., "fields": [...]}``, with each control
+        field as ``{tag: value}`` and each data field as ``{tag: {"ind1":
+        ..., "ind2": ..., "subfields": [{code: value}, ...]}}``, in record
+        order."""
+        return self._inner.as_dict()
 
-    def as_json(self, **kwargs) -> str:
-        """Serialize to pymarc-compatible MARC-in-JSON string."""
-        import json as _json
-
-        return _json.dumps(self.as_dict(), **kwargs)
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text, as pymarc's ``as_json``
+        returns it: ``json.dumps(record.as_dict(), **kwargs)``."""
+        return self._inner.as_json(**kwargs)
 
     def as_marc(self) -> bytes:
         """Serialize record to ISO 2709 binary MARC (pymarc compatibility)."""
@@ -1984,30 +2021,6 @@ class Record:
     def as_marc21(self) -> bytes:
         """Alias for as_marc() (pymarc compatibility)."""
         return self.as_marc()
-
-    def __eq__(self, other: Any) -> bool:
-        """Compare records by content: the same fields in the same order."""
-        if not isinstance(other, Record):
-            return False
-        self_entries = self._inner.field_entries()
-        other_entries = other._inner.field_entries()
-        if len(self_entries) != len(other_entries):
-            return False
-        for (self_tag, _, self_item), (other_tag, _, other_item) in zip(
-            self_entries, other_entries, strict=True
-        ):
-            if self_tag != other_tag:
-                return False
-            if isinstance(self_item, str) or isinstance(other_item, str):
-                if self_item != other_item:
-                    return False
-            elif _field_value_key(self_item) != _field_value_key(other_item):
-                return False
-        return True
-
-    def __hash__(self) -> int:
-        """Hash of the identity of the underlying record, not its content."""
-        return hash(id(self._inner))
 
 
 class MARCReader:
@@ -2259,11 +2272,19 @@ class MARCWriter:
         """
         self._inner = _MARCWriter(file_obj)
 
-    def write(self, record: Record) -> None:
-        """Write a record."""
-        self._inner.write_record(record._inner)
+    def write(self, record: Record | AuthorityRecord | HoldingsRecord) -> None:
+        """Write a record as ISO 2709.
 
-    def write_record(self, record: Record) -> None:
+        ``record`` is a :class:`Record`, :class:`AuthorityRecord`, or
+        :class:`HoldingsRecord`. Raises TypeError for any other object.
+        """
+        self._inner.write_record(
+            record._inner if isinstance(record, Record) else record
+        )
+
+    def write_record(
+        self, record: Record | AuthorityRecord | HoldingsRecord
+    ) -> None:
         """Write a record (alias for write)."""
         self.write(record)
 
@@ -2279,6 +2300,144 @@ class MARCWriter:
         """Context manager support."""
         self.close()
         return False
+
+
+class JSONReader:
+    """Read MARC-in-JSON records, as pymarc's ``JSONReader`` does.
+
+    ``marc_target`` is JSON text (``str`` or ``bytes``), the path of a JSON
+    file (``str`` or ``pathlib.Path``), or a file object opened in text or
+    binary mode. The JSON is an array of MARC-in-JSON record objects, such
+    as :class:`JSONWriter` writes, or one record object. Bytes are decoded
+    as ``json.loads`` decodes them (UTF-8, UTF-16, or UTF-32).
+
+    The whole document is read and checked when the reader is created:
+    text that is not MARC-in-JSON raises :class:`mrrc.JsonError`, and a
+    leader that is not 24 characters or does not parse raises
+    :class:`mrrc.RecordLeaderInvalid`. As in pymarc, each iteration over
+    the reader starts again from the first record and yields new
+    :class:`Record` objects, and control characters inside strings are
+    accepted. ``encoding`` and ``stream`` are accepted for pymarc
+    compatibility; neither changes how the records are read.
+
+    Example:
+        ```python
+        for record in mrrc.JSONReader("records.json"):
+            print(record.title)
+        ```
+    """
+
+    def __init__(
+        self,
+        marc_target: Any,
+        encoding: str = "utf-8",
+        stream: bool = False,
+    ) -> None:
+        import json
+        import os
+
+        self.encoding = encoding
+        if hasattr(marc_target, "read"):
+            text = marc_target.read()
+        elif isinstance(marc_target, os.PathLike) or (
+            isinstance(marc_target, str) and os.path.exists(marc_target)
+        ):
+            with open(marc_target, "rb") as fh:
+                text = fh.read()
+        else:
+            text = marc_target
+        if isinstance(text, (bytes, bytearray)):
+            text = bytes(text).decode(
+                json.detect_encoding(text), "surrogatepass"
+            )
+        if not isinstance(text, str):
+            raise TypeError(
+                "JSONReader needs JSON text, a file path, or a file object, "
+                f"got {type(marc_target).__name__}"
+            )
+        # The first pass yields the records read here; a later pass reads
+        # the text again, so every pass gives new Record objects.
+        self._text = text
+        self._iter: Iterator[Any] = iter(_json_to_records(text))
+        self._started = False
+
+    def __iter__(self) -> "JSONReader":
+        if self._started:
+            self._iter = iter(_json_to_records(self._text))
+        self._started = True
+        return self
+
+    def __next__(self) -> Record:
+        self._started = True
+        return _wrap_record(next(self._iter))
+
+
+class JSONWriter:
+    """Write records as a JSON array of MARC-in-JSON objects, as pymarc's
+    ``JSONWriter`` does.
+
+    ``file_handle`` is a file object opened in text mode, such as
+    ``open("records.json", "w")`` or ``io.StringIO()``. The writer writes
+    ``[`` when it is created, each record as ``record.as_json(separators=(",",
+    ":"))``, separated by commas, and ``]`` when it is closed, so the
+    output is the same text pymarc's ``JSONWriter`` writes. Close the
+    writer, or use it in a ``with`` statement, to finish the array.
+
+    Example:
+        ```python
+        with open("records.json", "w") as fh:
+            writer = mrrc.JSONWriter(fh)
+            for record in mrrc.MARCReader("records.mrc"):
+                writer.write(record)
+            writer.close(close_fh=False)
+        ```
+    """
+
+    def __init__(self, file_handle: Any) -> None:
+        self.file_handle = file_handle
+        self.write_count = 0
+        if self.file_handle:
+            self.file_handle.write("[")
+
+    def write(self, record: Record | AuthorityRecord | HoldingsRecord) -> None:
+        """Write a record.
+
+        ``record`` is a :class:`Record`, :class:`AuthorityRecord`, or
+        :class:`HoldingsRecord`. Raises TypeError for any other object.
+        After :meth:`close`, writing does nothing, as in pymarc.
+        """
+        if not isinstance(
+            record, (Record, _Record, AuthorityRecord, HoldingsRecord)
+        ):
+            raise TypeError(
+                "JSONWriter.write needs a Record, AuthorityRecord, or "
+                f"HoldingsRecord, got {type(record).__name__}"
+            )
+        if self.file_handle:
+            if self.write_count > 0:
+                self.file_handle.write(",")
+            self.file_handle.write(record.as_json(separators=(",", ":")))
+            self.write_count += 1
+
+    def close(self, close_fh: bool = True) -> None:
+        """Finish the JSON array with ``]``.
+
+        Closes the file handle too unless ``close_fh`` is False, as in
+        pymarc.
+        """
+        if self.file_handle:
+            self.file_handle.write("]")
+            if close_fh:
+                self.file_handle.close()
+        self.file_handle = None
+
+    def __enter__(self) -> "JSONWriter":
+        """Context manager support."""
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        """Close the writer, and its file handle."""
+        self.close()
 
 
 def _wrap_record(rust_record) -> Record:
@@ -2418,7 +2577,13 @@ def parse_batch_parallel_limited(
 
 
 def json_to_record(json_str: str) -> Record:
-    """Convert a MARC JSON string to a Record."""
+    """Read one MARC-in-JSON record object, such as ``Record.as_json()``
+    returns, as a Record.
+
+    Raises :class:`mrrc.JsonError` for text that is not a MARC-in-JSON
+    record object, and :class:`mrrc.RecordLeaderInvalid` for a leader that
+    is not 24 characters or does not parse.
+    """
     return _wrap_record(_json_to_record(json_str))
 
 
@@ -2427,14 +2592,15 @@ def xml_to_record(xml_str: str) -> Record:
     return _wrap_record(_xml_to_record(xml_str))
 
 
-def xml_to_records(xml_str: str) -> list[Record]:
-    """Convert a MARCXML collection string to a list of Records."""
-    return [_wrap_record(r) for r in _xml_to_records(xml_str)]
+def xml_to_records(xml_str: str, strict: bool = False) -> list[Record]:
+    """Convert a MARCXML collection string to a list of Records.
 
-
-def marcjson_to_record(marcjson_str: str) -> Record:
-    """Convert a MARCJSON string to a Record."""
-    return _wrap_record(_marcjson_to_record(marcjson_str))
+    With ``strict=True``, only elements in the MARCXML namespace
+    (``http://www.loc.gov/MARC21/slim``) are read, as pymarc's
+    ``parse_xml_to_array(strict=True)`` does: a document without that
+    namespace holds no records.
+    """
+    return [_wrap_record(r) for r in _xml_to_records(xml_str, strict=strict)]
 
 
 def mods_to_record(mods_str: str) -> Record:
@@ -2447,13 +2613,33 @@ def mods_collection_to_records(mods_str: str) -> list[Record]:
     return [_wrap_record(r) for r in _mods_collection_to_records(mods_str)]
 
 
-def parse_xml_to_array(xml_file) -> list[Record]:
-    """Parse MARCXML to a list of Records (pymarc compatibility).
+_NormalizationForm = Literal["NFC", "NFD", "NFKC", "NFKD"]
 
-    Accepts file paths (str/Path), open file handles, or XML strings.
+
+def parse_xml_to_array(
+    xml_file,
+    strict: bool = False,
+    normalize_form: _NormalizationForm | None = None,
+) -> list[Record]:
+    """Read the MARCXML records in ``xml_file`` as a list (pymarc
+    compatibility).
+
+    ``xml_file`` is a file path (str or Path), an open file (text or
+    binary), or MARCXML text. With ``strict=True``, only elements in the
+    MARCXML namespace (``http://www.loc.gov/MARC21/slim``) are read: a
+    document without that namespace holds no records. ``normalize_form``
+    (``"NFC"``, ``"NFKC"``, ``"NFD"``, or ``"NFKD"``) applies
+    ``unicodedata.normalize`` to the leader, each control field value,
+    and each subfield value, as pymarc does.
     """
     import os
+    import unicodedata
 
+    if normalize_form is not None:
+        # Raises pymarc's error for a form unicodedata does not know.
+        unicodedata.normalize(normalize_form, "")
+    if isinstance(xml_file, (bytes, bytearray)):
+        xml_file = bytes(xml_file).decode("utf-8")
     if isinstance(xml_file, (str, os.PathLike)):
         path = str(xml_file)
         if os.path.isfile(path):
@@ -2465,7 +2651,35 @@ def parse_xml_to_array(xml_file) -> list[Record]:
         xml_str = xml_file.read()
     else:
         xml_str = str(xml_file)
-    return xml_to_records(xml_str)
+    if isinstance(xml_str, (bytes, bytearray)):
+        xml_str = bytes(xml_str).decode("utf-8")
+    records = _xml_to_records(xml_str, strict=strict)
+    if normalize_form is not None:
+        records = [_normalized(r, normalize_form) for r in records]
+    return [_wrap_record(r) for r in records]
+
+
+def _normalized(record: _Record, form: _NormalizationForm) -> _Record:
+    """``record`` with ``unicodedata.normalize(form, ...)`` applied to its
+    leader, control field values, and subfield values."""
+    import json
+    import unicodedata
+
+    def normalize(text: str) -> str:
+        return unicodedata.normalize(form, text)
+
+    data = record.as_dict()
+    data["leader"] = normalize(data["leader"])
+    for field in data["fields"]:
+        for tag, value in field.items():
+            if isinstance(value, str):
+                field[tag] = normalize(value)
+            else:
+                value["subfields"] = [
+                    {code: normalize(text) for code, text in subfield.items()}
+                    for subfield in value["subfields"]
+                ]
+    return _json_to_record(json.dumps(data))
 
 
 def get_leader_valid_values(position: int) -> dict | None:
@@ -2755,34 +2969,13 @@ def map_records(func, *files: str) -> None:
             func(record)
 
 
-def parse_json_to_array(json_str: str) -> list[Record]:
-    """Parse a JSON array of pymarc-format records (pymarc compatibility)."""
-    import json as _json
+def parse_json_to_array(json_file: Any) -> list[Record]:
+    """Read MARC-in-JSON records into a list (pymarc compatibility).
 
-    data = _json.loads(json_str)
-    if not isinstance(data, list):
-        data = [data]
-    records = []
-    for item in data:
-        record = Record()
-        if "leader" in item:
-            record.leader = str(item["leader"])
-        if "fields" in item:
-            for field_dict in item["fields"]:
-                for tag, value in field_dict.items():
-                    if isinstance(value, str):
-                        record.add_control_field(tag, value)
-                    elif isinstance(value, dict):
-                        ind1 = value.get("ind1", " ")
-                        ind2 = value.get("ind2", " ")
-                        subfields = []
-                        for sf_dict in value.get("subfields", []):
-                            for code, val in sf_dict.items():
-                                subfields.append(Subfield(code, val))
-                        f = Field(tag, ind1, ind2, subfields=subfields)
-                        record.add_field(f)
-        records.append(record)
-    return records
+    ``json_file`` is anything :class:`JSONReader` accepts: a file path, a
+    file object, or JSON text, holding an array of records or one record.
+    """
+    return list(JSONReader(json_file))
 
 
 __all__ = [
@@ -2797,12 +2990,15 @@ __all__ = [
     # Core classes
     "AuthorityMARCReader",
     "AuthorityRecord",
+    "BadLeaderValue",
+    "BadSubfieldCode",
     "BadSubfieldCodeWarning",
     "BaseAddressInvalid",
     "BaseAddressNotFound",
     # BIBFRAME conversion support (LOC linked data format)
     "BibframeConfig",
     "ControlField",
+    "EncodingError",
     "EndOfRecordNotFound",
     "FatalReaderError",
     "Field",
@@ -2812,9 +3008,15 @@ __all__ = [
     "HoldingsMARCReader",
     "HoldingsRecord",
     "Indicators",
+    "InvalidField",
+    "InvalidIndicator",
+    "JSONReader",
+    "JSONWriter",
+    "JsonError",
     "Leader",
     "MARCReader",
     "MARCWriter",
+    "Marc8Error",
     "MissingLinkedFields",
     # Exception hierarchy
     "MrrcException",
@@ -2830,6 +3032,9 @@ __all__ = [
     "SubfieldPatternQuery",
     "SubfieldValueQuery",
     "TagRangeQuery",
+    "TruncatedRecord",
+    "WriterError",
+    "XmlError",
     "bibframe_to_marc",
     "dublin_core_to_xml",
     "get_leader_is_valid_value",
@@ -2839,7 +3044,6 @@ __all__ = [
     # Convenience functions
     "map_records",
     "marc_to_bibframe",
-    "marcjson_to_record",
     "mods_collection_to_records",
     "mods_to_record",
     # Functions
@@ -2849,15 +3053,10 @@ __all__ = [
     "parse_xml_to_array",
     # Format-agnostic helpers
     "read",
-    "record_to_csv",
     "record_to_dublin_core",
     "record_to_dublin_core_xml",
-    "record_to_json",
-    "record_to_marcjson",
     "record_to_mods",
     "record_to_xml",
-    "records_to_csv",
-    "records_to_csv_filtered",
     "write",
     "xml_to_record",
     "xml_to_records",

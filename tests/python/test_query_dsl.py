@@ -192,6 +192,24 @@ class TestFieldQuery:
         results = record.fields_matching(query)
         assert len(results) == 2  # ind1 can be anything, ind2 must be '0'
 
+    @pytest.mark.parametrize("indicator", ["", "10", "ab"])
+    def test_query_indicator_not_one_character_raises(self, indicator):
+        """An indicator that is not exactly one character raises
+        ValueError instead of matching any indicator."""
+        with pytest.raises(ValueError, match="exactly one character"):
+            FieldQuery().indicator1(indicator)
+        with pytest.raises(ValueError, match="exactly one character"):
+            FieldQuery().indicator2(indicator)
+        with pytest.raises(ValueError, match="exactly one character"):
+            TagRangeQuery("600", "699", indicator1=indicator)
+        with pytest.raises(ValueError, match="exactly one character"):
+            TagRangeQuery("600", "699", indicator2=indicator)
+        record = create_test_record()
+        with pytest.raises(ValueError, match="exactly one character"):
+            record.fields_by_indicator("650", indicator1=indicator)
+        with pytest.raises(ValueError, match="exactly one character"):
+            record.fields_by_indicator("650", indicator2=indicator)
+
     def test_query_repr(self):
         """Test string representation of FieldQuery."""
         query = FieldQuery().tag("650").indicator2("0").has_subfield("a")

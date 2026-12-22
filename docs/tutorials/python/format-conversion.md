@@ -4,28 +4,34 @@ Learn to convert MARC records between different formats.
 
 ## JSON Conversion
 
+MRRC reads and writes MARC-in-JSON, the JSON format pymarc uses. Each field's
+subfields are a list, so their order and repeated codes are kept.
+
 ```python
 import mrrc
 
 for record in mrrc.MARCReader("records.mrc"):
-    # Convert to JSON
-    json_str = record.to_json()
+    # Convert to JSON (the same text pymarc's as_json() returns)
+    json_str = record.as_json()
     print(json_str)
+
+    # The same record as a dict
+    record_dict = record.as_dict()
 
     # Parse back from JSON
     restored = mrrc.json_to_record(json_str)
 ```
 
-## MARCJSON
-
-A JSON layout that keeps each field's subfields as an ordered list:
+To write many records to one file, use `JSONWriter`, which writes a JSON
+array, and read the file back with `JSONReader`:
 
 ```python
-# Convert to MARCJSON
-marcjson_str = record.to_marcjson()
+with mrrc.JSONWriter(open("records.json", "w")) as writer:
+    for record in mrrc.MARCReader("records.mrc"):
+        writer.write(record)
 
-# Parse back
-restored = mrrc.marcjson_to_record(marcjson_str)
+for record in mrrc.JSONReader("records.json"):
+    print(record.title)
 ```
 
 ## MARCXML Conversion
@@ -39,17 +45,6 @@ restored = mrrc.xml_to_record(xml_str)
 
 # Parse a MARCXML collection (multiple records)
 records = mrrc.xml_to_records(collection_xml_str)
-```
-
-## CSV Export
-
-```python
-# Single record to CSV
-csv_str = mrrc.record_to_csv(record)
-
-# Multiple records to CSV
-records = list(mrrc.MARCReader("records.mrc"))
-csv_str = mrrc.records_to_csv(records)
 ```
 
 ## Dublin Core
@@ -95,24 +90,19 @@ See [BIBFRAME Conversion Guide](../../guides/bibframe-conversion.md) for details
 
 ```python
 #!/usr/bin/env python3
-"""Convert MARC file to multiple formats."""
+"""Convert a MARC file to a MARC-in-JSON file."""
 
 import mrrc
 
 def convert_file(input_path):
-    records = list(mrrc.MARCReader(input_path))
+    count = 0
+    # JSONWriter writes one JSON array and closes the file when done
+    with mrrc.JSONWriter(open("output.json", "w")) as writer:
+        for record in mrrc.MARCReader(input_path):
+            writer.write(record)
+            count += 1
 
-    # JSON
-    with open("output.json", "w") as f:
-        for record in records:
-            f.write(record.to_json() + "\n")
-
-    # CSV
-    csv_str = mrrc.records_to_csv(records)
-    with open("output.csv", "w") as f:
-        f.write(csv_str)
-
-    print(f"Converted {len(records)} records")
+    print(f"Converted {count} records")
 
 convert_file("library.mrc")
 ```
@@ -122,10 +112,8 @@ convert_file("library.mrc")
 | Format | Best For |
 |--------|----------|
 | ISO 2709 | Library system interchange |
-| JSON | Web APIs, debugging |
-| MARCJSON | JSON that keeps repeated subfields in order |
+| MARC-in-JSON | Web APIs, debugging, exchange with pymarc |
 | MARCXML | MARCXML pipelines |
-| CSV | Spreadsheet analysis |
 | Dublin Core | Simple metadata exchange |
 | MODS | Detailed metadata crosswalks |
 | BIBFRAME | Linked data applications |

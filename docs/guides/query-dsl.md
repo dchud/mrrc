@@ -327,6 +327,12 @@ try:
     query = FieldQuery().has_subfield("ab")
 except ValueError as e:
     print(f"Invalid: {e}")
+
+# So does an indicator that is not exactly one character; None matches any
+try:
+    query = FieldQuery().indicator1("")
+except ValueError as e:
+    print(f"Invalid: {e}")
 ```
 
 ## See Also

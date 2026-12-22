@@ -53,7 +53,6 @@
 use crate::leader::Leader;
 use crate::marc_record::{MarcRecord, sealed::FieldStorage};
 use crate::tag::Tag;
-use serde::{Deserialize, Serialize};
 use smallvec::SmallVec;
 use std::collections::BTreeMap;
 use std::ops::Index;
@@ -72,7 +71,10 @@ use std::ops::Index;
 /// [`add_control_field`](Self::add_control_field) append to the list;
 /// [`insert_field`](Self::insert_field) and
 /// [`remove_field`](Self::remove_field) work by position.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// With serde, a record serializes and deserializes as MARC-in-JSON; see
+/// [`json`](crate::json).
+#[derive(Debug, Clone)]
 pub struct Record {
     /// Record leader (24 bytes)
     pub leader: Leader,
@@ -85,13 +87,16 @@ pub struct Record {
     /// been raised — same positional context, same code/slug. Wrapped in
     /// `Arc` so cloning a record is cheap and `MarcError` doesn't need
     /// to implement `Clone` (some variants carry non-Clone causes).
-    /// Skipped during serialization (parse-time diagnostics, not record data).
-    #[serde(skip)]
+    /// Not part of a record's serialization (parse-time diagnostics, not
+    /// record data).
     pub errors: std::sync::Arc<Vec<crate::error::MarcError>>,
 }
 
 /// A data field in a MARC record (fields 010 and higher)
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// With serde, a data field serializes and deserializes as a MARC-in-JSON
+/// field object, `{"245": {"ind1": "1", "ind2": "0", "subfields": [{"a": "Title"}]}}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Field {
     /// Field tag (3 digits)
     pub tag: Tag,
@@ -104,7 +109,10 @@ pub struct Field {
 }
 
 /// A subfield within a field
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// With serde, a subfield serializes and deserializes as a MARC-in-JSON
+/// subfield object, `{"a": "Title"}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Subfield {
     /// Subfield code (single character)
     pub code: char,
@@ -114,7 +122,10 @@ pub struct Subfield {
 
 /// A control field (tags 001-009): a tag and a value, with no indicators or
 /// subfields.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// With serde, a control field serializes and deserializes as a
+/// MARC-in-JSON field object, `{"001": "12345"}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ControlField {
     /// Field tag
     pub tag: Tag,
@@ -155,7 +166,10 @@ impl ControlField {
 ///     }
 /// }
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// With serde, a field serializes and deserializes as the MARC-in-JSON
+/// field object of its kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VariableField {
     /// A control field.
     Control(ControlField),
