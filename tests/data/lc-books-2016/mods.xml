@@ -1,0 +1,4702 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modsCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.loc.gov/mods/v3" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-8.xsd">
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">The  </nonSort>
+      <title>technic of mechanical drafting</title>
+      <subTitle>a practical guide to neat, correct, and legible drawing</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Reinhardt's technic of mechanical drafting</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Reinhardt, Chas. William (Charles William),</namePart>
+      <namePart type="date">1858-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <agent>
+        <namePart>The Engineering News Publishing Co.</namePart>
+      </agent>
+      <dateIssued>1900</dateIssued>
+      <edition>1st ed.</edition>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>36 p., X leaves of plates : ill., maps, plans ; 21 x 28 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by Charles W. Reinhardt.</note>
+    <subject authority="lcsh">
+      <topic>Mechanical drawing</topic>
+    </subject>
+    <classification authority="lcc">T353 .R36</classification>
+    <location>
+      <physicalLocation>Library of Congress Prints and Photographs Division Washington, D.C. 20540 USA</physicalLocation>
+    </location>
+    <relatedItem type="host">
+      <titleInfo>
+        <title>Engineering Societies Library Collection (Library of Congress)</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">00002458</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">830523</recordCreationDate>
+      <recordIdentifier source="DLC">   00002458 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130503T081455.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Structures of reform</title>
+      <subTitle>the Mercedarian Order in the Spanish Golden Age</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Taylor, Bruce.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">ne</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Leiden</placeTerm>
+      </place>
+      <place>
+        <placeTerm type="text">Boston</placeTerm>
+      </place>
+      <agent>
+        <namePart>Brill</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>xix, 506 p. ; 25 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by Bruce Taylor.</note>
+    <note type="bibliography">Includes bibliographical references (p. [451]-480) and index.</note>
+    <subject>
+      <geographicCode authority="marcgac">e-sp---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Mercedarians</namePart>
+      </name>
+      <geographic>Spain</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Monasticism and religious orders</topic>
+      <geographic>Spain</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Church history</topic>
+      <temporal>Middle Ages, 600-1500</temporal>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Spain</geographic>
+      <topic>Church history</topic>
+    </subject>
+    <classification authority="lcc">BX3800 .T39 2000</classification>
+    <classification authority="ddc" edition="21">271/.45046</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Cultures, beliefs, and traditions</title>
+        <partNumber>v. 12</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">9004118578 (alk. paper)</identifier>
+    <identifier type="lccn">00029791</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000314</recordCreationDate>
+      <recordIdentifier source="DLC">   00029791 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20000920T145626.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Compliance auditing in Georgia counties and municipalities</title>
+      <subTitle>a practical guide to state laws for auditors and local government officials</subTitle>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Hardy, Paul T.,</namePart>
+      <namePart type="date">1953-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">government publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">gau</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2000</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Athens, Ga</placeTerm>
+      </place>
+      <agent>
+        <namePart>Carl Vinson Institute of Government, University of Georgia</namePart>
+      </agent>
+      <dateIssued>c2000</dateIssued>
+      <edition>2nd ed.</edition>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>v, 202 p. ; 23 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by Paul T. Hardy ... [et al.]</note>
+    <note>Rev. ed. of: Compliance auditing in Georgia counties and municipalities / Paul T. Hardy, Richard W. Campbell, Paul A. Glick. c1993.</note>
+    <note type="bibliography">Includes bibliographical references (p. 183-185) and index.</note>
+    <note>Kept up to date by 2002 update.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us-ga</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Local finance</topic>
+      <topic>Auditing</topic>
+      <topic>Law and legislation</topic>
+      <geographic>Georgia</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Local finance</topic>
+      <topic>Accounting</topic>
+      <topic>Law and legislation</topic>
+      <geographic>Georgia</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Compliance auditing</topic>
+      <geographic>Georgia</geographic>
+    </subject>
+    <classification authority="lcc">KFG488.5 .H37 2000</classification>
+    <classification authority="ddc" edition="21">343.758/034</classification>
+    <relatedItem>
+      <titleInfo>
+        <title>Compliance auditing in Georgia counties and municipalities</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Hardy, Paul T.,</namePart>
+        <namePart type="date">1953-</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="succeeding">
+      <originInfo>
+        <edition>3rd ed.</edition>
+      </originInfo>
+      <identifier type="isbn">0898542235</identifier>
+      <identifier type="local">(DLC)  2006618774</identifier>
+      <name>
+        <namePart>Compliance auditing in Georgia counties and municipalities.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="isbn">0898542030</identifier>
+    <identifier type="lccn">00052948</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">001031</recordCreationDate>
+      <recordIdentifier source="DLC">   00052948 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20060623T141828.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">The  </nonSort>
+      <title>environmental legacy of military operations</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Ehlen, Judy,</namePart>
+      <namePart type="date">1944-</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Harmon, R. S. (Russell S.)</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">cou</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Boulder, CO</placeTerm>
+      </place>
+      <agent>
+        <namePart>Geological Society of America</namePart>
+      </agent>
+      <dateIssued>2001</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>x, 228 p. : ill., maps ; 29 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">edited by Judy Ehlen and Russell S. Harmon.</note>
+    <note type="bibliography">Includes bibliographical references and index.</note>
+    <subject authority="lcsh">
+      <topic>Military geology</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Armed Forces</topic>
+      <topic>Environmental aspects</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>War</topic>
+      <topic>Environmental aspects</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Environmental degradation</topic>
+    </subject>
+    <classification authority="lcc">TA705 .R4 vol. 14</classification>
+    <classification authority="lcc">UG465</classification>
+    <classification authority="ddc" edition="21">624.1/51 s 355.4/7</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Reviews in engineering geology</title>
+        <partNumber>v. 14</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">0813741149</identifier>
+    <identifier type="lccn">00054426</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">001221</recordCreationDate>
+      <recordIdentifier source="DLC">   00054426 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20021007T134845.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Michigan probate sourcebook</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Martin, John H. (John Harvey),</namePart>
+      <namePart type="date">1940-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">miu</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">2000</dateIssued>
+      <dateIssued encoding="marc" point="end">9999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Ann Arbor, Mich</placeTerm>
+      </place>
+      <agent>
+        <namePart>Institute of Continuing Legal Education</namePart>
+      </agent>
+      <dateIssued>2000-</dateIssued>
+      <edition>3rd ed.</edition>
+      <frequency>Updated annually</frequency>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>v. (loose-leaf) : forms ; 29 cm.</extent>
+    </physicalDescription>
+    <tableOfContents type="Incomplete contents">v. 1. Estates and Protected Individuals Code with reporter's commentary / by John H. Martin.</tableOfContents>
+    <note>Includes index.</note>
+    <note>Description based on: Vol. 1, 2003 Suppl.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us-mi</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Probate law and practice</topic>
+      <geographic>Michigan</geographic>
+    </subject>
+    <classification authority="lcc">KFM4344 .M53a</classification>
+    <relatedItem type="preceding">
+      <titleInfo>
+        <title>Michigan probate sourcebook</title>
+      </titleInfo>
+      <originInfo>
+        <edition>2nd ed.</edition>
+      </originInfo>
+      <identifier type="local">(DLC)   96075620</identifier>
+    </relatedItem>
+    <identifier type="lccn">00100110</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000107</recordCreationDate>
+      <recordIdentifier source="DLC">   00100110 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20100605T080304.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>California courtroom evidence</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Cotchett, Joseph W.,</namePart>
+      <namePart type="date">1939-</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Haight, Fulton.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Hardin, James T.,</namePart>
+      <namePart type="date">1959-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">legislation</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nju</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">2003</dateIssued>
+      <dateIssued encoding="marc" point="end">9999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Newark, NJ</placeTerm>
+      </place>
+      <agent>
+        <namePart>LexisNexis</namePart>
+      </agent>
+      <dateIssued>c2003-</dateIssued>
+      <edition>5th ed. /</edition>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>v. (loose-leaf) ; 26 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Joseph W. Cotchett, Fulton Haight.</note>
+    <note>Consists of the Evidence Code, with commentary.</note>
+    <note>Includes index.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us-ca</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Evidence (Law)</topic>
+      <geographic>California</geographic>
+    </subject>
+    <classification authority="lcc">KFC1030.A333 C6722</classification>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Evidence Code</title>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>California.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="preceding">
+      <titleInfo>
+        <title>California courtroom evidence</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>1939-</publisher>
+        <edition>4th ed.</edition>
+      </originInfo>
+      <identifier type="isbn">1558342613</identifier>
+      <identifier type="local">(DLC)   95071255</identifier>
+      <name>
+        <namePart>Cotchett, Joseph W.,</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="isbn">0327109726 (loose-leaf : alk. paper)</identifier>
+    <identifier type="lccn">00101650</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000228</recordCreationDate>
+      <recordIdentifier source="DLC">   00101650 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20040414T135801.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">A  </nonSort>
+      <title>bear-y good neighbor</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Zoehfeld, Kathleen Weidner.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Cuddy, Robbin,</namePart>
+      <role>
+        <roleTerm type="text">ill</roleTerm>
+      </role>
+    </name>
+    <name type="personal">
+      <namePart>Milne, A. A. (Alan Alexander),</namePart>
+      <namePart type="date">1882-1956</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <agent>
+        <namePart>Random House</namePart>
+      </agent>
+      <dateIssued>2001</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>1 v. (unpaged) : col. ill. ; 21 cm.</extent>
+    </physicalDescription>
+    <abstract type="Summary">Winnie-the-Pooh, on his way to deliver a gift of honey to his neighbor Piglet, takes the long route and makes a surprising discovery at the top of the old bee tree.</abstract>
+    <targetAudience authority="marctarget">preschool</targetAudience>
+    <note type="statement of responsibility">by Kathleen W. Zoehfeld ; illustrated by Robbin Cuddy.</note>
+    <note>"Disneys Winnie the Pooh."</note>
+    <note>"Based on the Pooh stories by A.A. Milne."</note>
+    <note>Originally published in slightly different form by Disney Press in 1997 as Pooh's neighborhood."</note>
+    <subject authority="lcshac">
+      <topic>Neighborhoods</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <subject authority="lcshac">
+      <topic>Neighborliness</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <subject authority="lcshac">
+      <topic>Teddy bears</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <subject authority="lcshac">
+      <topic>Toys</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <classification authority="lcc">PZ7.Z715 Bg 2001</classification>
+    <classification authority="ddc" edition="22">[E]</classification>
+    <location>
+      <url displayLabel="Publisher description">http://www.loc.gov/catdir/description/random045/00107381.html</url>
+    </location>
+    <relatedItem>
+      <titleInfo>
+        <title>Pooh's neighborhood</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Zoehfeld, Kathleen Weidner.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Random House pictureback</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">0736411089</identifier>
+    <identifier type="lccn">00107381</identifier>
+    <relatedItem>
+      <location>
+        <url displayLabel="Publisher description">http://www.loc.gov/catdir/description/random045/00107381.html</url>
+      </location>
+    </relatedItem>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000801</recordCreationDate>
+      <recordIdentifier source="DLC">   00107381 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20090813T080552.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Painting revolution</title>
+      <subTitle>Kandinsky, Malevich and the Russian avant-garde</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Kandinsky, Malevich and the Russian avant-garde</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Bowlt, John E.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Petrova, E. N.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Gosudarstvennyĭ russkiĭ muzeĭ (Saint Petersburg, Russia)</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Foundation for International Arts and Education.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Gosudarstvennyĭ muzeĭno-vystavochnyĭ t︠s︡entr ROSIZO.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">biography</genre>
+    <genre authority="rdacontent">text</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">mdu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Bethesda, Md</placeTerm>
+      </place>
+      <agent>
+        <namePart>Foundation for International Arts and Education</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>215 pages : illustrations, portraits ; 26 cm</extent>
+    </physicalDescription>
+    <tableOfContents type="Partial contents">The Russian avant-garde / John E. Bowlt -- Vasilii Kandinsky, Kazimir Malevich, and the Russian avant-garde / Evgeniia Petrova -- The first museums of modern art--were Russian / Andrei Sarabianov.</tableOfContents>
+    <note type="statement of responsibility">John E. Bowlt, editor and curator ; Evgeniia Petrova, associate editor.</note>
+    <note>Catalog of an exhibition organized by the Foundation for International Arts and Education, the State Russian Museum and the State Museum Exhibition Center (ROSIZO).</note>
+    <note type="bibliography">Includes bibliographical references (page 215).</note>
+    <subject>
+      <geographicCode authority="marcgac">e-ru---</geographicCode>
+    </subject>
+    <subject authority="fast">
+      <temporal>1900 - 1999</temporal>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Painting, Russian</topic>
+      <genre>Exhibitions</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Painting, Modern</topic>
+      <temporal>20th century</temporal>
+      <genre>Exhibitions</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Avant-garde (Aesthetics)</topic>
+      <geographic>Russia (Federation)</geographic>
+      <topic>History</topic>
+      <temporal>20th century</temporal>
+      <genre>Exhibitions</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Artists</topic>
+      <geographic>Russia (Federation)</geographic>
+      <genre>Biography</genre>
+    </subject>
+    <classification authority="lcc">ND688 .P34 2000</classification>
+    <classification authority="ddc" edition="21">759.7074</classification>
+    <relatedItem type="otherFormat" otherType="Online version:" displayLabel="Online version:">
+      <titleInfo>
+        <title>Painting revolution</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>Bethesda, Md. : Foundation for International Arts and Education, 2000</publisher>
+      </originInfo>
+      <identifier type="local">(OCoLC)691127943</identifier>
+    </relatedItem>
+    <identifier type="isbn">0967845106</identifier>
+    <identifier type="isbn">9780967845104</identifier>
+    <identifier type="lccn">00131186</identifier>
+    <identifier type="oclc">ocm44657614</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">ILO</recordContentSource>
+      <recordCreationDate encoding="marc">150423</recordCreationDate>
+      <recordIdentifier source="DLC">   00131186 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20150602T073233.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Fissures</title>
+      <subTitle>Chinese writing today</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative" displayLabel="Cover title also in Chinese:">
+      <title>Jin tian</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Zhao, Yiheng.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Chen, Yanbing.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Rosenwald, John.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">mau</placeTerm>
+      </place>
+      <dateIssued encoding="marc">2000</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Brookline, MA</placeTerm>
+      </place>
+      <agent>
+        <namePart>Zephyr Press</namePart>
+      </agent>
+      <dateIssued>c2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>308 p. ; 21 cm.</extent>
+    </physicalDescription>
+    <tableOfContents type="Contents">Quatrains Eulogy / Song Lin, translated by Yanbing Chen 19 -- Landscape over Zero Keyword Untitled Vigil Old Place As I Know It / Bei Dao, translated by Yanbing Chen &amp; John Rosenwald 21 -- Fire Shadow / Xi Chuan, translated by Yanbing Chen 28 -- Da Ma's Way of Speaking / Zhu Wen, translated by Mao Liang 30 -- Guo Lusheng / Cui Weiping, translated by Su Genxing 48 -- Preparing His Biography / Hong Ying, translated by John Cayley 57 -- It's Just Like Before Five Years Those Islands Never a Dreamer Returning / Duo Duo, translated by Gregory B. Lee 58 -- The Death of Zilu / Hu Dong, translated by Jenny Putin 64 -- My Sister Lan's Specimen Book / Gao Ertai, translated by H. Batt 90 -- The Foreign Beach / Zhang Zhen, translated by Yanbing Chen 96 -- Adams River / Janet Tan, translated by by the author 98 -- The Hard-Working Glazier November's Guide / Lu De'An, translated by by John Cayley &amp; Yanbing Chen 105 -- A May That Will Last Forever / Xu Xiao, translated by H. Batt 108 -- Truant Days / Gu Xiaoyang, translated by Duncan Hewitt 126 -- Three Short-Lived Poems from Yesterday / Zeng Hong, translated by Yanbing Chen 132 -- Who is the Son God Needs Godsend / Wang Yin, translated by Yanbing Chen 212 -- Blue Notebook / Sun Xiaodong, translated by Howard Goldblatt &amp; Sylvia Li-chun Lin 214 -- Recent Research on Yu Hong / Hong Ying, translated by Desmond Skeel 224 -- The Composer's Tower / Yang Lian, translated by Brian Holton 244 -- The English Instructor at the Institute of Agriculture / Bai Hua, translated by Yanbing Chen 246 -- Our Hunger, Our Sleep / Ouyang Jianghe, translated by Yanbing Chen &amp; John Rosenwald 258 -- Embers / Han Shaogong, translated by Thomas Moran 263 -- Mourning the Cat the Duck Prophet / Han Dong, translated by Yanbing Chen 280 -- Fang Wan's Paradise / Huang Shi, translated by Yanbing Chen 282 -- The Stage / Lu Dongzhi, translated by Desmond Skeel 133 -- From Lexicon, Nouns / Chen Dongdong, translated by Yanbing Chen 142 -- Night View of New York / Zhang Zao, translated by Yanbing Chen 144 -- The Snuff Bottle / Hong Ying, translated by Jenny Putin 148 -- From the Sorcerer's Book / Hu Dong, translated by Yanbing Chen 167 -- Brief Notes on Walls / Shi Tiesheng, translated by Desmond Skeel 170 -- October's Writing / You Ren, translated by Yanbing Chen 181 -- Taking Advantage / Han Dong, translated by Desmond Skeel 183.</tableOfContents>
+    <note type="statement of responsibility">selected and edited by Henry YH Zhao, Yanbing Chen, John Rosenwald ; foreword by Breyten Breytenbach.</note>
+    <note>Short stories and poetry.</note>
+    <subject authority="lcsh">
+      <topic>Short stories, Chinese</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Chinese poetry</topic>
+    </subject>
+    <classification authority="lcc">PL2658.E1 F57 2000</classification>
+    <classification authority="ddc" edition="21">895.108</classification>
+    <classification authority="bcl">18.86</classification>
+    <location>
+      <url displayLabel="Publisher description">http://www.loc.gov/catdir/enhancements/fy1108/00134751-d.html</url>
+    </location>
+    <relatedItem type="otherFormat" otherType="Online version:" displayLabel="Online version:">
+      <titleInfo>
+        <title>Fissures</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>Brookline, MA : Zephyr Press, c2000</publisher>
+      </originInfo>
+      <identifier type="local">(OCoLC)606443995</identifier>
+    </relatedItem>
+    <identifier type="isbn">0939010593</identifier>
+    <identifier type="isbn">9780939010592</identifier>
+    <identifier type="lccn">00134751</identifier>
+    <identifier type="oclc">ocm45344290</identifier>
+    <relatedItem>
+      <location>
+        <url displayLabel="Publisher description">http://www.loc.gov/catdir/enhancements/fy1108/00134751-d.html</url>
+      </location>
+    </relatedItem>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">ORX</recordContentSource>
+      <recordCreationDate encoding="marc">110322</recordCreationDate>
+      <recordIdentifier source="DLC">   00134751 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20120418T080208.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Texas practice guide</title>
+      <partName>Discovery</partName>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Discovery</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Keltner, David E.,</namePart>
+      <namePart type="date">1950-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">miu</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1999</dateIssued>
+      <dateIssued encoding="marc" point="end">9999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">St. Paul, Minn.]</placeTerm>
+      </place>
+      <agent>
+        <namePart>West Group</namePart>
+      </agent>
+      <dateIssued>c1999-</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>2 v. (loose-leaf) ; forms ; 25 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">David E. Keltner.</note>
+    <note>Includes indexes.</note>
+    <note>Vols. for 2011 issued as an annual softbound serial.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us-tx</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Discovery (Law)</topic>
+      <geographic>Texas</geographic>
+    </subject>
+    <classification authority="lcc">KFT1737 .K45</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>West Group practice guide</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="succeeding">
+      <titleInfo>
+        <title>Texas practice guide. Discovery (2011)</title>
+      </titleInfo>
+      <identifier type="issn">2163-2626</identifier>
+      <identifier type="local">(DLC)  2011208002</identifier>
+      <identifier type="local">(OCoLC)748432092</identifier>
+    </relatedItem>
+    <identifier type="isbn">0314230807</identifier>
+    <identifier type="lccn">00265931</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000320</recordCreationDate>
+      <recordIdentifier source="DLC">   00265931 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20110913T080221.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Teach yourself Hausa =</title>
+      <subTitle>Koyi da kanka</subTitle>
+    </titleInfo>
+    <titleInfo type="translated">
+      <title>Koyi da kanka</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Mohammed, Abdul Rauf.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Muyideen, Abdul Razak Tahir.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nr</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1984</dateIssued>
+      <dateIssued encoding="marc" point="end">9999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Zaria, Nigeria</placeTerm>
+      </place>
+      <agent>
+        <namePart>Hudahuda Pub. Co.</namePart>
+      </agent>
+      <dateIssued>[1984]-&lt;1997-   &gt;</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">hau</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>v. &lt;2   &gt; : ill. ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Abdul Rauf Mohammed ; edited by Abdul Razak Tahir Muyideen.</note>
+    <note type="date/sequential designation">First part published in 1984.</note>
+    <note>"Words and meaning"--Cover.</note>
+    <note>Description based on: [pt.] 2, published in 1997.</note>
+    <subject authority="lcsh">
+      <topic>Hausa language</topic>
+      <genre>Textbooks for foreign speakers</genre>
+      <topic>English</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Hausa language</topic>
+      <genre>Self-instruction</genre>
+    </subject>
+    <classification authority="lcc">PL8232 .M64 1984</classification>
+    <identifier type="isbn">978236827X</identifier>
+    <identifier type="lccn">00271678</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000119</recordCreationDate>
+      <recordIdentifier source="DLC">   00271678 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20031023T111651.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="03" script="Latn">
+      <title>Sefer Bikure Yaʻaḳov</title>
+      <subTitle>ʻal Shu. ʻa. si. 625-669, Hil. sukah ṿe-lulav</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="03" script="Hebr">
+      <title>ספר בכורי יעקב</title>
+      <subTitle>על שו״ע סי׳ תרכ״ה־תרס״ט, הל׳ סוכה ולולב</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="Latn">
+      <title>Bikure Yaʻaḳov</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="05" script="Latn">
+      <title>Sefer Bikure Yaʻaḳov</title>
+      <subTitle>hilkhot sukah ṿe-lulav</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Bikurei Ya'akov</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="Hebr">
+      <title>בכורי יעקב</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="05" script="Hebr">
+      <title>ספר בכורי יעקב</title>
+      <subTitle>הלכות סוכה ולולב</subTitle>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="1" altRepGroup="02" script="Latn">
+      <title>Bikure Yaʻaḳov</title>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="7" altRepGroup="02" script="Hebr">
+      <title>בכורי יעקב</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn" nameTitleGroup="1">
+      <namePart>Ettlinger, Jacob,</namePart>
+      <namePart type="date">1798-1871</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="Hebr" nameTitleGroup="6">
+      <namePart>עטטלינגער, יעקב.</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Latn">
+      <namePart>Ettlinger, Benzion.</namePart>
+    </name>
+    <name type="personal" altRepGroup="10" script="Latn">
+      <namePart>Bamberger, Seligmann Baer,</namePart>
+      <namePart type="date">1807-1878</namePart>
+    </name>
+    <name type="personal" altRepGroup="11" script="Latn">
+      <namePart>Perla, Jeroham Fishel,</namePart>
+      <namePart type="date">1846-1934</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Hebr">
+      <namePart>עטלינגר, בן ציון בן יעקב יוקב.</namePart>
+    </name>
+    <name type="personal" altRepGroup="10" script="Hebr">
+      <namePart>במברגר, יצחק דוב,</namePart>
+      <namePart type="termsOfAddress">הלוי,</namePart>
+      <namePart type="date">8781־7081</namePart>
+    </name>
+    <name type="personal" altRepGroup="11" script="Hebr">
+      <namePart>פערלא, ירוחם פישל,</namePart>
+      <namePart type="date">4391־6481</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo altRepGroup="06" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1998</dateIssued>
+      <issuance>monographic</issuance>
+      <edition>Nidpas me-ḥadash be-hidur rav uve-tosefet m.m. u-mafteḥot uve-tiḳune ṭaʻuyot, be-fiʻnuaḥ r.t., uve-fisuḳ male.</edition>
+    </originInfo>
+    <originInfo altRepGroup="07" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1998</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Yerushalayim</placeTerm>
+      </place>
+      <agent>
+        <namePart>Mekhon Devar Yerushalayim</namePart>
+      </agent>
+      <dateIssued>758 [1998]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="06" script="Hebr">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1998</dateIssued>
+      <issuance>monographic</issuance>
+      <edition>נדפס מחדש בהידור רב ובתוספת מ״מ ומפתחות ובתקוני טעויות, בפענוח ר״ת, ובפיסוק מלא.</edition>
+    </originInfo>
+    <originInfo altRepGroup="07" script="Hebr">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1998</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">ירושלים</placeTerm>
+      </place>
+      <dateIssued>מכון דבר ירושלים</dateIssued>
+      <dateIssued>758 [1998]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">heb</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>200 p. : facsims. ; 31 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="03" script="Latn">me-et Yaʻaḳov Yoḳev b. mo. ha-r. R. Aharon ʻEṭṭlinger ; ʻim heʻarot "ʻIṭure Mosheh" : hashṿaʼot le-divre ha-posḳim ... / ʻa. y. Mosheh b.R. Yitsḥaḳ Flohr.</note>
+    <note type="statement of responsibility" altRepGroup="03" script="Hebr">מאת יעקב יוקב במוהר״ר עטטלינגער ; עם הערות ״עיטורי משה״ : השוואות לספרי הפוסקים ... / ע״י משה ב״ר יצחק פלאהר.</note>
+    <note type="bibliography">Includes bibliographical references and indexes.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Karo, Joseph ben Ephraim,</namePart>
+        <namePart type="date">1488-1575</namePart>
+      </name>
+      <titleInfo>
+        <title>Hilkhot sukah</title>
+      </titleInfo>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Karo, Joseph ben Ephraim,</namePart>
+        <namePart type="date">1488-1575</namePart>
+      </name>
+      <titleInfo>
+        <title>Hilkhot lulav</title>
+      </titleInfo>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Sukkot</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Sukkah</topic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Lulav</topic>
+    </subject>
+    <classification authority="lcc">BM695.S8 E88 1998</classification>
+    <relatedItem type="constituent">
+      <titleInfo altRepGroup="09" script="Latn">
+        <title>ʻIṭure Mosheh</title>
+      </titleInfo>
+      <name type="personal" altRepGroup="09" script="Latn">
+        <namePart>Flohr, M.</namePart>
+      </name>
+      <titleInfo altRepGroup="09" script="Hebr">
+        <title>עיטורי משה</title>
+      </titleInfo>
+      <name type="personal" altRepGroup="09" script="Hebr">
+        <namePart>פלאהר, משה בן יצחק.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">00271704</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">NjP</recordContentSource>
+      <recordCreationDate encoding="marc">000111</recordCreationDate>
+      <recordIdentifier source="DLC">   00271704 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20120126T080210.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Nomination of Ira G. Peppercorn</title>
+      <subTitle>hearing before the Committee on Banking, Housing, and Urban Affairs, United States Senate, One Hundred Fifth Congress, second session, on the nomination of Ira G. Peppercorn, of Indiana, to be the Director of the Office of Multifamily Housing Assistance Restructuring, U.S. Department of Housing and Urban Development, October 7, 1998</subTitle>
+    </titleInfo>
+    <name type="corporate">
+      <namePart>United States.</namePart>
+      <namePart>Congress.</namePart>
+      <namePart>Senate.</namePart>
+      <namePart>Committee on Banking, Housing, and Urban Affairs.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">government publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">dcu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Washington</placeTerm>
+      </place>
+      <agent>
+        <namePart>U.S. G.P.O.</namePart>
+      </agent>
+      <agent>
+        <namePart>For sale by the U.S. G.P.O., Supt. of Docs., Congressional Sales Office</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>iii, 22 p. ; 24 cm.</extent>
+    </physicalDescription>
+    <note>Distributed to some depository libraries in microfiche.</note>
+    <note>Shipping list no.: 2000-0077-P.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Peppercorn, Ira Gary,</namePart>
+        <namePart type="date">1956-</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>United States.</namePart>
+        <namePart>Office of Multifamily Housing Assistance Restructuring</namePart>
+      </name>
+      <topic>Officials and employees</topic>
+      <topic>Selection and appointment</topic>
+    </subject>
+    <classification authority="lcc">KF26 .B39 1998f</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>S. hrg</title>
+        <partNumber>105-1027</partNumber>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>United States.</namePart>
+        <namePart>Congress.</namePart>
+        <namePart>Senate.</namePart>
+        <namePart/>
+      </name>
+    </relatedItem>
+    <identifier type="isbn">0160596882</identifier>
+    <identifier type="lccn">00272281</identifier>
+    <identifier type="oclc">ocm42857611</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DGPO/DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000111</recordCreationDate>
+      <recordIdentifier source="DLC">   00272281 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20001013T093921.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>Zhongguo Guizhou Miao zi xiu hui</title>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="CJK">
+      <title>中國貴州苗族繡繪</title>
+    </titleInfo>
+    <name type="personal" altRepGroup="05" script="Latn">
+      <namePart>Su, Taixi,</namePart>
+      <namePart type="date">1943-</namePart>
+    </name>
+    <name type="personal" altRepGroup="06" script="Latn">
+      <namePart>Yang, Zhilin,</namePart>
+      <namePart type="date">1956-</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Qi, Congwen,</namePart>
+      <namePart type="date">1930-</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Latn">
+      <namePart>Wu, Shizhong.</namePart>
+    </name>
+    <name type="personal" altRepGroup="05" script="CJK">
+      <namePart>速泰熙,</namePart>
+      <namePart type="date">1943-</namePart>
+    </name>
+    <name type="personal" altRepGroup="06" script="CJK">
+      <namePart>楊志麟,</namePart>
+      <namePart type="date">1956-</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="CJK">
+      <namePart>歧従文,</namePart>
+      <namePart type="date">1930-</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="CJK">
+      <namePart>吳仕忠.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">catalog</genre>
+    <originInfo altRepGroup="02" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>Di 1 ban.</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Nanjing]</placeTerm>
+      </place>
+      <agent>
+        <namePart>Jiangsu mei shu chu ban she</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="02" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>第1版.</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">南京]</placeTerm>
+      </place>
+      <agent>
+        <namePart>江苏人民出版社</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>2 v. : col. ill. ; 38 cm.</extent>
+    </physicalDescription>
+    <tableOfContents type="Contents" altRepGroup="04" script="Latn">[1]. Xiu hui fen ce -- [2]. Wen zi fen ce.</tableOfContents>
+    <tableOfContents type="Contents" altRepGroup="04" script="CJK">[1]. 繡繪分册 -- [2]. 文字分册.</tableOfContents>
+    <note>Vol. 1: zu gao xuan bian Su Taixi, Yang Zhilin, Qi Congwen ; xiu hui she ying Wu Shizhong; Vol. 2: lun wen Qi Congwen ; she ying Qi Congwen ... [et al.]</note>
+    <subject>
+      <geographicCode authority="marcgac">a-cc-kw</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Embroidery, Hmong</topic>
+      <geographic>China</geographic>
+      <geographic>Guizhou Sheng</geographic>
+      <genre>Catalogs</genre>
+    </subject>
+    <classification authority="lcc">NK9206.4.H56 C48 1998</classification>
+    <identifier type="isbn">7534402913</identifier>
+    <identifier type="lccn">00272355</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">000111</recordCreationDate>
+      <recordIdentifier source="DLC">   00272355 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070827T115348.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Yritystoiminta Venäjällä</title>
+      <subTitle>yleiset oikeudelliset olosuhteet suomalaisen yrityksen kannalta</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Orlov, Vladimir,</namePart>
+      <namePart type="date">1946-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">fi</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Helsinki</placeTerm>
+      </place>
+      <agent>
+        <namePart>Lakimiesliiton Kustannus</namePart>
+      </agent>
+      <dateIssued>1996</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">fin</languageTerm>
+    </language>
+    <language objectPart="summary">
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language objectPart="summary">
+      <languageTerm authority="iso639-2b" type="code">rus</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>xxxiv, 366 p. ; 22 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Vladimir Orlov.</note>
+    <note>Extra t.p. with thesis statment inserted.</note>
+    <note type="thesis">Thesis (doctoral)--Helsingin yliopisto, 1996.</note>
+    <note type="bibliography">Includes bibliographical references (p. xiii-xxxi) and index.</note>
+    <note type="language">Summary in English and Russian.</note>
+    <subject>
+      <geographicCode authority="marcgac">e-ru---</geographicCode>
+      <geographicCode authority="marcgac">e-fi---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Commercial law</topic>
+      <geographic>Russia (Federation)</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Commercial law</topic>
+      <geographic>Finland</geographic>
+    </subject>
+    <classification authority="lcc">KJC160.B87 O75 1996</classification>
+    <identifier type="isbn">9516409237</identifier>
+    <identifier type="lccn">00274563</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000112</recordCreationDate>
+      <recordIdentifier source="DLC">   00274563 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20120725T080205.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Economic incentive measures in the creation of the National Park Neusiedler See-Seewinkel</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Hubacek, Klaus.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Bauer, Wolfgang.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Organisation for Economic Co-operation and Development.</namePart>
+      <namePart>Environment Directorate.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Organisation for Economic Co-operation and Development.</namePart>
+      <namePart>Environment Policy Committee.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Organisation for Economic Co-operation and Development.</namePart>
+      <namePart>Working Party on Economic and Environmental Policy Integration.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Organisation for Economic Co-operation and Development.</namePart>
+      <namePart>Working Group on Economic Aspects of Biodiversity.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">fr</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Paris, France</placeTerm>
+      </place>
+      <agent>
+        <namePart>OECD</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>15 p. ; 30 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by Klaus Hubacek and Wolfgang Bauer.</note>
+    <note>At head of title: Environment Directorate; Environment Policy Committee; Working Party on Economic and Enviromental Policy Integration; Working Group on Economic Aspects of Biodiversity.</note>
+    <note>"ENV/EPOC/GEEL/BIO(99)1/FINAL."</note>
+    <note>"OLIS : 26-Oct-1999."</note>
+    <note>"Dist. : 29-Oct-1999."</note>
+    <note>"83469."</note>
+    <note>"Unclassified."</note>
+    <note>"This paper ... constitutes the English language summary of the report "Der Einsatz Ökonomischer Anreizmassnahmen bei der Errichtung des Nationalparks Neusiedeler See - Seewinkel" (Report R-142: Wein, 1997) of the Federal Environment Agency, Austria"--Foreword.</note>
+    <subject authority="lcsh">
+      <topic>National parks and reserves</topic>
+      <topic>Economic aspects</topic>
+      <geographic>Austria</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>National parks and reserves</topic>
+      <topic>Economic aspects</topic>
+      <geographic>Hungary</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Nationalpark Neusiedler See-Seewinkel (Austria and Hungary)</geographic>
+    </subject>
+    <classification authority="lcc">MLCM 2007/44404 (H)</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>OECD working papers</title>
+        <partNumber>vol. 7, no. 80</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem>
+      <titleInfo>
+        <title>Einsatz Ökonomischer Anreizmassnahmen bei der Errichtung des Nationalparks Neusiedeler See-Seewinkel</title>
+      </titleInfo>
+      <originInfo>
+        <edition>Umweltbundesamt.</edition>
+      </originInfo>
+      <name>
+        <namePart>Austria.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">00278944</identifier>
+    <identifier type="oclc">ocm43298495</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">SUC</recordContentSource>
+      <recordCreationDate encoding="marc">000117</recordCreationDate>
+      <recordIdentifier source="DLC">   00278944 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070908T080442.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <nonSort xml:space="preserve">al- </nonSort>
+      <title>Taʻāwun al-amnī al-ʻArabī wa-al-taḥaddīyāt al-amnīyah</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="Arab">
+      <nonSort xml:space="preserve">ال </nonSort>
+      <title>تعاون الأمني العربي والتحديات الأمنية</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Aḥmad, Muḥsīn ʻAbd al-Ḥamīd.</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="Arab">
+      <namePart>أحمد، محسن عبد الحميد.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">su</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>al-Ṭabʻah 1.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">su</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">al-Riyāḍ</placeTerm>
+      </place>
+      <agent>
+        <namePart>Akādīmīyat Nāyif al-ʻArabīyah lil-ʻUlūm al-Amnīyah</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Arab">
+      <place>
+        <placeTerm type="code" authority="marccountry">su</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>الطبعة 1.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Arab">
+      <place>
+        <placeTerm type="code" authority="marccountry">su</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">الرياض</placeTerm>
+      </place>
+      <agent>
+        <namePart>أكاديمية نايف العربية للعلوم الأمنية،</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ara</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>275 p. ; 24 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">Muḥsin ʻAbd al-Ḥamīd Aḥmad.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="Arab">محسن عبد الحميد أحمد.</note>
+    <note type="bibliography">Includes bibliographical references (p. 263-275).</note>
+    <subject>
+      <geographicCode authority="marcgac">ma-----</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>National security</topic>
+      <geographic>Arab countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Intergovernmental cooperation</topic>
+      <geographic>Arab countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Arab countries</geographic>
+      <topic>Defenses</topic>
+    </subject>
+    <classification authority="lcc">UA854 .A36 1999</classification>
+    <relatedItem type="series">
+      <titleInfo altRepGroup="05" script="Arab">
+        <title>أكاديمية نايف العربية للعلوم الأمنية، مركز الدراسات والبحوث ؛</title>
+        <partNumber>232</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Akādīmīyat Nāyif al-ʻArabīyah lil-ʻUlūm al-Amnīyah, Markaz al-Dirāsāt wa-al-Buḥūth (Series)</title>
+        <partNumber>232</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn" invalid="yes">99607259376</identifier>
+    <identifier type="lccn">00285492</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">000201</recordCreationDate>
+      <recordIdentifier source="DLC">   00285492 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20030318T051658.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Aṣālat al-ʻArab wa-al-wafāʼ al-Armanī</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="Arab">
+      <title>أصالة العرب والوفاء الأرمني</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Zahr al-Dīn, Ṣāliḥ.</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="Arab">
+      <namePart>زهر الدين، صالح.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">le</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>al-Ṭabʻah 1.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">le</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Bayrūt</placeTerm>
+      </place>
+      <agent>
+        <namePart>[s.n.]</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Arab">
+      <place>
+        <placeTerm type="code" authority="marccountry">le</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>الطبعة 1.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Arab">
+      <place>
+        <placeTerm type="code" authority="marccountry">le</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">بيروت</placeTerm>
+      </place>
+      <agent>
+        <namePart>[s.n.]،</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ara</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>471 p. : ill., map, facsims. ; 25 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">Ṣāliḥ Zahr al-Dīn.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="Arab">صالح زهر الدين.</note>
+    <note type="bibliography">Includes bibliographical references (p. 459-470).</note>
+    <subject>
+      <geographicCode authority="marcgac">ma-----</geographicCode>
+      <geographicCode>a-ai---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Armenians</topic>
+      <geographic>Arab countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Arab countries</geographic>
+      <topic>Relations</topic>
+      <geographic>Armenia</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Armenia</geographic>
+      <topic>Relations</topic>
+      <geographic>Arab countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Armenia</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject>
+      <hierarchicalGeographic>
+        <country>Lebanon</country>
+        <city>Beirut</city>
+      </hierarchicalGeographic>
+    </subject>
+    <classification authority="lcc">DS63.2.A75 Z34 2000</classification>
+    <relatedItem type="otherFormat" otherType="Online version:" displayLabel="Online version:">
+      <titleInfo>
+        <title>Aṣālat al-ʻArab wa-al-wafāʼ al-Armanī</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>Bayrūt : [s.n.], 2000</publisher>
+        <edition>al-Ṭabʻah 1.</edition>
+      </originInfo>
+      <identifier type="local">(OCoLC)609231421</identifier>
+      <name>
+        <namePart>Zahr al-Dīn, Ṣāliḥ.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">00293676</identifier>
+    <identifier type="oclc">ocn244101697</identifier>
+    <identifier type="oclc">244101697</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">EYM</recordContentSource>
+      <recordCreationDate encoding="marc">000601</recordCreationDate>
+      <recordIdentifier source="DLC">   00293676 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20150909T164457.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>National climate policies and the Kyoto protocol</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Morlot, Jan Corfee.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Organisation for Economic Co-operation and Development.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">government publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">fr</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Paris</placeTerm>
+      </place>
+      <agent>
+        <namePart>Organisation for Economic Co-operation and Development</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>87 p. : ill. ; 23 cm.</extent>
+    </physicalDescription>
+    <note>"The main author of the book is Jan Corfee Morlot"--Foreword.</note>
+    <note type="bibliography">Includes bibliographical references (p. 79-87).</note>
+    <subject authority="lcsh">
+      <titleInfo>
+        <title>United Nations Framework Convention on Climate Change (1992). Protocols, etc., 1997 December 11</title>
+      </titleInfo>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Greenhouse gases</topic>
+      <topic>Government policy</topic>
+      <geographic>OECD countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Greenhouse gases</topic>
+      <topic>Environmental aspects</topic>
+      <geographic>OECD countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Greenhouse gases</topic>
+      <topic>Economic aspects</topic>
+      <geographic>OECD countries</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Climatic changes</topic>
+      <topic>Government policy</topic>
+      <geographic>OECD countries</geographic>
+    </subject>
+    <classification authority="lcc">TD885.5.G73 N38 1999</classification>
+    <classification authority="ddc" edition="21">363.738/7456</classification>
+    <relatedItem type="otherVersion">
+      <titleInfo>
+        <title>Changement climatique : les politiques nationales et le protocole de Kyoto</title>
+      </titleInfo>
+      <language>
+        <languageTerm type="code" authority="iso639-2b">fre</languageTerm>
+      </language>
+    </relatedItem>
+    <identifier type="isbn">9264171142</identifier>
+    <identifier type="lccn">00295200</identifier>
+    <identifier type="oclc">ocm42797812</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">TZT</recordContentSource>
+      <recordCreationDate encoding="marc">991020</recordCreationDate>
+      <recordIdentifier source="DLC">   00295200 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130524T081051.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Privatising health care</title>
+      <subTitle>proceedings from the seminar privatising health care held in Melbourne June 1998</subTitle>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Stone, Christine.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Jonas, Helen.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Public Health Association of Australia.</namePart>
+      <namePart>Victorian Branch.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">conference publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">at</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1998</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Curtin, ACT</placeTerm>
+      </place>
+      <agent>
+        <namePart>Public Health Association of Australia</namePart>
+      </agent>
+      <dateIssued>[1998?]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>32 p. : ill., ports. ; 30 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">organised by the Victorian Branch of the Public Health Association of Australia ; editors, Christine Stone, Helen Jonas.</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <subject>
+      <geographicCode authority="marcgac">u-at---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Medical care</topic>
+      <geographic>Australia</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Privatization</topic>
+      <geographic>Australia</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="mesh">
+      <topic>Delivery of Health Care</topic>
+      <geographic>Australia</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="mesh">
+      <topic>Privatization</topic>
+      <geographic>Australia</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <classification authority="lcc">RA410.55.A8 P75 1998</classification>
+    <classification authority="nlm">1999 I-414</classification>
+    <classification authority="nlm">W 84 KA8 P961 1998</classification>
+    <classification authority="ddc" edition="21">362.1/0994</classification>
+    <identifier type="isbn">1875990054</identifier>
+    <identifier type="lccn">00300484</identifier>
+    <identifier type="oclc">ocm43287608</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">NLM</recordContentSource>
+      <recordCreationDate encoding="marc">000316</recordCreationDate>
+      <recordIdentifier source="DLC">   00300484 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20020507T174616.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>Bāstānshināsī-i Afghānistān</title>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="Arab">
+      <title>‏باستانشناسى افغانستان /‏</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="02" script="Latn" displayLabel="At head of title:">
+      <title>Vizārat-i Taʻlīm va Tarbiyah J.D.A., Riyāsat-i Muʼassasāt-i ʻĀlī-i Tarbīyah-i Muʻallim, Dīpārtmint-i Tārīkh-Puhanzay-i Tārīkh va Jughrāfīyah, Instītūt-i Pīdāgūzhī-i Kābul</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="02" script="Arab" displayLabel="‏At head of title:‏">
+      <title>‏وزارت تعليم و تربيه ج.د.ا.، رياست مؤسسات عالى تربيه معلم، ديپارتمنت تاريخ-پوهنځى تاريخ و جغرافيه، انستيتوت پيداگوژى کابل</title>
+    </titleInfo>
+    <name type="personal" altRepGroup="04" script="Latn">
+      <namePart>Bādghīsī, Murtaz̤á.</namePart>
+    </name>
+    <name type="personal" altRepGroup="04" script="Arab">
+      <namePart>‏بادغيسى، مرتضى‌.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="05" script="Latn">
+      <namePart>Afghanistan.</namePart>
+      <namePart>Vizārat-i Maʻārif.</namePart>
+      <namePart>Riyāsat-i Tarbīyah-i Muʻallim.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="05" script="Arab">
+      <namePart>‏ افغانستان.‏</namePart>
+      <namePart>‏وزارت معارف.‏</namePart>
+      <namePart>‏رياست تربيه معلم.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="rdacontent">text</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">af</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <originInfo eventType="publication" altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="text">Kābul :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Dīpārtmint-i Tārīkh, Puhanzay-i Tārīkh va Jughrāfīyah,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>1365 [1986 or 1987]</dateIssued>
+    </originInfo>
+    <originInfo eventType="publication" altRepGroup="03" script="Arab">
+      <place>
+        <placeTerm type="text">‏کابل :‏</placeTerm>
+      </place>
+      <agent>
+        <namePart>‏ديياپرتمنت تاريخ،پوهنځى تاريخ و جغرافيه،‏</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>‏‪1365 [1986 or 1987]‬.</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">per</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>77 pages ; 30 cm</extent>
+    </physicalDescription>
+    <abstract type="Summary">On archaeology of Afghanistan.</abstract>
+    <note type="statement of responsibility" altRepGroup="01" script="Latn">tahīyah va nigārish, Murtaz̤á Bādghīsī.</note>
+    <note type="statement of responsibility" altRepGroup="01" script="Arab">‏تهيه و نگارش، مرتضى‌ بادغيسى.</note>
+    <note type="language">In Persian.</note>
+    <subject>
+      <geographicCode authority="marcgac">a-af---</geographicCode>
+    </subject>
+    <identifier type="lccn">00312612</identifier>
+    <identifier type="stock number">Library of Congress -- Islamabad Overseas Office</identifier>
+    <recordInfo>
+      <descriptionStandard>rda</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">071108</recordCreationDate>
+      <recordIdentifier source="DLC">   00312612 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20150811T073301.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">The  </nonSort>
+      <title>Internet, distance learning, and the future of the research university</title>
+      <subTitle>hearing before the Subcommittee on Basic Research of the Committee on Science, House of Representatives, One Hundred Sixth Congress, second session, May 9, 2000</subTitle>
+    </titleInfo>
+    <name type="corporate">
+      <namePart>United States.</namePart>
+      <namePart>Congress.</namePart>
+      <namePart>House.</namePart>
+      <namePart>Committee on Science.</namePart>
+      <namePart>Subcommittee on Basic Research.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">government publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">dcu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Washington</placeTerm>
+      </place>
+      <agent>
+        <namePart>U.S. G.P.O.</namePart>
+      </agent>
+      <agent>
+        <namePart>[Congressional Sales Office, Supt. of Docs., U.S. G.P.O., distributor]</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>iii, 135 p. : ill. ; 23 cm.</extent>
+    </physicalDescription>
+    <note>Distributed to some depository libraries in microfiche.</note>
+    <note>Shipping list no.: 2001-0019-P.</note>
+    <note>"Serial no. 106-81."</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Internet in education</topic>
+      <geographic>United States</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Telecommunication in higher education</topic>
+      <geographic>United States</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Distance education</topic>
+      <topic>Technological innovations</topic>
+      <geographic>United States</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Education, Higher</topic>
+      <topic>Effect of technological innovations on</topic>
+      <geographic>United States</geographic>
+    </subject>
+    <classification authority="lcc">KF27 .S3924 2000c</classification>
+    <identifier type="isbn">0160610907</identifier>
+    <identifier type="lccn">00329843</identifier>
+    <identifier type="oclc">ocm45299765</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DGPO/DLC</recordContentSource>
+      <recordCreationDate encoding="marc">001120</recordCreationDate>
+      <recordIdentifier source="DLC">   00329843 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20030502T122158.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Sports, the arts, and community programs</title>
+      <subTitle>rates and correlates of participation</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Offord, David R.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Lipman, Ellen L.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Duku, Eric K.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Canada.</namePart>
+      <namePart>Human Resources Development Canada.</namePart>
+      <namePart>Applied Research Branch.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">government publication</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">quc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Hull, Quebec</placeTerm>
+      </place>
+      <agent>
+        <namePart>Human Resources Development Canada, Applied Research Branch</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+      <edition>1st ed. = 1re éd.</edition>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">fre</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>v, 28 p. : ill. ; 28 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by David R. Offord, Ellen L. Lipman and Eric K Duku.</note>
+    <note>Distributed by the Government of Canada Depository Services Program.</note>
+    <note type="bibliography">Includes bibliographical references (p. 27-28).</note>
+    <note type="additional physical form">Also available in electronic format accessible online via Internet.</note>
+    <note type="system details">Adobe Acrobat Reader is required in order to read and print this document.</note>
+    <note type="language">Includes summary in French.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-cn---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Children</topic>
+      <topic>Services for</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Sports for children</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Arts and children</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Child development</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Social participation</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="rvm">
+      <topic>Participation sociale</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="rvm">
+      <topic>Sports pour enfants</topic>
+      <topic>Aspect social</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="rvm">
+      <topic>Arts et enfants</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="rvm">
+      <topic>Habiletés sociales chez l'enfant</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <classification authority="lcc">HV745.A6 O34 1998</classification>
+    <classification authority="ddc" edition="22">362.4/0483</classification>
+    <relatedItem type="otherVersion">
+      <titleInfo>
+        <title>Les sports, les arts et les programmes communautaires</title>
+      </titleInfo>
+      <language>
+        <languageTerm type="code" authority="iso639-2b">fre</languageTerm>
+      </language>
+      <identifier type="local">(CaOOP) 1-372907</identifier>
+      <name>
+        <namePart>Offord, David R.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Working papers (Canada. Human Resources Development Canada. Applied Research Branch)</title>
+        <partNumber>W-98-18E</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">00340543</identifier>
+    <identifier type="oclc">ocm46924001</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">BDP</recordContentSource>
+      <recordCreationDate encoding="marc">000911</recordCreationDate>
+      <recordIdentifier source="DLC">   00340543 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20040406T121327.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">La  </nonSort>
+      <title>montagna e la guerra</title>
+      <subTitle>l'Appennino bolognese fra Savena e Reno, 1940-1945</subTitle>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Dalla Casa, Brunella,</namePart>
+      <namePart type="date">1947-</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Preti, Alberto,</namePart>
+      <namePart type="date">1947-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">it</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">S. Giovanni in Persiceto</placeTerm>
+      </place>
+      <agent>
+        <namePart>Aspasia</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ita</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>533 p. : ill. ; 22 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">a cura di Brunella Dalla Casa e Alberto Preti.</note>
+    <note type="bibliography">Includes bibliographical references and index.</note>
+    <subject>
+      <geographicCode authority="marcgac">e-it---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>World War, 1939-1945</topic>
+      <geographic>Italy</geographic>
+      <geographic>Bologna (Province)</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>World War, 1939-1945</topic>
+      <geographic>Italy</geographic>
+      <geographic>Apennines</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Bologna (Italy)</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Apennines (Italy)</geographic>
+      <topic>History</topic>
+    </subject>
+    <classification authority="lcc">D763.I82 B646 1999</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>La terra e il tempo</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">00356097</identifier>
+    <identifier type="oclc">ocm42755505</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">991101</recordCreationDate>
+      <recordIdentifier source="DLC">   00356097 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20010327T082905.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Ma Chao lian qing li shi yu zhan wang</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="CJK">
+      <title>马潮联青历史与展望　</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Wang, Chenfa.</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="CJK">
+      <namePart>王琛发.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">my</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Kuala Lumpur</placeTerm>
+      </place>
+      <agent>
+        <namePart>Malaixiya Chaozhou gong hui lian he hui qing nian tuan</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">my</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Kuala Lumpur</placeTerm>
+      </place>
+      <agent>
+        <namePart>马来西亚潮洲公会联合会青年团</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>xiii, 102 p. : ill., ports ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">[yan jiu zhu zuo Wang Chenfa].</note>
+    <note type="statement of responsibility" altRepGroup="02" script="CJK">[研究著作王琛发].</note>
+    <note type="bibliography">Includes bibliographical references (p. 101-102).</note>
+    <subject>
+      <geographicCode authority="marcgac">a-my---</geographicCode>
+    </subject>
+    <subject altRepGroup="04" script="Latn">
+      <name type="corporate">
+        <namePart>Malaixiya Chaozhou gong hui lian he hui.</namePart>
+        <namePart>Qing nian tuan.</namePart>
+      </name>
+    </subject>
+    <subject altRepGroup="04" script="CJK">
+      <name type="corporate">
+        <namePart>马来西亚潮洲公会联合会.</namePart>
+        <namePart>青年团.</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Chinese</topic>
+      <geographic>Malaysia</geographic>
+      <topic>Societies, etc</topic>
+    </subject>
+    <classification authority="lcc">DS595.2.C5 W36 2000 </classification>
+    <identifier type="lccn">00365343</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">OUN</recordContentSource>
+      <recordCreationDate encoding="marc">010816</recordCreationDate>
+      <recordIdentifier source="DLC">   00365343 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070825T081416.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Di er ci Zhong Ri qing nian lun tan</title>
+      <subTitle>wen hua chuang zao Zhong Ri gong tong fa zhan zhi lu</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="CJK">
+      <title>第二次中日青年论坛</title>
+      <subTitle>文化创造中日共同发展之路</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="03" script="Latn">
+      <title>Wen hua chuang zao Zhong Ri gong tong fa zhan zhi lu</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="Latn">
+      <title>Di 2 ci Zhong Ri qing nian lun tan</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="03" script="CJK">
+      <title>文化创造中日共同发展之路</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="CJK">
+      <title>第2次中日青年论坛</title>
+    </titleInfo>
+    <name type="conference" altRepGroup="01" script="Latn">
+      <namePart>Zhong Ri qing nian lun tan (2nd : 1998 : Beijing, China)</namePart>
+    </name>
+    <name type="conference" altRepGroup="01" script="CJK">
+      <namePart>中日青年论坛 (2nd : 1998 : Beijing, China)</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Jiang, Lifeng.</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Latn">
+      <namePart>Jin, Xide.</namePart>
+    </name>
+    <name type="personal" altRepGroup="09" script="Latn">
+      <namePart>Lin, Chang,</namePart>
+      <namePart type="date">1957-</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="CJK">
+      <namePart>蒋立峰.</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="CJK">
+      <namePart>金熙德.</namePart>
+    </name>
+    <name type="personal" altRepGroup="09" script="CJK">
+      <namePart>林昶,</namePart>
+      <namePart type="date">1957-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">conference publication</genre>
+    <originInfo altRepGroup="05" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>Di 1 ban.</edition>
+    </originInfo>
+    <originInfo altRepGroup="06" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Beijing</placeTerm>
+      </place>
+      <agent>
+        <namePart>Shi jie zhi shi chu ban she</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="05" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>第1版.</edition>
+    </originInfo>
+    <originInfo altRepGroup="06" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">北京</placeTerm>
+      </place>
+      <agent>
+        <namePart>世界知识出版社</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>20, 280 p. ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">zhu bian Jiang Lifeng ; fu zhu bian Jin Xide, Lin Chang.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="CJK">主编蒋立峰 ; 副主编金熙德, 林　昶.</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <note type="language">Some articles translated from Japanese.</note>
+    <subject>
+      <geographicCode authority="marcgac">a-cc---</geographicCode>
+      <geographicCode authority="marcgac">a-ja---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>China</geographic>
+      <topic>Relations</topic>
+      <geographic>Japan</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Japan</geographic>
+      <topic>Relations</topic>
+      <geographic>China</geographic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>China</geographic>
+      <topic>Civilization</topic>
+      <topic>Japanese influences</topic>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Japan</geographic>
+      <topic>Civilization</topic>
+      <topic>Chinese influences</topic>
+      <genre>Congresses</genre>
+    </subject>
+    <classification authority="lcc">DS740.5.J3 Z553 1998</classification>
+    <identifier type="isbn">7501210519</identifier>
+    <identifier type="lccn">00385197</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">HNK</recordContentSource>
+      <recordCreationDate encoding="marc">011009</recordCreationDate>
+      <recordIdentifier source="DLC">   00385197 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20090513T080426.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Ḥamishah ḥumshe Torah</title>
+      <subTitle>ʻAṭeret</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="Hebr">
+      <title>חמשה חומשי תורה</title>
+      <subTitle>עטרת</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="07" script="Latn">
+      <title>ʻAṭeret</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="07" script="Hebr">
+      <title>עטרת</title>
+    </titleInfo>
+    <titleInfo type="uniform" altRepGroup="01" script="Latn">
+      <title>Bible</title>
+      <partName>Pentateuch. Hebrew. 1999</partName>
+    </titleInfo>
+    <titleInfo type="uniform" altRepGroup="01" script="Hebr">
+      <title>חמשה חומשי תורה. 1999</title>
+    </titleInfo>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <edition>Hughu ṿe-sudru me-ḥadash be-diyuḳ rav bi-feʼer ṿe-hadar.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Yerushalayim</placeTerm>
+      </place>
+      <agent>
+        <namePart>Aderet</namePart>
+      </agent>
+      <dateIssued>5759 [1999]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Hebr">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <edition>הוגהו וסודרו מחדש בדיוק רב בפאר והדר.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Hebr">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">ירושלים</placeTerm>
+      </place>
+      <agent>
+        <namePart>אדרת</namePart>
+      </agent>
+      <dateIssued>5759 [1999]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">heb</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>28 v. ; 17 cm.</extent>
+    </physicalDescription>
+    <tableOfContents type="Contents">1. Be-reshit -- 2. Noaḥ/Lekh lekha -- 3. Ṿa-yera/Ḥaye Śarah -- 4. Toldot/Ṿa-yetse -- 5. Ṿa-yishlaḥ/Ṿa-yeshev -- 6. Mi-ḳets -- 7. Ṿa-yigash/Ṿa-yeḥi -- 8. Shemot/Ṿa-era -- 9. Bo/Be-shalaḥ -- 10. Yitro -- 11. Mishpaṭim -- 12. Terumah/Tetsaṿeh -- 13. Ki tiśa -- 14. Ṿa-yaḳhel/Peḳude -- 15. Ṿa-yiḳra/Tsaṿ -- 16. Shemini/Tazriʻa/Metsoraʻ -- 17. Aḥare mot/Ḳedoshim -- 18. Emor -- 19. Be-har/Be-ḥuḳotai -- 20. Be-midbar/Naśo/Be-haʻalotkha -- 21. Shelaḥ/Ḳoraḥ -- 22. Ḥuḳot/Balaḳ -- 23. Pinḥas/Matot/Masʻe -- 24. Devarim/Ṿa-etḥannan -- 25. ʻEḳev/Reʼeh -- 26. Shofṭim/Ki tetse -- 27. Ki tavo/Nitsavim/Ṿa-yelekh -- 28. Haʼazinu/Ṿe-zot ha-berakhah.</tableOfContents>
+    <note>"ʻIm Targum Onḳelos, Perush Rashi, Ramban, Or ha-ḥayim, ʻIḳar śifte ḥakhamim."</note>
+    <subject altRepGroup="05" script="Latn" authority="lcsh">
+      <titleInfo>
+        <title>Bible</title>
+        <partName>Pentateuch</partName>
+      </titleInfo>
+      <genre>Commentaries</genre>
+    </subject>
+    <subject altRepGroup="05" script="Hebr">
+      <titleInfo>
+        <title>תורה</title>
+      </titleInfo>
+    </subject>
+    <classification authority="lcc">BS1222 1999a</classification>
+    <relatedItem type="constituent">
+      <titleInfo altRepGroup="06" script="Latn">
+        <title>Bible. Aramaic. Onḳelos. 1990</title>
+        <partName>Pentateuch</partName>
+      </titleInfo>
+      <titleInfo altRepGroup="06" script="Hebr">
+        <title>תרגום אונקלוס</title>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo altRepGroup="07" script="Latn">
+        <title>ʻAṭeret</title>
+      </titleInfo>
+      <titleInfo altRepGroup="07" script="Hebr">
+        <title>עטרת</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">00387955</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">000810</recordCreationDate>
+      <recordIdentifier source="DLC">   00387955 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20151016T132259.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Jean-Jacques Rousseau</title>
+      <subTitle>der Weg zurück zur Natur</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Stackelberg, Jürgen von.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">gw</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">München</placeTerm>
+      </place>
+      <agent>
+        <namePart>W. Fink</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ger</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>104 p. ; 22 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Jürgen von Stackelberg.</note>
+    <note type="bibliography">Includes bibliographical references and index.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Rousseau, Jean-Jacques,</namePart>
+        <namePart type="date">1712-1778</namePart>
+      </name>
+      <topic>Criticism and interpretation</topic>
+    </subject>
+    <subject authority="swd">
+      <name type="personal">
+        <namePart>Rousseau, Jean-Jacques.</namePart>
+      </name>
+    </subject>
+    <subject>
+      <topic>Geschiedfilosofie</topic>
+    </subject>
+    <subject>
+      <topic>Natuur</topic>
+    </subject>
+    <subject authority="gtt">
+      <topic>Natuur</topic>
+    </subject>
+    <subject authority="gtt">
+      <topic>Geschiedfilosofie</topic>
+    </subject>
+    <subject authority="swd">
+      <topic>Individuum</topic>
+    </subject>
+    <subject authority="swd">
+      <topic>Gesellschaft</topic>
+    </subject>
+    <subject authority="swd">
+      <topic>Natur</topic>
+    </subject>
+    <subject authority="swd">
+      <topic>Begriff</topic>
+    </subject>
+    <classification authority="lcc">PQ2053 .S68 1999</classification>
+    <classification authority="bcl">18.25</classification>
+    <classification authority="bcl">08.24</classification>
+    <classification authority="ssgn">5,1</classification>
+    <classification authority="rvk">CF 7503</classification>
+    <classification authority="rvk">CF 7517</classification>
+    <location>
+      <url displayLabel="Volltext // 2009 digitalisiert von: Bayerische Staatsbibliothek, München. Exemplar der Bayerischen Staatsbibliothek mit der Signatur: PVA 99.4161" usage="primary display" note="kostenfrei">http://nbn-resolving.de/urn/resolver.pl?urn=urn:nbn:de:bvb:12-bsb00041099-5</url>
+    </location>
+    <relatedItem type="otherFormat" otherType="Online version:" displayLabel="Online version:">
+      <titleInfo>
+        <title>Jean-Jacques Rousseau</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>München : W. Fink, c1999</publisher>
+      </originInfo>
+      <identifier type="local">(OCoLC)761230161</identifier>
+      <name>
+        <namePart>Stackelberg, Jürgen von.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="isbn">3770534360 (pbk.)</identifier>
+    <identifier type="isbn">9783770534364 (pbk.)</identifier>
+    <identifier type="urn">urn:nbn:de:bvb:12-bsb00041099-5</identifier>
+    <identifier type="lccn">00394994</identifier>
+    <identifier type="oclc">ocm45465971</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">NYP</recordContentSource>
+      <recordCreationDate encoding="marc">000712</recordCreationDate>
+      <recordIdentifier source="DLC">   00394994 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20111208T080321.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>Mingxi Xian zhi</title>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="CJK">
+      <title>明溪县志</title>
+    </titleInfo>
+    <name type="personal" altRepGroup="06" script="Latn">
+      <namePart>Chen, Bingyi.</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Zhang, Changhe.</namePart>
+    </name>
+    <name type="personal" altRepGroup="06" script="CJK">
+      <namePart>陈秉怡.</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="CJK">
+      <namePart>张长河.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="Latn">
+      <namePart>Mingxi Xian di fang zhi bian zuan wei yuan hui.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="CJK">
+      <namePart>明溪县地方志编纂委员会.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">biography</genre>
+    <originInfo altRepGroup="02" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>Di 1 ban.</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Beijing</placeTerm>
+      </place>
+      <agent>
+        <namePart>Fang zhi chu ban she</namePart>
+      </agent>
+      <dateIssued>1997</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="02" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>第1版．</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">北京</placeTerm>
+      </place>
+      <agent>
+        <namePart>方志出版社</namePart>
+      </agent>
+      <dateIssued>1997</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>13, 1033 p., [31] p. of plates : ill. (some col.), col. maps ; 27 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="01" script="Latn">zhu bian Chen Bingyi ; fu zhu bian Zhang Changhe ; Ming xi Xian di fang zhi bian zuan wei yuan hui bian.</note>
+    <note type="statement of responsibility" altRepGroup="01" script="CJK">主编陈秉怡 ; 副主编张长河 ; 明溪县地方志编纂委员会编．</note>
+    <subject>
+      <geographicCode authority="marcgac">a-cc-fu</geographicCode>
+    </subject>
+    <subject altRepGroup="05" script="Latn" authority="lcsh">
+      <geographic>Mingxi Xian (China)</geographic>
+      <topic>History</topic>
+    </subject>
+    <subject altRepGroup="05" script="CJK">
+      <geographic>明溪县 (China)</geographic>
+      <topic>History</topic>
+    </subject>
+    <classification authority="lcc">DS797.26.M56 M564 1997</classification>
+    <relatedItem type="series">
+      <titleInfo altRepGroup="04" script="Latn">
+        <title>Zhonghua Renmin Gongheguo di fang zhi</title>
+      </titleInfo>
+      <titleInfo altRepGroup="04" script="CJK">
+        <title>中华人民共和国地方志</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">7801221443</identifier>
+    <identifier type="lccn">00397697</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">NNC</recordContentSource>
+      <recordCreationDate encoding="marc">000912</recordCreationDate>
+      <recordIdentifier source="DLC">   00397697 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070825T081607.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Dharohara</title>
+      <subTitle>Magahī laghukathā saṅkalana</subTitle>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Tivārī, Sañjīva Kumāra.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">ii</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Achuā, Paṭanā</placeTerm>
+      </place>
+      <agent>
+        <namePart>Magahī Sāhitya Sammelana Bihāra</namePart>
+      </agent>
+      <dateIssued>1998</dateIssued>
+      <edition>Saṃskaraṇa 1.</edition>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">mag</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">microfiche</form>
+      <form authority="marccategory">microform</form>
+      <form authority="marcsmd">microfiche</form>
+      <form authority="gmd">microform</form>
+      <extent>24 p. ; 23 cm.</extent>
+    </physicalDescription>
+    <abstract type="Summary">By various contemporary Magahi authors.</abstract>
+    <note type="statement of responsibility">sampādaka Sañjīva Kumāra Tivārī.</note>
+    <note>Short stories.</note>
+    <note>Cover title.</note>
+    <note type="reproduction">Microfiche. New Delhi : Library of Congress Office ; Washington, D.C. : Library of Congress Photoduplication Service, 2001. 1 microfiche. Master microform held by: DLC.</note>
+    <note type="language">In Magahi.</note>
+    <subject>
+      <topic>Short stories, Magahi.</topic>
+    </subject>
+    <subject>
+      <topic>Magahi fiction</topic>
+      <topic>20th century.</topic>
+    </subject>
+    <classification authority="lcc">Microfiche 2001/60366 (P)</classification>
+    <identifier type="lccn">00410051</identifier>
+    <identifier type="stock number">Library of Congress -- New Delhi Field Office</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">001030</recordCreationDate>
+      <recordIdentifier source="DLC">   00410051 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20010830T221920.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>Zhang Zhidong yu Zhongguo jin dai hua</title>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="CJK">
+      <title>张之洞与中国近代化</title>
+    </titleInfo>
+    <titleInfo type="alternative" displayLabel="Cover title also in pinyin:">
+      <title>Zhangzhidong yu Zhongguo jindaihua</title>
+    </titleInfo>
+    <name type="personal" altRepGroup="06" script="Latn">
+      <namePart>Yuan, Shuyi,</namePart>
+      <namePart type="date">1929-</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Qin, Jincai.</namePart>
+    </name>
+    <name type="personal" altRepGroup="06" script="CJK">
+      <namePart>苑书义,</namePart>
+      <namePart type="date">1929-</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="CJK">
+      <namePart>秦进才.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="Latn">
+      <namePart>Hebei Sheng Yan Huang wen hua yan jiu hui.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="09" script="Latn">
+      <namePart>Hebei Sheng she hui ke xue yuan.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="CJK">
+      <namePart>河北省炎黄文化硏究会.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="09" script="CJK">
+      <namePart>河北省社会科学院.</namePart>
+    </name>
+    <name type="conference" altRepGroup="10" script="Latn">
+      <namePart>Zhang Zhidong yu Zhongguo jin dai hua xue shu tao lun hui (1997 : Hebei shi fan da xue)</namePart>
+    </name>
+    <name type="conference" altRepGroup="10" script="CJK">
+      <namePart>张之洞与中国近代化学朮讨论会 (1997 : Hebei shi fan da xue)</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">conference publication</genre>
+    <genre authority="marcgt">biography</genre>
+    <originInfo altRepGroup="02" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>Di 1 ban.</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Beijing Shi</placeTerm>
+      </place>
+      <agent>
+        <namePart>Zhonghua shu ju</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="02" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>第1版.</edition>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">cc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">北京市</placeTerm>
+      </place>
+      <agent>
+        <namePart>中华书局</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>3, 3, 423 p. ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="01" script="Latn">Hebei Sheng Yan Huang wen hua yan jiu hui, Hebei Sheng she hui ke xue yuan bian ; zhu bian Yuan Shuyi, Qin Jincai.</note>
+    <note type="statement of responsibility" altRepGroup="01" script="CJK">河北省炎黄文化硏究会, 河北省社会科学院编 ; 主编苑书义, 秦进才.</note>
+    <note altRepGroup="04" script="Latn">"1997 nian 5 yue 6 ri zhi 8 ri, you Hebei Sheng Yan Huang wen hua yan jiu hui he Hebei Sheng she hui ke xue yuan lian he zhu ban de Zhang Zhidong yu Zhongguo jin dai hua xue shu tao lun hui, zai Hebei Sheng sheng hui Shijiazhuang Shi Hebei shi fan da xue ju xing"--p. 423.</note>
+    <note altRepGroup="04" script="CJK">"1997年5月6日至8日, 由河北省炎黄文化硏究会和河北省社会科学院联合主办的张之洞与中国近代化学朮讨论会, 在河北省省会石家庄市河北师范大学举行"--p. 423.</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <subject>
+      <geographicCode authority="marcgac">a-cc---</geographicCode>
+    </subject>
+    <subject altRepGroup="05" script="Latn" authority="lcsh">
+      <name type="personal">
+        <namePart>Zhang, Zhidong,</namePart>
+        <namePart type="date">1837-1909</namePart>
+      </name>
+      <genre>Congresses</genre>
+    </subject>
+    <subject altRepGroup="05" script="CJK">
+      <name type="personal">
+        <namePart>張之洞,</namePart>
+        <namePart type="date">1837-1909</namePart>
+      </name>
+      <genre>Congresses</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>China</geographic>
+      <topic>Politics and government</topic>
+      <temporal>1644-1912</temporal>
+      <genre>Congresses</genre>
+    </subject>
+    <classification authority="lcc">DS764.23.Z455 Z459 1999</classification>
+    <identifier type="isbn">7101018513</identifier>
+    <identifier type="lccn">00434327</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">CVU</recordContentSource>
+      <recordCreationDate encoding="marc">001215</recordCreationDate>
+      <recordIdentifier source="DLC">   00434327 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070830T103159.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Peṭer Marṭin Metsler (1824-1907)</title>
+      <subTitle>sipuro shel misyoner Notsri be-Erets-Yiśraʼel ba-meah ha-19</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="Hebr">
+      <title>‏פטר מרטין מצלר (1907-1824) :‏</title>
+      <subTitle>‏סיפורו של מיסיונר נוצרי בארץ-ישראל במאה ה-19 /‏</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Peter Martin Metzler (1824-1907)</title>
+      <subTitle>ein christlicher Missionar im Heiligen Land</subTitle>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Eisler, Jakob,</namePart>
+      <role>
+        <roleTerm type="text">author</roleTerm>
+      </role>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="Hebr">
+      <namePart>‏איזלר, איל יעקב.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <genre authority="marcgt">biography</genre>
+    <genre authority="rdacontent">text</genre>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Ḥefah</placeTerm>
+      </place>
+      <agent>
+        <namePart>ha-Makhon ʻa. sh. Goṭlib Shumaker, Universiṭat Ḥefah</namePart>
+      </agent>
+      <dateIssued>1999</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="Hebr">
+      <place>
+        <placeTerm type="code" authority="marccountry">is</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">‏חיפה :‏</placeTerm>
+      </place>
+      <agent>
+        <namePart>‏המכון ע״ש גוטליב שומאכר, אוניברסיטת חיפה,‏</namePart>
+      </agent>
+      <dateIssued>‏‪1999‬</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">heb</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ger</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>44, 52 pages : illustrations ; 24 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">Eyal Yaʻaḳov Aizler.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="Hebr">‏איל יעקב איזלר.</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <note type="language">In German and Hebrew</note>
+    <subject>
+      <geographicCode authority="marcgac">a-is---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Metzler, Peter Martin,</namePart>
+        <namePart type="date">1824-1907</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Missionaries</topic>
+      <geographic>Palestine</geographic>
+      <genre>Biography</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Germans</topic>
+      <geographic>Palestine</geographic>
+      <genre>Biography</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Christian pilgrims and pilgrimages</topic>
+      <geographic>Palestine</geographic>
+      <topic>History</topic>
+      <temporal>19th century</temporal>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Palestine</geographic>
+      <genre>Biography</genre>
+    </subject>
+    <classification authority="lcc">BV3202.M48 E45 1999</classification>
+    <relatedItem type="series">
+      <titleInfo altRepGroup="04" script="Latn">
+        <title>Pirsume ha-Makhon ʻa. sh. Goṭlib Shumaker</title>
+        <partNumber>2</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo script="Hebr">
+        <title>‏פרסומי המכון ע״ש גוטליב שומאכר ;‏</title>
+        <partNumber>‏2</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Peṭer Marṭin Metsler (1824-1907) :  sipuro shel misyoner Notsri be-Erets-Yiśraʼel ba-meah ha-19</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Eisler, Jakob,</namePart>
+        <role>
+          <roleTerm type="text">author</roleTerm>
+        </role>
+      </name>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Peṭer Marṭin Metsler (1824-1907) :  sipuro shel misyoner Notsri be-Erets-Yiśraʼel ba-meah ha-19. German</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Eisler, Jakob,</namePart>
+        <role>
+          <roleTerm type="text">author</roleTerm>
+        </role>
+      </name>
+    </relatedItem>
+    <identifier type="isbn">9657109035</identifier>
+    <identifier type="lccn">00439301</identifier>
+    <recordInfo>
+      <descriptionStandard>rda</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">001130</recordCreationDate>
+      <recordIdentifier source="DLC">   00439301 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130613T073324.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">The  </nonSort>
+      <title>relevance and potential impact of Kyoto Protocol Mechanisms for the Canadian agriculture and agri-food sector</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Haites, Erik F.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Canada.</namePart>
+      <namePart>Agriculture and Agri-Food Canada.</namePart>
+      <namePart>Economic and Policy Analysis Directorate.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">onc</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Ottawa</placeTerm>
+      </place>
+      <agent>
+        <namePart>Agriculture and Agri-Food Canada</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>xii, 36, 13 p. ; 28 cm.</extent>
+    </physicalDescription>
+    <note>Title from caption (viewed on June 07, 2000)</note>
+    <note>Distributed by the Government of Canada Depository Services Program.</note>
+    <note>Issued also in French under title: Pertinence et incidence possible des mécanismes du Protocole de Kyoto sur le secteur canadien de l'agriculture et de l'agroalimentaire.</note>
+    <note>"Author: Erik Haites."</note>
+    <note type="bibliography">Includes bibliographical references.</note>
+    <note type="system details">Mode of access: World Wide Web.</note>
+    <note>Electronic monograph in PDF format.</note>
+    <note>Issued by: Policy Branch, Economic and Policy Analysis Directorate.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-cn---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Agriculture</topic>
+      <topic>Environmental aspects</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Greenhouse gases</topic>
+      <geographic>Canada</geographic>
+    </subject>
+    <classification authority="lcc">S589.76.C2 H35 2000</classification>
+    <classification authority="ddc" edition="21">338.1/4</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Publication (Canada. Agriculture and Agri-Food Canada)</title>
+        <partNumber>no. 2033/E</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">0662287320</identifier>
+    <identifier type="lccn">00455201</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">NLC</recordContentSource>
+      <recordCreationDate encoding="marc">001213</recordCreationDate>
+      <recordIdentifier source="DLC">   00455201 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20010905T135105.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Kuroda kafu</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="CJK">
+      <title>黒田家譜</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn">
+      <namePart>Kaibara, Ekiken,</namePart>
+      <namePart type="date">1630-1714</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="CJK">
+      <namePart>貝原益軒,</namePart>
+      <namePart type="date">1630-1714</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Japanese Rare Book Collection (Library of Congress)</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">biography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">17uu</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Japan</placeTerm>
+      </place>
+      <dateIssued>17--?]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>16 v. in 15 ; 27 cm.</extent>
+    </physicalDescription>
+    <note>Ms. (shahon), the copier and the date not known.</note>
+    <note>Caption title.</note>
+    <note>With no borders, text in 11 vertical lines.</note>
+    <note>On double leaves, oriental style (fukurotoji).</note>
+    <note script="CJK">The work covers chiefly Civil War period, including activities of 黒田高政・長政・孝高・如水, etc.</note>
+    <note script="CJK">Vol. [16]: 後序.</note>
+    <note type="bibliography" script="CJK">"黒田家譜所考用書目": At end of v. 15.</note>
+    <note type="ownership" script="CJK">LC set has "千葉性藏本" written-in. DLC</note>
+    <subject>
+      <geographicCode authority="marcgac">a-ja---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Kuroda family.</namePart>
+      </name>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Japan</geographic>
+      <topic>History</topic>
+      <temporal>Period of civil wars, 1480-1603</temporal>
+    </subject>
+    <classification authority="lcc">DS868 .K35 1700zb</classification>
+    <relatedItem type="isReferencedBy">
+      <titleInfo script="CJK">
+        <title>Kokusho sōmokuroku,</title>
+      </titleInfo>
+      <part script="CJK">
+        <detail type="part">
+          <number>v. 2, p. 699 (Kuroda kafu, 15-kan 後序 1-kan in 16-satsu, by 貝原益軒)</number>
+        </detail>
+      </part>
+    </relatedItem>
+    <identifier type="lccn">00504732</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">030402</recordCreationDate>
+      <recordIdentifier source="DLC">   00504732 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070827T120331.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Tōkyō 2-kakukokugo mappu</title>
+      <subTitle>poketto-ban = Tokyo map, English-Japanese : pocket-size</subTitle>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="CJK">
+      <title>東京 2カ国語マップ</title>
+      <subTitle>ポケット版 = Tokyo map, English-Japanese : pocket-size</subTitle>
+    </titleInfo>
+    <titleInfo type="translated">
+      <title>Tokyo map, English-Japanese</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Tōkyō nikakokugo mappu</title>
+    </titleInfo>
+    <name type="corporate" altRepGroup="01" script="Latn">
+      <namePart>Airisusha.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="01" script="CJK">
+      <namePart>アイリス社.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>1st ed., 1992. Pocket-sized ed.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Tōkyō</placeTerm>
+      </place>
+      <agent>
+        <namePart>Kashiwa Bijutsu Shuppan</namePart>
+      </agent>
+      <agent>
+        <namePart>Hatsubai Kashiwa Shobō</namePart>
+      </agent>
+      <dateIssued>1992</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <edition>ポケット版.</edition>
+    </originInfo>
+    <originInfo altRepGroup="04" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">東京</placeTerm>
+      </place>
+      <agent>
+        <namePart>柏美術出版</namePart>
+      </agent>
+      <agent>
+        <namePart>発売柏書房</namePart>
+      </agent>
+      <dateIssued>1992</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>1 atlas (112 p.) : chiefly col. maps ; 15 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">[henshū Airisusha].</note>
+    <note type="statement of responsibility" altRepGroup="02" script="CJK">[編集アイリス社].</note>
+    <note>Includes indexes.</note>
+    <subject>
+      <geographicCode authority="marcgac">a-ja---</geographicCode>
+    </subject>
+    <subject>
+      <cartographics>
+        <scale>Scales differ.</scale>
+      </cartographics>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Local transit</topic>
+      <geographic>Japan</geographic>
+      <geographic>Tokyo</geographic>
+      <genre>Maps</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Tokyo (Japan)</geographic>
+      <genre>Maps</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Tokyo Metropolitan Area (Japan)</geographic>
+      <genre>Maps</genre>
+    </subject>
+    <classification authority="lcc">G2359.T7 A45 1992</classification>
+    <identifier type="isbn">4760108777 :</identifier>
+    <identifier type="lccn">00509864</identifier>
+    <identifier type="lccn" invalid="yes">93224392</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">000605</recordCreationDate>
+      <recordIdentifier source="DLC">   00509864 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070827T120632.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Island of the giant Pokémon</title>
+    </titleInfo>
+    <titleInfo type="uniform">
+      <title>Pokémon (Television program</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>West, Tracey,</namePart>
+      <namePart type="date">1965-</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Copyright Paperback Collection (Library of Congress)</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="lcsh">Children's stories.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <agent>
+        <namePart>Scholastic</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>85 p. : ill. ; 20 cm.</extent>
+    </physicalDescription>
+    <targetAudience displayLabel="Reading grade level">RL3.</targetAudience>
+    <targetAudience displayLabel="Interest age level">7-10.</targetAudience>
+    <note type="statement of responsibility">adapted by Tracey West.</note>
+    <note>"Book two in the brand-new Pokémon series, based on the popular TV show"--Cover.</note>
+    <subject authority="lcsh">
+      <topic>Animals, Mythical</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Islands</topic>
+      <genre>Fiction</genre>
+    </subject>
+    <subject>
+      <topic>Pokémon (Fictitious characters)</topic>
+      <genre>Juvenile fiction</genre>
+    </subject>
+    <classification authority="lcc">CPB Box no. 1649 vol. 21</classification>
+    <classification authority="ddc" edition="21">813.54</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Pokémon</title>
+        <partNumber>#2</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">0439104661 (pbk.) :</identifier>
+    <identifier type="lccn">00514742</identifier>
+    <identifier type="oclc">ocm41585520</identifier>
+    <identifier type="upc">7807300450</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">JBL</recordContentSource>
+      <recordCreationDate encoding="marc">990622</recordCreationDate>
+      <recordIdentifier source="DLC">   00514742 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20100915T080227.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Massachusetts soldiers and sailors of the Revolutionary War</title>
+    </titleInfo>
+    <name type="corporate">
+      <namePart>Massachusetts.</namePart>
+      <namePart>Secretary of the Commonwealth.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">mau</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1896</dateIssued>
+      <dateIssued encoding="marc" point="end">1908</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Boston</placeTerm>
+      </place>
+      <agent>
+        <namePart>Wright and Potter Print. Co.</namePart>
+      </agent>
+      <dateIssued>1896-1908</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">microfilm</form>
+      <form authority="marccategory">microform</form>
+      <form authority="marcsmd">microfilm reel</form>
+      <form authority="gmd">microform] : a compilation from the archives, prepared and published by the Secretary of the Commonwealth in accordance with chapter 100, resolves of 189</form>
+      <extent>17 v. ; 27 cm.</extent>
+    </physicalDescription>
+    <note>Call number of original: E263.M4M4.</note>
+    <note type="reproduction">Microfilm. Washington, D.C. : Library of Congress Photoduplication Service, 1978. 8 microfilm reels ; 35 mm. Master microform held by: DLC.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us---</geographicCode>
+      <geographicCode authority="marcgac">n-us-ma</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <name type="corporate">
+        <namePart>Massachusetts.</namePart>
+        <namePart>Militia</namePart>
+      </name>
+      <genre>Registers</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>United States</geographic>
+      <topic>History</topic>
+      <temporal>Revolution, 1775-1783</temporal>
+      <genre>Registers</genre>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Massachusetts</geographic>
+      <topic>History</topic>
+      <temporal>Revolution, 1775-1783</temporal>
+      <genre>Registers</genre>
+    </subject>
+    <classification authority="lcc">Microfilm 43947</classification>
+    <relatedItem type="otherFormat">
+      <identifier type="local">(DLC)   09007125</identifier>
+    </relatedItem>
+    <identifier type="lccn">00529988</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000822</recordCreationDate>
+      <recordIdentifier source="DLC">   00529988 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20000822T095205.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>De arte venandi cum avibus =</title>
+      <subTitle>L'arte di cacciare con gli uccelli : edizione e traduzione italiana del ms. lat. 717 della Biblioteca Universitaria di Bologna collazionato con il ms. Pal. lat. 1071 della Biblioteca apostolica vaticana</subTitle>
+    </titleInfo>
+    <titleInfo type="translated">
+      <title>Arte di cacciare con gli uccelli</title>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="1">
+      <title>De arte venandi cum avibus. Italian &amp; Latin</title>
+    </titleInfo>
+    <name type="personal" usage="primary" nameTitleGroup="1">
+      <namePart>Frederick</namePart>
+      <namePart type="termsOfAddress">II, Holy Roman Emperor,</namePart>
+      <namePart type="date">1194-1250</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Trombetti Budriesi, Anna Laura.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Università di Bologna.</namePart>
+      <namePart>Lat. 717.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Biblioteca apostolica vaticana.</namePart>
+      <namePart>Pal. lat. 1071.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">it</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Roma</placeTerm>
+      </place>
+      <agent>
+        <namePart>Editori Laterza</namePart>
+      </agent>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ita</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">lat</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">lat</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>cxlvii, 1294 p. : col. ill. ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Federico II di Svevia ; a cura di Anna Laura Trombetti Budriesi ; prefazione di Ortensio Zecchino.</note>
+    <note type="bibliography">Includes bibliographical references (p. cvii-cxlvii) and indexes.</note>
+    <subject authority="lcsh">
+      <topic>Falconry</topic>
+      <genre>Early works to 1800</genre>
+    </subject>
+    <classification authority="lcc">SK321 .F863216 2000</classification>
+    <classification authority="ddc" edition="21">799.2/32</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Fonti e studi (Centro europeo di studi normanni)</title>
+        <partNumber>10</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">8842059765</identifier>
+    <identifier type="lccn">00559733</identifier>
+    <identifier type="oclc">ocm44642446</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000724</recordCreationDate>
+      <recordIdentifier source="DLC">   00559733 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20020129T152125.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Recherches sur le sens initiatique des "Années de voyage de Wilhelm Meister" de Goethe</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Pruner, Francis.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">fr</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Dijon</placeTerm>
+      </place>
+      <agent>
+        <namePart>Éd. universitaires de Dijon</namePart>
+      </agent>
+      <agent>
+        <namePart>Impr. Dicolor.</namePart>
+      </agent>
+      <role>
+        <roleTerm>manufacturer</roleTerm>
+      </role>
+      <dateIssued>2000</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">fre</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>129 p. : couv. ill. en coul. ; 24 cm.</extent>
+    </physicalDescription>
+    <targetAudience authority="marctarget">specialized</targetAudience>
+    <note type="statement of responsibility">Francis Pruner.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Goethe, Johann Wolfgang von,</namePart>
+        <namePart type="date">1749-1832</namePart>
+      </name>
+      <titleInfo>
+        <title>Wilhelm Meisters Wanderjahre</title>
+      </titleInfo>
+    </subject>
+    <classification authority="lcc">PT1982 .P86 2000</classification>
+    <classification authority="udc">820</classification>
+    <classification authority="ddc" edition="21">833/.6</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Publications de l'Université de Bourgogne</title>
+        <partNumber>104</partNumber>
+      </titleInfo>
+    </relatedItem>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Publications de l'Université de Dijon</title>
+        <partNumber>104</partNumber>
+      </titleInfo>
+      <identifier type="issn">0223-3762</identifier>
+    </relatedItem>
+    <identifier type="isbn">2905965452 (br.)</identifier>
+    <identifier type="lccn">00559749</identifier>
+    <identifier type="stock number">9782905965455</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000620</recordCreationDate>
+      <recordIdentifier source="DLC">   00559749 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20020313T170424.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="02" script="Latn">
+      <title>Sengokusaku tanshū</title>
+    </titleInfo>
+    <titleInfo altRepGroup="02" script="CJK">
+      <title>戰國策譚〓</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="03" script="Latn" displayLabel="Title on title piece:">
+      <title>Sengokusaku</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="03" script="CJK" displayLabel="Title on title piece:">
+      <title>戰國策</title>
+    </titleInfo>
+    <titleInfo type="uniform" altRepGroup="01" script="Latn">
+      <title>Zhan guo ce tan sou. Japanese &amp; Chinese</title>
+    </titleInfo>
+    <titleInfo type="uniform" altRepGroup="01" script="CJK">
+      <title>戰國策譚〓. Japanese &amp; Chinese</title>
+    </titleInfo>
+    <name type="personal" altRepGroup="06" script="Latn">
+      <namePart>Bao, Biao,</namePart>
+      <namePart type="date">active 12th century</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="Latn">
+      <namePart>Wu, Shidao,</namePart>
+      <namePart type="date">1283-1344</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="Latn">
+      <namePart>Zhang, Wen'guan,</namePart>
+      <namePart type="date">active 16th century</namePart>
+    </name>
+    <name type="personal" altRepGroup="06" script="CJK">
+      <namePart>鮑彪,</namePart>
+      <namePart type="date">active 12th century</namePart>
+    </name>
+    <name type="personal" altRepGroup="07" script="CJK">
+      <namePart>吳師道,</namePart>
+      <namePart type="date">1283-1344</namePart>
+    </name>
+    <name type="personal" altRepGroup="08" script="CJK">
+      <namePart>張文爟,</namePart>
+      <namePart type="date">active 16th century</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Japanese Rare Book Collection (Library of Congress)</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="04" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1741</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Heian [Kyoto]</placeTerm>
+      </place>
+      <agent>
+        <namePart>Yoshida Shirōemon ... [and 3 others]</namePart>
+      </agent>
+      <agent>
+        <namePart>Kasai Ichirobē</namePart>
+      </agent>
+      <dateIssued>Kanpō 1 [1741]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="04" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1741</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">平安 [Kyoto]</placeTerm>
+      </place>
+      <agent>
+        <namePart>吉田四郎右衞門 ... [and 3 others]</namePart>
+      </agent>
+      <agent>
+        <namePart>葛西市郎兵衞</namePart>
+      </agent>
+      <dateIssued>寬保 1 [1741]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>&lt;v. 1-2; v. 3, pts. 1-2; v. 7, pt. 2; v. 8, v. 9, pts. 1-2; v. 10, pts. 1-3; in 7   &gt; ; 26 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="02" script="Latn">Hō Hyō kōchū ; Go Shidō jūkō ; Chō Bunkan kōshū.</note>
+    <note type="statement of responsibility" altRepGroup="02" script="CJK">鮑彪校注 ; 吳師道重校 ; 張文爟校輯.</note>
+    <note>Caption title.</note>
+    <note>Within single border (24.7 x 15.0 cm.), main text chiefly in 20 vertical lines in lower frame (20.7 cm.); commentaries in upper frame (4.0 cm.).</note>
+    <note>On double leaves, oriental style (fukurotoji).</note>
+    <note script="CJK">Fifth character in title not available in RLIN system, consists of 木 and 取.</note>
+    <note type="language">In Chinese, with Japanese reading marks.</note>
+    <note type="ownership" script="CJK">LC set has "江洲深川・本源" "陸軍豫科士官學校" and "陸軍士官學校圖書印" stamped. DLC</note>
+    <subject>
+      <geographicCode authority="marcgac">a-cc---</geographicCode>
+    </subject>
+    <subject altRepGroup="05" script="Latn" authority="lcsh">
+      <titleInfo>
+        <title>Zhan guo ce</title>
+      </titleInfo>
+    </subject>
+    <subject altRepGroup="05" script="CJK">
+      <titleInfo>
+        <title>戰國策</title>
+      </titleInfo>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>China</geographic>
+      <topic>History</topic>
+      <temporal>Warring States, 403-221 B.C</temporal>
+    </subject>
+    <classification authority="lcc">DS747.2.C378 Z753 1741</classification>
+    <relatedItem type="isReferencedBy">
+      <titleInfo>
+        <title>Tōhoku Daigaku shozō Wa-Kansho koten bunrui mokuroku,</title>
+      </titleInfo>
+      <part>
+        <detail type="part">
+          <number>p. 90 (Sengokusaku tanshū, 10-kan, Kanpō 1 kan)</number>
+        </detail>
+      </part>
+    </relatedItem>
+    <identifier type="lccn">00695842</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">020404</recordCreationDate>
+      <recordIdentifier source="DLC">   00695842 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130529T081428.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <nonSort xml:space="preserve">Die  </nonSort>
+      <title>rückwirkende Tätigkeitsvergütung des beherrschenden Gesellschafter-Geschäfts-führers im Zivil-, GmbH- und Steuerrecht</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Michel, Gerhard,</namePart>
+      <namePart type="date">1960-</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">bibliography</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">gw</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1999</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Frankfurt am Main</placeTerm>
+      </place>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <agent>
+        <namePart>P. Lang</namePart>
+      </agent>
+      <dateIssued>c1999</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ger</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>xxii, 372 p. ; 21 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">Gerhard Michel.</note>
+    <note>Originally presented as the author's thesis (doctoral)--Universität Marburg, 1998.</note>
+    <note type="bibliography">Includes bibliographical references (p. 336-372).</note>
+    <subject>
+      <geographicCode authority="marcgac">e-gx---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Executives</topic>
+      <topic>Salaries, etc</topic>
+      <geographic>Germany</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Directors of corporations</topic>
+      <topic>Legal status, laws, etc</topic>
+      <geographic>Germany</geographic>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Private companies</topic>
+      <geographic>Germany</geographic>
+    </subject>
+    <classification authority="lcc">KK2527 .M53 1999</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Europäische Hochschulschriften</title>
+        <partNumber>Bd. 2574</partNumber>
+        <partName>Rechtswissenschaft</partName>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="isbn">3631342594</identifier>
+    <identifier type="lccn">00705027</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">000911</recordCreationDate>
+      <recordIdentifier source="DLC">   00705027 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20031027T131544.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="03" script="Latn">
+      <title>Rongo shitchū</title>
+    </titleInfo>
+    <titleInfo altRepGroup="03" script="CJK">
+      <title>論語集註</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="Latn">
+      <title>Rongo</title>
+    </titleInfo>
+    <titleInfo type="alternative" script="CJK">
+      <title>論語集注</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="04" script="CJK">
+      <title>論語</title>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="1" altRepGroup="02" script="Latn">
+      <title>Lun yu ji zhu. Japanese &amp; Chinese</title>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="6" altRepGroup="02" script="CJK">
+      <title>論語集註. Japanese &amp; Chinese</title>
+    </titleInfo>
+    <name type="personal" usage="primary" altRepGroup="01" script="Latn" nameTitleGroup="1">
+      <namePart>Zhu, Xi,</namePart>
+      <namePart type="date">1130-1200</namePart>
+    </name>
+    <name type="personal" usage="primary" altRepGroup="01" script="CJK" nameTitleGroup="5">
+      <namePart>朱熹,</namePart>
+      <namePart type="date">1130-1200</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="Latn">
+      <namePart>Kōtokukan.</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Japanese Rare Book Collection (Library of Congress)</namePart>
+    </name>
+    <name type="corporate" altRepGroup="08" script="CJK">
+      <namePart>廣徳館.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="05" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1866</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Etchū Toyama</placeTerm>
+      </place>
+      <agent>
+        <namePart>Sanada Zenjirō</namePart>
+      </agent>
+      <dateIssued>Keiō 2 i.e. 1866]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="05" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1866</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">越中富山</placeTerm>
+      </place>
+      <agent>
+        <namePart>真田善次郎</namePart>
+      </agent>
+      <dateIssued>慶應 2 i.e. 1866]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">chi</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>10 v. in 4 ; 26 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="03" script="Latn">Kōtokukan kōsei.</note>
+    <note type="statement of responsibility" altRepGroup="03" script="CJK">廣徳館校正.</note>
+    <note>Title from title piece.</note>
+    <note>Within single border (21.0 x 15.5 cm.); text in 9 vertical lines.</note>
+    <note>On double leaves, oriental style (fukurotoji).</note>
+    <note script="CJK">"廣徳館藏版"--At bottom of each fold (hashira).</note>
+    <note type="language">In Chinese, with Japanese reading marks.</note>
+    <subject altRepGroup="06" script="Latn" authority="lcsh">
+      <name type="personal">
+        <namePart>Confucius.</namePart>
+      </name>
+      <titleInfo>
+        <title>Lun yu</title>
+      </titleInfo>
+    </subject>
+    <subject altRepGroup="06" script="CJK">
+      <name type="personal">
+        <namePart>Confucius.</namePart>
+      </name>
+      <titleInfo>
+        <title>論語</title>
+      </titleInfo>
+    </subject>
+    <classification authority="lcc">PL2471.Z6 Z585 1866</classification>
+    <relatedItem type="isReferencedBy">
+      <titleInfo>
+        <title>Tōhoku Daigaku shozō Wa-Kansho koten bunrui mokuroku, Kanseki,</title>
+      </titleInfo>
+      <part>
+        <detail type="part">
+          <number>p. 27 (Rongo shitchū, 10-kan, 4-satsu)</number>
+        </detail>
+      </part>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo altRepGroup="07" script="Latn">
+        <title>Lun yu. Japanese &amp; Chinese</title>
+      </titleInfo>
+      <name type="personal" altRepGroup="07" script="Latn">
+        <namePart>Confucius.</namePart>
+      </name>
+      <titleInfo altRepGroup="07" script="CJK">
+        <title>論語. Japanese &amp; Chinese</title>
+      </titleInfo>
+      <name type="personal" altRepGroup="07" script="CJK">
+        <namePart>Confucius.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">00707120</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">010821</recordCreationDate>
+      <recordIdentifier source="DLC">   00707120 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20100909T080230.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>Roshia ni okeru Marukusu shugi no kensetsu</title>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="CJK">
+      <title>ロシアに於けるマルクス主義の建設</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="02" script="Latn">
+      <title>Marukusu shugi no kensetsu</title>
+    </titleInfo>
+    <titleInfo type="alternative" altRepGroup="02" script="CJK">
+      <title>マルクス主義の建設</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Lenin, Vladimir Ilʹich,</namePart>
+      <namePart type="date">1870-1924</namePart>
+    </name>
+    <name type="personal" altRepGroup="05" script="Latn">
+      <namePart>Kawauchi, Tadahiko.</namePart>
+    </name>
+    <name type="personal" altRepGroup="05" script="CJK">
+      <namePart>川内唯彦.</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo altRepGroup="03" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1929</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Tōkyō</placeTerm>
+      </place>
+      <agent>
+        <namePart>Hakuyōsha</namePart>
+      </agent>
+      <dateIssued>Shōwa 4 [1929]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="03" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1929</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">東京</placeTerm>
+      </place>
+      <agent>
+        <namePart>白揚社</namePart>
+      </agent>
+      <dateIssued>昭和 4 [1929]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">rus</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>2 v. (2, 246 p.) ; 20 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility" altRepGroup="01" script="Latn">Rēnin cho ; Kawauchi Tadahiko yaku.</note>
+    <note type="statement of responsibility" altRepGroup="01" script="CJK">レ－ニン著 ; 川内唯彦譯.</note>
+    <note>Collection of articles translated from "Roshiya Kokuritsu Shuppanjo hakkō Rēnin zenshū, dai 1-kan." Cf. Each caption title page of article.</note>
+    <note>LC copy from Naimushō Keihokyoku censorship collection; inspector's decision: "Annei fumon"; red markings on text and folding of pages by the inspector. DLC</note>
+    <note>LC copy brittle. DLC</note>
+    <note>"MOJ 75-A 896": intended for microfilm.</note>
+    <subject>
+      <geographicCode authority="marcgac">e-ur---</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Communism</topic>
+      <geographic>Soviet Union</geographic>
+    </subject>
+    <classification authority="lcc">HX313 .L42784 1929</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Works. Selections. Japanese. 1937</title>
+        <partNumber>1</partNumber>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Lenin, Vladimir Ilʹich,</namePart>
+        <namePart type="date">1870-1924</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">00714070</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">001207</recordCreationDate>
+      <recordIdentifier source="DLC">   00714070 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130525T085753.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo altRepGroup="01" script="Latn">
+      <title>[Shiga-ken chikuji kankōbutsu</title>
+      <partName>Hanzai, hikō, kōtsū, sui-shōbō]</partName>
+    </titleInfo>
+    <titleInfo altRepGroup="01" script="CJK">
+      <title>[滋賀県逐次刊行物</title>
+      <partName>犯罪・非行・交通・水消防]</partName>
+    </titleInfo>
+    <name type="corporate" altRepGroup="04" script="Latn">
+      <namePart>Shiga-ken (Japan).</namePart>
+      <namePart>Keisatsu Honbu.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="05" script="Latn">
+      <namePart>Shiga-ken (Japan)</namePart>
+    </name>
+    <name type="corporate" altRepGroup="04" script="CJK">
+      <namePart>滋賀県 (Japan).</namePart>
+      <namePart>警察本部.</namePart>
+    </name>
+    <name type="corporate" altRepGroup="05" script="CJK">
+      <namePart>滋賀県 (Japan)</namePart>
+    </name>
+    <typeOfResource collection="yes">text</typeOfResource>
+    <originInfo altRepGroup="02" script="Latn">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1969</dateIssued>
+      <dateIssued encoding="marc" point="end">1983</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Ōtsu-shi]</placeTerm>
+      </place>
+      <agent>
+        <namePart>Shiga-ken Keisatsu Honbu</namePart>
+      </agent>
+      <agent>
+        <namePart>Shiga-ken, etc.</namePart>
+      </agent>
+      <dateIssued>[1969?-1983?]</dateIssued>
+    </originInfo>
+    <originInfo altRepGroup="02" script="CJK">
+      <place>
+        <placeTerm type="code" authority="marccountry">ja</placeTerm>
+      </place>
+      <dateIssued encoding="marc" point="start">1969</dateIssued>
+      <dateIssued encoding="marc" point="end">1983</dateIssued>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">大津市]</placeTerm>
+      </place>
+      <agent>
+        <namePart>滋賀県警察本部</namePart>
+      </agent>
+      <agent>
+        <namePart>滋賀県, etc.</namePart>
+      </agent>
+      <dateIssued>[1969?-1983?]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">jpn</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>6 titles in 46 v. : ill., maps ; 21-26 cm.</extent>
+      <note type="arrangement">Arranged by title in alphabetical order.</note>
+    </physicalDescription>
+    <abstract type="Summary">Collection of serial publications relating to adult and juvenile crimes, transportation, fire and flood controll in Shiga-ken.</abstract>
+    <tableOfContents type="Contents">[1-2] Biwako suishitsu chōsa hōkokusho (Shōwa 44--45-nendo) -- [3-6] Shiga-ken suibō keikaku (Shōwa 49--50, 56--57-nendo) -- [7-16] Shiga no hanzai (Shōwa 49--58-nen) -- [17-28] Shiga no kōtsū (Shōwa 46--57-nen) -- [29-35] Shōbō nenpō (Shōwa 46--50-nen; in 7) -- [36-46] Shōnen hikō no aramashi (Shōwa 46--49, 51--54, 56-58-nen).</tableOfContents>
+    <subject authority="lcsh">
+      <topic>Crime</topic>
+      <geographic>Japan</geographic>
+      <geographic>Shiga-ken</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Transportation</topic>
+      <geographic>Japan</geographic>
+      <geographic>Shiga-ken</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Emergency management</topic>
+      <geographic>Japan</geographic>
+      <geographic>Shiga-ken</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <subject authority="lcsh">
+      <topic>Juvenile corrections</topic>
+      <geographic>Japan</geographic>
+      <geographic>Shiga-ken</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <subject altRepGroup="03" script="Latn" authority="lcsh">
+      <geographic>Shiga-ken (Japan)</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <subject altRepGroup="03" script="CJK">
+      <geographic>滋賀県 (Japan)</geographic>
+      <genre>Periodicals</genre>
+    </subject>
+    <classification authority="lcc">CLC Ser DS894.69.S45f nos. 1-46</classification>
+    <identifier type="lccn">00714319</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC-R</recordContentSource>
+      <recordCreationDate encoding="marc">001106</recordCreationDate>
+      <recordIdentifier source="DLC">   00714319 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20070825T082033.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Brave old salt, or, Life on the quarter deck</title>
+      <subTitle>a story of the great rebellion</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Brave old salt</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Life on the quarter deck</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Optic, Oliver,</namePart>
+      <namePart type="date">1822-1897</namePart>
+    </name>
+    <name type="corporate">
+      <namePart>Lee and Shepard,</namePart>
+      <role>
+        <roleTerm type="text">publisher</roleTerm>
+      </role>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="rdacontent">text</genre>
+    <genre authority="rbgenr">Juvenile literature-1894.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">mau</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1894</dateIssued>
+      <copyrightDate encoding="marc">1894</copyrightDate>
+      <issuance>monographic</issuance>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">Boston :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Lee and Shepard, publishers,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>[1894]</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>330 pages, 4 unnumbered pages, 4 unnumbered leaves of plates : illustrations ; 18 cm.</extent>
+    </physicalDescription>
+    <targetAudience authority="marctarget">juvenile</targetAudience>
+    <note type="statement of responsibility">by Oliver Optic, author of The soldier boy, The sailor boy, The young lieutenant, The Yankee middy, Fighting Joe, The Woodville stories, The Riverdale story books, etc., etc.</note>
+    <note>In original publisher's binding: green cloth with title, series title, and portrait and signature of the author stamped in black and gilt.</note>
+    <note>Publisher's advertisements on 4 pages at end.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-us---</geographicCode>
+    </subject>
+    <subject authority="lcshac">
+      <geographic>United States</geographic>
+      <topic>History</topic>
+      <temporal>Civil War, 1861-1865</temporal>
+      <genre>Juvenile fiction</genre>
+    </subject>
+    <classification authority="lcc">PZ7.A22 Br</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Army and navy series</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">01005095</identifier>
+    <recordInfo>
+      <descriptionStandard>rda</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">750205</recordCreationDate>
+      <recordIdentifier source="DLC">   01005095 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20140809T073251.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Maude Adams in l'Aiglon</title>
+      <subTitle>a drama, in five acts, by Edmond Rostand, adapted into English by Louis N. Parker</subTitle>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Maude Adams as l'Aiglon</title>
+    </titleInfo>
+    <titleInfo type="alternative" displayLabel="Half title:">
+      <title>Pictorial L'Aiglon</title>
+    </titleInfo>
+    <name type="personal">
+      <namePart>Frohman, Charles,</namePart>
+      <namePart type="date">1860-1915</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="rbgenr">Souvenir programs-New York (State)-New York.</genre>
+    <genre authority="rbgenr">Souvenir programs-1900.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <agent>
+        <namePart>R. H. Russell</namePart>
+      </agent>
+      <dateIssued>1900</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>[16] p. : chiefly ill. ; 31 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">a pictorial souvenir published with the authorization of Mr. Charles Frohman.</note>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Adams, Maude,</namePart>
+        <namePart type="date">1872-1953</namePart>
+      </name>
+      <topic>Performances</topic>
+    </subject>
+    <subject authority="lcsh">
+      <name type="personal">
+        <namePart>Rostand, Edmond,</namePart>
+        <namePart type="date">1868-1918</namePart>
+      </name>
+      <titleInfo>
+        <title>Aiglon</title>
+      </titleInfo>
+      <topic>Performances</topic>
+    </subject>
+    <classification authority="lcc">PN2287.A4 M3</classification>
+    <relatedItem>
+      <titleInfo>
+        <title>Aiglon</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Rostand, Edmond,</namePart>
+        <namePart type="date">1868-1918</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="host" displayLabel="Another copy in:">
+      <titleInfo>
+        <title>Stage and its stars past and present : extra illustrated materials</title>
+      </titleInfo>
+      <identifier type="local">(DLC)    2012658442</identifier>
+      <part>
+        <text>folder 2</text>
+      </part>
+    </relatedItem>
+    <relatedItem type="host" displayLabel="Another copy in:">
+      <titleInfo>
+        <title>Souvenir programs from the Theater Playbills and Programs collection</title>
+      </titleInfo>
+      <identifier type="local">(DLC)    2012498535</identifier>
+      <part>
+        <text>Box 1, folder 2</text>
+      </part>
+    </relatedItem>
+    <identifier type="lccn">01029216</identifier>
+    <recordInfo>
+      <descriptionStandard>aacr</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">850702</recordCreationDate>
+      <recordIdentifier source="DLC">   01029216 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130313T105024.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Narrative of the voyage to the upper Mississippi</title>
+    </titleInfo>
+    <titleInfo type="uniform" nameTitleGroup="1">
+      <title>Description de la Louisiane. Selections English</title>
+    </titleInfo>
+    <name type="personal" usage="primary" nameTitleGroup="1">
+      <namePart>Hennepin, Louis,</namePart>
+      <namePart type="date">active 17th century</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">nyu</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">New York</placeTerm>
+      </place>
+      <dateIssued>1852</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <language objectPart="translation">
+      <languageTerm authority="iso639-2b" type="code">fre</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form authority="marccategory">electronic resource</form>
+      <form authority="marcsmd">remote</form>
+      <extent>p. [107]-145 23 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">by Father Louis Hennepin. From his "Description de la Louisiane," printed at Paris, in 1683.</note>
+    <note type="additional physical form">Also available in digital form on the Library of Congress Web site.</note>
+    <subject>
+      <geographicCode authority="marcgac">n-usm--</geographicCode>
+    </subject>
+    <subject authority="lcsh">
+      <geographic>Mississippi River</geographic>
+      <topic>Discovery and exploration</topic>
+      <genre>Early works to 1800</genre>
+    </subject>
+    <classification authority="lcc">F352 .S54</classification>
+    <location>
+      <url displayLabel="electronic resource" usage="primary display">http://hdl.loc.gov/loc.rbc/rbfr.0010_0199</url>
+    </location>
+    <relatedItem type="host">
+      <titleInfo>
+        <title>Historical collections of Louisiana</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>New York, Wiley and Putnam [etc.], 1846-53</publisher>
+      </originInfo>
+      <identifier type="local">(DLC)   02002986</identifier>
+      <part>
+        <text>v. 4, p. [107]-145</text>
+      </part>
+      <name>
+        <namePart>French, B. F. (Benjamin Franklin), 1799-1877, ed.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="host">
+      <titleInfo>
+        <title>Discovery and exploration of the Mississippi Valley</title>
+      </titleInfo>
+      <originInfo>
+        <publisher>New York, Redfield, 1852</publisher>
+      </originInfo>
+      <identifier type="local">(DLC)   01010219</identifier>
+      <part>
+        <text>p. [107]-145</text>
+      </part>
+      <name>
+        <namePart>Shea, John Gilmary, 1824-1892</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">02006188</identifier>
+    <identifier type="lccn" invalid="yes">02006189</identifier>
+    <identifier type="hdl">hdl:loc.rbc/rbfr.0010_0199</identifier>
+    <recordInfo>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">821206</recordCreationDate>
+      <recordIdentifier source="DLC">   02006188 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130503T081829.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Missa Gothica seù Mozarabica</title>
+      <subTitle>et Officium itidèm Gothicum, diligentèr ac dilucidè explanata ad usum percelebris Mozárabum Sacelli Toleti á munificentissimo Cardinali Ximenio erecti</subTitle>
+    </titleInfo>
+    <name type="corporate">
+      <namePart>Catholic Church.</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Lorenzana, Francisco Antonio,</namePart>
+      <namePart type="date">1722-1804</namePart>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">mx</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Angelopoli [i.e. Puebla, Mexico]</placeTerm>
+      </place>
+      <agent>
+        <namePart>Typis Seminarii Palafoxiani</namePart>
+      </agent>
+      <dateIssued>1770</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">lat</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>[8], 137, 198 p. music, 3 plates. 30 cm.</extent>
+    </physicalDescription>
+    <note>"Explanationes ... quae in hoc tomo continentur, elaboratae ... fuerunt ab illmo. D. D. Francisco Antonio Lorenzana ... cui etiam suam operam adjunxit ... Franciscus Fabian et Fuero."</note>
+    <note>Mass (incl. rubrics) with proper of St. James the Greater, followed by Lorenzano's commentary; and major selections (Horae minores and Commune Sanctorum) from the Mozarabic breviary.</note>
+    <note>Plates engraved in Puebla by J. Nava.</note>
+    <note>Music limited to sample (p. 69-72, 2d group) in neumic and plainsong notation.</note>
+    <classification authority="lcc">BX1995.M7 A1 1770</classification>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Liturgy and ritual. Mass, St. James, Apostle (Mozarabic). 1770</title>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>Catholic Church.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem type="constituent">
+      <titleInfo>
+        <title>Liturgy and ritual. Breviary (Mozarabic). Selections. 1770</title>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>Catholic Church.</namePart>
+      </name>
+    </relatedItem>
+    <relatedItem>
+      <titleInfo>
+        <title>Liturgy and ritual. Mozarabic rite</title>
+      </titleInfo>
+      <name type="corporate">
+        <namePart>Catholic Church.</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">02008698 //r884</identifier>
+    <recordInfo>
+      <recordCreationDate encoding="marc">800826</recordCreationDate>
+      <recordIdentifier source="DLC">   02008698 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">19880623T000000.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Ulrichs von Richental Chronik des Constanzer Concils 1414 bis 1418</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Chronik des Constanzer concils</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Richental, Ulrich von,</namePart>
+      <namePart type="date">approximately 1365-1437?</namePart>
+    </name>
+    <name type="personal">
+      <namePart>Buck, Michael Richard,</namePart>
+      <namePart type="date">1832-1888</namePart>
+      <role>
+        <roleTerm type="text">ed</roleTerm>
+      </role>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">gw</placeTerm>
+      </place>
+      <issuance>monographic</issuance>
+      <place>
+        <placeTerm type="text">Tübingen</placeTerm>
+      </place>
+      <agent>
+        <namePart>Litterarischer Verein in Stuttgart</namePart>
+      </agent>
+      <dateIssued>1882</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">ger</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <extent>255 p. 23 cm.</extent>
+    </physicalDescription>
+    <note type="statement of responsibility">hrsg. von Michael Richard Buck.</note>
+    <subject authority="lcsh">
+      <name type="conference">
+        <namePart>Council of Constance (1414-1418 : Konstanz, Germany)</namePart>
+      </name>
+    </subject>
+    <classification authority="lcc">BX830.1414</classification>
+    <classification authority="lcc">PT1101 .L5 vol. 158</classification>
+    <relatedItem type="series">
+      <titleInfo>
+        <title>Bibliothek des Litterarischen Vereins in Stuttgart. [Bd.] 158</title>
+      </titleInfo>
+    </relatedItem>
+    <identifier type="lccn">02009434</identifier>
+    <identifier type="oclc">4791754</identifier>
+    <recordInfo>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">790328</recordCreationDate>
+      <recordIdentifier source="DLC">   02009434 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20130720T073243.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+    </recordInfo>
+  </mods>
+  <mods version="3.8">
+    <titleInfo>
+      <title>Peter Parley's common school history, illustrated by engravings</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Common school history</title>
+    </titleInfo>
+    <titleInfo type="alternative">
+      <title>Parley's common school history, universal</title>
+    </titleInfo>
+    <name type="personal" usage="primary">
+      <namePart>Goodrich, Samuel G. (Samuel Griswold),</namePart>
+      <namePart type="date">1793-1860</namePart>
+      <role>
+        <roleTerm type="text">author</roleTerm>
+      </role>
+    </name>
+    <name type="corporate">
+      <namePart>E.H. Butler &amp; Co.,</namePart>
+      <role>
+        <roleTerm type="text">publisher</roleTerm>
+      </role>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="rdacontent">text</genre>
+    <genre authority="rbgenr">Juvenile literature-1849.</genre>
+    <originInfo>
+      <place>
+        <placeTerm type="code" authority="marccountry">pau</placeTerm>
+      </place>
+      <dateIssued encoding="marc">1849</dateIssued>
+      <issuance>monographic</issuance>
+      <edition>A new edition, revised and brought down to the present time.</edition>
+    </originInfo>
+    <originInfo eventType="publication">
+      <place>
+        <placeTerm type="text">Philadelphia :</placeTerm>
+      </place>
+      <agent>
+        <namePart>Published by E.H. Butler &amp; Co.,</namePart>
+        <role>
+          <roleTerm>publisher</roleTerm>
+        </role>
+      </agent>
+      <dateIssued>1849.</dateIssued>
+    </originInfo>
+    <language>
+      <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+    </language>
+    <physicalDescription>
+      <form authority="marcform">print</form>
+      <form type="media" authority="rdamedia">unmediated</form>
+      <form type="carrier" authority="rdacarrier">volume</form>
+      <extent>309 pages, 11 unnumbered pages : illustrations, maps, portraits ; 19 cm.</extent>
+    </physicalDescription>
+    <targetAudience authority="marctarget">juvenile</targetAudience>
+    <note>Title vignette.</note>
+    <note>An abridged edition of Peter Parley's Universal history on the basis of geography, which was published in two volumes in 1837.</note>
+    <note>Publisher's advertisements on 10 pages at end.</note>
+    <note type="ownership">LC copy stamped on title page: Smithsonian Institution. DLC</note>
+    <subject authority="lcsh">
+      <topic>World history</topic>
+      <genre>Juvenile literature</genre>
+    </subject>
+    <classification authority="lcc">D21 .G648 1849</classification>
+    <relatedItem otherType="Abridgement of (work):">
+      <titleInfo>
+        <title>Peter Parley's Universal history, on the basis of geography</title>
+      </titleInfo>
+      <name type="personal">
+        <namePart>Goodrich, Samuel G. (Samuel Griswold),</namePart>
+        <namePart type="date">1793-1860</namePart>
+      </name>
+    </relatedItem>
+    <identifier type="lccn">03001481</identifier>
+    <recordInfo>
+      <descriptionStandard>rda</descriptionStandard>
+      <recordContentSource authority="marcorg">DLC</recordContentSource>
+      <recordCreationDate encoding="marc">830309</recordCreationDate>
+      <recordIdentifier source="DLC">   03001481 </recordIdentifier>
+      <recordChangeDate encoding="iso8601">20151002T073353.0</recordChangeDate>
+      <recordOrigin>Converted from MARCXML to MODS version 3.8 using MARC21slim2MODS3-8_XSLT1-0.xsl
+				(Revision 1.174 20250328)</recordOrigin>
+      <languageOfCataloging>
+        <languageTerm authority="iso639-2b" type="code">eng</languageTerm>
+      </languageOfCataloging>
+    </recordInfo>
+  </mods>
+</modsCollection>

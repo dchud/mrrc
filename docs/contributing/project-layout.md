@@ -64,8 +64,7 @@ Key modules:
 | `error.rs` | `MarcError` and its error codes |
 | `field_query.rs` | Query DSL for searching fields |
 | `json.rs`, `marcxml.rs` | Serialization formats (MARC-in-JSON, MARCXML) |
-| `dublin_core.rs`, `mods.rs` | Metadata crosswalk formats |
-| `bibframe/` | BIBFRAME RDF conversion |
+| `dublin_core.rs`, `mods/` | Metadata crosswalk formats |
 | `boundary_scanner.rs` | Fast record boundary detection |
 | `rayon_parser_pool.rs` | Parallel parsing with Rayon |
 | `producer_consumer_pipeline.rs` | Threaded producer-consumer reader |
@@ -76,7 +75,7 @@ independent of Python.
 ### `src-python/` — PyO3 Bindings
 
 The `mrrc-python` crate. Depends on the core `mrrc` crate (via
-`mrrc = { path = "..", features = ["bibframe"] }` in its `Cargo.toml`) and
+`mrrc = { path = ".." }` in its `Cargo.toml`) and
 on PyO3 for the Python ↔ Rust bridge.
 
 This crate:
@@ -101,7 +100,6 @@ Key modules:
 | `writers.rs` | `MARCWriter` Python wrapper |
 | `query.rs` | Query DSL Python interface |
 | `formats.rs` | Format conversion function exports |
-| `bibframe.rs` | BIBFRAME Python wrappers |
 
 ### `mrrc/` — Python Package
 
@@ -122,10 +120,10 @@ pure Python code lives here alongside the compiled extension.
 
 ```
 tests/
-├── *.rs              # Rust integration tests (bibframe, mods, field query, etc.)
+├── *.rs              # Rust integration tests (mods, dublin core, field query, etc.)
 ├── common/           # Shared Rust test utilities
 ├── doc_examples/     # Rust code shown on the documentation site
-├── data/             # MARC test fixtures (.mrc files, BIBFRAME baselines, MODS samples)
+├── data/             # MARC test fixtures (.mrc files, MODS and Dublin Core samples)
 │   └── fixtures/     # Benchmark fixtures (1k, 5k, 10k, realistic, MARC-8, large records)
 └── python/           # Python tests (pytest)
 ```

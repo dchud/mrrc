@@ -365,24 +365,21 @@ def main():
     print("RECOMMENDATIONS")
     print("=" * 70)
     print("""
-CHOOSE YOUR FORMAT BASED ON YOUR USE CASE:
+    CHOOSE YOUR FORMAT BASED ON YOUR USE CASE:
 
-1. Archival/Storage:
-   → ISO 2709 binary (most compact, original format)
+    1. Archival/Storage:
+       → ISO 2709 binary (most compact, original format)
 
-2. Web APIs / JSON Services:
-   → MARC-in-JSON (record.as_json(), JSONWriter)
+    2. Web APIs / JSON Services:
+       → MARC-in-JSON (record.as_json(), JSONWriter)
 
-3. XML Processing / XSLT:
-   → MARCXML (standard, tool support)
+    3. XML Processing / XSLT:
+       → MARCXML (standard, tool support)
 
-4. Linked Data / RDF:
-   → BIBFRAME (mrrc.marc_to_bibframe)
-
-MIGRATION FROM PYMARC:
-pymarc's record.as_json(), record.as_dict(), record.as_marc(),
-JSONReader, and JSONWriter work the same way in mrrc. record.to_xml()
-is an mrrc method.
+    MIGRATION FROM PYMARC:
+    pymarc's record.as_json(), record.as_dict(), record.as_marc(),
+    JSONReader, and JSONWriter work the same way in mrrc. record.to_xml()
+    is an mrrc method.
     """)
     print()
 

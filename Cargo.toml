@@ -60,7 +60,7 @@ constructible_struct_adds_field = "allow"
 function_parameter_count_changed = "allow"
 # Error-API hardening: MarcError (enum + variants) and the grower
 # policy/diagnostic enums (PipelineError, RecoveryMode, ValidationLevel,
-# EncodingAnalysis, RdfFormat, IndicatorValidation) are #[non_exhaustive]
+# EncodingAnalysis, IndicatorValidation) are #[non_exhaustive]
 # so future variant and field additions stop being breaking changes. The
 # marking itself is the one-time break these allows cover; downstream
 # construction of MarcError goes through the public constructors and
@@ -72,12 +72,6 @@ enum_variant_marked_non_exhaustive = "allow"
 # from the public API, leaving the skeleton's clamped-buffer walk as the
 # single entry point. Intentional pre-1.0 removal.
 function_missing = "allow"
-
-[features]
-default = ["bibframe"]
-# BIBFRAME linked-data conversion (the `bibframe` module). On by default;
-# build with --no-default-features to drop the oxrdf/oxrdfio dependency tree.
-bibframe = ["dep:oxrdf", "dep:oxrdfio"]
 
 [dependencies]
 # Core parsing and data handling
@@ -103,10 +97,6 @@ smallvec = { workspace = true }
 # Parallelism
 rayon = "1.7"
 crossbeam-channel = "0.5"
-
-# RDF serialization for BIBFRAME support (the `bibframe` feature)
-oxrdfio = { version = "0.2", optional = true }
-oxrdf = { version = "0.3", optional = true }
 
 [dev-dependencies]
 proptest = "1.0"
@@ -143,50 +133,6 @@ type_complexity = "allow"
 [lints]
 workspace = true
 
-# Targets that exercise the BIBFRAME module are skipped when the
-# `bibframe` feature is off (e.g. the --no-default-features check).
-[[example]]
-name = "marc_to_bibframe"
-required-features = ["bibframe"]
-
-[[example]]
-name = "bibframe_to_marc"
-required-features = ["bibframe"]
-
-[[example]]
-name = "bibframe_batch"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_unit_tests"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_integration_tests"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_validation_tests"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_roundtrip_tests"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_baseline_comparison"
-required-features = ["bibframe"]
-
-[[test]]
-name = "bibframe_authority_linking"
-required-features = ["bibframe"]
-
-# The Rust code shown on the documentation site (tests/doc_examples/), some
-# of which converts to BIBFRAME.
-[[test]]
-name = "doc_examples"
-required-features = ["bibframe"]
-
 [[bench]]
 name = "marc_benchmarks"
 harness = false
@@ -202,7 +148,6 @@ harness = false
 [[bench]]
 name = "format_benchmarks"
 harness = false
-required-features = ["bibframe"]
 
 [[bench]]
 name = "memory_profile"

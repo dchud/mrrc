@@ -593,41 +593,6 @@ from mrrc import (
 )
 ```
 
-## BIBFRAME Conversion
-
-Convert MARC to BIBFRAME 2.0 RDF, and BIBFRAME back to MARC.
-
-```python
-from mrrc import marc_to_bibframe, bibframe_to_marc, BibframeConfig
-
-# Basic conversion
-config = BibframeConfig()
-graph = marc_to_bibframe(record, config)
-
-# With custom base URI
-config.set_base_uri("http://library.example.org/")
-graph = marc_to_bibframe(record, config)
-
-# Serialize to different formats
-turtle = graph.serialize("turtle")
-rdfxml = graph.serialize("rdf-xml")
-jsonld = graph.serialize("jsonld")
-ntriples = graph.serialize("ntriples")
-
-# Convert a BIBFRAME graph back to a Record
-marc_record = bibframe_to_marc(graph)
-```
-
-### BibframeConfig
-
-::: mrrc.BibframeConfig
-
-### RdfGraph
-
-The RDF graph produced by [`marc_to_bibframe`](#bibframe-conversion). Use `len(graph)` for the triple count and `serialize(format)` to emit RDF in `"turtle"`, `"rdf-xml"`, `"jsonld"`, or `"ntriples"`.
-
-::: mrrc.RdfGraph
-
 ## Parallel Processing
 
 Lower-level utilities for splitting and parsing large MARC files across threads.

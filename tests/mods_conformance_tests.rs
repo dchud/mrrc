@@ -57,8 +57,9 @@ fn test_conformance_simple_monograph() {
     assert_subfield(&record, "260", 'c', "2020");
 
     // Physical description → 300
+    // `dimensions` is not a MODS element; the stylesheet ignores it.
     assert_subfield(&record, "300", 'a', "xv, 450 pages");
-    assert_subfield(&record, "300", 'c', "24 cm");
+    assert_eq!(record.get_fields("300").next().unwrap().subfields.len(), 1);
 
     // Abstract → 520
     assert_subfield(
@@ -215,8 +216,9 @@ fn test_conformance_with_related_items() {
     assert_subfield(&record, "260", 'c', "2022");
 
     // Physical description
+    // `dimensions` is not a MODS element; the stylesheet ignores it.
     assert_subfield(&record, "300", 'a', "xii, 380 pages");
-    assert_subfield(&record, "300", 'c', "25 cm");
+    assert_eq!(record.get_fields("300").next().unwrap().subfields.len(), 1);
 
     // ISBN
     assert_subfield(&record, "020", 'a', "9783030597849");

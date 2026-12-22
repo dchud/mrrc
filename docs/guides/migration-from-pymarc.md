@@ -416,9 +416,8 @@ mrrc adds conversion to and from other formats (`record.to_xml()`,
 `record.to_mods()`, `mrrc.read()`, `mrrc.write()`; see
 [Format Support](../reference/formats.md) and
 [Format Selection](format-selection.md)), the [Query DSL](query-dsl.md),
-[BIBFRAME conversion](bibframe-conversion.md), the record-type checks
-above, and the `recovery_mode` reader option described under
-[Error Handling](#error-handling).
+the record-type checks above, and the `recovery_mode` reader option
+described under [Error Handling](#error-handling).
 
 ## Migration Checklist
 

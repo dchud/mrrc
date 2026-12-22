@@ -88,8 +88,8 @@ cargo flamegraph --bench parallel_benchmarks -o flamegraphs/parallel_4x.svg \
 
 ### Format conversion paths
 
-`format_benchmarks` covers MARC-in-JSON, MARCXML, MODS, Dublin Core, and
-BIBFRAME serialization, MARC-in-JSON and MODS parsing, and the
+`format_benchmarks` covers MARC-in-JSON, MARCXML, MODS, and Dublin Core
+serialization, MARC-in-JSON and MODS parsing, and the
 single-thread parser-pool path:
 
 ```bash

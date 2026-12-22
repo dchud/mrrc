@@ -13,9 +13,6 @@ What's your primary goal?
 ├─ Build a REST API?
 │  └─ MARC-in-JSON - Human-readable, read and written by pymarc and others
 │
-├─ Linked data / semantic web?
-│  └─ BIBFRAME - RDF graph model for modern linked data
-│
 ├─ Metadata crosswalks?
 │  ├─ Simple metadata? → Dublin Core (15-element standard)
 │  ├─ Detailed bibliographic? → MODS (bidirectional read/write)
@@ -34,7 +31,6 @@ What's your primary goal?
 | **XML** | Slow | Very Large | Universal | MARCXML systems |
 | **Dublin Core** | Fast | Medium | Universal | Simple metadata exchange |
 | **MODS** | Medium | Large | Good | Detailed metadata crosswalks |
-| **BIBFRAME** | Medium | Large | Growing | Linked data, RDF applications |
 
 > **Dublin Core** is a write-only (export) format: MRRC emits it but does not
 > parse it back into MARC, because it is a lossy projection of a record. See its
@@ -131,7 +127,10 @@ See the [BIBFRAME Conversion Guide](bibframe-conversion.md) for details.
 
 **Write-only:** MRRC exports Dublin Core but does not read it. The 15-element
 crosswalk is lossy, so to import harvested Dublin Core into MARC, write a
-best-effort reader for your source records.
+best-effort reader for your source records. The mapping follows the Library of
+Congress MARC to Dublin Core stylesheet and crosswalk; see
+[Format Support](../reference/formats.md#dublin-core) for the fields each
+element reads.
 
 ```python
 dc = record.to_dublin_core()  # dict: element name -> list of values
@@ -154,6 +153,11 @@ mods_xml = record.to_mods()
 record = mrrc.mods_to_record(mods_xml)
 ```
 
+The conversion follows the Library of Congress MARC 21 to MODS 3.8 mapping. A
+round trip through MODS keeps the mapped fields but not field order, most
+indicators, or fields the mapping does not cover;
+[Format Support](../reference/formats.md#mods) gives the details.
+
 ## Use Case Recommendations
 
 ### Library System Integration
@@ -172,15 +176,11 @@ Traditional library systems universally support ISO 2709. Use it for:
 For APIs serving web or mobile clients, MARC-in-JSON gives readable records
 that clients can send back to be converted to MARC without loss.
 
-### Linked Data / Semantic Web
+### Linked Data / BIBFRAME
 
-**Recommended:** BIBFRAME
-
-BIBFRAME enables integration with:
-- SPARQL endpoints
-- Triple stores
-- Linked data ecosystems
-- Library of Congress initiatives
+mrrc does not convert to BIBFRAME. Run the Library of Congress converter
+[marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2) on mrrc's MARCXML
+output.
 
 ### Metadata Crosswalks
 
@@ -198,6 +198,5 @@ BIBFRAME enables integration with:
 
 ## Next Steps
 
-- [BIBFRAME Conversion Guide](bibframe-conversion.md) - BIBFRAME conversion details
 - [Format Conversion Tutorial](../tutorials/python/format-conversion.md) - Python format conversion examples
 - [Working with Large Files](working-with-large-files.md) - Large file handling

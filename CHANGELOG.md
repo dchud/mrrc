@@ -116,11 +116,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
-- BIBFRAME conversion identifies an agent or subject by the URI its `$0`, `$1`, or `$w` names,
-  chosen as the Library of Congress converter chooses it (LC names become `rwo/agents` URIs for
-  agents; FAST and GND numbers become URIs), instead of a blank node; `bibframe_to_marc` writes it
-  back. The `link_authorities` setting (Python `set_authority_linking`), which did nothing,
-  controls this and is on by default.
 
 ### Removed
 
@@ -135,9 +130,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CSV export (Rust `mrrc::csv`; Python `record_to_csv`, `records_to_csv`, and
   `records_to_csv_filtered`). Its one row per subfield follows no published format and drops
   the leader.
-- `BibframeConfig`'s `output_format`, `include_source`, `strict`, and `fail_fast` (Python
-  `set_output_format`, `set_strict`, `set_fail_fast`, and their properties), which the conversion
-  never read. Pass the output format to `RdfGraph.serialize()`.
+- BIBFRAME conversion: the Rust `bibframe` module and its Cargo feature, and Python's
+  `marc_to_bibframe`, `bibframe_to_marc`, `BibframeConfig`, and `RdfGraph`. To produce BIBFRAME,
+  run the Library of Congress converter [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2)
+  on mrrc's MARCXML output.
 
 ### Fixed
 
@@ -243,6 +239,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Converting a record to MODS and back keeps a 100, 110, or 111 main entry; it came back as a
   700. MODS output marks the main entry `usage="primary"` and includes 111 and 711 names, and
   the MODS reader makes the first `usage="primary"` name, else the first creator, the 1XX.
+- MODS output follows the Library of Congress MARC 21 to MODS 3.8 mapping and stylesheet; it
+  dropped most mapped fields, such as 240, 245 `$n $p $c`, 600, 650 `$x`, 655, and 880. The MODS
+  reader is the writer's inverse and restores the indicators MODS carries; the formats reference
+  lists what a round trip loses.
+- Dublin Core output follows the Library of Congress `MARC21slim2OAIDC.xsl` stylesheet and adds
+  the fields LC's MARC to Dublin Core crosswalk maps; it read 17 fields, most for `$a` only. 7XX
+  names are creators, ISBNs are `URN:ISBN:` identifiers, and 001 and 300 are not mapped. Python
+  stubs type the element dict as `dict[str, list[str]]`, not `str`.
+- Python `record_to_dublin_core()` and `Record.to_dublin_core()` return their keys in one fixed
+  order, the stylesheet's, then contributor and source; the order changed from run to run. Dublin
+  Core XML and Rust `DublinCoreRecord::elements()` use the same order.
 
 ### Performance
 
@@ -289,15 +296,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `rayon_poc` example, which did not use mrrc, is removed.
 - The pymarc migration guide describes how pymarc reads whitespace between records, short
   trailing bytes, and record lengths such as `+0150`.
-- The Python docstrings of `RdfGraph.serialize()`, `RdfGraph.parse()`, and `bibframe_to_marc()`
-  name the errors they raise: `ValueError` for an unknown format name and `InvalidField` for
-  malformed RDF or a node that is not valid RDF; `bibframe_to_marc()` raises none.
-
-### Security
-
-- The BIBFRAME output path no longer contains quick-xml 0.37.5: oxrdfio 0.2.8 and oxrdfxml 0.2.6
-  use quick-xml 0.42, so the RUSTSEC-2026-0194/0195 DoS advisories no longer apply to a default
-  build or to the Python wheels.
 
 ### Dependencies
 
@@ -319,8 +317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump mkdocstrings from 1.0.4 to 1.0.8
 - Bump mypy from 2.3.0 to 2.4.1
 - Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
-- Bump oxrdf from 0.3.3 to 0.3.6
-- Bump oxrdfio from 0.2.5 to 0.2.8
+- Remove oxrdf and oxrdfio, used only by BIBFRAME conversion
 - Bump proptest from 1.11.0 to 1.12.0
 - Bump pymarc from 5.4.0 to 5.4.1
 - Bump pymdown-extensions from 11.0.1 to 12.3

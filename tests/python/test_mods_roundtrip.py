@@ -43,22 +43,54 @@ def _name_fields(record):
 
 
 @pytest.mark.parametrize(
-    ("tag", "ind1", "subfields"),
+    ("tag", "ind1", "subfields", "expected"),
     [
-        ("100", "1", [("a", "Smith, Jane,"), ("d", "1950-")]),
-        ("100", "1", [("a", "Smith, Jane,"), ("e", "author.")]),
-        ("110", "2", [("a", "Library of Congress.")]),
-        ("110", "2", [("a", "Library of Congress."), ("e", "issuing body.")]),
-        ("111", "2", [("a", "Symposium on Rust"), ("d", "2024")]),
-        ("111", "2", [("a", "Symposium on Rust"), ("j", "author.")]),
+        (
+            "100",
+            "1",
+            [("a", "Smith, Jane,"), ("d", "1950-")],
+            [("a", "Smith, Jane,"), ("d", "1950-")],
+        ),
+        # A role term drops its trailing punctuation.
+        (
+            "100",
+            "1",
+            [("a", "Smith, Jane,"), ("e", "author.")],
+            [("a", "Smith, Jane,"), ("e", "author")],
+        ),
+        (
+            "110",
+            "2",
+            [("a", "Library of Congress.")],
+            [("a", "Library of Congress.")],
+        ),
+        (
+            "110",
+            "2",
+            [("a", "Library of Congress."), ("e", "issuing body.")],
+            [("a", "Library of Congress."), ("e", "issuing body")],
+        ),
+        # A meeting name is one namePart, so its subfields join in `$a`.
+        (
+            "111",
+            "2",
+            [("a", "Symposium on Rust"), ("d", "2024")],
+            [("a", "Symposium on Rust 2024")],
+        ),
+        (
+            "111",
+            "2",
+            [("a", "Symposium on Rust"), ("j", "author.")],
+            [("a", "Symposium on Rust"), ("j", "author")],
+        ),
     ],
 )
-def test_main_entry_round_trips_to_same_tag(tag, ind1, subfields):
+def test_main_entry_round_trips_to_same_tag(tag, ind1, subfields, expected):
     record = _record(_name_field(tag, ind1, subfields))
     xml = mrrc.record_to_mods(record)
     assert xml.count('usage="primary"') == 1
     restored = mrrc.mods_to_record(xml)
-    assert _name_fields(restored) == [(tag, subfields)]
+    assert _name_fields(restored) == [(tag, expected)]
 
 
 def test_record_to_mods_and_to_mods_agree():
@@ -93,4 +125,5 @@ def test_usage_primary_name_becomes_main_entry():
       </name>
     </mods>"""
     restored = mrrc.mods_to_record(xml)
-    assert [f.tag for f in restored.get_fields()] == ["700", "111"]
+    # The reader writes fields in tag order.
+    assert [f.tag for f in restored.get_fields()] == ["111", "700"]

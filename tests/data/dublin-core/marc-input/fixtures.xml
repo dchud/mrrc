@@ -1,0 +1,999 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<marc:collection xmlns:marc="http://www.loc.gov/MARC21/slim">
+  <marc:record>
+    <marc:leader>00979nam a2200289 i 4500</marc:leader>
+    <marc:controlfield tag="001">shape0003</marc:controlfield>
+    <marc:controlfield tag="008">200101t20202019dcu     o    f000 0 eng d</marc:controlfield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="a">978-0-306-40615-7 (hardcover)</marc:subfield>
+      <marc:subfield code="q">print</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="022" ind1="0" ind2=" ">
+      <marc:subfield code="a">0378-5955</marc:subfield>
+      <marc:subfield code="l">0378-5955</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="086" ind1="0" ind2=" ">
+      <marc:subfield code="a">Y 4.G 74/7:R 31</marc:subfield>
+      <marc:subfield code="z">Y 4.G 74/7:R 30</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="110" ind1="1" ind2=" ">
+      <marc:subfield code="a">United States.</marc:subfield>
+      <marc:subfield code="b">Congress.</marc:subfield>
+      <marc:subfield code="b">Senate.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="222" ind1=" " ind2="0">
+      <marc:subfield code="a">Journal of things</marc:subfield>
+      <marc:subfield code="b">(Print)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="240" ind1="1" ind2="0">
+      <marc:subfield code="a">Works.</marc:subfield>
+      <marc:subfield code="k">Selections.</marc:subfield>
+      <marc:subfield code="l">English</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Collected things :</marc:subfield>
+      <marc:subfield code="b">a reader /</marc:subfield>
+      <marc:subfield code="c">edited by A. Editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="4">
+      <marc:subfield code="c">©2019</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="1">
+      <marc:subfield code="a">Washington :</marc:subfield>
+      <marc:subfield code="b">U.S. Government Publishing Office,</marc:subfield>
+      <marc:subfield code="c">[2020]</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">xii, 300 pages :</marc:subfield>
+      <marc:subfield code="b">illustrations ;</marc:subfield>
+      <marc:subfield code="c">24 cm</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="490" ind1="1" ind2=" ">
+      <marc:subfield code="a">Things series ;</marc:subfield>
+      <marc:subfield code="v">12</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Includes index.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="504" ind1=" " ind2=" ">
+      <marc:subfield code="a">Includes bibliographical references.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="509" ind1=" " ind2=" ">
+      <marc:subfield code="a">A 5XX tag outside pymarc's notes list.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="590" ind1=" " ind2=" ">
+      <marc:subfield code="a">Local note.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Things</marc:subfield>
+      <marc:subfield code="v">Periodicals.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Editor, A.,</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="740" ind1="0" ind2="2">
+      <marc:subfield code="a">Other things.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">Things series ;</marc:subfield>
+      <marc:subfield code="v">12.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="852" ind1=" " ind2=" ">
+      <marc:subfield code="b">Main</marc:subfield>
+      <marc:subfield code="h">QA76</marc:subfield>
+      <marc:subfield code="i">.T45</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00336nam a2200133   4500</marc:leader>
+    <marc:controlfield tag="008">200101s2020    xxu||||||||||||||||eng||</marc:controlfield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Author, Test 3</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Test Book Number 3</marc:subfield>
+      <marc:subfield code="c">Test Author</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="260" ind1=" " ind2="1">
+      <marc:subfield code="a">Test City : Test Publishers, 2003</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">103 pages</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Fiction</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Literature</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="652" ind1=" " ind2="0">
+      <marc:subfield code="a">Novels</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="653" ind1=" " ind2="0">
+      <marc:subfield code="a">Contemporary</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00136nam a2200061   4500</marc:leader>
+    <marc:controlfield tag="008">200101n  azznnaabn          |a aaa      </marc:controlfield>
+    <marc:datafield tag="150" ind1=" " ind2=" ">
+      <marc:subfield code="a">Test Term 0</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="450" ind1=" " ind2=" ">
+      <marc:subfield code="a">Variant Term</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>10080    a2201897   4500</marc:leader>
+    <marc:controlfield tag="001">ocm47815361</marc:controlfield>
+    <marc:controlfield tag="003">OCoLC</marc:controlfield>
+    <marc:controlfield tag="005">20260101120000.0</marc:controlfield>
+    <marc:controlfield tag="008">836458s1986    nyu           000 0 eng d</marc:controlfield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="a">97801354802</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Economic, U.,</marc:subfield>
+      <marc:subfield code="d">1969-</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Literature research society social social :</marc:subfield>
+      <marc:subfield code="b">Analysis economic readings /</marc:subfield>
+      <marc:subfield code="c">by Method nature.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="1">
+      <marc:subfield code="a">Language :</marc:subfield>
+      <marc:subfield code="b">Development edition,</marc:subfield>
+      <marc:subfield code="c">2016.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">774 pages :</marc:subfield>
+      <marc:subfield code="b">illustrations ;</marc:subfield>
+      <marc:subfield code="c">24 cm</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="336" ind1=" " ind2=" ">
+      <marc:subfield code="a">text</marc:subfield>
+      <marc:subfield code="b">txt</marc:subfield>
+      <marc:subfield code="2">rdacontent</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="337" ind1=" " ind2=" ">
+      <marc:subfield code="a">unmediated</marc:subfield>
+      <marc:subfield code="b">n</marc:subfield>
+      <marc:subfield code="2">rdamedia</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="338" ind1=" " ind2=" ">
+      <marc:subfield code="a">volume</marc:subfield>
+      <marc:subfield code="b">nc</marc:subfield>
+      <marc:subfield code="2">rdacarrier</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="505" ind1="0" ind2=" ">
+      <marc:subfield code="a">Research research literature critical collection -- Perspectives century readings research method -- Perspectives culture modern -- Language social culture -- Structure edition nature world revised -- Practice structure structure science -- Analysis science revised language -- Perspectives collection essays readings.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="520" ind1=" " ind2=" ">
+      <marc:subfield code="a">History development literature society essays literature society practice social collection system method language essays essays practice nature culture introduction edition system edition critical documents nature development method theory research collection documents revised sources literature history world introduction culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Critical system social revised nature edition theory century study human critical nature human politics.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Language nature revised society method documents development system practice practice modern revised human structure language history.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Social essays essays revised economic system development analysis practice.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="505" ind1="0" ind2=" ">
+      <marc:subfield code="a">Nature structure century -- Century essays society century -- Edition method analysis research system politics -- System language politics practice sources -- Politics collection theory politics introduction theory -- Development language politics social method documents -- Research study readings method nature -- Social revised practice -- Structure modern culture introduction analysis development.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Development history human world sources research theory world world history edition science.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Documents development research system social culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">System readings nature economic science theory introduction society revised perspectives language science sources modern history.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Research modern literature nature world introduction readings world history system nature perspectives introduction world.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Critical society revised structure revised readings modern society.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Research language structure essays study revised theory literature structure world history sources theory development.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Language edition history theory method perspectives history readings modern essays collection world history politics analysis century.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Revised revised research development human practice sources structure edition.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Culture introduction research analysis essays social revised economic.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Culture practice economic perspectives theory research method society practice culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Perspectives social century perspectives world analysis.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Literature method world study literature collection development critical structure social science nature method language essays collection.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Nature research world literature nature critical edition edition system critical.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Method research perspectives structure edition human.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">World literature readings edition politics readings nature critical edition literature culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Documents analysis readings revised economic nature theory history readings history social study documents introduction edition practice.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Collection science modern method politics introduction perspectives practice readings system collection human introduction.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Culture economic world critical introduction edition century perspectives perspectives history theory modern.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Development human readings economic social edition study revised structure human collection analysis modern language introduction study.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Kenya</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Documents world essays</marc:subfield>
+      <marc:subfield code="x">Modern</marc:subfield>
+      <marc:subfield code="z">Germany</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">System</marc:subfield>
+      <marc:subfield code="x">Readings</marc:subfield>
+      <marc:subfield code="z">Peru</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Theory introduction practice</marc:subfield>
+      <marc:subfield code="x">Economic</marc:subfield>
+      <marc:subfield code="z">Japan</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Method development human</marc:subfield>
+      <marc:subfield code="x">Social</marc:subfield>
+      <marc:subfield code="z">India</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">India</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Analysis</marc:subfield>
+      <marc:subfield code="x">Theory.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Perspectives</marc:subfield>
+      <marc:subfield code="x">Politics</marc:subfield>
+      <marc:subfield code="z">Brazil</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Revised, A.</marc:subfield>
+      <marc:subfield code="d">1863-</marc:subfield>
+      <marc:subfield code="x">Culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Method</marc:subfield>
+      <marc:subfield code="x">Theory.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="610" ind1="2" ind2="0">
+      <marc:subfield code="a">Structure perspectives (Firm)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Documents</marc:subfield>
+      <marc:subfield code="x">Practice.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Readings study</marc:subfield>
+      <marc:subfield code="x">Practice</marc:subfield>
+      <marc:subfield code="z">Egypt</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Structure.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="610" ind1="2" ind2="0">
+      <marc:subfield code="a">Development literature (Firm)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">France</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Development.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Human, F.</marc:subfield>
+      <marc:subfield code="d">1913-</marc:subfield>
+      <marc:subfield code="x">Documents.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Structure critical</marc:subfield>
+      <marc:subfield code="x">Perspectives</marc:subfield>
+      <marc:subfield code="z">Italy</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Method, Q.</marc:subfield>
+      <marc:subfield code="d">1932-</marc:subfield>
+      <marc:subfield code="x">Introduction.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Social.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">System literature introduction</marc:subfield>
+      <marc:subfield code="x">Practice</marc:subfield>
+      <marc:subfield code="z">Peru</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Society modern</marc:subfield>
+      <marc:subfield code="x">Critical</marc:subfield>
+      <marc:subfield code="z">Italy</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Human.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Modern</marc:subfield>
+      <marc:subfield code="x">Sources</marc:subfield>
+      <marc:subfield code="z">Japan</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Norway</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Study development practice</marc:subfield>
+      <marc:subfield code="x">Collection</marc:subfield>
+      <marc:subfield code="z">India</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Critical.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Method literature</marc:subfield>
+      <marc:subfield code="x">Structure</marc:subfield>
+      <marc:subfield code="z">Peru</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Perspectives.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Research perspectives essays</marc:subfield>
+      <marc:subfield code="x">Century</marc:subfield>
+      <marc:subfield code="z">Japan</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">History economic</marc:subfield>
+      <marc:subfield code="x">Revised</marc:subfield>
+      <marc:subfield code="z">Italy</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Politics</marc:subfield>
+      <marc:subfield code="x">Theory.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Egypt</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Egypt</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Collection collection</marc:subfield>
+      <marc:subfield code="x">Language</marc:subfield>
+      <marc:subfield code="z">Peru</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Nature.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Study.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="610" ind1="2" ind2="0">
+      <marc:subfield code="a">Literature nature (Firm)</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Essays method</marc:subfield>
+      <marc:subfield code="x">Practice</marc:subfield>
+      <marc:subfield code="z">Germany</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Readings, U.</marc:subfield>
+      <marc:subfield code="d">1847-</marc:subfield>
+      <marc:subfield code="x">Introduction.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Analysis</marc:subfield>
+      <marc:subfield code="x">Collection</marc:subfield>
+      <marc:subfield code="z">Italy</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Research</marc:subfield>
+      <marc:subfield code="x">Research.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Collection world introduction</marc:subfield>
+      <marc:subfield code="x">History</marc:subfield>
+      <marc:subfield code="z">Peru</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Collection essays</marc:subfield>
+      <marc:subfield code="x">Practice</marc:subfield>
+      <marc:subfield code="z">Norway</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Culture, X.</marc:subfield>
+      <marc:subfield code="d">1864-</marc:subfield>
+      <marc:subfield code="x">Revised.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">System critical critical</marc:subfield>
+      <marc:subfield code="x">Politics</marc:subfield>
+      <marc:subfield code="z">Germany</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Practice.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Germany</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="655" ind1=" " ind2="7">
+      <marc:subfield code="a">Sources.</marc:subfield>
+      <marc:subfield code="2">lcgft</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">France</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Sources, I.</marc:subfield>
+      <marc:subfield code="d">1885-</marc:subfield>
+      <marc:subfield code="x">Structure.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="651" ind1=" " ind2="0">
+      <marc:subfield code="a">Egypt</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Nature</marc:subfield>
+      <marc:subfield code="x">Documents.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Introduction method system</marc:subfield>
+      <marc:subfield code="x">Science</marc:subfield>
+      <marc:subfield code="z">Kenya</marc:subfield>
+      <marc:subfield code="v">Congresses.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="600" ind1="1" ind2="0">
+      <marc:subfield code="a">Culture, A.</marc:subfield>
+      <marc:subfield code="d">1898-</marc:subfield>
+      <marc:subfield code="x">Century.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Readings century edition.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Sources, N.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Edition, G.</marc:subfield>
+      <marc:subfield code="d">1930-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-05</marc:subfield>
+      <marc:subfield code="a">System, C.</marc:subfield>
+      <marc:subfield code="d">1985-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Economic, S.</marc:subfield>
+      <marc:subfield code="d">1987-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-02</marc:subfield>
+      <marc:subfield code="a">Science, Z.</marc:subfield>
+      <marc:subfield code="d">1911-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Century study.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Perspectives, E.</marc:subfield>
+      <marc:subfield code="d">1922-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Theory, R.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Study, V.</marc:subfield>
+      <marc:subfield code="d">1932-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="710" ind1="2" ind2=" ">
+      <marc:subfield code="a">Practice nature structure.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Study, F.</marc:subfield>
+      <marc:subfield code="d">1978-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Culture, S.</marc:subfield>
+      <marc:subfield code="d">1965-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="710" ind1="2" ind2=" ">
+      <marc:subfield code="a">Practice method culture.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Collection documents.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-06</marc:subfield>
+      <marc:subfield code="a">History, L.</marc:subfield>
+      <marc:subfield code="d">1931-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Critical, J.</marc:subfield>
+      <marc:subfield code="d">1983-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Literature, K.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">History, I.</marc:subfield>
+      <marc:subfield code="d">1975-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="710" ind1="2" ind2=" ">
+      <marc:subfield code="a">Structure literature human.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Politics, L.</marc:subfield>
+      <marc:subfield code="d">1979-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-01</marc:subfield>
+      <marc:subfield code="a">Nature, O.</marc:subfield>
+      <marc:subfield code="d">1950-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Analysis, G.</marc:subfield>
+      <marc:subfield code="d">1964-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Introduction, P.</marc:subfield>
+      <marc:subfield code="d">1975-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Practice, I.</marc:subfield>
+      <marc:subfield code="d">1937-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Human, A.</marc:subfield>
+      <marc:subfield code="d">1930-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-03</marc:subfield>
+      <marc:subfield code="a">Human, J.</marc:subfield>
+      <marc:subfield code="d">1942-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-04</marc:subfield>
+      <marc:subfield code="a">Edition, Z.</marc:subfield>
+      <marc:subfield code="d">1973-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Critical, J.</marc:subfield>
+      <marc:subfield code="d">1917-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Language, O.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Research, W.</marc:subfield>
+      <marc:subfield code="d">1947-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Study, E.</marc:subfield>
+      <marc:subfield code="d">1903-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Documents, I.</marc:subfield>
+      <marc:subfield code="d">1904-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="710" ind1="2" ind2=" ">
+      <marc:subfield code="a">Perspectives study collection.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Culture, B.</marc:subfield>
+      <marc:subfield code="d">1954-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Sources, F.</marc:subfield>
+      <marc:subfield code="d">1940-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Critical, C.</marc:subfield>
+      <marc:subfield code="d">1990-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Perspectives, Q.</marc:subfield>
+      <marc:subfield code="d">1969-</marc:subfield>
+      <marc:subfield code="e">contributor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Structure, X.</marc:subfield>
+      <marc:subfield code="d">1924-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Readings documents sources research practice.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Theory, D.</marc:subfield>
+      <marc:subfield code="d">1931-</marc:subfield>
+      <marc:subfield code="e">editor.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Politics, G.</marc:subfield>
+      <marc:subfield code="d">1928-</marc:subfield>
+      <marc:subfield code="e">translator.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="730" ind1="0" ind2=" ">
+      <marc:subfield code="a">Modern edition science human.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">Culture language nature perspectives ;</marc:subfield>
+      <marc:subfield code="v">v. 10.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">Politics language ;</marc:subfield>
+      <marc:subfield code="v">v. 161.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">Century system study development ;</marc:subfield>
+      <marc:subfield code="v">v. 13.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="830" ind1=" " ind2="0">
+      <marc:subfield code="a">History history literature modern ;</marc:subfield>
+      <marc:subfield code="v">v. 82.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/712445500</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/262521386</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/157307179</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/520182063</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/69723465</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/532069811</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/721324387</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/518474605</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/229596848</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="856" ind1="4" ind2="0">
+      <marc:subfield code="u">https://example.org/item/842849939</marc:subfield>
+      <marc:subfield code="z">Online version.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-01</marc:subfield>
+      <marc:subfield code="a">Очерки по истории</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-02</marc:subfield>
+      <marc:subfield code="a">Δοκίμια</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-03</marc:subfield>
+      <marc:subfield code="a">Συλλογή έργων</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-04</marc:subfield>
+      <marc:subfield code="a">Δοκίμια</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-05</marc:subfield>
+      <marc:subfield code="a">Собрание сочинений</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">700-06</marc:subfield>
+      <marc:subfield code="a">Δοκίμια</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>01173    a2200253   4500</marc:leader>
+    <marc:controlfield tag="008">876215s1980    nyu           000 0 eng d</marc:controlfield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="a">97801299073</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Essays, M.,</marc:subfield>
+      <marc:subfield code="d">1957-</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Collection analysis nature world readings :</marc:subfield>
+      <marc:subfield code="b">Structure documents language world science introduction century nature /</marc:subfield>
+      <marc:subfield code="c">by Social research.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="250" ind1=" " ind2=" ">
+      <marc:subfield code="a">Third edition.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="1">
+      <marc:subfield code="a">History :</marc:subfield>
+      <marc:subfield code="b">Theory practice,</marc:subfield>
+      <marc:subfield code="c">2012.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">414 pages :</marc:subfield>
+      <marc:subfield code="b">illustrations ;</marc:subfield>
+      <marc:subfield code="c">24 cm</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="336" ind1=" " ind2=" ">
+      <marc:subfield code="a">text</marc:subfield>
+      <marc:subfield code="b">txt</marc:subfield>
+      <marc:subfield code="2">rdacontent</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="337" ind1=" " ind2=" ">
+      <marc:subfield code="a">unmediated</marc:subfield>
+      <marc:subfield code="b">n</marc:subfield>
+      <marc:subfield code="2">rdamedia</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="338" ind1=" " ind2=" ">
+      <marc:subfield code="a">volume</marc:subfield>
+      <marc:subfield code="b">nc</marc:subfield>
+      <marc:subfield code="2">rdacarrier</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Nature essays analysis edition introduction science collection social.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Society readings modern structure documents collection method modern development structure modern documents system nature essays collection.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="520" ind1=" " ind2=" ">
+      <marc:subfield code="a">History study century edition culture practice documents social economic science culture study world science century edition essays theory perspectives method literature structure.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Social</marc:subfield>
+      <marc:subfield code="x">Theory.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Theory</marc:subfield>
+      <marc:subfield code="x">Theory.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Language</marc:subfield>
+      <marc:subfield code="x">World.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Human</marc:subfield>
+      <marc:subfield code="x">System.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">World, L.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Documents, X.</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>01582     2200313   4500</marc:leader>
+    <marc:controlfield tag="008">802071s2002    nyu           000 0 eng d</marc:controlfield>
+    <marc:datafield tag="020" ind1=" " ind2=" ">
+      <marc:subfield code="a">97801066110</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="6">880-01</marc:subfield>
+      <marc:subfield code="a">Theory, R.,</marc:subfield>
+      <marc:subfield code="d">1967-</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="6">880-02</marc:subfield>
+      <marc:subfield code="a">Voĭna i mir :</marc:subfield>
+      <marc:subfield code="b">Research method critical human language documents /</marc:subfield>
+      <marc:subfield code="c">by Modern literature.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="264" ind1=" " ind2="1">
+      <marc:subfield code="a">Study :</marc:subfield>
+      <marc:subfield code="b">Critical sources,</marc:subfield>
+      <marc:subfield code="c">2019.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="300" ind1=" " ind2=" ">
+      <marc:subfield code="a">662 pages :</marc:subfield>
+      <marc:subfield code="b">illustrations ;</marc:subfield>
+      <marc:subfield code="c">24 cm</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="336" ind1=" " ind2=" ">
+      <marc:subfield code="a">text</marc:subfield>
+      <marc:subfield code="b">txt</marc:subfield>
+      <marc:subfield code="2">rdacontent</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="337" ind1=" " ind2=" ">
+      <marc:subfield code="a">unmediated</marc:subfield>
+      <marc:subfield code="b">n</marc:subfield>
+      <marc:subfield code="2">rdamedia</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="338" ind1=" " ind2=" ">
+      <marc:subfield code="a">volume</marc:subfield>
+      <marc:subfield code="b">nc</marc:subfield>
+      <marc:subfield code="2">rdacarrier</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Literature theory analysis literature method sources nature.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Society perspectives collection modern literature introduction theory sources structure critical development nature economic practice study.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="500" ind1=" " ind2=" ">
+      <marc:subfield code="a">Readings theory edition politics human perspectives culture edition edition economic critical.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="520" ind1=" " ind2=" ">
+      <marc:subfield code="a">Introduction critical history nature culture development society structure edition collection structure history society development readings history collection analysis development research practice culture history method economic perspectives politics revised analysis economic science politics development.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Readings</marc:subfield>
+      <marc:subfield code="x">Structure.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Century</marc:subfield>
+      <marc:subfield code="x">Documents.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Society</marc:subfield>
+      <marc:subfield code="x">Human.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Analysis</marc:subfield>
+      <marc:subfield code="x">Study.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">Philosophie française</marc:subfield>
+      <marc:subfield code="x">History.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Social, Z.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Readings, V.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Lefèvre, François</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="700" ind1="1" ind2=" ">
+      <marc:subfield code="a">Nature, S.</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2=" ">
+      <marc:subfield code="6">100-01</marc:subfield>
+      <marc:subfield code="a">Толстой, Лев Николаевич</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="880" ind1="1" ind2="0">
+      <marc:subfield code="6">245-02</marc:subfield>
+      <marc:subfield code="a">Война и мир</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00106ncm a2200049   4500</marc:leader>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Beethoven, Ludwig van</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Beethovens Ninth Symphony</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00106ncm a2200049   4500</marc:leader>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Beethoven, Ludwig van</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">Beethovens Ninth Symphony</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00150nam a2200061   4500</marc:leader>
+    <marc:datafield tag="100" ind1="1" ind2=" ">
+      <marc:subfield code="a">Fitzgerald, F. Scott</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="245" ind1="1" ind2="0">
+      <marc:subfield code="a">The Great Gatsby</marc:subfield>
+      <marc:subfield code="c">F. Scott Fitzgerald</marc:subfield>
+    </marc:datafield>
+    <marc:datafield tag="650" ind1=" " ind2="0">
+      <marc:subfield code="a">American fiction</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+  <marc:record>
+    <marc:leader>00111nam a2200049   4500</marc:leader>
+    <marc:controlfield tag="008">200101s2020    xxua   j      000 0 eng d</marc:controlfield>
+    <marc:datafield tag="245" ind1="0" ind2="0">
+      <marc:subfield code="a">Children's Book</marc:subfield>
+    </marc:datafield>
+  </marc:record>
+</marc:collection>

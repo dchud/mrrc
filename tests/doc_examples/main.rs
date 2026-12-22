@@ -19,7 +19,7 @@
 
 // Complete programs are compiled but never called; fragments bind values only
 // to show the call that produces them; and a fragment's function takes the
-// values the page's prose defines (`record`, `leader`, `graph`) by value, as
+// values the page's prose defines (`record`, `leader`) by value, as
 // the page has them, even where the fragment only borrows them.
 #![allow(dead_code, unused_variables, clippy::needless_pass_by_value)]
 // The examples return `mrrc::Result` as readers' code does (the library allows
@@ -27,7 +27,6 @@
 // chains so that they compile in edition 2021 crates.
 #![allow(clippy::result_large_err, clippy::collapsible_if)]
 
-mod bibframe_conversion;
 mod concurrency;
 mod development_setup;
 mod encoding;

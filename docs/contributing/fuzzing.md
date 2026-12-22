@@ -24,7 +24,6 @@ playbook for investigating CI findings.
 | `parse_json` | MARC-in-JSON reader, with a write and re-read of each record it reads | Active |
 | `parse_authority` | `AuthorityMarcReader::read_record` over ISO 2709 authority records | Active |
 | `parse_holdings` | `HoldingsMarcReader::read_record` over ISO 2709 holdings records | Active |
-| `parse_bibframe` | RDF parsing (oxrdfio) plus BIBFRAME-to-MARC reverse conversion | Active |
 | `parse_lenient` | Full ISO 2709 reader stream in `RecoveryMode::Lenient` | Active |
 
 `parse_record` is the first target and the highest-value one — any bytes
@@ -84,13 +83,6 @@ record builders and leader/06 type checks, and their fields land in
 type-specific record structures rather than the bibliographic one —
 that divergent builder code is what these targets reach and
 `parse_record` does not.
-
-`parse_bibframe` covers the BIBFRAME read path: RDF parsing via oxrdfio
-(the largest external-parser dependency surface in the read stack)
-followed by the BIBFRAME-to-MARC reverse conversion when the bytes
-parse as a graph. The first input byte selects the RDF concrete syntax
-(RDF/XML, JSON-LD, Turtle, or N-Triples); the rest is fed to the
-parser as-is.
 
 `parse_lenient` drains a whole stream through the reader in
 `RecoveryMode::Lenient`. `parse_record` runs the same reader in its
@@ -180,7 +172,7 @@ add an explicit `!corpus/<target>/<filename>` line to
 
 **Complementary corpus from the testbed:** the
 [mrrc-testbed](https://github.com/dchud/mrrc-testbed) repo curates MARC
-fixtures from real-world public datasets (LoC BIBFRAME samples, OCLC
+fixtures from real-world public datasets (LoC samples, OCLC
 samples, etc.). Its fixtures are an excellent source of additional seed
 inputs. The testbed's `formal-methods-implementation-plan.md` anticipates
 a `just fuzz-seed` recipe that exports fixture data for mrrc's fuzz

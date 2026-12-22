@@ -110,13 +110,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "parse_bibframe"
-path = "fuzz_targets/parse_bibframe.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "parse_lenient"
 path = "fuzz_targets/parse_lenient.rs"
 test = false
