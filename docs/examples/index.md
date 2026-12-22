@@ -8,38 +8,38 @@ Runnable example code demonstrating MRRC capabilities.
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
-| Reading Records | [reading_and_querying.py] | [reading_and_querying.rs] | Basic file reading and field access |
-| Field Queries | [reading_and_querying.py] | [reading_and_querying.rs] | Query DSL for finding specific fields |
+| Reading Records | [reading_and_querying.py] | [reading_and_querying.rs] | Field and subfield access (the Python example reads a record from `tests/data/fixtures/`; the Rust example builds one) |
+| Field Queries | - | [reading_and_querying.rs] | Field query helpers (`fields_with_subfield`, `fields_in_range`) |
 
 ### Creating and Writing
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
 | Creating Records | [creating_records.py] | [creating_records.rs] | Build records from scratch |
-| Authority Records | [authority_records.py] | [authority_records.rs] | Work with authority data |
+| Authority Records | [authority_records.py] | [authority_records.rs] | Build authority and holdings records |
 
 ### Format Conversion
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
 | Format Conversion | [format_conversion.py] | [format_conversion.rs] | Convert between formats (JSON, XML, etc.) |
-| CSV Export | - | [marc_to_csv.rs] | Export records to CSV |
+| CSV Export | - | [marc_to_csv.rs] | Export title, author, and date from a MARC file (`.mrc` or `.mrc.gz`) to CSV |
 
 ### Character Encoding
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
-| MARC-8 Encoding | [marc8_encoding.py] | [marc8_encoding.rs] | Handle legacy MARC-8 character encoding |
+| MARC-8 Encoding | [marc8_encoding.py] | [marc8_encoding.rs] | MARC-8 and UTF-8 in leader position 09, and the MARC-8 character sets |
 | Multilingual | [multilingual_records.py] | [multilingual_records.rs] | Non-Latin scripts and Unicode |
 
 ### Concurrent Processing
 
 | Example | Python | Rust | Description |
 |---------|--------|------|-------------|
-| Concurrent Reading | [concurrent_reading.py] | [concurrent_reading.rs] | Multi-threaded file reading |
-| Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file writing |
-| Producer-Consumer | [concurrent_reading_producer_consumer.py] | - | Queue-based parallel processing |
-| Rayon Parallelism | - | [rayon_poc.rs] | Rust Rayon parallel iterators |
+| Concurrent Reading | [concurrent_reading.py] | [concurrent_reading.rs] | Multi-threaded file reading, one reader per thread (Python); Rayon parallel iterators over placeholder records (Rust) |
+| Concurrent Writing | [concurrent_writing.py] | [concurrent_writing.rs] | Multi-threaded file copying, one reader and writer per thread (Python); Rayon preprocessing of placeholder records before an ordered write (Rust) |
+| Producer-Consumer | [concurrent_reading_producer_consumer.py] | - | `ProducerConsumerPipeline`: one file read in a background thread and parsed in parallel |
+| Rayon Parallelism | - | [rayon_poc.rs] | Rayon thread pool feeding a bounded channel, timed against a sequential loop on synthetic data |
 
 ### BIBFRAME Conversion
 
@@ -59,8 +59,8 @@ Runnable example code demonstrating MRRC capabilities.
 # Run directly
 python examples/reading_and_querying.py
 
-# With sample data
-python examples/reading_and_querying.py path/to/records.mrc
+# The BIBFRAME examples are in examples/python/
+python examples/python/marc_to_bibframe.py
 ```
 
 ### Rust
@@ -69,25 +69,28 @@ python examples/reading_and_querying.py path/to/records.mrc
 # Run with cargo
 cargo run --example reading_and_querying
 
+# marc_to_csv takes an input file and an optional output file
+cargo run --example marc_to_csv -- tests/data/fixtures/realistic.mrc out.csv
+
 # Release mode for performance testing
 cargo run --release --example concurrent_reading
 ```
 
 ## Difficulty Levels
 
-Examples are organized by complexity:
+The examples by complexity:
 
 - **Beginner**: Reading, creating, basic format conversion
 - **Intermediate**: Encoding, queries, format workflows
-- **Advanced**: Concurrency, BIBFRAME, analytics integration
+- **Advanced**: Concurrency, BIBFRAME
 
 ## Sample Data
 
-Examples use test data from `tests/fixtures/`:
-
-- `test_records.mrc` - Small set of English-language records
-- `multilingual.mrc` - Records with non-Latin scripts
-- `authority.mrc` - Authority records
+Most examples build their records in code. The Python reading and concurrency
+examples read the `.mrc` files in `tests/data/fixtures/` (such as
+`realistic.mrc` and `10k_records.mrc`), so run them from a checkout of the
+repository. The Rust `concurrent_reading` example looks for that directory
+relative to the current directory: run it from the repository root.
 
 ## See Also
 

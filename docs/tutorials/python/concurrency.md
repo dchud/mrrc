@@ -25,15 +25,15 @@ For single-file processing, pass file paths directly. This uses pure Rust I/O an
 ```python
 from mrrc import MARCReader
 
-# Recommended: file path (GIL released during I/O)
+# Recommended: file path (read with Rust I/O)
 for record in MARCReader("records.mrc"):
     print(record.title)
 ```
 
-Avoid file objects when possible—they hold the GIL during Python I/O:
+Avoid file objects when possible—the reader reads them through calls to their Python `read()` method:
 
 ```python
-# Slower: file object (GIL held for Python I/O)
+# Slower: file object (read through Python calls)
 with open("records.mrc", "rb") as f:
     for record in MARCReader(f):
         print(record.title)
@@ -65,7 +65,7 @@ with ThreadPoolExecutor(max_workers=4) as executor:
 print(f"Total records: {sum(results)}")
 ```
 
-Each thread gets its own reader, and the GIL is released during parsing, so threads run truly in parallel.
+Each thread gets its own reader, and the GIL is released during parsing, so the threads parse in parallel.
 
 ## Processing a Large File
 
@@ -80,8 +80,12 @@ pipeline = ProducerConsumerPipeline.from_file("large_file.mrc")
 
 # Process records (arrives in order)
 for record in pipeline:
-    print(record.title)
+    print(record.title())
 ```
+
+The pipeline yields the extension's record type (`mrrc._mrrc.Record`), not
+the `mrrc.Record` wrapper: `title()`, `author()`, and the other accessors are
+methods, and its fields take `field.get("a")` but not `field["a"]`.
 
 The pipeline parallelizes parsing across cores by splitting work:
 

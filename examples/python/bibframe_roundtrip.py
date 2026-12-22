@@ -82,11 +82,13 @@ def main():
             print(f"  ${sf.code}: {sf.value}")
 
     print("\n✓ Round-trip conversion complete!")
-    print("\nNote: Some data may be lost in round-trip conversion:")
-    print("  - Non-filing indicators (245 ind2) are reconstructed")
-    print("  - Authority record links ($0) are optional")
-    print("  - Detailed 008 codes may be approximated")
-    print("  - Note types (500, 520, etc.) may consolidate")
+    print("\nNote: Some data is lost in round-trip conversion:")
+    print("  - The 001 control number is not carried back")
+    print("  - 245 indicators come back as 0 0 (title added entry and")
+    print("    nonfiling characters are lost)")
+    print("  - Authority record links ($0) are dropped")
+    print("  - 008 keeps only some positions (dates are lost)")
+    print("  - Fields can come back in a different order")
 
 
 if __name__ == "__main__":

@@ -14,25 +14,28 @@ The Python Global Interpreter Lock (GIL) prevents multiple threads from executin
 
 MRRC **releases the GIL** during:
 
-- **File I/O**: `read_record()`, `write_record()` - Rust code runs natively
-- **Parsing**: Record parsing, field access - Rust implementation
-- **Serialization**: Format conversions (JSON, XML, MARCJSON)
+- **Parsing**: `MARCReader` iteration and `read_record()` parse records in batches, releasing the GIL once per batch
+- **Serialization for writing**: `MARCWriter.write()` / `write_record()` serialize the record to ISO 2709 bytes
+- **Parallel parsing**: `parse_batch_parallel()` and `parse_batch_parallel_limited()`
+- **Waiting on a pipeline**: `ProducerConsumerPipeline.next()` and iteration, while the background producer thread reads and parses without the GIL
 
 MRRC **holds the GIL** during:
 
-- Python exception creation
-- Type conversions between Python and Rust
-- Python object allocation
+- Reading record bytes from the source (a file path, bytes, or a file object) and writing bytes to the output
+- Field access and the other `Record` and `Field` methods
+- Format conversions (`to_json()`, `to_xml()`, `to_marcjson()`, and the rest)
+- `AuthorityMARCReader` and `HoldingsMARCReader`, which parse without releasing it
+- Python exception creation, type conversions between Python and Rust, and Python object allocation
 
-**Implication**: I/O-bound workloads see near-linear speedup with threading. CPU-bound workloads should use `multiprocessing`.
+**Implication**: threads that each read their own file parse at the same time. Python code that runs on each record holds the GIL, so a workload dominated by per-record Python processing gains little from threads; use `multiprocessing` for that.
 
 ### Three-Phase GIL Management
 
-Each record parse uses a three-phase pattern:
+`MARCReader` reads and parses records in batches of up to 200 records (or about 300 KB of record data), in three phases:
 
-1. **Phase 1 (GIL Held)**: Acquire raw bytes from source - minimal work
-2. **Phase 2 (GIL Released)**: Parse MARC bytes in Rust - CPU-intensive, other threads can run
-3. **Phase 3 (GIL Re-acquired)**: Convert to Python objects, handle errors
+1. **Phase 1 (GIL Held)**: Read the batch's record bytes from the source
+2. **Phase 2 (GIL Released)**: Parse the whole batch in Rust - CPU-intensive, other threads can run
+3. **Phase 3 (GIL Re-acquired)**: Queue the parsed records, then hand them out one per call as Python objects, raising errors
 
 ## Thread Safety
 
@@ -44,12 +47,12 @@ Each record parse uses a three-phase pattern:
 
 - Creating multiple `MARCReader` instances
 - Each thread reading from different files
-- Reading from different offsets in the same file (with `seek()`)
-- Using `ProducerConsumerPipeline` (internally synchronized)
+- Reading from different offsets in the same file (each thread with its own file object, positioned with `seek()`)
+- Using `ProducerConsumerPipeline` (its producer thread and consumer are synchronized internally; consume each pipeline from one thread)
 
 **Not thread-safe:**
 
-- Sharing a single `MARCReader` between threads
+- Sharing a single `MARCReader` or `ProducerConsumerPipeline` between threads: a call made while another thread's call is in progress raises `RuntimeError` ("Already borrowed")
 - Concurrent modifications to the same `Record` object
 - Concurrent writes to the same output file
 
@@ -58,19 +61,19 @@ Each record parse uses a three-phase pattern:
 Each thread should have its own reader:
 
 ```python
-# GOOD: Each thread has its own reader with path-based GIL release
+# GOOD: Each thread has its own reader
 def process_file(filename):
-    reader = MARCReader(filename)  # Path-based: Rust handles I/O, GIL released
+    reader = MARCReader(filename)  # Path: Rust reads the file; parsing releases the GIL
     while record := reader.read_record():
-        # process record
+        process(record)
 ```
 
 ```python
 # BAD: Sharing reader across threads
 reader = MARCReader("file.mrc")
 def worker():
-    while record := reader.read_record():  # Race condition!
-        # process record
+    while record := reader.read_record():  # RuntimeError while another thread reads
+        process(record)
 ```
 
 ## Memory Usage with Threading
@@ -78,21 +81,20 @@ def worker():
 ### Per-Thread Overhead
 
 - **Per-thread**: ~8 MB (OS-dependent)
-- **Per-reader**: ~4 KB (parsing buffer)
+- **Per-reader**: a 64 KB read buffer for a file path or 256 KB per `read()` call for a file object, plus up to one batch of parsed records (up to 200 records, or about 300 KB of record data)
 - **Per-record in memory**: ~4 KB (typical)
-- **Memory regression vs single-threaded**: < 5%
 
 ### Preventing Memory Leaks
 
 ```python
-# GOOD: Pass path for GIL release; Rust handles file I/O and cleanup
+# GOOD: Pass a path; Rust opens, reads, and closes the file
 def process_file(filename):
     reader = MARCReader(filename)
     while record := reader.read_record():
         process(record)
-    # Rust file handle closed when reader is garbage collected
+    # Rust closes the file when the reader reaches the end or is freed
 
-# ALSO GOOD: File object for explicit lifecycle control (but holds GIL during I/O)
+# ALSO GOOD: File object for explicit lifecycle control
 def process_file(filename):
     with open(filename, 'rb') as f:
         reader = MARCReader(f)
@@ -103,22 +105,20 @@ def process_file(filename):
 
 ## Common Gotchas
 
-### String Operations Re-acquire GIL
+### Per-Record Work Holds the GIL
 
-Be careful with `str` objects in tight loops:
+Only the batch parse runs without the GIL. Everything in the loop body,
+including field access, runs with the GIL held:
 
 ```python
-# Not ideal: Frequent Python operations
-while record := reader.read_record():
-    title = record.title  # GIL released
-    msg = f"Processing: {title}"  # GIL re-acquired
-    print(msg)  # GIL re-acquired
-
-# Better: Minimize Python work per iteration
-while record := reader.read_record():
-    title = record.title
-    do_heavy_processing(title)  # Batch Python work
+while record := reader.read_record():  # parse of each batch: GIL released
+    title = record.title  # GIL held
+    msg = f"Processing: {title}"  # GIL held
+    print(msg)  # GIL held
 ```
+
+Threads running this loop parse at the same time but run the loop body one at
+a time, so the less Python work each record needs, the more threads help.
 
 ### Callback Complexity
 
@@ -159,22 +159,18 @@ from concurrent.futures import ThreadPoolExecutor
 import signal
 
 def timeout_handler(signum, frame):
-    raise TimeoutError("Benchmark timed out")
+    raise TimeoutError("Processing timed out")
 
-signal.signal(signal.SIGALRM, timeout_handler)
+signal.signal(signal.SIGALRM, timeout_handler)  # Unix only
 signal.alarm(30)  # 30-second timeout
 
 try:
     with ThreadPoolExecutor(max_workers=4) as executor:
-        results = executor.map(process_file, files, timeout=5)
+        # list() collects the results, so map's timeout applies
+        results = list(executor.map(process_file, files, timeout=5))
 finally:
     signal.alarm(0)  # Cancel timeout
 ```
-
-## Future Work
-
-- Convenience functions for `ProducerConsumerPipeline` configuration
-- Integration of formal verification methods (in development at [mrrc-testbed](https://github.com/dchud/mrrc-testbed))
 
 ## References
 
@@ -182,4 +178,4 @@ finally:
 - [Performance Tuning](performance-tuning.md) - Performance tuning and benchmarks
 - [Python GIL Documentation](https://docs.python.org/3/glossary.html#term-GIL)
 - [Concurrent.futures Documentation](https://docs.python.org/3/library/concurrent.futures.html)
-- [PyO3 Threading Guide](https://pyo3.rs/latest/advanced/index.html)
+- [PyO3 Parallelism Guide](https://pyo3.rs/latest/parallelism.html)

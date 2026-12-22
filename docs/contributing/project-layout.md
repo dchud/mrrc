@@ -55,11 +55,15 @@ Key modules:
 |--------|---------|
 | `reader.rs` | ISO 2709 binary record reader |
 | `writer.rs` | ISO 2709 binary record writer |
-| `record.rs` | Record, Field, Subfield data structures |
+| `iso2709.rs`, `iso2709_skeleton.rs` | ISO 2709 parsing shared by the bibliographic, authority, and holdings readers |
+| `record.rs` | Record, Field, ControlField, Subfield data structures |
+| `marc_record.rs` | `MarcRecord` trait shared by the three record types |
+| `tag.rs` | `Tag`, the field tag type |
 | `leader.rs` | MARC leader (24-byte header) parsing |
 | `encoding.rs` | MARC-8 ↔ UTF-8 character conversion |
+| `error.rs` | `MarcError` and its error codes |
 | `field_query.rs` | Query DSL for searching fields |
-| `json.rs`, `xml.rs`, `marcjson.rs` | Serialization formats |
+| `json.rs`, `marcxml.rs`, `marcjson.rs` | Serialization formats |
 | `dublin_core.rs`, `mods.rs` | Metadata crosswalk formats |
 | `bibframe/` | BIBFRAME RDF conversion |
 | `csv.rs` | CSV export |
@@ -73,8 +77,8 @@ independent of Python.
 ### `src-python/` — PyO3 Bindings
 
 The `mrrc-python` crate. Depends on the core `mrrc` crate (via
-`mrrc = { path = ".." }` in its `Cargo.toml`) and on PyO3 for the
-Python ↔ Rust bridge.
+`mrrc = { path = "..", features = ["bibframe"] }` in its `Cargo.toml`) and
+on PyO3 for the Python ↔ Rust bridge.
 
 This crate:
 
@@ -88,9 +92,13 @@ Key modules:
 | Module | Purpose |
 |--------|---------|
 | `lib.rs` | PyO3 module definition, exports all Python-visible types |
-| `unified_reader.rs` | `MARCReader` — dispatches to the right backend |
-| `backend.rs` | `ReaderBackend` enum (RustFile, Cursor, PythonFile) |
+| `readers.rs` | `MARCReader` — reads through the batched reader and the backend chosen for its input |
+| `backend.rs` | `ReaderBackend`, which picks a backend for each input type (RustFile, PyBytesBuffer, CursorBackend, PythonFile) |
+| `batched_reader.rs` | Reads a batch of records' bytes, then parses the batch with the GIL released |
+| `chunked_py_reader.rs` | Reads Python file objects in large chunks |
+| `authority_readers.rs`, `holdings_readers.rs` | `AuthorityMARCReader`, `HoldingsMARCReader` |
 | `wrappers.rs` | `Record`, `Field`, `Leader` Python wrappers |
+| `error.rs`, `parse_error.rs` | Conversion of Rust errors to Python exceptions |
 | `writers.rs` | `MARCWriter` Python wrapper |
 | `query.rs` | Query DSL Python interface |
 | `formats.rs` | Format conversion function exports |
@@ -104,25 +112,28 @@ pure Python code lives here alongside the compiled extension.
 
 | File | Purpose |
 |------|---------|
-| `__init__.py` | Re-exports from `_mrrc`, adds pymarc-compatible wrappers (e.g. `Record` subclass with kwargs) |
+| `__init__.py` | Re-exports from `_mrrc`, adds pymarc-compatible wrapper classes (e.g. `Record`, `Field`, `Leader`, `MARCReader`) around the Rust types |
 | `_mrrc.pyi` | Type stubs so IDEs and type checkers understand the Rust extension |
 | `py.typed` | PEP 561 marker — tells type checkers this package ships inline types |
-| `formats/` | Pure-Python format helper classes |
+| `exceptions.py` | The exception hierarchy (pymarc's exception names plus mrrc's subclasses) |
+| `formats/` | `mrrc.formats.marc`: `read()` and `write()` functions for ISO 2709 |
 | `rayon_parser_pool.py` | Python-side helpers for Rayon parallel parsing |
 
 ### `tests/` — Test Suites
 
 ```
 tests/
-├── *.rs              # 17 Rust integration test files (bibframe, mods, field query, etc.)
+├── *.rs              # Rust integration tests (bibframe, mods, field query, etc.)
 ├── common/           # Shared Rust test utilities
+├── doc_examples/     # Rust code shown on the documentation site
 ├── data/             # MARC test fixtures (.mrc files, BIBFRAME baselines, MODS samples)
-│   └── fixtures/     # Large benchmark fixtures (1k, 5k, 10k records)
-└── python/           # 27 Python test files (pytest)
+│   └── fixtures/     # Benchmark fixtures (1k, 5k, 10k, realistic, MARC-8, large records)
+└── python/           # Python tests (pytest)
 ```
 
 Rust unit tests live inline in `src/` (`#[cfg(test)]` modules).
-Rust integration tests live in `tests/*.rs`.
+Rust integration tests live in `tests/*.rs`; `tests/doc_examples/` is
+compiled as one more integration test.
 Python tests live in `tests/python/` and are run with pytest.
 
 ### Other Directories
@@ -131,9 +142,10 @@ Python tests live in `tests/python/` and are run with pytest.
 |-----------|---------|
 | `benches/` | Rust benchmarks (Criterion/Codspeed) |
 | `examples/` | Example code in both Rust and Python |
-| `scripts/` | Profiling, benchmarking, and fixture generation scripts |
+| `scripts/` | Profiling, benchmarking, fixture generation, and lint scripts |
+| `fuzz/` | cargo-fuzz targets, a separate workspace built with the nightly toolchain (see [Fuzzing](fuzzing.md)) |
 | `docs/` | Documentation (mkdocs) |
-| `.cargo/` | Cargo config and `check.sh` (local CI script) |
+| `.cargo/` | `check.sh` (local CI script), `audit.toml` (cargo-audit settings), and ASAN suppressions |
 | `.githooks/` | Optional git hooks (pre-push runs check.sh) |
 | `.github/workflows/` | CI workflows (lint, test, build, benchmark, etc.) |
 
@@ -145,7 +157,7 @@ Python tests live in `tests/python/` and are run with pytest.
 `pyproject.toml`). When you run `maturin develop` or `pip install`:
 
 1. maturin reads `pyproject.toml` to find the manifest path
-   (`src-python/Cargo.toml`) and the Python package name (`mrrc._mrrc`)
+   (`src-python/Cargo.toml`) and the extension module name (`mrrc._mrrc`)
 2. Cargo compiles `src-python/` as a `cdylib`, linking against the core
    `mrrc` crate from `src/`
 3. The resulting shared library is placed at `mrrc/_mrrc.cpython-*.so`
@@ -159,9 +171,11 @@ The root `Cargo.toml` defines a workspace with two members:
 - `.` (root) — the `mrrc` core library crate
 - `src-python` — the `mrrc-python` PyO3 bindings crate
 
-This means `cargo test`, `cargo clippy`, etc. operate on both crates.
-The bindings crate depends on the core crate, so changes to `src/` are
-picked up automatically when rebuilding the Python extension.
+Run from the repository root without `--workspace` or `--package`,
+`cargo test`, `cargo clippy`, etc. operate on the root `mrrc` crate only;
+`--workspace` covers both crates, and `--package mrrc-python` selects the
+bindings crate. The bindings crate depends on the core crate, so changes to
+`src/` are picked up automatically when rebuilding the Python extension.
 
 ### Development build commands
 
@@ -172,10 +186,12 @@ uv run maturin develop
 # Rebuild with optimizations (for benchmarking)
 uv run maturin develop --release
 
-# Run all local checks (fmt, clippy, docs, audit, build, tests, ruff)
+# Run all local checks (fmt, lints, clippy, ruff, docs, audit, build,
+# Rust and Python tests, type checks, docs site build)
 .cargo/check.sh
 
-# Quick checks (skip docs, audit, maturin build)
+# Quick checks (fmt, lints, clippy, ruff, Rust tests; skips docs, audit,
+# maturin build, Python tests, and type checks)
 .cargo/check.sh --quick
 ```
 
@@ -185,7 +201,10 @@ uv run maturin develop --release
 |------|---------|
 | `Cargo.toml` | Rust workspace + core crate config |
 | `src-python/Cargo.toml` | PyO3 bindings crate config |
-| `pyproject.toml` | Python package metadata, maturin settings, pytest/mypy/ruff config |
+| `pyproject.toml` | Python package metadata, maturin settings, pytest/mypy/pyright/ruff config |
+| `uv.lock` | Locked versions of the Python dependencies |
+| `rust-toolchain.toml` | Rust toolchain version for contributors (rustup reads it) |
+| `.python-version` | Python version uv uses for the development virtual environment |
 | `rustfmt.toml` | Rust formatting rules |
 | `clippy.toml` | Clippy lint thresholds |
 | `codecov.yml` | Code coverage settings |
@@ -208,7 +227,10 @@ uv run maturin develop --release
 
 1. Add to `mrrc/__init__.py` or a new file in `mrrc/`
 2. Write Python tests in `tests/python/`
-3. Run `.cargo/check.sh --quick`
+3. Run `uv run python -m pytest tests/python/ -m "not benchmark"` (no
+   rebuild needed)
+4. Run `.cargo/check.sh` before pushing (`--quick` skips the Python tests
+   and type checks)
 
 **Changing only Rust internals (no API change):**
 

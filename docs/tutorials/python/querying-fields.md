@@ -45,14 +45,12 @@ notes = record.fields_in_range("500", "599")
 
 ## FieldQuery (Complex Matching)
 
-Build complex queries with FieldQuery:
+Build complex queries with FieldQuery. Each method returns a new query, so
+chain the calls:
 
 ```python
 # Create a query builder
-query = mrrc.FieldQuery()
-query.tag("650")
-query.indicator2("0")
-query.has_subfield("a")
+query = mrrc.FieldQuery().tag("650").indicator2("0").has_subfield("a")
 
 # Execute the query
 for field in record.fields_matching(query):
@@ -62,11 +60,13 @@ for field in record.fields_matching(query):
 ### Combining Conditions
 
 ```python
-query = mrrc.FieldQuery()
-query.tag("650")              # Must be 650
-query.indicator2("0")         # Indicator2 = 0
-query.has_subfield("a")       # Must have $a
-query.has_subfield("x")       # Must have $x subdivision
+query = (
+    mrrc.FieldQuery()
+    .tag("650")              # Must be 650
+    .indicator2("0")         # Indicator2 = 0
+    .has_subfield("a")       # Must have $a
+    .has_subfield("x")       # Must have $x subdivision
+)
 
 matches = record.fields_matching(query)
 ```
@@ -124,10 +124,7 @@ def find_lcsh_subjects(path, search_term):
     results = []
 
     for record in mrrc.MARCReader(path):
-        # Query for LCSH subjects (indicator2=0) containing search term
-        query = mrrc.SubfieldValueQuery("650", "a", search_term, partial=True)
-
-        # Also check indicator2 = 0 (LCSH)
+        # LCSH subjects (indicator2=0) whose $a contains the search term
         for field in record.fields_by_indicator("650", indicator2="0"):
             subject = field.get("a", "")
             if search_term.lower() in subject.lower():
@@ -146,7 +143,6 @@ for r in results:
 
 ## Performance Tips
 
-- Use specific tags when possible (faster than ranges)
 - Filter by indicator first, then by subfield content
 - For large files, consider using the concurrency features
 

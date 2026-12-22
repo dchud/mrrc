@@ -3,13 +3,11 @@
 Concurrent MARC file writing example using ThreadPoolExecutor.
 
 This example demonstrates how to use separate MARCWriter instances per thread
-to achieve parallel writing. While writing has less GIL release benefit than
-reading (due to Python file object I/O), separate writers still prevent
-contention and allow concurrent processing.
+to write several files at once. Given a path, MARCWriter serializes each
+record and writes it with the GIL released, so writers on separate files can
+run concurrently. Given a Python file object, it holds the GIL for each write.
 
-Performance:
 - Each thread writes to its own file
-- Writing throughput comparable to reading
 - Demonstrates error handling and thread-safe patterns
 """
 
@@ -197,7 +195,8 @@ def main():
     print("""
 KEY POINTS:
 1. Each thread MUST have its own MARCReader AND MARCWriter instances
-2. Sharing readers/writers across threads causes undefined behavior
+2. A shared reader or writer raises RuntimeError when two threads call
+   it at once
 3. Writing to separate output files (different file paths) is safe
 4. Each thread holds its own file handles
 
@@ -210,7 +209,8 @@ RECOMMENDED PATTERN:
 ROUND-TRIP VERIFICATION:
     After writing, you can read back and compare:
     - Same record count
-    - Same binary data (byte-for-byte)
+    - Same binary data (byte-for-byte), for UTF-8 input: the writer
+      writes UTF-8, so MARC-8 input comes back re-encoded
     - Successful re-parsing without errors
     """)
 

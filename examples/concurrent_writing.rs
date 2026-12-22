@@ -2,18 +2,16 @@
     clippy::uninlined_format_args,
     clippy::redundant_closure_for_method_calls
 )]
-//! Concurrent MARC file writing with Rayon
+//! Rayon patterns for preparing records for writing
 //!
-//! This example demonstrates parallel processing of records for writing,
-//! using Rayon's work-stealing parallelism. While writing is less commonly
-//! parallelized than reading (due to I/O ordering requirements), this example
-//! shows patterns for:
+//! This example shows Rayon's work-stealing parallelism applied to the work
+//! done before records are written, where output order matters. It does not
+//! call mrrc: `SampleRecord` is a placeholder struct and `serialize` formats a
+//! string. In real code, build `mrrc::Record`s and write them with
+//! `MarcWriter`. It shows patterns for:
 //!
 //! - Transforming records in parallel before writing
-//! - Batch writing with parallel preprocessing
-//! - Processing multiple files concurrently
-//!
-//! Performance: Similar to reading (2.5x on 4 cores for CPU-bound preprocessing)
+//! - Batches with parallel preprocessing, in record order
 
 use rayon::prelude::*;
 use std::sync::Arc;
@@ -148,7 +146,8 @@ fn demo_batch_writing_pattern() {
         // Parallel: Transform each batch
         let transformed: Vec<Vec<u8>> = batch.par_iter().map(|record| record.serialize()).collect();
 
-        // Sequential: Write batch to output
+        // Sequential: this is where the batch would be written to output, in
+        // order; the example only counts the bytes
         total_bytes += transformed.iter().map(|b| b.len()).sum::<usize>();
     }
 

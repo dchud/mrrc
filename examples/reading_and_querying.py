@@ -5,8 +5,10 @@ Reading MARC records and querying fields (Python/pymarc-compatible API)
 This example demonstrates how to read MARC records and extract specific
 information using the pymarc-compatible dictionary and method-based APIs.
 
-The mrrc Python wrapper maintains full API compatibility with pymarc,
-so all patterns shown here work identically to pymarc code.
+The mrrc Python wrapper follows pymarc's API. Three things shown here
+differ from pymarc: record.fields() and field.subfields() are methods
+where pymarc has list attributes, and to_json(), to_marcjson(), and
+to_xml() are mrrc methods that pymarc records do not have.
 """
 
 import sys
@@ -100,7 +102,7 @@ def convenience_methods(record):
         for subject in subjects:
             print(f"  - {subject.format_field()}")
 
-    # Authors (plural) convenience method
+    # All personal names (100 and 700 fields) via get_fields()
     authors = [f['a'] for f in record.get_fields('100', '700') if 'a' in f]
     if authors:
         print(f"\nAll authors (via method, {len(authors)} found):")
@@ -124,7 +126,7 @@ def working_with_indicators(record):
         ind1 = title_field.indicators[0]
         ind2 = title_field.indicators[1]
         print(f"245 field indicators: '{ind1}' '{ind2}'")
-        print(f"  Indicator 1 (='{ind1}'): Title main entry {'added' if ind1 == '0' else 'traced differently'}")
+        print(f"  Indicator 1 (='{ind1}'): {'Title added entry' if ind1 == '1' else 'No title added entry'}")
         print(f"  Indicator 2 (='{ind2}'): {ind2} characters to skip for filing")
     
     # Subject field indicators
@@ -266,7 +268,7 @@ def main():
         
         record = Record(leader)
         record.add_control_field('001', 'ocm12345678')
-        record.add_control_field('008', '200101s2020    xxu||||||||||||||||eng||')
+        record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
         
         # Add title
         title_field = Field('245', '1', '0')
@@ -310,21 +312,14 @@ KEY COMPATIBILITY FEATURES:
 5. Iterator support: for record in reader:
 6. Indicator access: field.indicators[0]
 
-ALL pymarc PATTERNS WORK WITH MRRC:
-- Read MARC files identically
-- Extract fields and subfields the same way
-- Iterate over records the same way
-- Use convenience methods the same way
-
 MIGRATION FROM PYMARC:
 - Replace: from pymarc import MARCReader
 - With:    from mrrc import MARCReader
-- Everything else stays the same!
+- Differences: docs/guides/migration-from-pymarc.md
 
 PERFORMANCE:
-- mrrc is 7.5x faster than pymarc (same API)
-- 549,500 records/sec vs 73,000 with pymarc
-- No code changes needed - just swap the import!
+- Per-record reads run about 17x as fast as pymarc's on the
+  benchmark corpus (docs/benchmarks/results.md)
     """)
     print()
 

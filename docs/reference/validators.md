@@ -49,13 +49,17 @@ You can also call it directly:
 ```
 
 ```python
+import mrrc
+
 # The Python wrapper does not re-export IndicatorValidator;
 # trigger per-tag checks via validation_level="strict_marc".
-reader = mrrc.MARCReader(file, validation_level="strict_marc")
+reader = mrrc.MARCReader("records.mrc", validation_level="strict_marc")
 ```
 
 Tags without an entry in the rule table are accepted regardless of
-indicator value (the table covers MARC 21's documented tags).
+indicator value. The table covers a selection of MARC 21 tags, among them
+100, 245, 490, many 5XX notes, 650, and 700; tags such as 260, 264, 300,
+and 655 have no entry.
 
 ### `RecordStructureValidator`
 
@@ -66,7 +70,9 @@ MARC 21 leader-byte semantics — `record_status ∈ {a, c, d, n, p}`,
 
 When `validation_level="strict_marc"`, the parser runs
 `validate_leader` automatically after the structural leader checks
-(E001/E003/E004) pass. Violations surface as
+(E001/E003/E004) pass; the authority and holdings readers run
+`validate_leader_authority` and `validate_leader_holdings`, which apply
+those formats' allowed values. Violations surface as
 [E002 `leader_invalid`](error-codes.md#E002) — the same code as the
 structural shape, distinguished by message.
 
@@ -102,7 +108,8 @@ yourself when ISBN integrity matters for your pipeline.
 
 Detects MARC-8 data whose leader declares UTF-8: after such a record
 is decoded as UTF-8, its MARC-8 escape sequences survive as literal ESC
-(0x1B) characters, and the validator reports the fields holding them.
+(0x1B) characters, and the validator counts the values (control field
+values and subfield values) that hold them.
 The declared encoding follows the readers' rule for leader position 09
 (`a` is UTF-8, any other value MARC-8).
 

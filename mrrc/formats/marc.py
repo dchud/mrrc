@@ -14,9 +14,8 @@ Use Cases
 
 Performance
 -----------
-- Read: ~900,000 records/second
-- Write: ~800,000 records/second
-- Memory: O(1) - streams one record at a time
+- Memory: the reader holds one small batch of records at a time, not the
+  whole file
 
 Examples
 --------
@@ -24,7 +23,7 @@ Read records from a MARC file:
 
 >>> from mrrc.formats import marc
 >>> for record in marc.read("records.mrc"):
-...     print(record.title())
+...     print(record.title)
 
 Write records to a MARC file:
 

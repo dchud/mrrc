@@ -8,14 +8,15 @@ MRRC supports multiple serialization formats for MARC records. This page provide
 |--------|------|-------|--------|------|-------|
 | ISO 2709 | Yes | Yes | Yes | Yes | Standard MARC binary interchange |
 | JSON | Yes | Yes | Yes | Yes | Generic JSON representation |
-| MARCJSON | Yes | Yes | Yes | Yes | LOC standard JSON-LD format |
+| MARCJSON | Yes | Yes | Yes | Yes | JSON that keeps subfield order and repeated codes |
 | MARCXML | Yes | Yes | Yes | Yes | MARC21 XML schema |
 | CSV | - | Yes | Yes | Yes | Tabular export |
 | Dublin Core | - | Yes | Yes | Yes | 15-element metadata |
 | MODS | Yes | Yes | Yes | Yes | Metadata Object Description Schema |
 | BIBFRAME | Yes | Yes | Yes | Yes | RDF/Linked Data (bidirectional) |
 
-All formats are available in both Python and Rust without feature flags.
+All formats are available in both Python and Rust in a default build. In Rust,
+BIBFRAME is behind the `bibframe` Cargo feature, which is on by default.
 
 CSV and Dublin Core are **write-only** (export). Both are lossy projections of
 a MARC record, so MRRC emits them but does not parse them back into MARC. If you
@@ -58,6 +59,10 @@ with MARCWriter("output.mrc") as writer:
 
 Generic JSON representation of MARC records.
 
+Each field's subfields are written as an object keyed by subfield code, so
+`json_to_record` returns them in code order, and a code repeated within a field
+keeps only its last value. Use MARCJSON when that matters.
+
 **Python**:
 ```python
 json_str = record.to_json()
@@ -66,11 +71,14 @@ record = mrrc.json_to_record(json_str)
 
 ### MARCJSON
 
-Library of Congress standard JSON format for MARC.
+JSON in which each field's subfields are a list, so it keeps their order and
+repeated codes and converts back to MARC without loss. For the MARC-in-JSON
+layout pymarc reads and writes, use `record.as_json()`.
 
 **Python**:
 ```python
 marcjson_str = record.to_marcjson()
+record = mrrc.marcjson_to_record(marcjson_str)
 ```
 
 ### MARCXML
@@ -114,7 +122,8 @@ best-effort reader for your source records.
 
 **Python**:
 ```python
-dc_xml = record.to_dublin_core()
+dc_dict = record.to_dublin_core()  # element name -> list of values
+dc_xml = mrrc.record_to_dublin_core_xml(record)
 ```
 
 ### MODS
@@ -124,6 +133,10 @@ Metadata Object Description Schema for detailed bibliographic metadata.
 **Python**:
 ```python
 mods_xml = record.to_mods()
+
+# Parse a single MODS record, or a modsCollection
+record = mrrc.mods_to_record(mods_xml)
+records = mrrc.mods_collection_to_records(mods_collection_xml)
 ```
 
 ### BIBFRAME
@@ -132,7 +145,7 @@ BIBFRAME 2.0 RDF output for linked data applications.
 
 **Python**:
 ```python
-from mrrc import marc_to_bibframe, BibframeConfig, RdfFormat
+from mrrc import marc_to_bibframe, BibframeConfig
 
 config = BibframeConfig()
 config.set_base_uri("http://example.org/")

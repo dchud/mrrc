@@ -817,7 +817,8 @@ class Field:
         return self.as_marc()
 
     def __hash__(self) -> int:
-        """Hash based on tag and first subfield."""
+        """Hash of the tag and the data (control field) or the indicators
+        (data field)."""
         if self._data is not None:
             return hash((self.tag, self._data))
         return hash((self.tag, self.indicator1, self.indicator2))
@@ -1346,8 +1347,9 @@ class Record:
         return _wrap_field(field, self, index)
 
     def get_field_or_err(self, tag: str) -> "Field":
-        """Get first field with given tag, raising :class:`mrrc.FieldNotFound`
-        (E105) when the tag is not present.
+        """Get the first data field with given tag, raising
+        :class:`mrrc.FieldNotFound` (E105) when the record has no data field
+        with that tag, even if it has a control field with it.
 
         Strict-mode counterpart to :meth:`get_field`. Use this when an
         absent field is a programming error worth the typed exception
@@ -1903,7 +1905,11 @@ class Record:
         return self._inner.to_xml()
 
     def to_dublin_core(self) -> str:
-        """Serialize to Dublin Core."""
+        """Return the Dublin Core elements as a dict that maps each of the
+        15 element names to a list of values.
+
+        For Dublin Core XML, use :func:`mrrc.record_to_dublin_core_xml`.
+        """
         return self._inner.to_dublin_core()
 
     def to_marcjson(self) -> str:
@@ -1994,7 +2000,7 @@ class Record:
         return True
 
     def __hash__(self) -> int:
-        """Hash based on leader."""
+        """Hash of the identity of the underlying record, not its content."""
         return hash(id(self._inner))
 
 
@@ -2016,8 +2022,10 @@ class MARCReader:
         hide_utf8_warnings: Accepted for pymarc compatibility, and has no
             effect. pymarc writes a message to stderr for each MARC-8
             character it cannot map unless this is ``True``; mrrc writes no
-            such messages. It decodes an unmappable character as U+FFFD, or
-            raises ``Marc8Error`` under ``validation_level="strict_marc"``.
+            such messages. It decodes an unmappable character as U+FFFD;
+            under ``validation_level="strict_marc"`` the character is a
+            ``Marc8Error``, handled by ``recovery_mode`` like any other
+            error.
         utf8_handling: pymarc's option for invalid UTF-8 in a record decoded
             as UTF-8. ``"strict"`` (the default, as in pymarc) makes it an
             E301 ``EncodingError``, handled by ``recovery_mode`` like any other
@@ -2039,7 +2047,7 @@ class MARCReader:
         recovery_mode: mrrc-native error handling. ``"permissive"`` (the
             default for the Python user surface) accepts partial data and
             yields records with diagnostics attached on ``record.errors``;
-            unsalvageable records yield as ``None``. ``"lenient"`` salvages
+            a record it cannot salvage raises its error. ``"lenient"`` salvages
             valid fields and also attaches diagnostics on ``record.errors``.
             ``"strict"`` raises on the first malformation. Cannot be combined
             with ``permissive=True`` (which implies the strict-raises + outer-
@@ -2047,8 +2055,8 @@ class MARCReader:
         validation_level: What counts as an error during parsing — orthogonal
             to ``recovery_mode``. ``"structural"`` (default) fires only ISO
             2709 structural errors, and MARC-8 decoding is lossy.
-            ``"strict_marc"`` adds universal byte-level MARC 21 checks
-            (E201 indicator, E202 subfield code, E302 strict MARC-8).
+            ``"strict_marc"`` adds MARC 21 checks (E002 leader values, E201
+            indicator, E202 subfield code, E302 strict MARC-8).
             Invalid UTF-8 is governed by ``utf8_handling`` instead.
         max_errors: Optional cap on accumulated recovered errors in
             lenient/permissive mode. ``None`` (default) disables the
@@ -2234,7 +2242,11 @@ class MARCWriter:
     """MARC Writer wrapper."""
 
     def __init__(self, file_obj: Any):
-        """Create a new MARC writer."""
+        """Create a new MARC writer.
+
+        ``file_obj`` is a file path (str or pathlib.Path) or a file object
+        opened in binary mode.
+        """
         self._inner = _MARCWriter(file_obj)
 
     def write(self, record: Record) -> None:
@@ -2343,7 +2355,8 @@ def get_leader_valid_values(position: int) -> dict | None:
     Example:
         ```pycon
         >>> valid = get_leader_valid_values(5)
-        >>> # Returns: {'a': 'increase in encoding level', 'c': 'corrected or revised', ...}
+        >>> valid['a']
+        'Increase in encoding level'
         ```
     """
     return _Leader.get_valid_values(position)
@@ -2365,7 +2378,7 @@ def get_leader_value_description(position: int, value: str) -> str | None:
     Example:
         ```pycon
         >>> desc = get_leader_value_description(5, "a")
-        >>> # Returns: "increase in encoding level"
+        >>> # Returns: "Increase in encoding level"
         ```
     """
     return _Leader.describe_value(position, value)

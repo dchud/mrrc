@@ -96,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let original_field_count: usize = original_record.data_fields().count();
     let recovered_field_count: usize = recovered_record.data_fields().count();
 
-    println!("\nTotal fields:");
+    println!("\nData fields:");
     println!("  Original: {original_field_count}");
     println!("  Recovered: {recovered_field_count}");
 
@@ -112,10 +112,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     println!("\n✓ Round-trip conversion complete!");
-    println!("\nNote: Some data may be lost in round-trip conversion:");
-    println!("  - Non-filing indicators (245 ind2) are reconstructed");
-    println!("  - Authority record links ($0) are optional");
-    println!("  - Detailed 008 codes may be approximated");
+    println!("\nNote: Some data is lost in round-trip conversion:");
+    println!("  - The 001 control number is not carried back");
+    println!("  - 245 indicators come back as 0 0 (title added entry and");
+    println!("    nonfiling characters are lost)");
+    println!("  - Authority record links ($0) are dropped");
+    println!("  - 008 keeps only some positions (dates are lost)");
+    println!("  - Fields can come back in a different order");
 
     Ok(())
 }

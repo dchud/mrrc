@@ -1,11 +1,11 @@
 //! Multilingual MARC Records Example
 //!
-//! This example shows how to work with MARC records containing:
-//! - Hebrew titles and descriptions
-//! - Arabic author names
-//! - Cyrillic script content
+//! This example builds placeholder records for works in several languages
+//! and prints how MARC-8 encodes each script:
+//! - Hebrew-language works
+//! - Arabic-language works
+//! - Russian (Cyrillic) works
 //! - Mixed languages in a single record
-//! - Proper diacritical marks
 
 use mrrc::{Field, Leader, Record};
 
@@ -51,7 +51,7 @@ fn hebrew_record_example() {
 
     // Hebrew text: "Sefer HaAlef" (Book of Alef)
     // In MARC-8: ESC ) 2 switches to Hebrew character set for high bytes
-    // Hebrew letters are encoded as 0xA1-0xBB in the Basic Hebrew set
+    // Basic Hebrew places the letters at 0x60-0x7A (0xE0-0xFA when in G1)
     let title = "In MARC-8, Hebrew text would be encoded with escape sequences (ESC ) 2)";
     println!("   Title field (245):");
     println!("   Hebrew title example (stored in logical order):");
@@ -60,7 +60,7 @@ fn hebrew_record_example() {
 
     // Create the record structure
     let record = Record::builder(create_leader())
-        .control_field("008", "200101s2020    il||||||||||||||||heb||")
+        .control_field("008", "200101s2020    il |||||||||||||||||heb||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', title)
@@ -95,12 +95,12 @@ fn arabic_record_example() {
 
     // Arabic: Uses Basic Arabic (ESC ) 3) or Extended Arabic (ESC ) 4)
     println!("   Arabic uses character sets 3 and 4:");
-    println!("   • Basic Arabic: 0xA1-0xBA (escape: ESC ) 3)");
+    println!("   • Basic Arabic: letters and digits (escape: ESC ) 3)");
     println!("   • Extended Arabic: Additional characters (escape: ESC ) 4)");
     println!("   • Includes diacritical marks for vowels\n");
 
     let _ = Record::builder(create_leader())
-        .control_field("008", "200101s2020    xx||||||||||||||||ara||")
+        .control_field("008", "200101s2020    xx |||||||||||||||||ara||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Arabic title placeholder")
@@ -130,7 +130,7 @@ fn cyrillic_record_example() {
     println!("   • Covers Cyrillic alphabet (A-Я, а-я) and Cyrillic punctuation\n");
 
     let _ = Record::builder(create_leader())
-        .control_field("008", "200101s2020    ru||||||||||||||||rus||")
+        .control_field("008", "200101s2020    ru |||||||||||||||||rus||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Russian title placeholder")
@@ -161,7 +161,7 @@ fn mixed_language_record_example() {
     println!("   Bytes: \"English\" [ESC)2] \"Hebrew\" [ESC)E] \"English\"\n");
 
     let _ = Record::builder(create_leader())
-        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Bilingual: English and Hebrew")

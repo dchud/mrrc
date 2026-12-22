@@ -18,9 +18,9 @@ for record in MARCReader("records.mrc"):
     print(record.title)
 ```
 
-This approach uses pure Rust I/O and releases Python's GIL, enabling multi-threaded speedups.
+This approach reads the file with Rust I/O, and the reader releases Python's GIL while it parses records, so threads that each read their own file parse in parallel.
 
-For files with malformed records, use `permissive=True` to skip errors (yields `None`), or `recovery_mode="lenient"` to salvage partial data. See the [error handling guide](../guides/migration-from-pymarc.md#error-handling) for details.
+By default the reader salvages the valid fields of a malformed record and lists each problem in `record.errors`. Use `permissive=True` to get `None` for such records instead, as pymarc does, or `recovery_mode="strict"` to raise on the first problem. See the [error handling guide](../guides/migration-from-pymarc.md#error-handling) for details.
 
 ## Access Fields
 
@@ -86,7 +86,7 @@ json_str = record.to_json()
 # To MARCXML
 xml_str = record.to_xml()
 
-# To MARCJSON (LOC standard)
+# To MARCJSON
 marcjson_str = record.to_marcjson()
 ```
 

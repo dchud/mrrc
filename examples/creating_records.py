@@ -3,11 +3,12 @@
 Creating MARC records (Python/pymarc-compatible API)
 
 This example demonstrates how to create MARC records from scratch
-using the pymarc-compatible API in mrrc. All patterns shown here
-work identically to pymarc code.
-
-The pymarc-compatible API is the most ergonomic for Python users.
-Use the method-chaining approach for complex records.
+using mrrc's Python API, which follows pymarc's. Some calls shown here
+are mrrc forms that pymarc does not accept: Record(leader) (pymarc's
+first argument is MARC data; it takes leader= as a keyword),
+Field(tag, ind1, ind2) with positional indicators, add_control_field(),
+control_field(), get_field(), MARCWriter(path), and the to_json(),
+to_marcjson(), and to_xml() methods.
 """
 
 import sys
@@ -59,7 +60,7 @@ def simple_record():
 
     # Add control fields
     record.add_control_field('001', '9780061120084')
-    record.add_control_field('008', '051029s2005    xxu||||||||||||||||eng||')
+    record.add_control_field('008', '051029s2005    xxu|||||||||||||||||eng||')
 
     # Subject headings via loop (a natural use of add_subfield)
     for subject in ['Psychological fiction.', 'Legal stories.']:
@@ -101,7 +102,7 @@ def record_with_complex_fields():
     # Control fields
     record.add_control_field('001', '12345678')
     record.add_control_field('005', '20051229123456.0')
-    record.add_control_field('008', '051229s2005    xxu||||||||||||||||eng||')
+    record.add_control_field('008', '051229s2005    xxu|||||||||||||||||eng||')
     
     # ISBN
     isbn = Field('020', ' ', ' ')
@@ -143,8 +144,8 @@ def record_with_complex_fields():
     
     subject2 = Field('650', ' ', '0')
     subject2.add_subfield('a', 'Physics')
-    subject2.add_subfield('x', 'Study and teaching')
-    subject2.add_subfield('z', 'Higher.')
+    subject2.add_subfield('x', 'Study and teaching (Higher)')
+    subject2.add_subfield('z', 'United States.')
     record.add_field(subject2)
     
     # Display results
@@ -186,7 +187,7 @@ def record_with_multiple_entries():
     
     # Control fields
     record.add_control_field('001', 'ocm00123456')
-    record.add_control_field('008', '051229s2005    xxu||||||||||||||||eng||')
+    record.add_control_field('008', '051229s2005    xxu|||||||||||||||||eng||')
     
     # Main author
     main_author = Field('100', '1', ' ')
@@ -278,7 +279,7 @@ def writing_records():
         record = Record(leader)
         
         record.add_control_field('001', f'test{i:05d}')
-        record.add_control_field('008', '200101s2020    xxu||||||||||||||||eng||')
+        record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
         
         title = Field('245', '1', '0')
         title.add_subfield('a', f'Sample Record {i + 1} /')
@@ -295,7 +296,8 @@ def writing_records():
     import tempfile
     import os
     
-    temp_file = tempfile.mktemp(suffix='.mrc')
+    fd, temp_file = tempfile.mkstemp(suffix='.mrc')
+    os.close(fd)
 
     # Pass path string so mrrc uses Rust I/O with GIL released
     writer = MARCWriter(temp_file)
@@ -339,7 +341,7 @@ def format_conversions():
     record = Record(leader)
 
     record.add_control_field('001', 'test123')
-    record.add_control_field('008', '200101s2020    xxu||||||||||||||||eng||')
+    record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
     
     title = Field('245', '1', '0')
     title.add_subfield('a', 'Test Record /')
@@ -425,7 +427,7 @@ def main():
    - 'a': Main part of heading
    - 'x', 'y', 'z': Subdivisions (topical, chronological, geographic)
    - 'e': Relator term (author, editor, translator, etc.)
-   - 'd': Date (birth/death dates, publication date)
+   - 'd': Dates associated with a name (birth/death dates)
 
 4. RECOMMENDED PATTERN:
    ```python
@@ -446,8 +448,10 @@ def main():
    ```
 
 5. PYMARC COMPATIBILITY:
-   All patterns work identically in pymarc and mrrc.
-   Just swap the import and you're done!
+   Field(tag, indicators=[...], subfields=[...]), add_field(), and the
+   record properties work as in pymarc. Record(leader), Field(tag, ind1,
+   ind2), add_control_field(), and MARCWriter(path) are mrrc forms; see
+   docs/guides/migration-from-pymarc.md for the differences.
     """)
     print()
 

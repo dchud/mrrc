@@ -138,12 +138,15 @@ Verify all tools are installed and accessible:
 rustc --version || { echo "rustc not found"; exit 1; }
 cargo --version || { echo "cargo not found"; exit 1; }
 
-# Python and build tools
+# Python and build tools (maturin comes from the dev extra in the uv venv)
 python3 --version || { echo "python3 not found"; exit 1; }
-maturin --version || { echo "maturin not found"; exit 1; }
+uv --version || { echo "uv not found"; exit 1; }
+uv run maturin --version || { echo "maturin not found"; exit 1; }
 
 # Utility tools
 git --version || { echo "git not found"; exit 1; }
+gh --version || { echo "gh not found"; exit 1; }
+jq --version || { echo "jq not found"; exit 1; }
 ```
 
 **Expected**:
@@ -262,8 +265,9 @@ If this release includes breaking changes:
 ### 1.4 Lint Changelog
 
 Run the CHANGELOG lint script to catch structural drift in the `[Unreleased]`
-block. `.cargo/check.sh` runs this on every PR, so normally it will already
-have passed — running it here is belt-and-braces before tagging a release.
+block. `.cargo/check.sh` runs it before every push, and the CHANGELOG lint
+workflow runs it on every PR that changes `CHANGELOG.md`, so normally it will
+already have passed; run it again here before the release.
 
 ```bash
 bash scripts/lint-changelog.sh
@@ -324,7 +328,7 @@ sed -n '/## \[Unreleased\]/,/## \[/p' CHANGELOG.md
 
 ## Version Number Selection
 
-MRRC currently uses **Semantic Versioning (SemVer)**: `MAJOR.MINOR.PATCH`
+MRRC uses **Semantic Versioning (SemVer)**: `MAJOR.MINOR.PATCH`
 
 ### 2.1 Determine Version Increment
 
@@ -417,15 +421,18 @@ The workspace version bump does not touch prose that names a specific version. U
 
 - `README.md` — the roadmap line naming the current release (e.g. "Version 0.8.2 is suitable for testing")
 - `docs/getting-started/installation.md` — the `mrrc = "0.X"` dependency example
+- `docs/getting-started/quickstart-rust.md` — the `mrrc = "0.X"` dependency example
+- `docs/tutorials/rust/concurrency.md` — the `mrrc = "0.X"` dependency example
 
 ```bash
-rg -n '0\.[0-9]+\.[0-9]+|mrrc = "0\.' README.md docs/getting-started/installation.md
+rg -n '0\.[0-9]+\.[0-9]+|mrrc = "0\.' README.md docs/getting-started/installation.md \
+  docs/getting-started/quickstart-rust.md docs/tutorials/rust/concurrency.md
 ```
 
 **Checklist**:
 
 - [ ] No prose claims an older version than `$VERSION`
-- [ ] The installation dependency example matches the new minor line
+- [ ] The `mrrc = "0.X"` dependency examples match the new minor line
 
 ---
 
@@ -474,14 +481,20 @@ should follow these conventions so `scripts/lint-changelog.sh` (wired into
 
 ### 4.1 Validate Changelog Structure
 
-Ensure the file starts with `## [Unreleased]`:
+Ensure `## [Unreleased]` is the first `##` heading, below the `# Changelog`
+title and its preamble:
 
 ```bash
-head -10 CHANGELOG.md
+head -12 CHANGELOG.md
 ```
 
 **Expected output**:
 ```
+# Changelog
+
+All notable changes to MRRC will be documented in this file.
+...
+
 ## [Unreleased]
 
 ### Added
@@ -490,36 +503,40 @@ head -10 CHANGELOG.md
 
 **Checklist**:
 
-- [ ] File starts with `## [Unreleased]`
+- [ ] `## [Unreleased]` is the first `##` heading
 - [ ] There is exactly one `## [Unreleased]` section (check with: `grep -c "## \[Unreleased\]" CHANGELOG.md`)
 
 ### 4.2 Create Release Entry
 
-The transformation adds a dated entry before the new Unreleased. Use this procedure:
+The transformation keeps the title and preamble, puts an empty `[Unreleased]`
+template under the `## [Unreleased]` heading, and gives the old
+`[Unreleased]` content a dated version heading. Use this procedure:
 
 ```bash
 # Get today's date in ISO 8601 format
 RELEASE_DATE=$(date +%Y-%m-%d)
 
-# Create a temporary file with the new structure
-{
-  # New empty [Unreleased] section
-  echo "## [Unreleased]"
-  echo ""
-  echo "### Added"
-  echo ""
-  echo "### Changed"
-  echo ""
-  echo "### Fixed"
-  echo ""
-  echo "### Performance"
-  echo ""
-  echo "### Documentation"
-  echo ""
-  
-  # Replace old [Unreleased] with versioned header and keep the rest
-  sed '1,/^## \[Unreleased\]/d' CHANGELOG.md | sed "1s/^/## [$VERSION] - $RELEASE_DATE\n\n/"
-} > CHANGELOG.md.tmp
+# Insert the empty template and the version heading after ## [Unreleased]
+awk -v ver="$VERSION" -v date="$RELEASE_DATE" '
+  !done && /^## \[Unreleased\]/ {
+    print
+    print ""
+    print "### Added"
+    print ""
+    print "### Changed"
+    print ""
+    print "### Fixed"
+    print ""
+    print "### Performance"
+    print ""
+    print "### Documentation"
+    print ""
+    print "## [" ver "] - " date
+    done = 1
+    next
+  }
+  { print }
+' CHANGELOG.md > CHANGELOG.md.tmp
 
 # Backup and replace
 mv CHANGELOG.md CHANGELOG.md.bak
@@ -545,14 +562,14 @@ head -20 CHANGELOG.md
 
 **Expected**:
 
-- Exactly one `## [Unreleased]` (at the top, line ~1)
-- Exactly one `## [X.Y.Z] - YYYY-MM-DD` (around line ~9-11)
+- Exactly one `## [Unreleased]` (line 8, below the title and preamble)
+- Exactly one `## [X.Y.Z] - YYYY-MM-DD` (line 20)
 - Empty subsections under `[Unreleased]` (Added, Changed, Fixed, Performance, Documentation)
 - Release content under the versioned section
 
 **Checklist**:
 
-- [ ] One `## [Unreleased]` section at the top
+- [ ] One `## [Unreleased]` section, the first `##` heading
 - [ ] One `## [$VERSION] - YYYY-MM-DD` section below it
 - [ ] Release date is today (ISO 8601 format)
 - [ ] No duplicate `## [Unreleased]` sections
@@ -599,7 +616,8 @@ Update any version-specific documentation in:
 
 - `docs/getting-started/installation.md` - Update `mrrc = "X.Y"` in the Rust Cargo.toml example
 - `docs/getting-started/quickstart-rust.md` - Update `mrrc = "X.Y"` in the Add Dependency example
-- `docs/guides/migration-from-pymarc.md` - Add section for new release
+- `docs/tutorials/rust/concurrency.md` - Update `mrrc = "X.Y"` in the Setup example
+- `docs/guides/migration-from-pymarc.md` - Update for pymarc-compatibility changes in the release
 - `docs/guides/performance-tuning.md` - Update performance baselines if optimizations were made
 - `docs/contributing/architecture.md` - Note architectural changes if any
 - `docs/design/` - Update design documents if decisions changed
@@ -610,6 +628,7 @@ Update any version-specific documentation in:
 - [ ] docs/ directory scanned for version references
 - [ ] `docs/getting-started/installation.md` Rust dependency version updated
 - [ ] `docs/getting-started/quickstart-rust.md` Rust dependency version updated
+- [ ] `docs/tutorials/rust/concurrency.md` Rust dependency version updated
 - [ ] All hardcoded versions updated or explained
 - [ ] Internal links are still valid
 - [ ] Migration guide updated if breaking changes
@@ -677,7 +696,7 @@ cargo metadata --format-version 1 --no-deps | jq -r '.packages[] | "\(.name) \(.
 # 2. Verify changelog was updated
 echo ""
 echo "=== Changelog Check ==="
-head -20 CHANGELOG.md | grep -E "Unreleased|^\[0-9]"
+head -25 CHANGELOG.md | grep -E "^## \[(Unreleased|[0-9])"
 
 # 3. Run tests one more time
 echo ""
@@ -702,10 +721,10 @@ All checks must pass before proceeding to git operations.
 
 ### 6.1 Clean Up Backup Files
 
-Remove the `.bak` files created by sed during version updates:
+Remove the `CHANGELOG.md.bak` backup created in Section 4.2:
 
 ```bash
-rm -f Cargo.toml.bak CHANGELOG.md.bak
+rm -f CHANGELOG.md.bak
 ```
 
 **Checklist**:
@@ -747,10 +766,12 @@ git checkout -b "release/v$VERSION"
 Stage and commit the updated files:
 
 ```bash
-# Stage the exact files we modified. README.md is included because Section 3.3
-# updates the roadmap line that names the current release; drop it from this
-# list only if that sweep genuinely changed nothing.
-git add Cargo.toml Cargo.lock CHANGELOG.md README.md
+# Stage the exact files we modified. README.md and the docs pages are included
+# because Section 3.3 updates the prose that names the current release; drop a
+# file from this list only if that sweep did not change it.
+git add Cargo.toml Cargo.lock CHANGELOG.md README.md \
+  docs/getting-started/installation.md docs/getting-started/quickstart-rust.md \
+  docs/tutorials/rust/concurrency.md
 
 # Verify staging — confirm nothing unexpected crept in
 echo "=== Staged changes ==="
@@ -772,8 +793,8 @@ git log --oneline -1
 
 **Checklist**:
 
-- [ ] Only these files staged: Cargo.toml, Cargo.lock, CHANGELOG.md, and README.md
-      if Section 3.3 changed it
+- [ ] Only these files staged: Cargo.toml, Cargo.lock, CHANGELOG.md, and the
+      README.md and docs pages that Section 3.3 changed
 - [ ] Commit message includes version number
 - [ ] `git log --oneline -1` shows the new commit
 - [ ] Git status shows nothing to commit
@@ -865,11 +886,12 @@ Look for the "Python Release to PyPI" workflow:
 4. **test-release-wheels** / **validate-cross-wheels** / **smoke-test-cross-wheels** jobs - Test
    native wheels; validate cross-compiled wheel tags; install and import one representative
    cross-compiled wheel per target (aarch64 under QEMU, i686 in a 32-bit container)
-5. **publish-pypi** job - Publishes all wheels plus the sdist to PyPI (`skip-existing`, so a re-run
+5. **publish-pypi** job - Waits for a required reviewer to approve the `publish-to-pypi`
+   environment, then publishes all wheels plus the sdist to PyPI (`skip-existing`, so a re-run
    after a partial failure uploads only the missing files)
 6. **github-release** job - Creates the GitHub Release with artifacts and CHANGELOG notes
 
-Each job has multiple matrix runs (fail-fast: false means all run even if some fail).
+The matrix jobs set `fail-fast: false`, so every run in a matrix finishes even if some fail.
 
 **Expected outcomes**:
 
@@ -914,13 +936,13 @@ Should show your new version with wheels for Python 3.11, 3.12, 3.13, 3.14, 3.15
 (universal2: arm64 + Intel), Ubuntu, and Windows, plus cross-compiled aarch64 and i686 Linux
 wheels, plus the source distribution.
 
-**Expected**: 31 files total (30 wheels: 6 Python versions × 3 native platforms + 6 × 2
+**Expected**: 26 files total (25 wheels: 5 Python versions × 3 native platforms + 5 × 2
 cross-compiled Linux targets; plus 1 sdist)
 
 **Checklist**:
 
 - [ ] Version appears on PyPI
-- [ ] All files are present (30 wheels + 1 sdist)
+- [ ] All files are present (25 wheels + 1 sdist)
 - [ ] Documentation is correct
 
 ### 8.5 Verify GitHub Release Created
@@ -934,7 +956,7 @@ Should see your new release with:
 - Tag name: `vX.Y.Z`
 - Release title (auto-generated from tag)
 - Release notes body (auto-extracted from CHANGELOG.md)
-- Wheels attached from `dist/`
+- Wheels and the sdist attached from `dist/`
 - Status: Not a draft, not a prerelease (unless version contains alpha/beta)
 
 **Checklist**:
@@ -964,7 +986,7 @@ tmp/verify_pypi/bin/python -c "import mrrc; print(mrrc.__version__)"
 rm -rf tmp/verify_pypi
 ```
 
-Should print the new version (if `__version__` is exposed; if not, just verify import succeeds).
+Should print the new version.
 
 **Checklist**:
 
@@ -1104,7 +1126,7 @@ If you have identified planned work items for the next release, create beads iss
 Example workflow:
 1. After release, review roadmap and open issues
 2. Create new issues for planned work: `br create "Feature: ..." -p 2`
-3. Link major items in README roadmap or docs/RELEASES.md (but NOT in CHANGELOG `[Unreleased]`)
+3. Link major items in the README roadmap (but NOT in CHANGELOG `[Unreleased]`)
 4. The `[Unreleased]` section fills up organically as work is completed during development
 
 **Why?** CHANGELOG documents what was released, not what's planned. Planning belongs in the issue tracker (beads).
@@ -1336,7 +1358,7 @@ twine upload dist/mrrc-*.whl
 - [ ] build-release-wheels job passed
 - [ ] test-release-wheels job passed
 - [ ] publish-pypi job completed
-- [ ] PyPI publication verified (30 wheels + 1 sdist present)
+- [ ] PyPI publication verified (25 wheels + 1 sdist present)
 - [ ] crates.io publication verified (manual or CI)
 - [ ] GitHub release created with changelog notes
 - [ ] docs.rs documentation available
@@ -1366,15 +1388,16 @@ twine upload dist/mrrc-*.whl
 | `pyproject.toml` | Python project metadata | `dynamic = ["version"]` (read by maturin, no edit) |
 | `CHANGELOG.md` | Release notes | Version headers |
 | `README.md` | Project overview | Various (checked for version refs) |
+| `docs/getting-started/installation.md`, `docs/getting-started/quickstart-rust.md`, `docs/tutorials/rust/concurrency.md` | Rust dependency examples | `mrrc = "X.Y"` |
 
 ### GitHub Actions Workflows
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
 | `python-release.yml` | Tag push `v*`; manual dispatch | Builds wheels, tests, publishes to PyPI; dispatch is a dry run, or a TestPyPI rehearsal with `publish-target=testpypi` |
-| `lint.yml` | Push/PR | Rustfmt, clippy, doc checks |
+| `lint.yml` | Push/PR | Rustfmt, clippy, rustdoc, ruff, stubtest, mypy and pyright, MSRV, zizmor |
 | `test.yml` | Push/PR | Cargo tests |
-| `python-build.yml` | Push/PR | Python wheel build test |
+| `python-build.yml` | Push/PR | Python wheel build and tests |
 
 ### Important URLs
 
@@ -1400,7 +1423,9 @@ cargo metadata --format-version 1 --no-deps | jq -r '.packages[] | "\(.name) \(.
 
 # Git operations (main is PR-gated; tag after the release PR merges)
 git checkout -b release/vX.Y.Z          # carries the version/changelog edits
-git add Cargo.toml Cargo.lock CHANGELOG.md && git commit -m "chore(release): vX.Y.Z"
+git add Cargo.toml Cargo.lock CHANGELOG.md README.md docs/getting-started/installation.md \
+  docs/getting-started/quickstart-rust.md docs/tutorials/rust/concurrency.md
+git commit -m "chore(release): vX.Y.Z"
 git push -u origin release/vX.Y.Z && gh pr create --base main --title "Release vX.Y.Z"
 # after the PR merges and you are on an updated main:
 git tag -a vX.Y.Z -m "Release version X.Y.Z" && git push origin vX.Y.Z
@@ -1424,7 +1449,7 @@ cargo add mrrc@X.Y.Z
 
 - **AGENTS.md** - Development workflow and CI references
 - **CHANGELOG.md** - Full release history
-- **docs/README.md** - Documentation index
+- **docs/index.md** - Documentation site home page
 - **.github/workflows/** - CI/CD workflow definitions
 
 ---

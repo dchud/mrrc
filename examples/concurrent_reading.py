@@ -3,15 +3,14 @@
 Concurrent MARC file reading example using ThreadPoolExecutor.
 
 This example demonstrates how to use Python's ThreadPoolExecutor with separate
-MARCReader instances per thread to achieve 2-3x speedup on multi-core systems.
+MARCReader instances per thread to read several files at once.
 
 GIL Release: mrrc releases the Python GIL during record parsing, allowing
 multiple threads to process MARC records in parallel.
 
-Performance:
-- 2 threads: ~2.0x speedup vs sequential
-- 4 threads: ~3.2x speedup vs sequential
-- Optimal: CPU core count - 1 threads
+Performance: the speedup over sequential reading depends on file sizes, the
+number of cores, and the build (measure with a release build). This example
+uses CPU core count - 1 threads.
 """
 
 import os
@@ -36,7 +35,8 @@ def process_file(filename: str) -> dict:
     Process a single MARC file (runs in a thread).
     
     IMPORTANT: Each thread creates its own MARCReader instance.
-    Sharing a reader across threads causes undefined behavior.
+    A reader shared across threads raises RuntimeError ("Already
+    borrowed") when two threads call it at once.
     
     Args:
         filename: Path to MARC file
@@ -176,7 +176,7 @@ def main():
     print("""
 KEY POINTS:
 1. Each thread MUST have its own MARCReader instance
-2. Sharing a reader across threads causes undefined behavior
+2. A shared reader raises RuntimeError when two threads call it at once
 3. ThreadPoolExecutor automatically manages threads
 4. GIL is released during record parsing (Phase 2)
 

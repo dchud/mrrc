@@ -100,7 +100,7 @@ Set a base URI for generated entity URIs:
     --8<-- "doc_examples/bibframe_conversion.rs:base-uri"
     ```
 
-Without a base URI, MRRC uses blank nodes (`_:work1`, `_:instance1`), which is valid RDF.
+Without a base URI, MRRC uses blank nodes (`_:b1`, `_:b2`, ...), which is valid RDF.
 
 ### URI Patterns
 
@@ -108,10 +108,15 @@ When `base_uri` is set:
 
 | Entity | Pattern | Example |
 |--------|---------|---------|
-| Work | `{base}/work/{control-number}` | `http://example.org/work/123456` |
-| Instance | `{base}/instance/{control-number}` | `http://example.org/instance/123456` |
-| Item | `{base}/item/{control-number}-{seq}` | `http://example.org/item/123456-1` |
-| Agent | `{base}/agent/{hash}` | `http://example.org/agent/a1b2c3` |
+| Work | `{base}work/{control-number}` | `http://example.org/work/123456` |
+| Instance | `{base}instance/{control-number}` | `http://example.org/instance/123456` |
+| Hub (records with a 240) | `{base}hub/{control-number}` | `http://example.org/hub/123456` |
+| Item (one per 852) | `{base}item/{control-number}-{seq}` | `http://example.org/item/123456-0` |
+
+The base URI is joined to the path as given, so end it with `/`. The control
+number is the 001 value, or `unknown` when the record has no 001; `{seq}` counts
+the record's 852 fields from 0. Other entities (titles, agents, subjects,
+identifiers, provision activities, admin metadata) are blank nodes.
 
 ## RDF Serialization Formats
 
@@ -125,7 +130,7 @@ Serialize the BIBFRAME graph to different RDF formats:
     # RDF/XML - W3C standard, tool compatibility
     rdf_xml = graph.serialize("rdf-xml")
 
-    # Turtle - Human-readable, prefixed namespaces
+    # Turtle - Human-readable, triples grouped by subject
     turtle = graph.serialize("turtle")
 
     # JSON-LD - JSON representation for web APIs
@@ -181,8 +186,9 @@ Common MARC fields map to BIBFRAME as follows:
 
 | MARC Field | BIBFRAME Property |
 |------------|-------------------|
-| 001 (Control Number) | bf:identifiedBy / bf:Local |
+| 010 (LCCN) | bf:identifiedBy / bf:Lccn |
 | 020 (ISBN) | bf:identifiedBy / bf:Isbn |
+| 035 (System Control Number) | bf:identifiedBy / bf:Local |
 | 100/700 (Personal Name) | bf:contribution / bf:Person |
 | 110/710 (Corporate Name) | bf:contribution / bf:Organization |
 | 245 (Title) | bf:title / bf:Title |
@@ -223,15 +229,19 @@ Check that the MARC record has required fields:
 - 245 (Title) - Core bibliographic data
 - Leader with valid record type
 
-### Invalid RDF Output
+### Serialization Errors
 
-Verify the MARC record is well-formed:
+`serialize()` raises an error when a node is not valid RDF, such as a minted URI
+that contains a space because the record's 001 does. In Python the error is
+`mrrc.InvalidField`; an unknown format name raises `ValueError`:
 
 ```python
-# Check record validity
-errors = record.validate()
-if errors:
-    print(f"Record issues: {errors}")
+import mrrc
+
+try:
+    turtle = graph.serialize("turtle")
+except mrrc.InvalidField as exc:
+    print(f"Cannot serialize: {exc}")
 ```
 
 ## See Also

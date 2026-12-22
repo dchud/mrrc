@@ -17,7 +17,7 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     // Parse a MARCXML collection (multiple records)
     let records = marcxml_to_records(&collection_xml)?;
 
-    // Convert to MARCJSON (LOC standard)
+    // Convert to MARCJSON
     let marcjson = mrrc::marcjson::record_to_marcjson(&record)?;
 
     // MODS conversion (bidirectional)

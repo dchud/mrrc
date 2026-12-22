@@ -16,7 +16,7 @@ MRRC supports both MARC-8 (legacy) and UTF-8 character encodings, with automatic
   [Choosing the Encoding](#choosing-the-encoding) to override this)
 - Converts MARC-8 to UTF-8 when reading
 - Stores all strings internally as UTF-8
-- Writes UTF-8 (MARC-8 output is not currently supported)
+- Writes UTF-8 (the writers do not produce MARC-8)
 
 ## UTF-8 (Modern Standard)
 
@@ -86,7 +86,9 @@ MARC-8:  [combining acute] + e → é
 Unicode: e + [combining acute] → é (or precomposed é)
 ```
 
-MRRC normalizes these to Unicode combining sequences.
+MRRC moves each mark after its base character and normalizes the decoded
+text to Unicode NFC, so `e` + combining acute becomes the precomposed `é`
+wherever Unicode has a precomposed character.
 
 ## Encoding Detection
 
@@ -156,10 +158,12 @@ raises [E301](error-codes.md#E301) at every validation level.
 
 ## Writing
 
-MRRC writes UTF-8 and sets leader position 09 to `a` on output. Records read
-from MARC-8 sources are converted to UTF-8 on the way in, so written output is
-always UTF-8 regardless of the source encoding. Writing MARC-8 output is not
-currently supported.
+The ISO 2709 writers write UTF-8 and set leader position 09 to `a` on output.
+Records read from MARC-8 sources are converted to UTF-8 on the way in, so
+written output is always UTF-8 regardless of the source encoding. The writers
+do not produce MARC-8. MARCXML and the JSON formats are also UTF-8, but write
+the leader as the record holds it, so a record read from MARC-8 keeps a blank
+position 09 there.
 
 ## Mixed Encoding Handling
 

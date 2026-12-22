@@ -54,12 +54,12 @@ def hebrew_language_record():
     
     # Fixed-length data - Language code for Hebrew
     # Position 35-37: Language code
-    record.add_control_field('008', '190101s2019    is ||||||||||||||||heb||')
+    record.add_control_field('008', '190101s2019    is |||||||||||||||||heb||')
     
     # Language field (041) - Documents languages present
-    lang_field = Field('041', '1', ' ')
-    lang_field.add_subfield('a', 'heb')  # Hebrew is original language
-    lang_field.add_subfield('d', 'eng')  # English translation available
+    lang_field = Field('041', '0', ' ')
+    lang_field.add_subfield('a', 'heb')  # Language of text
+    lang_field.add_subfield('a', 'eng')  # English translation included
     record.add_field(lang_field)
     
     # Title in English (main)
@@ -149,7 +149,7 @@ def arabic_language_record():
     record = Record(leader)
     
     record.add_control_field('001', 'ocm987654321')
-    record.add_control_field('008', '180515s2018    xx ||||||||||||||||ara||')
+    record.add_control_field('008', '180515s2018    xx |||||||||||||||||ara||')
     
     # Language code for Arabic
     lang = Field('041', '0', ' ')
@@ -224,7 +224,7 @@ def cyrillic_language_record():
     record = Record(leader)
     
     record.add_control_field('001', 'ocm555666777')
-    record.add_control_field('008', '200115s2020    ru ||||||||||||||||rus||')
+    record.add_control_field('008', '200115s2020    ru |||||||||||||||||rus||')
     
     # Language code for Russian
     lang = Field('041', '0', ' ')
@@ -304,13 +304,15 @@ def mixed_language_record():
     record = Record(leader)
     
     record.add_control_field('001', 'ocm444333222')
-    record.add_control_field('008', '210310s2021    is ||||||||||||||||heb||')
+    record.add_control_field('008', '210310s2021    is |||||||||||||||||heb||')
     
     # Multiple languages
     lang = Field('041', '1', ' ')
-    lang.add_subfield('a', 'heb')  # Hebrew - original
-    lang.add_subfield('a', 'ara')  # Arabic
-    lang.add_subfield('d', 'eng')  # English translation
+    lang.add_subfield('a', 'eng')  # Languages of text
+    lang.add_subfield('a', 'heb')
+    lang.add_subfield('a', 'ara')
+    lang.add_subfield('h', 'heb')  # Languages of the originals
+    lang.add_subfield('h', 'ara')
     record.add_field(lang)
     
     # Title in English (neutral language)
@@ -351,10 +353,10 @@ def mixed_language_record():
         lang_field = record['041']
         langs = lang_field.get_subfields('a')
         if langs:
-            print(f"  Original languages: {', '.join(langs)}")
-        trans_langs = lang_field.get_subfields('d')
-        if trans_langs:
-            print(f"  Translations: {', '.join(trans_langs)}")
+            print(f"  Languages of text: {', '.join(langs)}")
+        original_langs = lang_field.get_subfields('h')
+        if original_langs:
+            print(f"  Original languages: {', '.join(original_langs)}")
     print()
 
 
@@ -371,9 +373,9 @@ def language_handling_guide():
     
     print("041 - Language Code:")
     print("  $a - Language of text")
-    print("  $d - Language of original (for translations)")
-    print("  $e - Language of original published form")
-    print("  Example: $a heb $d ara (Hebrew, translated from Arabic)")
+    print("  $b - Language of summary or abstract")
+    print("  $h - Language of original (for translations)")
+    print("  Example: $a heb $h ara (Hebrew, translated from Arabic)")
     print()
     
     print("546 - Language Note:")
@@ -454,8 +456,9 @@ Multilingual records in MARC:
    - Cyrillic: transliterate for Latin display
    - CJK: complex, requires special handling
 
-MRRC handles all of these automatically - just focus on
-creating semantically correct records!
+mrrc stores field values as Unicode text and writes them as UTF-8,
+so any script can go in any field. The 041 codes, 546 notes, and
+$6 links between fields and their 880s are the cataloger's to add.
     """)
     print()
 

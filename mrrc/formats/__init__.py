@@ -14,7 +14,7 @@ Quick Start
 -----------
 >>> from mrrc.formats import marc
 >>> for record in marc.read("records.mrc"):
-...     print(record.title())
+...     print(record.title)
 >>> count = marc.write(records, "output.mrc")
 """
 

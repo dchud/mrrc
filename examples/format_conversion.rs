@@ -10,7 +10,8 @@ fn main() {
 
     println!("\n=== Original Record ===\n");
     println!("Title: {}", record.title().unwrap_or("Unknown"));
-    println!("Authors: {:?}", record.authors());
+    println!("Author (100): {}", record.author().unwrap_or("Unknown"));
+    println!("Added authors (700): {:?}", record.authors());
 
     // JSON format
     println!("\n=== JSON Format ===\n");
@@ -57,7 +58,8 @@ fn main() {
         && let Ok(restored) = mrrc::mods::mods_xml_to_record(&mods)
     {
         println!("Title: {}", restored.title().unwrap_or("Unknown"));
-        println!("Authors: {:?}", restored.authors());
+        println!("Author (100): {}", restored.author().unwrap_or("Unknown"));
+        println!("Added authors (700): {:?}", restored.authors());
     }
 }
 
@@ -82,7 +84,7 @@ fn default_leader() -> Leader {
 fn create_sample_record() -> Record {
     Record::builder(default_leader())
         .control_field("001", "ocm12345678")
-        .control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+        .control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "Rust systems programming /")

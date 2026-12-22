@@ -56,7 +56,7 @@ mod accessing_fields {
             }
         }
 
-        // Iterate over all fields
+        // Iterate over all data fields
         for field in record.data_fields() {
             println!("Field {}: {} subfields", field.tag, field.subfields.len());
         }

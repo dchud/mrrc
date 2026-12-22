@@ -127,8 +127,8 @@ def create_holdings_record():
     
     # Holdings records use record types 'x', 'y', 'v', or 'u'
     leader = Leader()
-    leader.record_type = 'x'  # 'x' = Physical characteristics
-    leader.bibliographic_level = 'y'  # Analytical or bibliographic
+    leader.record_type = 'x'  # 'x' = Single-part item holdings
+    leader.bibliographic_level = 'y'
     leader.character_coding = ' '  # MARC-8
     
     record = Record(leader)
@@ -139,16 +139,16 @@ def create_holdings_record():
     # 004 field - Control number of the bibliographic record
     record.add_control_field('004', '004123456789')  # Bib record control number
     
-    # Holdings statement - unformatted (852)
+    # Location (852)
     # This is the main holdings field showing location and call number
     holdings = Field('852', ' ', ' ')
-    holdings.add_subfield('b', 'MAIN')  # Shelving location
-    holdings.add_subfield('h', 'PS1305')  # Call number classification
-    holdings.add_subfield('i', '.T2')  # Call number prefix
-    holdings.add_subfield('k', '1998')  # Call number suffix (year)
+    holdings.add_subfield('b', 'MAIN')  # Sublocation or collection
+    holdings.add_subfield('h', 'PS1305')  # Classification part
+    holdings.add_subfield('i', '.T2')  # Item part
+    holdings.add_subfield('m', '1998')  # Call number suffix (year)
     record.add_field(holdings)
     
-    # Holdings statement - structured (866)
+    # Textual holdings (866)
     # For serial publications, showing issues held
     statement = Field('866', '1', ' ')
     statement.add_subfield('a', 'v.1 (1999) - v.10 (2008)')  # Enumeration
@@ -157,14 +157,14 @@ def create_holdings_record():
     # Item information (876/877/878)
     # Individual item-level data
     item1 = Field('876', ' ', ' ')
-    item1.add_subfield('a', '00000001')  # Item barcode
-    item1.add_subfield('p', 'PS1305.T2 1998')  # Call number
+    item1.add_subfield('a', '00000001')  # Internal item number
+    item1.add_subfield('p', '39000000000001')  # Piece designation (barcode)
     item1.add_subfield('j', 'IN LIBRARY')  # Item status
     record.add_field(item1)
     
     item2 = Field('876', ' ', ' ')
-    item2.add_subfield('a', '00000002')  # Item barcode
-    item2.add_subfield('p', 'PS1305.T2 1998')  # Call number
+    item2.add_subfield('a', '00000002')  # Internal item number
+    item2.add_subfield('p', '39000000000002')  # Piece designation (barcode)
     item2.add_subfield('j', 'CHECKED OUT')  # Item status
     record.add_field(item2)
     
@@ -177,11 +177,12 @@ def create_holdings_record():
     if '852' in record:
         field = record['852']
         location = field.get('b')
-        call_num = ''.join([
-            field.get('h', ''),
-            field.get('i', ''),
-            field.get('k', ''),
-        ])
+        call_num = ' '.join(
+            part for part in (
+                field.get('h', '') + field.get('i', ''),
+                field.get('m', ''),
+            ) if part
+        )
         if location:
             print(f"  Location: {location}")
         if call_num:
@@ -189,7 +190,7 @@ def create_holdings_record():
     
     print(f"\nItems Held (876):")
     for field in record.get_fields('876'):
-        barcode = field.get('a')
+        barcode = field.get('p')
         status = field.get('j')
         if barcode:
             print(f"  - Barcode: {barcode} ({status or 'Unknown status'})")
@@ -215,7 +216,7 @@ def authority_control_example():
     record = Record(leader)
     
     record.add_control_field('001', 'ocm123456789')
-    record.add_control_field('008', '200101s2020    xxu||||||||||||||||eng||')
+    record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
     
     # Title
     title = Field('245', '1', '4')

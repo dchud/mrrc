@@ -1,6 +1,6 @@
-//! One-shot timing comparison: `Structural` (lossy UTF-8) vs
-//! `StrictMarc` (strict UTF-8 + indicator + subfield-code checks)
-//! across the 10k-record fixture. Run with:
+//! One-shot timing comparison: `Structural` (structural checks only) vs
+//! `StrictMarc` (adds indicator and subfield-code checks and strict MARC-8
+//! decoding) across the 10k-record fixture. Run with:
 //!
 //! ```sh
 //! cargo run --release --example validation_level_perf

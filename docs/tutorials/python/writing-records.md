@@ -18,7 +18,7 @@ Control fields (001-009) contain unstructured data:
 
 ```python
 record.add_control_field("001", "12345")
-record.add_control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+record.add_control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
 ```
 
 ## Adding Data Fields
@@ -167,7 +167,7 @@ def create_book_record(title, author, isbn, subjects):
 
     # Control fields
     record.add_control_field("001", f"mrrc-{isbn}")
-    record.add_control_field("008", "200101s2020    xxu||||||||||||||||eng||")
+    record.add_control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
 
     # ISBN
     record.add_field(mrrc.Field("020", " ", " ", subfields=[

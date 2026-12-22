@@ -23,8 +23,9 @@ To use multiple cores:
 
 ### Do I need to change my code to get the single-threaded speedup?
 
-No. If upgrading from pymarc, install mrrc and existing code benefits
-automatically.
+Usually only the imports. Code written for pymarc runs on mrrc once its
+`pymarc` imports name `mrrc`, apart from the differences listed in the
+[migration guide](../guides/migration-from-pymarc.md).
 
 ### Do I need to change my code for multi-threading?
 
@@ -35,8 +36,9 @@ for examples.
 
 ### Is GIL release automatic?
 
-Yes. Every call to `read_record()` automatically releases the GIL during
-parsing. No special handling required.
+Yes. The reader parses records in batches of up to 200 and releases the GIL
+while it parses each batch, whether you iterate or call `read_record()`. No
+special handling required.
 
 ---
 
@@ -48,7 +50,7 @@ parsing. No special handling required.
 from mrrc import MARCReader
 
 # Parsing runs in Rust; no per-record Python interpretation.
-# Pass a path (not a file object) so I/O also runs in Rust, GIL-free.
+# Pass a path (not a file object) so I/O also runs in Rust.
 reader = MARCReader("records.mrc")
 while record := reader.read_record():
     title = record.title
@@ -67,8 +69,7 @@ from concurrent.futures import ThreadPoolExecutor
 from mrrc import MARCReader
 
 def process_file(path):
-    # Each thread gets its own reader; path input keeps I/O in Rust,
-    # so threads never contend on the GIL for reads.
+    # Each thread gets its own reader; path input keeps I/O in Rust.
     reader = MARCReader(path)
     while record := reader.read_record():
         ...  # process record
@@ -132,8 +133,9 @@ thread releases the GIL, other threads can run.
 
 ### Does mrrc release the GIL?
 
-Yes. During record parsing, the GIL is released via `py.detach()`. This
-happens automatically with every `read_record()` call.
+Yes. During record parsing, the GIL is released via `py.detach()`, once for
+each batch of up to 200 records. This happens automatically during iteration
+and `read_record()` calls.
 
 ### Do I need to think about the GIL?
 
@@ -142,7 +144,8 @@ multi-threaded mode, the GIL release enables concurrent parsing.
 
 ### What happens if I share a reader across threads?
 
-Undefined behavior. The reader is not thread-safe. Create a new reader per
+The reader is not thread-safe: a call made while another thread's call is in
+progress raises `RuntimeError` ("Already borrowed"). Create a new reader per
 thread.
 
 ```python
@@ -154,7 +157,7 @@ ThreadPoolExecutor().map(lambda _: reader.read_record(), range(4))
 def read_all(path):
     reader = MARCReader(path)
     while record := reader.read_record():
-        # ... process ...
+        ...  # process record
 
 ThreadPoolExecutor().map(read_all, ["file1.mrc", "file2.mrc", "file3.mrc", "file4.mrc"])
 ```
@@ -173,7 +176,8 @@ ThreadPoolExecutor().map(read_all, ["file1.mrc", "file2.mrc", "file3.mrc", "file
 
 ### Does record size affect performance?
 
-Minimally. Throughput stays consistent regardless of record size.
+Yes. Parsing time grows with a record's size, so records per second fall as
+records get larger, while bytes per second stay roughly level.
 
 ### Does Python version matter?
 

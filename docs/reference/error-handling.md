@@ -3,9 +3,11 @@
 mrrc raises a typed exception hierarchy with structured positional metadata
 on every error: where in the byte stream the problem occurred, which record
 it came from, the 001 control number, the field/subfield being parsed, and
-the source filename when known. The class names and parent relationships
-match pymarc's exception layer, so code written against `pymarc`'s exception
-classes catches the same conditions in mrrc unchanged.
+the source filename when known. The class names match pymarc's exception
+layer, and so do the parent relationships apart from the
+[known divergences](#known-hierarchy-divergences-from-pymarc), so code
+written against `pymarc`'s exception classes catches the same conditions in
+mrrc unchanged unless it catches `FatalReaderError` as a parent class.
 
 ## Exception hierarchy
 
@@ -26,12 +28,12 @@ Exception
 │   ├── FatalReaderError
 │   ├── MissingLinkedFields
 │   ├── EncodingError           (mrrc)
+│   │   └── Marc8Error          (mrrc)
 │   ├── XmlError                (mrrc)
 │   ├── JsonError               (mrrc)
 │   ├── WriterError             (mrrc)
 │   └── StaleFieldError         (mrrc)
-└── OSError
-    └── PyIOError                      (Python built-in, raised on I/O failure)
+└── OSError                            (Python built-in, raised on I/O failure)
 
 class BadSubfieldCodeWarning(UserWarning)
 ```
@@ -75,9 +77,9 @@ scope for this page; consult the
 | `RecordDirectoryInvalid` | `RecordDirectoryInvalid` | Same name; gains positional attrs. Also catches new mrrc subclasses `InvalidIndicator`, `BadSubfieldCode`, `InvalidField`. |
 | `EndOfRecordNotFound` | `EndOfRecordNotFound` | Same name; gains positional attrs. Also catches new subclass `TruncatedRecord`. |
 | `FieldNotFound` | `FieldNotFound` | Same name; gains `record_control_number`, `record_index`. |
-| `FatalReaderError` | `FatalReaderError` | Same name; reserved for catastrophic states. |
+| `FatalReaderError` | `FatalReaderError` | Same name; raised only when the `max_errors` cap is exceeded, and not a parent class (see [Known hierarchy divergences](#known-hierarchy-divergences-from-pymarc)). |
 | `MissingLinkedFields` | `MissingLinkedFields` | Same name, constructor argument (`field`), and `field` attribute; gains `field_tag`. Raised by `Record.get_linked_fields` when the field's `$6` has an occurrence number that no 880 field shares, as in pymarc; that includes a record whose only candidate 880 has a `$6` without a hyphen, where pymarc raises `IndexError`. The message is pymarc's, after the `[field 245]` context that every mrrc message with a field tag starts with. |
-| `BadSubfieldCodeWarning` | `BadSubfieldCodeWarning` | Same name (UserWarning, not exception). |
+| `BadSubfieldCodeWarning` | `BadSubfieldCodeWarning` | Same name; a `UserWarning` (pymarc's subclasses `Warning`), not an exception. mrrc defines it for imports and warning filters but never emits it (see [W001](error-codes.md#W001)). |
 | `IOError` / `OSError` | `OSError` (via `PyIOError`) | I/O errors map to Python's built-in. |
 
 #### Pymarc names mrrc deliberately omits
@@ -91,7 +93,7 @@ should rely on instead.
 | `NoFieldsFound` | An empty `Record` is a valid in-memory state in mrrc; no exception is raised. | Check `record.get_fields()` length. |
 | `WriteNeedsRecord` | `MARCWriter.write_record` is type-annotated; passing a non-Record is a static-type error. | Static type check (`pyright` / `mypy`). |
 | `NoActiveFile` | `MARCWriter` is context-managed; operating on a closed writer raises plain `RuntimeError`. | Use a `with` block or check writer state. |
-| `BadLeaderValue` | `mrrc.Leader` validates fields at construction. | Bad values raise `ValueError`. |
+| `BadLeaderValue` | `mrrc.Leader` checks values as they are set and raises `ValueError` instead. | A leader string that is not 24 characters, or a value in a numeric position that is not all digits, raises `ValueError`. A one-character property such as `record_status` keeps the first character of a longer string and ignores an empty one, where pymarc raises `BadLeaderValue`. |
 
 ### Optional symbol-level aliases
 
@@ -114,7 +116,8 @@ from mrrc import (
 )
 ```
 
-The catch hierarchy behaves the same as in pymarc. Code outside the
+The catch hierarchy behaves the same as in pymarc apart from the
+[known divergences](#known-hierarchy-divergences-from-pymarc). Code outside the
 exception layer (record manipulation, reader/writer APIs, format I/O)
 may still need changes; consult the [Python API reference](python-api.md).
 
@@ -123,7 +126,7 @@ may still need changes; consult the [Python API reference](python-api.md).
 Three patterns, in order of effort:
 
 **Same `except`, more context.** Existing pymarc-style code keeps working.
-The same `except` clause now also gets structured attributes:
+In mrrc the same `except` clause also gets structured attributes:
 
 ```python
 try:
@@ -163,9 +166,8 @@ except mrrc.MrrcException as e:
 
 ```text
 InvalidIndicator at record 847, field 245
-  source:          harvest.mrc
   001:             ocm01234567
-  indicator 1:     found b':', expected digit or space
+  indicator 0:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 ```
@@ -176,8 +178,9 @@ InvalidIndicator at record 847, field 245
 |---|---|
 | `RecordDirectoryInvalid` | `InvalidIndicator`, `BadSubfieldCode`, `InvalidField` |
 | `EndOfRecordNotFound` | `TruncatedRecord` |
+| `EncodingError` | `Marc8Error` |
 | `MrrcException` | All mrrc-specific exceptions |
-| `OSError` | `PyIOError` (I/O failures) |
+| `OSError` | None: mrrc raises I/O failures as `OSError` itself |
 
 ### `MARCReader.current_exception` / `current_chunk`
 
@@ -208,10 +211,10 @@ One documented divergence from pymarc:
 
 - **`current_chunk` on byte-read errors.** When the underlying read
   of the next record's bytes fails before parsing begins (truncated
-  stream, I/O error), `current_chunk` may be `None` even though
-  `current_exception` is set. For parse failures of fully-read chunks
-  (the common case), `current_chunk` carries the full record bytes as
-  pymarc does.
+  stream, I/O error), `current_chunk` keeps the bytes of the previous
+  record, or `None` if there was none, while `current_exception` holds
+  the new error. For parse failures of fully-read chunks (the common
+  case), `current_chunk` carries the full record bytes as pymarc does.
 
 ### Known hierarchy divergences from pymarc
 
@@ -226,7 +229,7 @@ parent of `RecordLengthInvalid`, `TruncatedRecord`, and
 `EndOfRecordNotFound`; a pymarc loop can `except FatalReaderError:` to
 catch any of those four. In mrrc, `FatalReaderError` is a sibling
 (reserved for the specific "recovered-error cap exceeded" case under
-`recovery_mode="lenient"`/`"permissive"` with `with_max_errors`).
+`recovery_mode="lenient"`/`"permissive"` with `max_errors`).
 `except FatalReaderError:` in mrrc therefore catches only the
 cap-exhausted case, not the malformed-record cases. To match pymarc's
 catch surface, either enumerate the four classes —
@@ -247,7 +250,7 @@ except MrrcException:
 **`PymarcException` → `MrrcException`.** The base class name differs.
 `from pymarc import PymarcException` fails at import; replace with
 `from mrrc import MrrcException` (or alias on import — see *Optional
-symbol-level aliases* below).
+symbol-level aliases* above).
 
 ## Per-variant field reference
 
@@ -266,18 +269,22 @@ when the information is available; absent values stay `None`.
 | `expected` | `str \| None` | Human-readable description of what was expected. |
 | `byte_offset` | `int \| None` | Absolute byte offset within the input stream. |
 | `record_byte_offset` | `int \| None` | Byte offset within the current record. |
-| `source` | `str \| None` | Filename or stream identifier. Present for parity with the Rust API; the Python readers do not currently populate it (see [Source filename plumbing](#source-filename-plumbing)). |
+| `source` | `str \| None` | Filename or stream identifier. Present for parity with the Rust API; the Python readers do not populate it (see [Source filename plumbing](#source-filename-plumbing)). |
 | `bytes_near` | `bytes \| None` | Up to 32 bytes around the error offset, for hex-dump rendering. `None` when the parser did not have access to a buffer at error time. |
 | `bytes_near_offset` | `int \| None` | Absolute stream offset of the first byte of `bytes_near`. |
 
 Subclass-specific extras:
 
-- `InvalidField`, `EncodingError`, `XmlError`, `JsonError`, `WriterError` add
-  a `message: str | None` field carrying a human-readable description of the
+- `RecordLeaderInvalid`, `InvalidField`, `EncodingError` (and its subclass
+  `Marc8Error`), `XmlError`, `JsonError`, `WriterError` add a
+  `message: str | None` field carrying a human-readable description of the
   problem.
 - `TruncatedRecord` adds `expected_length` and `actual_length` (both
   `int | None`) describing how far short the record was of its declared
   length.
+- `FatalReaderError` adds `cap` and `errors_seen` (both `int | None`).
+- `MissingLinkedFields` adds `field`, the field whose `$6` found no 880
+  field.
 
 ### Always-present vs may-be-present per variant
 
@@ -302,12 +309,13 @@ input format:
   current record. This is the primary case.
 - **MARCXML**. The underlying `quick_xml` parser does not expose a byte
   position from its deserializer error type, so `byte_offset` is `None`.
-  Position information is available via the wrapped cause: walk
-  `err.__cause__` for the original `quick_xml` error.
-- **MARCJSON**. The wrapped `serde_json::Error` exposes line and column;
-  `byte_offset` is `None` because translating (line, column) to a byte
-  offset requires the original input bytes. Walk `err.__cause__` to
-  read `cause.line` and `cause.column`.
+  The parser's own diagnostic is in `err.message` (Python) or the
+  wrapped cause, `err.source()` (Rust); the Python exception has no
+  `__cause__`.
+- **MARCJSON**. The `serde_json` error gives a line and column, which
+  end its text in `err.message` (`... at line 1 column 2`); `byte_offset`
+  is `None` because translating (line, column) to a byte offset requires
+  the original input bytes.
 
 When a format's underlying parser does not expose usable position
 information, the field stays `None` rather than being fabricated.
@@ -317,7 +325,7 @@ information, the field stays `None` rather than being fabricated.
 The `source` attribute identifies which input file or stream produced an
 error. The Rust API populates it when a reader is constructed with
 `MarcReader::from_path` or tagged with `with_source`. The Python readers do
-not currently expose this plumbing: `source` is always `None` on exceptions
+not expose this plumbing: `source` is always `None` on exceptions
 raised from `MARCReader`, `AuthorityMARCReader`, and `HoldingsMARCReader`,
 regardless of how the reader was constructed. If you need input identity in
 error reports, track the filename alongside the reader at the call site.
@@ -393,12 +401,14 @@ remember to inspect.
 Permissive mode is the more forgiving default, but it has a real cost
 worth understanding before you ship it past a prototype:
 
-- **Unsalvageable records yield as `None`.** When the parser can't make
-  even partial sense of a record's bytes, the Python wrapper hands you
-  `None` rather than skipping silently. A loop written as
-  `for record in reader: process(record)` will pass `None` into
-  `process` unless you guard with `if record is not None:` or iterate
-  via `iter_with_errors()`. Worth being deliberate about.
+- **Some records cannot be salvaged.** A record whose leader cannot be
+  read (E001–E004, and the structural shape of E002) raises in every
+  recovery mode, so a `for record in reader:` loop stops at it. With
+  `permissive=True` the wrapper yields `None` for such a record instead,
+  and a loop written as `for record in reader: process(record)` will
+  pass `None` into `process` unless you guard with
+  `if record is not None:` or iterate via `iter_with_errors()`. Worth
+  being deliberate about.
 - **Per-record diagnostics live on `record.errors`.** A clean iteration
   in permissive mode can still be hiding malformed records — the errors
   are attached to the yielded record rather than raised. If nothing
@@ -467,8 +477,8 @@ for record, errors in reader.iter_with_errors():
 
 Under `permissive=True`, records that the parser cannot salvage at all
 yield as `(None, [exception])` so even unsalvageable records are
-observable. Without `iter_with_errors`, those records are silently
-returned as `None` and the diagnostic is lost.
+observable. Plain iteration returns `None` for them and leaves the
+exception in `reader.current_exception` until the next step.
 
 ```python
 reader = mrrc.MARCReader(file, permissive=True)
@@ -507,7 +517,7 @@ except mrrc.FatalReaderError as e:
 - `max_errors=0` also disables the cap (matches the Rust API's no-cap sentinel).
 - `max_errors=N` for any `N > 0` trips on the (N+1)-th recovered error.
 
-Observationally inert in `strict` mode: the first error raises before any recovery accumulates against the cap. `AuthorityMARCReader` and `HoldingsMARCReader` don't carry the kwarg — they inherit the Rust core's per-reader `DEFAULT_MAX_ERRORS` (10_000) directly.
+Observationally inert in `strict` mode: the first error raises before any recovery accumulates against the cap. `AuthorityMARCReader` and `HoldingsMARCReader` don't carry the kwarg — they inherit the Rust core's per-reader `DEFAULT_MAX_ERRORS` (10_000) directly. That cap spans the stream when the reader is given a path or bytes; a Python file object is parsed one record at a time, so there the cap applies to each record.
 
 ## Structured serialization (`to_dict` / `to_json`)
 
@@ -539,14 +549,15 @@ Sample output:
   "record_control_number": "ocm01234567",
   "field_tag": "245",
   "indicator_position": 0,
-  "found": None,
+  "subfield_code": None,
   "found_hex": "3a",
-  "expected": "digit or space",
+  "found": None,
+  "expected": "ASCII digit (0-9) or space",
   "byte_offset": 7217,
   "record_byte_offset": 42,
-  "source": "harvest.mrc",
+  "source": None,
+  "bytes_near_hex": "323032336e79752020202020202020203a300030203020656e6720641e323435",
   "bytes_near": None,
-  "bytes_near_hex": "323032336e79752020202020202020203a3030203020656e6720641e323435",
   "bytes_near_offset": 7201,
   "_cause": None
 }
@@ -580,9 +591,8 @@ caret pointing at the offending byte:
 
 ```text
 InvalidIndicator at record 847, field 245
-  source:          harvest.mrc
   001:             ocm01234567
-  indicator 0:     found b':', expected digit or space
+  indicator 0:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 

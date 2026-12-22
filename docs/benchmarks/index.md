@@ -38,7 +38,7 @@ three-way figures and how to benchmark mrrc on your own hardware and data.
 |--------|-----------|----------|
 | Rust | Criterion | `benches/` |
 | Python | pytest-benchmark | `tests/python/test_benchmark*.py` |
-| CI regression detection | CodSpeed (simulation mode) | `.github/workflows/benchmark-*.yml` |
+| CI regression detection | CodSpeed (simulation mode) | `.github/workflows/benchmarks.yml` |
 
 CI uses CodSpeed simulation mode: deterministic instruction-count
 measurement that detects regressions between commits but does not produce

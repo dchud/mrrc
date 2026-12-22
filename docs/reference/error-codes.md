@@ -13,28 +13,20 @@ try:
                          validation_level="strict_marc"))
 except mrrc.MrrcException as e:
     print(e.code, e.slug, e.help_url())
-    # E201 invalid_indicator https://mrrc.dev/reference/error-codes/#E201
+    # E201 invalid_indicator https://dchud.github.io/mrrc/reference/error-codes/#E201
 ```
 
 ```rust
 --8<-- "doc_examples/error_codes.rs:match-on-code"
 ```
 
-## Configuring the help URL base
+## The help URL
 
-By default `err.help_url()` returns a URL anchored to this page hosted on
-GitHub Pages (`https://dchud.github.io/mrrc/reference/error-codes/`).
-Enterprise deployments that mirror the docs internally can redirect the
-help URL by setting the `MRRC_DOCS_BASE_URL` environment variable to
-their docs root. Both the Rust core and the Python bindings honor it:
-
-```bash
-export MRRC_DOCS_BASE_URL="https://docs.example.com/mrrc"
-# err.help_url() → "https://docs.example.com/mrrc/reference/error-codes/#E201"
-```
-
-The variable holds the docs site root; the `/reference/error-codes/#Exxx`
-path is appended automatically. Trailing slashes are stripped.
+`err.help_url()` returns a URL anchored to this page hosted on GitHub
+Pages: `https://dchud.github.io/mrrc/reference/error-codes/#Exxx`. The
+site root is the constant `DOCS_BASE_URL` (`mrrc::error::DOCS_BASE_URL`
+in Rust, `mrrc.exceptions.DOCS_BASE_URL` in Python); no environment
+variable or setting changes it.
 
 ## Stability
 
@@ -63,12 +55,17 @@ Each range reserves ~80 slots for future growth.
 ## Adding a code
 
 - Pick the next available number in the appropriate range (see **Code ranges** above).
-- Add a `## Exxx — \`slug\` { #Exxx }` section to this file with the full entry
+- Add a `### Exxx — \`slug\` { #Exxx }` section to this file with the full entry
   shape (Context, Applies to, Populates, Common causes, How to recover, Python
   class).
-- Add the variant's `code()` and `slug()` arms in `src/error.rs`.
+- Add the variant's arm, with its `code` and `slug`, to `MarcError::metadata()`
+  in `src/error.rs`; `code()` and `slug()` read them from there.
 - Add the matching `code` / `slug` class constants on the Python exception class
-  in `mrrc/exceptions.py`.
+  in `mrrc/exceptions.py`, and map the variant to that class in
+  `src-python/src/error.rs`.
+- Add a `wired = true` case for the code to `tests/error_coverage.toml`;
+  `scripts/verify_error_docs.py`, which `.cargo/check.sh` runs, fails without
+  one.
 - Add the `(class, code, slug)` tuple to `_CODE_TABLE` in
   `tests/python/test_errors.py` so the unique-codes / unique-slugs assertions
   catch any duplicates.
@@ -85,7 +82,8 @@ digits, or claims a length below the 24-byte minimum.
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
-**Populates:** `record_index`, `byte_offset`. May also populate: `source`.
+**Populates:** `record_index`, `byte_offset`. May also populate: `source`,
+`found`, `expected`.
 
 **Common causes.** Truncated download; reader fed text instead of binary;
 attempt to parse a non-MARC file by accident.
@@ -102,9 +100,9 @@ The 24-byte leader is malformed in a way other than the record-length or
 base-address fields. Two failure shapes share this code:
 
 1. **Structural** (always fires): byte-level malformation — e.g., the
-   indicator-count byte (position 10) is not an ASCII digit, or the
-   reserved bytes 20–23 are not `4500`. Detected during `Leader::from_bytes`
-   regardless of `validation_level`.
+   leader is shorter than 24 bytes, or the indicator-count byte (position
+   10) or subfield-code-count byte (position 11) is not an ASCII digit.
+   Detected during `Leader::from_bytes` regardless of `validation_level`.
 2. **MARC 21 semantics** (fires only at `validation_level="strict_marc"`):
    the leader parses cleanly but a position carries a value not in the
    MARC 21 allowed set — e.g., `record_status` (position 5) outside
@@ -141,7 +139,8 @@ base-address fields. Two failure shapes share this code:
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
 **Populates:** `record_index`, `byte_offset`, `record_byte_offset` (= 0).
-May also populate: `source`, `found`, `expected`.
+May also populate: `source`. The `message` attribute describes the failed
+check.
 
 **Common causes.** Records hand-crafted in a text editor and saved in the
 wrong encoding; output from non-conformant exporters; pre-2000s records
@@ -159,7 +158,7 @@ use the default `validation_level="structural"`.
 ### E003 — `base_address_invalid` { #E003 }
 
 The leader's base-address-of-data field (bytes 12–16) is not five ASCII
-digits or claims a value below 25.
+digits or claims a value below 24.
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
@@ -176,8 +175,8 @@ can't be inferred without the base address.
 
 ### E004 — `base_address_not_found` { #E004 }
 
-The leader claims a base address of data that exceeds the available bytes
-in the input stream.
+The leader's base address of data is greater than its record length, so
+the data would start past the end of the record.
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
@@ -243,8 +242,10 @@ populate: `record_index`, `byte_offset`, `source`.
 **Common causes.** File permissions; broken pipe; network read failure;
 disk error.
 
-**How to recover.** Inspect `e.__cause__` for the underlying I/O kind.
-Non-recoverable in general; the caller decides whether to retry.
+**How to recover.** In Rust, `source()` returns the underlying
+`std::io::Error`, whose `kind()` gives the I/O kind; in Python, the
+`OSError` message carries that error's text. Non-recoverable in general;
+the caller decides whether to retry.
 
 **Python class:** raised as Python's built-in `OSError` (via `IOError`)
 rather than a typed mrrc class — matches pymarc behavior. Catch `OSError`
@@ -252,16 +253,15 @@ to handle alongside other I/O errors.
 
 ### E099 — `fatal_reader_error` { #E099 }
 
-A fatal condition halted the reader. Currently raised when the
-per-stream recovered-error cap is exceeded in `RecoveryMode::Lenient`
-or `Permissive` — see [`MarcReader::with_max_errors`][with_max_errors].
-The code is reserved for future fatal-reader scenarios as well.
+A fatal condition halted the reader: the per-stream recovered-error cap
+was exceeded in `RecoveryMode::Lenient` or `Permissive` — see
+[`MarcReader::with_max_errors`][with_max_errors].
 
 **Context:** Parse-side, lenient/permissive only. Strict mode aborts
 on the first error, so this code never fires there.
-**Applies to:** `MarcReader`, `AuthorityMarcReader` (the holdings
-reader exposes the builder for parity but has no active recovery
-sites today).
+**Applies to:** `MarcReader`, `AuthorityMarcReader`, and
+`HoldingsMarcReader` (`with_max_errors`, default cap 10,000); Python's
+`MARCReader` (`max_errors=`, no cap by default).
 **Populates:** `cap` (the configured limit) and `errors_seen` (count
 at the moment of the trip). May also populate: `record_index`,
 `source`.
@@ -271,10 +271,10 @@ records) through a lenient/permissive reader. Without the cap the
 accumulated per-record diagnostics could exhaust memory.
 
 **How to recover.** If the cap is a false positive for the input,
-raise it (`reader.with_max_errors(n)` with a larger `n`, or `0` to
-disable). If it reflects the actual state of the input, investigate
-the source — large counts of recovered errors usually indicate
-upstream corruption.
+raise it (`reader.with_max_errors(n)` in Rust or `max_errors=n` in
+Python, with a larger `n`, or `0` to disable). If it reflects the
+actual state of the input, investigate the source — large counts of
+recovered errors usually indicate upstream corruption.
 
 After this error is raised the reader is exhausted; subsequent
 `read_record()` calls return `Ok(None)`.
@@ -288,8 +288,9 @@ After this error is raised the reader is exhausted; subsequent
 ### E101 — `directory_invalid` { #E101 }
 
 A directory entry (12 bytes: 3-byte tag + 4-byte length + 5-byte start
-position) is structurally invalid: bad tag bytes, non-numeric length or
-start, or claimed field bytes extending past the data area.
+position) is structurally invalid: an incomplete entry, non-ASCII tag
+bytes, or a non-numeric length or start. A field whose bytes extend past
+the data area is [E106](#E106).
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
@@ -309,18 +310,21 @@ continues parsing the rest of the directory.
 ### E105 — `field_not_found` { #E105 }
 
 A requested field was not present in the parsed record. This is an
-**accessor error**, not a parse error — it surfaces when code calls e.g.
-`record.get_field("245")` and the record doesn't contain that tag.
+**accessor error**, not a parse error — it surfaces when code calls
+`record.get_field_or_err("245")` and the record doesn't contain that tag.
+`record.get_field("245")` returns `None` instead, and Python's
+`record["245"]` raises `KeyError`, as in pymarc.
 
 **Context:** Accessor (post-parse).
 **Applies to:** All record types.
 **Populates:** `field_tag`. May also populate: `record_control_number`,
 `record_index`. **Never populates:** `byte_offset` (not a parse error).
 
-**Common causes.** Calling a `get_field` on records that don't have the
-tag; programming error or assumption about input shape.
+**Common causes.** Calling `get_field_or_err` on records that don't have
+the tag; programming error or assumption about input shape.
 
-**How to recover.** Use `try/except` or check `field in record` first.
+**How to recover.** Use `try/except`, check `tag in record` first, or call
+`get_field`, which returns `None`.
 
 **Python class:** `mrrc.FieldNotFound`.
 
@@ -431,7 +435,8 @@ substitutes `U+FFFD` and `"ignore"` drops the bytes; neither surfaces this
 code.
 **Populates:** `record_index`. May also populate: `field_tag`,
 `byte_offset`, `source`, `record_control_number`. The `message` attribute
-carries the underlying `std::str::Utf8Error` description.
+names the value (e.g., `subfield value`) and carries the underlying
+`std::str::Utf8Error` description.
 
 **Common causes.** Records cataloged in MARC-8 encoding without correct
 character-coding leader byte; legacy records with embedded byte sequences
@@ -483,17 +488,20 @@ vendor-specific character set.
 A MARCXML document failed to parse.
 
 **Context:** Parse-side (XML parser layer).
-**Applies to:** `mrrc.marcxml_to_record` / `marcxml_to_records`.
+**Applies to:** Rust `mrrc::marcxml::marcxml_to_record` /
+`marcxml_to_records`; Python `mrrc.xml_to_record`, `xml_to_records`, and
+`parse_xml_to_array`.
 **Populates:** `cause` (the underlying `quick_xml` error). May also
-populate: `record_index`, `byte_offset` (when the parser exposes a
-position), `source`. The `message` attribute carries the parser's
-diagnostic.
+populate: `record_index`. The Python `message` attribute carries the
+parser's diagnostic. **Never populates:** `byte_offset` (the parser
+error carries no byte position).
 
 **Common causes.** Malformed XML (unclosed tags, invalid characters);
 namespace-prefix mismatch; non-MARCXML XML where MARCXML was expected.
 
-**How to recover.** Inspect `e.__cause__` for the parser's specific
-error. The bytes can't be re-parsed without correction.
+**How to recover.** Read the parser's specific error from `source()` in
+Rust or `e.message` in Python (the Python exception has no `__cause__`).
+The bytes can't be re-parsed without correction.
 
 **Python class:** `mrrc.XmlError`.
 
@@ -502,29 +510,39 @@ error. The bytes can't be re-parsed without correction.
 A MARCJSON document failed to parse.
 
 **Context:** Parse-side (JSON parser layer).
-**Applies to:** `mrrc.marcjson_to_record`, `mrrc.json_to_record`.
-**Populates:** `cause` (the underlying `serde_json::Error` with `line()`
-and `column()` available). May also populate: `record_index`,
-`byte_offset`, `source`.
+**Applies to:** `mrrc.marcjson_to_record`, `mrrc.json_to_record` (Python).
+The Rust `mrrc::json` and `mrrc::marcjson` functions take an
+already-parsed `serde_json::Value`, so JSON syntax errors reach Rust
+callers as `serde_json::Error`. In both languages, valid JSON without the
+expected structure (no leader, a field that is not an object) is
+[E106](#E106).
+**Populates:** `message`, the `serde_json` error text, which ends with the
+line and column (`... at line 1 column 2`). **Never populates:**
+`byte_offset`.
 
 **Common causes.** Truncated JSON; mixed text encodings; non-MARCJSON
 JSON where MARCJSON was expected.
 
-**How to recover.** Inspect `e.__cause__.line` and `.column` for the
-position; re-encode the input or fix upstream.
+**How to recover.** Read the line and column from `e.message`; re-encode
+the input or fix upstream.
 
 **Python class:** `mrrc.JsonError`.
 
 ### E404 — `record_too_large_for_iso2709` { #E404 }
 
-The writer attempted to serialize a record whose total length or base-
-address-of-data exceeds the ISO 2709 5-digit limit (99999 bytes for
-length, same for base address).
+The writer refused a record that ISO 2709 cannot represent: its total
+length or base address of data exceeds the 5-digit limit (99999 bytes),
+a field is longer than the 9999 bytes a directory entry's 4-digit length
+allows, or a field tag is not three ASCII characters. The Rust
+`MarcWriter` also raises it for a write after `finish()`; Python's
+`MARCWriter` raises `RuntimeError` for a write after `close()`.
 
 **Context:** Writer-side.
-**Applies to:** `MARCWriter`, `AuthorityMarcWriter`, `HoldingsMarcWriter`.
-**Populates:** `record_index`, `record_control_number`. The `message`
-attribute names which limit was exceeded with the actual byte count.
+**Applies to:** `MarcWriter` (Python `MARCWriter`), `AuthorityMarcWriter`,
+`HoldingsMarcWriter`.
+**Populates:** `message`, which names the limit that was exceeded and the
+actual byte count, or the offending tag. May also populate:
+`record_index`, `record_control_number`.
 **Never populates:** `byte_offset` (this fires before any bytes are written).
 
 **Common causes.** Records with very large fields (full-text content in
@@ -542,9 +560,13 @@ length limit.
 
 ### W001 — `bad_subfield_code_warning` { #W001 }
 
-A subfield code is unusual but the field is otherwise valid (pymarc
-compatibility — pymarc raises this as a `UserWarning`).
+A subfield code byte is not ASCII. pymarc emits `BadSubfieldCodeWarning`
+(a `Warning` subclass) through `warnings.warn` when it reads one. mrrc
+defines the class for pymarc compatibility, so code that imports or
+filters it keeps working, but never emits it: mrrc reports a subfield code
+byte that is not printable ASCII as [E202](#E202) at
+`validation_level="strict_marc"`.
 
-**Context:** Warning during parsing; does not abort the parse.
+**Context:** pymarc compatibility only.
 **Python class:** `mrrc.BadSubfieldCodeWarning` (a `UserWarning`, not an
 exception).

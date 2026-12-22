@@ -40,7 +40,7 @@ fn simple_record() {
 
     let record = Record::builder(default_leader())
         .control_field("001", "9780061120084")
-        .control_field("008", "051029s2005    xxu||||||||||||||||eng||")
+        .control_field("008", "051029s2005    xxu|||||||||||||||||eng||")
         .field(
             Field::builder("245", '1', '0')
                 .subfield_str('a', "To Kill a Mockingbird /")
@@ -105,8 +105,8 @@ fn record_with_subjects() {
         .field(
             Field::builder("650", ' ', '0')
                 .subfield_str('a', "Physics")
-                .subfield_str('x', "Study and teaching")
-                .subfield_str('z', "Higher.")
+                .subfield_str('x', "Study and teaching (Higher)")
+                .subfield_str('z', "United States.")
                 .build(),
         )
         .field(
@@ -140,7 +140,7 @@ fn complex_record() {
     let record = Record::builder(default_leader())
         .control_field("001", "ocm00123456")
         .control_field("005", "20051229123456.0")
-        .control_field("008", "051229s2005    xxu||||||||||||||||eng||")
+        .control_field("008", "051229s2005    xxu|||||||||||||||||eng||")
         // Main entry - personal name
         .field(
             Field::builder("100", '1', ' ')

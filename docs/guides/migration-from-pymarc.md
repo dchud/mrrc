@@ -7,7 +7,7 @@ This guide helps existing pymarc users migrate to mrrc, a high-performance Rust-
 **mrrc** is a Rust-based MARC library with Python bindings, providing:
 
 - **High performance** Rust implementation with Python convenience
-- **Full pymarc API compatibility** - Drop-in replacement for existing pymarc code
+- **pymarc-compatible API** - most pymarc code runs after changing the import; [Known Differences](#known-differences-from-pymarc) lists the exceptions
 - **Type-safe** design with comprehensive error handling
 - **Native Python integration** through PyO3 bindings with familiar data structures
 - **All standard MARC operations** including reading, writing, and format conversions
@@ -32,8 +32,8 @@ with open('records.mrc', 'rb') as f:
 
 # Writing records
 writer = pymarc.MARCWriter(open('output.mrc', 'wb'))
-field = pymarc.Field('245', ['1', '0'], [('a', 'Title')])
-record = pymarc.Record(to_utf8=True)
+field = pymarc.Field('245', ['1', '0'], [pymarc.Subfield('a', 'Title')])
+record = pymarc.Record()
 record.add_field(field)
 writer.write(record)
 writer.close()
@@ -46,9 +46,9 @@ writer.close()
 ```python
 import mrrc
 
-# Reading records — pass a file path for best performance.
-# Path input uses Rust-native file I/O, which releases the GIL
-# and enables true multi-thread parallelism.
+# Reading records — MARCReader takes a file path, a file object,
+# or bytes. It parses records with the GIL released, so threads
+# reading separate files parse in parallel.
 reader = mrrc.MARCReader('records.mrc')
 for record in reader:
     print(record['245']['a'])  # pymarc dictionary syntax works!
@@ -72,7 +72,7 @@ with open('output.mrc', 'wb') as f:
 | Operation | pymarc | mrrc | Same? |
 |-----------|--------|------|-------|
 | Create empty record | `pymarc.Record()` | `mrrc.Record()` | **Same** |
-| Create with leader | `pymarc.Record(leader)` | `mrrc.Record(leader)` | **Same** |
+| Create with leader | `pymarc.Record(leader='...')` (a string or `Leader`) | `mrrc.Record(mrrc.Leader('...'))` (a `Leader`) | Similar |
 | Add control field | `record.add_field(Field('001', data='value'))` | `record.add_control_field('001', 'value')` or `record.add_field(Field('001', data='value'))` | Similar |
 | Add data field | `record.add_field(field)` | `record.add_field(field)` | **Same** |
 
@@ -80,13 +80,14 @@ with open('output.mrc', 'wb') as f:
 
 | Operation | pymarc | mrrc | Same? |
 |-----------|--------|------|-------|
-| Create field | `Field('245', ['1','0'], [('a', 'Title')])` | `Field('245', indicators=['1','0'], subfields=[Subfield('a', 'Title')])` | Similar |
+| Create field | `Field('245', ['1','0'], [Subfield('a', 'Title')])` | `Field('245', indicators=['1','0'], subfields=[Subfield('a', 'Title')])` (also valid in pymarc) | Similar |
 | Create control field | `Field('001', data='12345')` | `Field('001', data='12345')` | **Same** |
 | Short or numeric tag | `Field('1')`, `Field(1)` have tag `'001'` | `Field('1')`, `Field(1)` have tag `'001'` | **Same** |
 | Control field check | `field.control_field` | `field.control_field` (read-only) | **Same** |
 | Add subfield | `field.add_subfield('a', 'value')` | `field.add_subfield('a', 'value')` | **Same** |
 | Add subfield at position | `field.add_subfield('a', 'value', pos=2)` | `field.add_subfield('a', 'value', pos=2)` | **Same** |
 | Get subfields | `field.get_subfields('a')` | `field.get_subfields('a')` | **Same** |
+| All subfields | `field.subfields` (list attribute) | `field.subfields()` (method) | Different |
 | Access subfield | `field['a']` | `field['a']` | **Same** |
 | Missing subfield | `field['z']` raises KeyError | `field['z']` raises KeyError | **Same** |
 | Safe subfield access | `field.get('z')` returns None | `field.get('z')` returns None | **Same** |
@@ -95,11 +96,11 @@ with open('output.mrc', 'wb') as f:
 
 | Operation | pymarc | mrrc | Same? |
 |-----------|--------|------|-------|
-| Create reader | `MARCReader(file_obj)` | `MARCReader('path.mrc')` (recommended) or `MARCReader(file_obj)` | Enhanced |
+| Create reader | `MARCReader(file_obj)` | `MARCReader('path.mrc')` or `MARCReader(file_obj)` | Enhanced |
 | Permissive mode | `MARCReader(f, permissive=True)` | `MARCReader(f, permissive=True)` | **Same** |
 | Unicode flag | `MARCReader(f, to_unicode=True)` | `MARCReader(f, to_unicode=True)` | **Same** |
 | Positional arguments | `MARCReader(f, True, True)` (`to_unicode`, `force_utf8`) | `MARCReader(f, True, True)` | **Same** |
-| Read record | `reader.next()` or `next(reader)` | `next(reader)` | **Same** |
+| Read record | `next(reader)` | `next(reader)` | **Same** |
 | Write record | `writer.write(record)` | `writer.write(record)` | **Same** |
 | Iterate | `for record in reader:` | `for record in reader:` | **Same** |
 | Context manager | Manual close required | `with MARCWriter(f) as w:` | Enhanced |
@@ -112,6 +113,7 @@ with open('output.mrc', 'wb') as f:
 | Get field | `record['650']` | `record['650']` (first) or `record.get_fields('650')` (all) | **Same** |
 | Check if field exists | `'245' in record` | `'245' in record` | **Same** |
 | Get all fields | `for field in record:` | `for field in record:` | **Same** |
+| Field list | `record.fields` (list attribute) | `record.fields()` (method) | Different |
 | Control field data | `record['001'].data` | `record['001'].data` or `record.control_field('001')` | **Same** |
 | Missing field | `record['999']` raises KeyError | `record['999']` raises KeyError | **Same** |
 | Safe field access | `record.get('999')` returns None | `record.get('999')` returns None | **Same** |
@@ -161,7 +163,7 @@ value = field.get('z', '')                  # '' if there is no $z
 # Get all values for a code
 all_subfields = field.get_subfields('a')   # Get list of 'a' subfield values
 
-# Iterate over all subfields
+# Iterate over all subfields (pymarc: the field.subfields attribute)
 for subfield in field.subfields():
     print(f"{subfield.code}: {subfield.value}")
 
@@ -176,7 +178,7 @@ field.add_subfield('a', 'val', pos=2)  # Positional insert
 field.get_subfields('a')               # Get list of values - identical to pymarc
 field.delete_subfield('a')             # Delete subfield by code
 field.subfields_as_dict()              # Get all subfields as dict
-field.subfields()                      # Get all Subfield objects
+field.subfields()                      # Get all Subfield objects (a method; an attribute in pymarc)
 field.is_control_field()               # False for data fields (identical to pymarc)
 field.value()                          # Stripped subfield values, space-joined
 field.format_field()                   # Display text: skips $6, " -- " before 6XX $v/$x/$y/$z
@@ -186,7 +188,7 @@ field.format_field()                   # Display text: skips $6, " -- " before 6
 ```python
 # Standard pymarc operations
 record.add_field(field1, field2)       # Add one or more fields
-record.remove_field(field1, field2)    # Remove specific field objects
+record.remove_field(field1, field2)    # Remove specific field objects (see Known Differences, 6)
 record.remove_fields('245', '650')    # Remove all fields with matching tags
 record.add_ordered_field(field)        # Insert before the first higher tag
 record.add_grouped_field(field)        # Insert before the first higher tag group (first digit)
@@ -198,7 +200,7 @@ record.get_linked_fields(field)        # 880s sharing field's $6 occurrence numb
 # Record accessors (all are @property, matching pymarc)
 record.title                           # 245 $a and $b
 record.author                          # First 100/110/111, as format_field() text
-record.isbn                            # First 020 $a, digits only
+record.isbn                            # ISBN in the first 020 $a, without hyphens
 record.issn                            # 022 $a
 record.issnl                           # 022 $l
 record.issn_title                      # 222 $a and $b
@@ -228,7 +230,7 @@ equivalent.
 
 ### Control Fields (Unified with Field)
 ```python
-# Control fields are now Field instances (matching pymarc)
+# Control fields are Field instances, as in pymarc
 cf = Field('001', data='12345')
 print(cf.data)                  # '12345'
 print(cf.is_control_field())    # True
@@ -264,6 +266,10 @@ leader.record_status = 'c'          # Set record status
 leader.record_type = 'a'            # Set record type
 leader.bibliographic_level = 'd'    # Set bibliographic level
 
+# pymarc's property names read and write the same positions
+leader.type_of_record = 'a'         # Same position as record_type
+leader.coding_scheme = 'a'          # Same position as character_coding
+
 # Position-based access (also available for pymarc compatibility)
 leader[5] = 'c'                     # Set record status at position 5
 leader[6] = 'a'                     # Set record type at position 6
@@ -283,43 +289,65 @@ assert leader[5] == 'd'             # Position-based access reflects property ch
 
 ### Reader/Writer Interface
 ```python
-# Reading — pass a path string or pathlib.Path for best performance.
-# This uses Rust-native file I/O, which releases the Python GIL during
-# parsing and enables true multi-thread parallelism.
+# Reading — pass a path string or pathlib.Path, a file object, or bytes.
+# Whatever the source, the reader parses records with the Python GIL
+# released, so threads reading separate files parse in parallel.
 reader = mrrc.MARCReader('records.mrc')
 for record in reader:              # Standard iteration
     print(record.title)
 
-# Python file objects and in-memory bytes also work, but hold the GIL
-# during reads, so they won't benefit from multi-threading.
 with open('records.mrc', 'rb') as f:
-    reader = mrrc.MARCReader(f)         # Works, but slower under threading
-reader = mrrc.MARCReader(marc_bytes)    # Also works for in-memory data
+    for record in mrrc.MARCReader(f):   # Python file object
+        print(record.title)
+reader = mrrc.MARCReader(marc_bytes)    # In-memory data
 
 # Writing (identical to pymarc, with context manager support)
-with mrrc.MARCWriter(f) as writer:
-    writer.write(record)           # Same method name as pymarc
+with open('output.mrc', 'wb') as out:
+    with mrrc.MARCWriter(out) as writer:
+        writer.write(record)       # Same method name as pymarc
 ```
 
-## Minimal API Differences
+## API Differences
 
-**mrrc is nearly 100% compatible with pymarc.** Here are the only two required changes:
+Most pymarc code runs unchanged after the import changes. These are the
+changes a port needs most often; [Known Differences](#known-differences-from-pymarc)
+lists the rest.
 
-### 1. Record Constructor
-`Record()` now works with no arguments (leader defaults to `Leader()`):
+### 1. Field Constructor
+pymarc's `Field()` takes indicators and subfields as its second and third
+positional arguments. mrrc's second and third positional parameters are
+the two indicators, so pass `indicators=` and `subfields=` by keyword, a
+form pymarc also accepts:
 ```python
 # pymarc
-record = pymarc.Record()
+field = pymarc.Field('245', ['1', '0'], [pymarc.Subfield('a', 'Title')])
 
 # mrrc - both work
-record = mrrc.Record()                  # Default leader
-record = mrrc.Record(mrrc.Leader())     # Explicit leader
-
-# Note: Once created, all field access works identically
-print(record['245']['a'])  # Works exactly like pymarc
+field = mrrc.Field('245', indicators=['1', '0'],
+                   subfields=[mrrc.Subfield('a', 'Title')])
+field = mrrc.Field('245', '1', '0', subfields=[mrrc.Subfield('a', 'Title')])
 ```
 
-### 2. Optional: Extended Convenience Properties
+### 2. `fields()` and `subfields()` Are Methods {#fields-and-subfields-are-methods}
+pymarc's `record.fields` and `field.subfields` are lists; mrrc's are
+methods that return a new list:
+```python
+# pymarc
+for field in record.fields:
+    for subfield in field.subfields:
+        print(subfield.code, subfield.value)
+
+# mrrc
+for field in record.fields():
+    for subfield in field.subfields():
+        print(subfield.code, subfield.value)
+```
+Appending to the returned lists does not change the record or field: use
+`record.add_field()` and `field.add_subfield()`. A `Subfield` has `code`
+and `value` attributes, but is not a tuple: `code, value = subfield` works
+in pymarc only.
+
+### 3. Optional: Extended Convenience Properties
 mrrc extends pymarc with additional convenience names:
 ```python
 # All pymarc properties work:
@@ -335,14 +363,14 @@ record.is_serial()         # Check if serial
 record.is_music()          # Check if music
 ```
 
-## New Features Beyond pymarc
+## Other pymarc API
 
 ### Serialization Methods
 ```python
 record.as_marc()           # ISO 2709 bytes
 record.as_json()           # pymarc-compatible MARC-in-JSON
 record.as_dict()           # pymarc-compatible dict
-field.as_marc()            # Field-level binary
+field.as_marc()            # Field-level binary (UTF-8; pymarc's takes an encoding)
 field.value()              # Stripped subfield values, space-joined
 field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/$z
 ```
@@ -351,9 +379,9 @@ field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/
 ```python
 import mrrc
 
-records = mrrc.parse_xml_to_array(xml_str)
+records = mrrc.parse_xml_to_array(xml_str)    # Also a path or file object
 records = mrrc.parse_json_to_array(json_str)
-mrrc.map_records(func, reader)
+mrrc.map_records(func, 'a.mrc', 'b.mrc')      # Paths or file objects
 ```
 
 ### Constants
@@ -369,18 +397,29 @@ from mrrc import MrrcException
 See the [error handling reference](../reference/error-handling.md) for the full
 hierarchy and the pymarc exception name mapping.
 
+## New Features Beyond pymarc
+
+mrrc adds conversion to and from other formats (`record.to_xml()`,
+`record.to_marcjson()`, `mrrc.read()`, `mrrc.write()`; see
+[Format Support](../reference/formats.md) and
+[Format Selection](format-selection.md)), the [Query DSL](query-dsl.md),
+[BIBFRAME conversion](bibframe-conversion.md), the record-type checks
+above, and the `recovery_mode` reader option described under
+[Error Handling](#error-handling).
+
 ## Migration Checklist
 
 **Minimal changes needed:**
 
 - [ ] Replace `import pymarc` with `import mrrc`
-- [ ] Update record creation: `pymarc.Record()` to `mrrc.Record()` (or `mrrc.Record(mrrc.Leader())`)
-- [ ] Update field creation to use `indicators=` and `subfields=` kwargs if desired
-- [ ] Everything else works the same - dictionary access, property names, iteration all identical
+- [ ] Pass `indicators=` and `subfields=` to `Field()` by keyword where pymarc code passes them positionally
+- [ ] Call `record.fields()` and `field.subfields()` where pymarc code uses the `fields` and `subfields` attributes
+- [ ] Pass a `Leader` to `Record(leader=...)` where pymarc code passes a string (or assign the string to `record.leader`)
+- [ ] Check the remaining [Known Differences](#known-differences-from-pymarc); dictionary access, Record properties, and iterating a reader or record work as in pymarc
 
 **Optional enhancements:**
 
-- [ ] Pass file paths to `MARCReader('file.mrc')` instead of file objects (releases the GIL, enables multi-thread parallelism)
+- [ ] Pass file paths to `MARCReader('file.mrc')` where pymarc code opens the file only to read it
 - [ ] Use record-type checks like `record.is_book()` and `record.is_serial()`
 - [ ] Update writers to use context managers: `with mrrc.MARCWriter(f) as w:` (better resource management)
 - [ ] Use `record.as_marc()`, `record.as_json()`, `record.as_dict()` for serialization
@@ -389,9 +428,11 @@ hierarchy and the pymarc exception name mapping.
 
 ### Permissive Mode (pymarc-compatible)
 
-pymarc's `permissive=True` flag yields `None` for records that fail to parse,
-letting callers skip bad records and keep processing. mrrc supports the same
-flag with identical behavior:
+pymarc's `MARCReader` yields `None` for records that fail to parse,
+letting callers skip bad records and keep processing; pymarc 5 does this
+whether or not `permissive=True` is passed. mrrc yields `None` in the same
+way when `permissive=True` is passed. Without it, mrrc's default recovery
+mode applies (see [Recovery Mode](#recovery-mode-mrrc-specific)):
 
 ```python
 # Works the same in both pymarc and mrrc
@@ -425,13 +466,15 @@ for record in reader:
 ```
 
 For pymarc-equivalent error handling, use `permissive=True`. One
-documented difference from pymarc's defaults:
+documented difference from pymarc:
 
 - **`current_chunk` on byte-read errors:** When the underlying read of the
   next record's bytes fails before parsing begins (truncated stream, I/O
-  error), `current_chunk` may be `None` even though `current_exception` is
-  set. For parse failures of fully-read chunks (the common case),
-  `current_chunk` carries the full record bytes as pymarc does.
+  error), `current_chunk` keeps the bytes of the previous record, or is
+  `None` if no record was read before, while `current_exception` holds the
+  error. pymarc's `current_chunk` holds the partial bytes it read. For parse
+  failures of fully-read chunks (the common case), `current_chunk` carries
+  the full record bytes as pymarc does.
 
 ### MARCReader Arguments
 
@@ -475,7 +518,7 @@ Differences:
   mrrc raises `Marc8Error` (E302), a subclass of `EncodingError`.
 - A character set designated into the half it isn't normally used in (Basic
   Cyrillic as G1, for example) is read correctly; pymarc substitutes spaces.
-- An escape sequence immediately after `ESC s` is recognised. pymarc 5.3.1
+- An escape sequence immediately after `ESC s` is recognised. pymarc 5.4.1
   reads the byte after `ESC s` as a character, so it emits the rest of that
   sequence as text.
 
@@ -508,18 +551,18 @@ reader = mrrc.MARCReader('records.mrc', recovery_mode='lenient')
 for record in reader:
     print(f"Got {len(record.get_fields())} fields")
 
-# Even more lenient — accept partial data
+# The default; handles errors the same way as 'lenient'
 reader = mrrc.MARCReader('records.mrc', recovery_mode='permissive')
 ```
 
 Recovery modes:
-- `"permissive"` (default for the Python user surface) — yield records with diagnostics attached on `record.errors`; yield `None` for unsalvageable records
-- `"lenient"` — same shape as permissive with a tighter recovery cap; salvages valid fields
+- `"permissive"` (default for the Python user surface) — salvage valid fields and yield the record with diagnostics attached on `record.errors`; a record that cannot be salvaged (an invalid leader, record length, or base address) raises its exception
+- `"lenient"` — handles errors the same way as `"permissive"`
 - `"strict"` — raise on any malformation
 
 Note: `permissive=True` and `recovery_mode` other than `"strict"` cannot be combined — they represent different error-handling strategies. Use `permissive=True` for pymarc-compatible "skip bad records" behavior, or `recovery_mode` for mrrc's "salvage what you can" approach. Setting `permissive=True` without an explicit `recovery_mode` implicitly pairs it with `recovery_mode="strict"` so the pymarc-shape combo (inner raises, outer wrapper swallows) works without surprise.
 
-mrrc's Python default matches the pymarc / marc4j / libmarc convention: a fresh `mrrc.MARCReader(file)` iterates past per-record defects rather than aborting on the first one. The trade-off is real: permissive mode can hand you `None` for unsalvageable records, and per-record defects live on `record.errors` rather than raising. If you control the input and quality matters more than throughput, pass `recovery_mode="strict"` explicitly to make defects loud. See [A gentle case for choosing strict when feasible](../reference/error-handling.md#a-gentle-case-for-choosing-strict-when-feasible).
+mrrc's Python default matches the pymarc / marc4j / libmarc convention: a fresh `mrrc.MARCReader(file)` iterates past per-record defects rather than aborting on the first one. The trade-off is real: per-record defects live on `record.errors` rather than raising, and a record that cannot be salvaged raises its exception where pymarc yields `None` (pass `permissive=True` to get `None`). If you control the input and quality matters more than throughput, pass `recovery_mode="strict"` explicitly to make defects loud. See [A gentle case for choosing strict when feasible](../reference/error-handling.md#a-gentle-case-for-choosing-strict-when-feasible).
 
 ### Exception class names
 
@@ -546,12 +589,12 @@ import:
 from mrrc import MrrcException as PymarcException
 ```
 
-**`FatalReaderError` catches different things.** mrrc keeps the
+**`FatalReaderError` catches different things.** mrrc derives the
 fatal record-level classes (`RecordLengthInvalid`, `TruncatedRecord`,
-`EndOfRecordNotFound`) as siblings under `MrrcException`, not as
-children of `FatalReaderError` (as in pymarc). A port writing
-`except FatalReaderError:` to catch a malformed-record error won't
-catch what it expects. Two pymarc-compatible recipes:
+`EndOfRecordNotFound`) from `MrrcException` (`TruncatedRecord` through
+`EndOfRecordNotFound`), not from `FatalReaderError` as pymarc does. A
+port writing `except FatalReaderError:` to catch a malformed-record
+error won't catch what it expects. Two pymarc-compatible recipes:
 
 ```python
 # Enumerate the four classes by name (matches what pymarc's
@@ -572,21 +615,25 @@ except MrrcException:
 See [Known hierarchy divergences from pymarc](../reference/error-handling.md#known-hierarchy-divergences-from-pymarc)
 in the reference for the rationale.
 
-**Capping recovered errors with `max_errors`.** mrrc's `MARCReader` accepts a `max_errors=N` kwarg that caps the total number of `record.errors` entries accumulated across a `lenient` / `permissive` stream. Once the (N+1)-th recovered error lands, the next read raises `mrrc.FatalReaderError` (E099). pymarc has no equivalent. Pass `max_errors=0` (or omit the kwarg) to disable the cap. See [Capping recovered errors with `max_errors`](../reference/error-handling.md#capping-recovered-errors-with-max_errors).
+**Capping recovered errors with `max_errors`.** mrrc's `MARCReader` accepts a `max_errors=N` kwarg that caps the total number of `record.errors` entries accumulated across a `lenient` / `permissive` stream. The read that recovers the (N+1)-th error raises `mrrc.FatalReaderError` (E099) instead of yielding that record. pymarc has no equivalent. Pass `max_errors=0` (or omit the kwarg) to disable the cap. See [Capping recovered errors with `max_errors`](../reference/error-handling.md#capping-recovered-errors-with-max_errors).
 
 ## Known Differences from pymarc
 
-1. **Record constructor**: `mrrc.Record()` works (defaults to `Leader()`), or pass explicit `mrrc.Record(mrrc.Leader())`
-2. **UTF-8 encoding**: Set `leader.character_coding = 'a'` for UTF-8 (mrrc uses UTF-8 by default internally)
-3. **No field removal during iteration**: Use list comprehension or separate pass if modifying records during iteration
-4. **Type safety**: All data is validated at Rust layer (this is a feature, prevents data corruption)
+1. **Record leader argument**: `mrrc.Record(leader)` takes a `Leader` and raises `TypeError` for a string; pymarc's `Record(leader=...)` takes a string, and pymarc's first positional parameter is `data`, the bytes of a record to decode. Assigning a string to `record.leader` works in both
+2. **Writing sets leader position 09 in the output only**: mrrc's writers and `as_marc()` write UTF-8 and put `a` at leader position 09 of the written record, leaving `record.leader` unchanged; pymarc's `as_marc()` (with the default `to_unicode=True`) sets position 09 of `record.leader` itself
+3. **No field removal during iteration**: `for field in record` iterates handles taken before the loop, so after a removal the remaining handles raise `mrrc.StaleFieldError` (see 6); collect the fields to remove, then remove them after the loop. pymarc skips the field after each one removed
+4. **`fields()` and `subfields()` are methods**: pymarc's `record.fields` and `field.subfields` are lists (see [API Differences](#fields-and-subfields-are-methods)). `for subfield in field` does not yield subfields in mrrc; iterate `field.subfields()`. A `Subfield` is not a tuple, so `code, value = subfield` works in pymarc only
 5. **Field handles, not shared objects**: fields obtained from a record are live handles — in-place edits persist exactly as in pymarc, but each lookup returns a distinct handle object (`record['245'] is record['245']` is `False`), so don't compare fields with `is` or `id()`
-6. **Removals and insertions invalidate field handles**: after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). Appending with `add_field` leaves handles valid
+6. **Removals and insertions invalidate field handles**: after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end, outstanding handles raise `mrrc.StaleFieldError` on use (including the second handle in `record.remove_field(h1, h2)`, so remove handles from the same record one call at a time, re-fetching in between) instead of silently targeting the wrong field — re-fetch the field and retry (pymarc object references survive both). Appending with `add_field` leaves handles valid
 7. **Leader numeric positions hold digits**: `record_length`, `base_address`, `indicator_count`, and `subfield_code_count` are strings as in pymarc, but assigning one takes a string of ASCII digits of the position's width and raises `ValueError` for any other string; pymarc accepts any characters of that width (both raise `TypeError` for an `int`)
 8. **Subfield codes are one character**: `Subfield()`, `add_subfield()`, and `field[code] = value` raise `ValueError` for a code that is not exactly one character, including `''`; pymarc stores any string as a code (and `field['ab'] = v` raises `KeyError` there when the field has no `$ab`). Lookups give pymarc's results for a field with no such subfield: `field['ab']` raises `KeyError`, `field.get('ab')` returns `None`, and `'ab' in field` is `False`
 9. **Tags are three characters**: `Field()` normalizes a tag as pymarc does (`'1'` and `1` become `'001'`), but a tag that is still not three characters long, such as `'1234'`, `'ab'`, or `None`, raises `ValueError`; pymarc keeps it as given (or as `str()` of the value)
 10. **`control_field` is read-only**: pymarc lets code assign `field.control_field`, after which its methods treat the field as the other kind; mrrc raises `AttributeError`, since the tag decides the kind of field when it is created
 11. **Malformed `$6` linkage in `get_linked_fields`**: for a field with no `$6` (or an empty one), mrrc returns an empty list, where pymarc returns the 880 fields that also have no `$6`; and an 880 field whose `$6` has no hyphen matches nothing in mrrc, where pymarc raises `IndexError` for every field of that record. mrrc's `get_linked_field`, `get_original_field`, and `get_field_pairs`, which pymarc does not have, match occurrence numbers the same way
+12. **Control fields without data**: `Field('001')` has `data` of `None` in both libraries. mrrc writes such a field with empty data, and `data` reads `''` once it is added to a record; pymarc writes the text `None`
+13. **`field.as_marc()` takes no encoding**: it returns UTF-8 bytes; pymarc's `as_marc(encoding)` requires the encoding argument
+14. **Records that fail to parse**: pymarc yields `None` for them. mrrc does so with `permissive=True`; without it, mrrc yields the fields it can salvage with the errors on `record.errors`, and raises for a record it cannot salvage (see [Error Handling](#error-handling))
+15. **Encoding**: invalid UTF-8 and MARC-8 characters with no mapping are handled as described under [utf8_handling](#utf8_handling) and [MARC-8 Decoding and force_utf8](#marc-8-decoding-and-force_utf8)
 
 ## Getting Help
 
@@ -599,11 +646,12 @@ in the reference for the rationale.
 
 We welcome contributions! The project is structured as:
 - `src/`: Core Rust MARC library
-- `src-python/`: Python wrapper with PyO3
+- `src-python/`: PyO3 bindings (the compiled `mrrc._mrrc` extension)
+- `mrrc/`: Python wrapper and type stubs
 - `tests/`: Integration tests
 
 To build locally:
 ```bash
-uv sync
+uv sync --all-extras
 uv run maturin develop
 ```

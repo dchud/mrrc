@@ -39,19 +39,20 @@ would re-cover the same state space.
 `roundtrip_binary` couples the reader and writer: every record the reader
 extracts is serialized via `MarcWriter` and re-parsed. mrrc does not
 guarantee byte-for-byte round-trip stability — the writer canonicalizes
-the leader and regenerates the directory — so the only assertion is that
-neither the writer path nor the second reader panics. `Err(MarcError)`
-returns from the writer (e.g., records exceeding the 4 GiB representable
-limit) or from the second reader are correct behavior and discarded. A
-stronger structural-equality variant (same field tags, subfield codes,
-and values across the round trip) can be layered later once the
-guarantees are documented.
+the leader and regenerates the directory — so the target asserts field
+order only: the writer's directory lists the record's fields in record
+order, and re-parsing the written bytes gives back the same tag sequence.
+Beyond that, neither the writer path nor the second reader may panic.
+`Err(MarcError)` returns from the writer (e.g., records over the
+99,999-byte ISO 2709 limit or fields over 9,999 bytes) or from the second
+reader are correct behavior and discarded. Subfield codes and values are
+not compared across the round trip.
 
 `error_classification` strengthens `parse_record`'s panic-only contract
 with two per-input behavioral assertions. For each `Ok(record)` the
-strict-mode reader yields, the target re-emits the record via
-`MarcWriter` and asserts that re-parsing the writer's output yields a
-record (writer rejections — e.g., records exceeding the 99999-byte
+strict-mode reader yields at `ValidationLevel::StrictMarc`, the target
+re-emits the record via `MarcWriter` and asserts that re-parsing the
+writer's output yields a record (writer rejections — e.g., records exceeding the 99999-byte
 ISO 2709 limit — are discarded as correct behavior, not parser bugs).
 For each `Err(e)`, the target asserts `e.code()` is one of the
 documented `Exxx` identifiers tracked in `tests/error_coverage.toml`.
@@ -63,19 +64,19 @@ release).
 
 `recovery_mode_consistency` drives the same input through all three
 `RecoveryMode` values (`Strict`, `Lenient`, `Permissive`) at
-`ValidationLevel::StrictMarc` and asserts the three modes agree on
-what a record-shape input means. Strict's verdict is the ground truth:
-when strict accepts a clean record, lenient and permissive must yield
-the same record with no per-record errors and the same field count;
-when strict rejects, neither lenient nor permissive may silently accept
-(they may recover-with-errors, yield `Ok(None)`, or fail themselves —
-just not produce a clean record). The target also asserts an invariant
-on strict mode itself: a record returned in `Strict` mode never carries
-non-empty `record.errors` (errors propagate as `Err` instead). What
-this catches that the other targets do not: per-mode divergence in the
-parser/recovery boundary — a bug where one mode silently accepts what
-another rejects would not show up as a panic in any single mode but
-surfaces here as a cross-mode disagreement.
+`ValidationLevel::StrictMarc` and compares the first outcome of each.
+Strict's verdict is the ground truth: when strict accepts a clean
+record, lenient and permissive must yield a record with no per-record
+errors and the same data-field count; when strict reaches the end of the
+stream, so must the other two. When strict rejects, nothing is asserted:
+lenient and permissive skip some byte-level checks (such as the record
+terminator check) by design, so they may yield a clean record. The target
+also asserts an invariant on strict mode itself: a record returned in
+`Strict` mode never carries non-empty `record.errors` (errors propagate
+as `Err` instead). What this catches that the other targets do not: a
+recovery mode that rejects, or flags with errors, a record strict
+accepts — a divergence that would not show up as a panic in any single
+mode but surfaces here as a cross-mode disagreement.
 
 `parse_authority` and `parse_holdings` drive the type-specific readers.
 Both share ISO 2709 framing with `parse_record` but install their own
@@ -160,6 +161,7 @@ The full libfuzzer flag reference is at <https://llvm.org/docs/LibFuzzer.html#op
 
 ## Seed corpus
 
+Each target's seeds live in `fuzz/corpus/<target>/`.
 `fuzz/corpus/parse_record/` is seeded from small binary MARC fixtures
 under `tests/data/*.mrc`. These give the mutator a realistic starting
 distribution (valid leaders, valid directory entries, typical subfield
@@ -172,8 +174,8 @@ they are local-only and can grow into the GBs on a long fuzz session.
 The gitignore at `fuzz/.gitignore` allows each curated seed explicitly
 by name.
 
-**Adding a new seed:** drop the file into `fuzz/corpus/parse_record/`,
-add an explicit `!corpus/parse_record/<filename>` line to
+**Adding a new seed:** drop the file into `fuzz/corpus/<target>/`,
+add an explicit `!corpus/<target>/<filename>` line to
 `fuzz/.gitignore`, and commit both.
 
 **Complementary corpus from the testbed:** the
@@ -231,7 +233,7 @@ toolchain and cargo-fuzz installed (see the install section above).
 ### Step 1 — Find and fetch the failing run
 
 ```bash
-# Most recent failing fuzz runs (one per line: time, URL, run ID)
+# Most recent failing fuzz runs (one per line: branch, event, run ID, start time)
 gh run list --workflow=fuzz.yml --status=failure --limit=5
 
 # Download the artifact for a specific run, landing into the local
@@ -334,7 +336,7 @@ cargo test --package mrrc --test fuzz_regressions
   specific `MarcError` variant with stream position, record index,
   byte offset, and (where available) the 001 control number
   auto-populated. Reach for `ctx.err_directory_invalid(...)`,
-  `ctx.err_record_length_invalid(...)`, etc., rather than constructing
+  `ctx.err_truncated_record(...)`, etc., rather than constructing
   `MarcError` variants by hand.
 - Do not silently swallow. `Err` returns on malformed input are correct
   behavior; panics are not.
@@ -379,16 +381,18 @@ Branch: `fix/fuzz-<slug>`. One finding per PR unless the root cause is
 literally identical across multiple artifacts. CHANGELOG entry under
 `### Fixed` in `[Unreleased]` citing the bead ID and the CI run URL;
 the `[Unreleased]` block must keep Keep-a-Changelog ordering (Breaking,
-Added, Changed, Deprecated, Removed, Fixed, Security, Dependencies) —
-`scripts/lint-changelog.sh` fails the commit if `### Fixed` appears
-before any `### Added` section.
+Added, Changed, Deprecated, Removed, Fixed, Performance, Documentation,
+Security, Dependencies) — `scripts/lint-changelog.sh`, which runs in
+`.cargo/check.sh` and the CHANGELOG lint workflow, fails if a section is
+out of that order, such as `### Fixed` before `### Added`.
 
 Only close the bead after CI is green on all platforms.
 
 ### Regression test harness
 
-`tests/fuzz_regressions.rs` has one `#[test]` function per fuzz target
-with filed regressions. Each walks the fixtures under
+`tests/fuzz_regressions.rs` has one `#[test]` function per covered fuzz
+target (`parse_record`, `roundtrip_binary`, `recovery_mode_consistency`,
+and `error_classification`). Each walks the fixtures under
 `tests/data/fuzz-regressions/<target>/` and drives them through the
 public API the target exercises, so a new fixture for a covered target
 is a single-file change with no test-code edits. A target without a
@@ -423,14 +427,15 @@ The nightly fuzz job lives at `.github/workflows/fuzz.yml`. It:
 
 - Runs daily at 03:00 UTC (offset from the 02:00 memory-safety ASAN job
   so they do not contend for cache).
+- Runs every target, each for 300 seconds by default.
 - Can be triggered on demand via `workflow_dispatch`, with an optional
   `max_total_time` input for longer runs.
 - Fails the job on any finding (crash, OOM, or timeout).
 - Uploads `fuzz/artifacts/` as a workflow artifact on failure, with 30
   days of retention.
-- Does **not** auto-file issues. GitHub's default scheduled-workflow
-  failure email plus the red mark on the Actions tab are the
-  notifications; triage is manual (see the playbook above).
+- On a failed scheduled run, files an issue titled "Nightly fuzz run
+  failed", or comments on that issue if it is still open. Triage is
+  manual (see the playbook above).
 
 This is not a PR gate. Fuzzing is inherently open-ended and unreliable
 as a blocking check — a flaky random finding should not block a feature
