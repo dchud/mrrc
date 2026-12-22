@@ -239,26 +239,24 @@ impl Iso2709Builder for AuthorityBuilder {
         }
     }
 
-    /// Authority control fields trim a trailing `SUBFIELD_DELIMITER`
-    /// (0x1F) in addition to the usual `FIELD_TERMINATOR` (0x1E) — a
-    /// historical quirk in real-world authority data preserved here for
-    /// bytewise compatibility. Decodes under `config` like the trait
-    /// default.
+    /// Drops the field's last byte, the field terminator by its directory
+    /// length, as the bibliographic and holdings readers do. Authority
+    /// control fields then also drop any `FIELD_TERMINATOR` (0x1E) or
+    /// `SUBFIELD_DELIMITER` (0x1F) bytes left at the end, which some
+    /// real-world authority data carries. Decodes under `config` like the
+    /// trait default.
     fn decode_control_field_value(
         field_bytes: &[u8],
         tag: &str,
         ctx: &ParseContext,
         config: DataFieldParseConfig,
     ) -> Result<String> {
-        // Strip both the field terminator (last byte) and any further
-        // trailing 0x1E/0x1F bytes before decoding.
-        let raw: &[u8] = {
-            let mut end = field_bytes.len();
-            while end > 0 && matches!(field_bytes[end - 1], 0x1E | 0x1F) {
-                end -= 1;
-            }
-            &field_bytes[..end]
-        };
+        let mut raw = field_bytes
+            .get(..field_bytes.len().saturating_sub(1))
+            .unwrap_or(&[]);
+        while let [rest @ .., 0x1E | 0x1F] = raw {
+            raw = rest;
+        }
         decode_field_value(raw, config, ctx, || format!("control field {tag}"))
     }
 
@@ -645,5 +643,44 @@ mod tests {
             },
             other => panic!("Should have returned type mismatch error, got: {other:?}"),
         }
+    }
+
+    /// Read a one-field UTF-8 authority record with 001 `data` through both
+    /// the authority reader and `MarcReader`. (The MARC-8 decoder drops
+    /// 0x1F in every reader, so these records are UTF-8.)
+    fn read_001_both_ways(data: &[u8]) -> (String, String) {
+        let mut directory = format!("001{:04}00000", data.len()).into_bytes();
+        directory.push(FIELD_TERMINATOR);
+        let mut bytes = build_authority_record_with(&directory, data);
+        bytes[9] = b'a';
+
+        let authority = AuthorityMarcReader::new(Cursor::new(bytes.clone()))
+            .read_record()
+            .unwrap()
+            .unwrap();
+        let bibliographic = crate::MarcReader::new(Cursor::new(bytes))
+            .read_record()
+            .unwrap()
+            .unwrap();
+        (
+            authority.get_control_field("001").unwrap().to_string(),
+            bibliographic.get_control_field("001").unwrap().to_string(),
+        )
+    }
+
+    #[test]
+    fn test_control_field_drops_last_byte_like_marc_reader() {
+        // The directory length takes in one byte past the value, and that
+        // byte is a space rather than a field terminator.
+        let (authority, bibliographic) = read_001_both_ways(b"n79021800 ");
+        assert_eq!(authority, "n79021800");
+        assert_eq!(authority, bibliographic);
+    }
+
+    #[test]
+    fn test_control_field_drops_delimiter_before_terminator() {
+        let (authority, bibliographic) = read_001_both_ways(b"n79021800\x1f\x1e");
+        assert_eq!(authority, "n79021800");
+        assert_eq!(bibliographic, "n79021800\x1f");
     }
 }

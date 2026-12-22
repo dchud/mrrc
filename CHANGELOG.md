@@ -200,6 +200,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of at each record terminator, and gives `MARCReader`'s strict-mode results. A wrong
   length or a missing terminator merged two records, and input with no terminator was held whole.
 - `OSError` raised by the readers no longer carries an internal `ValueError` as its `__cause__`.
+- The authority reader drops the last byte of a control field by its directory length, as the
+  other readers and pymarc do, when that byte is not a field terminator; it kept the byte.
 - `.cargo/check.sh --memory-checks` runs the integration tests under ASAN as well as the library
   tests, with the command the CI workflow uses.
 - Python: `for subfield in field` yields the subfields, as in pymarc; it raised `KeyError: 0`.
