@@ -1267,6 +1267,7 @@ class Record:
                 and is changed in place.
             fields: Optional list of Field objects to add to the record.
         """
+        given = leader is not None
         if leader is None:
             leader = Leader()
         elif isinstance(leader, str):
@@ -1278,8 +1279,14 @@ class Record:
             leader = wrapped
         # As pymarc's Record constructor does: the indicator and subfield
         # code counts (10-11) are 22 and the entry map (20-23) is 4500.
-        leader[10] = "22"
-        leader[20] = "4500"
+        # Leader() already has both; otherwise rewrite the leader only when
+        # they differ, in one update.
+        if given:
+            text = leader._get_leader_as_string()
+            if text[10:12] != "22" or text[20:24] != "4500":
+                leader._update_leader_from_string(
+                    text[:10] + "22" + text[12:20] + "4500"
+                )
         self._inner = _Record(leader._rust_leader)
         leader._parent_record = weakref.ref(self)
         self._leader = leader
