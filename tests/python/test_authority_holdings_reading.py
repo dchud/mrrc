@@ -82,6 +82,19 @@ class TestAuthorityFixtureReading:
         assert record.get_control_field("001") == "n79021800"
         assert record.get_control_field("999") is None
 
+    def test_control_field_ends_as_marc_reader_reads_it(self, record):
+        """The fixture's 008 directory length ends one byte past the
+        value, on a space. Every reader drops that byte, as pymarc does."""
+        pymarc = pytest.importorskip("pymarc")
+        with open(AUTHORITY_FIXTURE, "rb") as fh:
+            marc_record = next(iter(mrrc.MARCReader(fh)))
+        with open(AUTHORITY_FIXTURE, "rb") as fh:
+            pymarc_record = next(iter(pymarc.MARCReader(fh)))
+        value = record.get_control_field("008")
+        assert value == marc_record["008"].data
+        assert value == pymarc_record["008"].data
+        assert len(value) == 40
+
     def test_heading(self, record):
         heading = record.heading()
         assert heading is not None
