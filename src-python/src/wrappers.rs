@@ -4,9 +4,10 @@ use mrrc::{
     AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, MarcRecord, Record,
     RecordHelpers, Subfield, Tag, VariableField,
 };
+use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyDict, PyString, PyTuple};
+use pyo3::types::{PyDict, PyList, PyString, PyTuple};
 
 /// A record as pymarc's `Record.__str__` writes it: `=LDR  ` and the
 /// leader, then each field on its own line as [`push_field_text`] writes
@@ -55,12 +56,39 @@ fn push_field_text(text: &mut String, field: &Field) {
 /// pymarc's `Record.as_dict()` for any record type: the record's
 /// MARC-in-JSON object as a dict, `{"leader": ..., "fields": [...]}`.
 ///
-/// The dict is `json.loads` of the record's MARC-in-JSON text, so it is the
-/// structure `as_json()` writes.
+/// The dict has the structure, keys, and key order `as_json()` writes:
+/// `{tag: value}` for a control field and `{tag: {"ind1": ..., "ind2": ...,
+/// "subfields": [{code: value}, ...]}}` for a data field. It is built
+/// directly rather than by parsing the JSON text.
 fn record_as_dict<R: MarcRecord>(py: Python<'_>, record: &R) -> PyResult<Py<PyAny>> {
-    static LOADS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
-    let text = mrrc::json::record_to_json(record);
-    Ok(LOADS.import(py, "json", "loads")?.call1((text,))?.unbind())
+    let fields = PyList::empty(py);
+    for field in record.fields() {
+        let object = PyDict::new(py);
+        match field {
+            VariableField::Control(control) => {
+                object.set_item(control.tag.as_str(), control.value.as_str())?;
+            },
+            VariableField::Data(data) => {
+                let subfields = PyList::empty(py);
+                for subfield in &data.subfields {
+                    let item = PyDict::new(py);
+                    item.set_item(subfield.code, subfield.value.as_str())?;
+                    subfields.append(item)?;
+                }
+                let body = PyDict::new(py);
+                body.set_item(intern!(py, "ind1"), data.indicator1)?;
+                body.set_item(intern!(py, "ind2"), data.indicator2)?;
+                body.set_item(intern!(py, "subfields"), subfields)?;
+                object.set_item(data.tag.as_str(), body)?;
+            },
+        }
+        fields.append(object)?;
+    }
+    let record_dict = PyDict::new(py);
+    // `Display` writes the leader as the JSON writer does.
+    record_dict.set_item(intern!(py, "leader"), record.leader().to_string())?;
+    record_dict.set_item(intern!(py, "fields"), fields)?;
+    Ok(record_dict.into_any().unbind())
 }
 
 /// pymarc's `Record.as_json(**kwargs)` for any record type:

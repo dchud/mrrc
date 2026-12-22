@@ -166,6 +166,24 @@ def test_authority_and_holdings_records_round_trip(path, reader):
     assert [r.as_dict() for r in rebuilt] == [r.as_dict() for r in records]
 
 
+@pytest.mark.parametrize(
+    ("path", "reader"),
+    [pytest.param(p, mrrc.MARCReader, id=p.name) for p in _FIXTURES]
+    + [
+        pytest.param(_AUTHORITY, mrrc.AuthorityMARCReader, id="authority"),
+        pytest.param(_HOLDINGS, mrrc.HoldingsMARCReader, id="holdings"),
+    ],
+)
+def test_as_dict_is_the_parsed_json_text(path, reader):
+    """as_dict() builds its dict directly; it equals as_json() parsed, with
+    the same key order at every level."""
+    for record in reader(str(path)):
+        parsed = json.loads(record.as_json())
+        built = record.as_dict()
+        assert built == parsed
+        assert json.dumps(built) == json.dumps(parsed)
+
+
 # ---------------------------------------------------------------------------
 # Subfield order and repeated codes
 # ---------------------------------------------------------------------------

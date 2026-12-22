@@ -248,7 +248,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   find the first matching subfield in Rust instead of building a list of every match.
 - Python `as_json()`, `JSONWriter`, `parse_json_to_array`, `record_to_xml`, and `str(record)`
   do their work in Rust: on a realistic corpus they run about 11x, 38x, 8x, 27x, and 11x as fast
-  as pymarc's.
+  as pymarc's. `as_dict()` builds its dicts in Rust and runs about 1.3x as fast as pymarc's.
 
 ### Documentation
 
