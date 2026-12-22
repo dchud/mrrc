@@ -11,7 +11,7 @@ What's your primary goal?
 │  └─ ISO 2709 (.mrc) - Universal compatibility
 │
 ├─ Build a REST API?
-│  └─ JSON or MARCJSON - Human-readable, widely supported
+│  └─ MARC-in-JSON - Human-readable, read and written by pymarc and others
 │
 ├─ Linked data / semantic web?
 │  └─ BIBFRAME - RDF graph model for modern linked data
@@ -20,9 +20,6 @@ What's your primary goal?
 │  ├─ Simple metadata? → Dublin Core (15-element standard)
 │  ├─ Detailed bibliographic? → MODS (bidirectional read/write)
 │  └─ Import from MODS? → MODS read (crosswalk import)
-│
-├─ Spreadsheet export?
-│  └─ CSV
 │
 └─ Long-term archival?
    └─ ISO 2709 or MARCXML - Wide tool support
@@ -33,17 +30,15 @@ What's your primary goal?
 | Format | Speed | Size | Compatibility | Best For |
 |--------|-------|------|---------------|----------|
 | **ISO 2709** | Fast | Compact | Universal | Library system interchange |
-| **JSON** | Medium | Large | Universal | Web APIs, debugging |
-| **MARCJSON** | Medium | Large | mrrc | JSON that converts back to MARC |
+| **MARC-in-JSON** | Medium | Large | pymarc, ruby-marc, marc4j | Web APIs, JSON that converts back to MARC |
 | **XML** | Slow | Very Large | Universal | MARCXML systems |
-| **CSV** | Fast | Medium | Universal | Spreadsheets, simple tools |
 | **Dublin Core** | Fast | Medium | Universal | Simple metadata exchange |
 | **MODS** | Medium | Large | Good | Detailed metadata crosswalks |
 | **BIBFRAME** | Medium | Large | Growing | Linked data, RDF applications |
 
-> **CSV** and **Dublin Core** are write-only (export) formats: MRRC emits them
-> but does not parse them back into MARC, because both are lossy projections of a
-> record. See their profiles below for the rationale and how to read such data.
+> **Dublin Core** is a write-only (export) format: MRRC emits it but does not
+> parse it back into MARC, because it is a lossy projection of a record. See its
+> profile below for the rationale and how to read such data.
 
 ## Detailed Format Profiles
 
@@ -71,33 +66,34 @@ with open("output.mrc", "wb") as f:
         writer.write(record)
 ```
 
-### JSON / MARCJSON
+### MARC-in-JSON
 
 **Use when:**
 - Building web APIs that need human-readable responses
 - Debugging or inspecting records
 - JavaScript frontend integration
-- MARCJSON when the JSON must convert back to MARC without loss
+- Exchanging JSON with pymarc, ruby-marc, marc4j, or MARC::File::MiJ
 
 **Avoid when:**
 - Bandwidth is limited
 - Processing millions of records
 - Need binary efficiency
 
-The JSON format stores each field's subfields as an object keyed by subfield
-code, so a repeated code keeps only its last value and subfields come back in
-code order. MARCJSON stores subfields as a list and keeps them all, in order.
-For the MARC-in-JSON layout that pymarc reads and writes, use
-`record.as_json()`.
+MARC-in-JSON keeps each field's subfields as a list, in order and with
+repeated codes, so a record converts back to MARC without loss. MRRC writes it
+as pymarc does. See [MARC-in-JSON](../reference/formats.md#marc-in-json) for
+the layout.
 
 ```python
 # Single record
-json_str = record.to_json()
-marcjson_str = record.to_marcjson()
-
-# Parse back
+json_str = record.as_json()
 restored = mrrc.json_to_record(json_str)
-restored = mrrc.marcjson_to_record(marcjson_str)
+
+# A file of records (a JSON array); the writer closes the file
+with mrrc.JSONWriter(open("records.json", "w")) as writer:
+    for record in records:
+        writer.write(record)
+records = mrrc.parse_json_to_array("records.json")
 ```
 
 ### BIBFRAME
@@ -125,25 +121,6 @@ turtle = graph.serialize("turtle")
 ```
 
 See the [BIBFRAME Conversion Guide](bibframe-conversion.md) for details.
-
-### CSV
-
-**Use when:**
-- Exporting to spreadsheets (Excel, Google Sheets)
-- Simple data analysis tools
-- Quick tabular view of MARC data
-
-**Avoid when:**
-- Need to preserve full MARC structure
-- Round-trip conversion is required
-
-**Write-only:** MRRC exports CSV but does not read it. There is no canonical
-CSV → MARC mapping, so to build MARC from a CSV file, write a reader matched to
-your column layout.
-
-```python
-csv_str = mrrc.records_to_csv(records)
-```
 
 ### Dublin Core
 
@@ -190,11 +167,10 @@ Traditional library systems universally support ISO 2709. Use it for:
 
 ### Web Application Backend
 
-**Recommended:** JSON or MARCJSON
+**Recommended:** MARC-in-JSON
 
-For APIs serving web or mobile clients:
-- JSON for generic integration
-- MARCJSON when clients send records back to be converted to MARC
+For APIs serving web or mobile clients, MARC-in-JSON gives readable records
+that clients can send back to be converted to MARC without loss.
 
 ### Linked Data / Semantic Web
 
@@ -212,12 +188,6 @@ BIBFRAME enables integration with:
 
 - Dublin Core for simple, widely-supported metadata
 - MODS for detailed bibliographic description
-
-### Spreadsheet Export
-
-**Recommended:** CSV
-
-CSV works with Excel, Google Sheets, and simple data tools.
 
 ### Archival / Preservation
 

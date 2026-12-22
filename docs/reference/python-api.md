@@ -286,6 +286,8 @@ type they yield and their constructor keywords.
 
 [`MARCWriter`](#marcwriter) writes all three record types as ISO 2709: a
 `Record`, an `AuthorityRecord`, or a `HoldingsRecord`.
+[`JSONReader`](#jsonreader) and [`JSONWriter`](#jsonwriter) read and write
+files of MARC-in-JSON records, as pymarc's classes of the same names do.
 
 ### MARCReader
 
@@ -436,6 +438,36 @@ for record in HoldingsMARCReader("holdings.mrc"):
 
 ::: mrrc.HoldingsMARCReader
 
+### JSONReader
+
+Reads MARC-in-JSON records, yielding [`Record`](#record). The source is JSON
+text, a path, or a file object, holding a JSON array of records or one record
+object.
+
+```python
+from mrrc import JSONReader
+
+for record in JSONReader("records.json"):
+    print(record.title)
+```
+
+::: mrrc.JSONReader
+
+### JSONWriter
+
+Writes records to a text file as a JSON array of MARC-in-JSON objects, the
+same text pymarc's `JSONWriter` writes.
+
+```python
+from mrrc import JSONWriter
+
+# The writer closes the file when the with block ends
+with JSONWriter(open("records.json", "w")) as writer:
+    writer.write(record)
+```
+
+::: mrrc.JSONWriter
+
 ## Query DSL
 
 Composable query objects passed to the `Record.fields_matching*` methods to
@@ -479,13 +511,9 @@ for field in record.fields_matching_value(
 ### Record Methods
 
 ```python
-# JSON formats
-json_str = record.to_json()
-marcjson_str = record.to_marcjson()
-
-# pymarc-compatible serialization
-json_str = record.as_json()     # pymarc MARC-in-JSON format
-record_dict = record.as_dict()  # pymarc-compatible dict
+# MARC-in-JSON, as pymarc writes it
+json_str = record.as_json()     # json.dumps(record.as_dict(), **kwargs)
+record_dict = record.as_dict()  # the record as a dict
 
 # MARCXML
 xml_str = record.to_xml()
@@ -507,11 +535,8 @@ marc_bytes = record.as_marc21() # alias
 ```python
 import mrrc
 
-# Parse from JSON
+# Parse one MARC-in-JSON record object
 record = mrrc.json_to_record(json_str)
-
-# Parse from MARCJSON
-record = mrrc.marcjson_to_record(marcjson_str)
 
 # Parse from MARCXML
 record = mrrc.xml_to_record(xml_str)
@@ -526,21 +551,17 @@ record = mrrc.mods_to_record(mods_xml)
 records = mrrc.mods_collection_to_records(mods_collection_xml)
 
 # Serialize a record: the same output as the Record methods
-json_str = mrrc.record_to_json(record)
-marcjson_str = mrrc.record_to_marcjson(record)
-xml_str = mrrc.record_to_xml(record)
 mods_str = mrrc.record_to_mods(record)
 dc_dict = mrrc.record_to_dublin_core(record)
+
+# MARCXML as pymarc's record_to_xml returns it: the <record> element as
+# bytes, without an XML declaration (record.to_xml() returns a document)
+xml_bytes = mrrc.record_to_xml(record)
+xml_bytes = mrrc.record_to_xml(record, namespace=True)  # with the namespace
 
 # Dublin Core XML, from a record or from the element dict
 dc_xml = mrrc.record_to_dublin_core_xml(record)
 dc_xml = mrrc.dublin_core_to_xml(dc_dict)
-
-# Convert to CSV
-csv_str = mrrc.record_to_csv(record)
-csv_str = mrrc.records_to_csv(records)
-# Only the fields whose tag the function accepts
-csv_str = mrrc.records_to_csv_filtered(records, lambda tag: tag == "245")
 
 # Read or write an ISO 2709 file; the format comes from the extension
 # (.mrc or .marc) or the format argument ("marc")
@@ -550,8 +571,11 @@ count = mrrc.write(records, "output.mrc")  # returns the number written
 
 # pymarc-compatible convenience functions
 records = mrrc.parse_xml_to_array(xml_str)  # also a path or file object
-# pymarc MARC-in-JSON (record.as_json()): one record or an array of them
-records = mrrc.parse_json_to_array(marc_in_json_str)
+# pymarc's options: only MARCXML-namespace elements, Unicode normalization
+records = mrrc.parse_xml_to_array(xml_str, strict=True, normalize_form="NFC")
+# MARC-in-JSON: a path, file object, or JSON text holding
+# one record or an array of them
+records = mrrc.parse_json_to_array("records.json")
 mrrc.map_records(func, "a.mrc", "b.mrc")  # calls func on each record
 ```
 

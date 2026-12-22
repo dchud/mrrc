@@ -326,10 +326,10 @@ input format:
   The parser's own diagnostic is in `err.message` (Python) or the
   wrapped cause, `err.source()` (Rust); the Python exception has no
   `__cause__`.
-- **MARCJSON**. The `serde_json` error gives a line and column, which
-  end its text in `err.message` (`... at line 1 column 2`); `byte_offset`
-  is `None` because translating (line, column) to a byte offset requires
-  the original input bytes.
+- **MARC-in-JSON**. The JSON parser's error gives a line and column, which
+  end its text in `err.message` (`... at line 1 column 2`), and
+  `record_index` gives the record's 1-based position in the document when
+  the error is inside a record; `byte_offset` is `None`.
 
 When a format's underlying parser does not expose usable position
 information, the field stays `None` rather than being fabricated.

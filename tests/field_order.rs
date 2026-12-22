@@ -6,7 +6,7 @@
 use mrrc::{
     AuthorityMarcReader, AuthorityMarcWriter, AuthorityRecord, ControlField, Field,
     HoldingsMarcReader, HoldingsMarcWriter, HoldingsRecord, Leader, MarcReader, MarcWriter, Record,
-    VariableField, marcjson, marcxml,
+    VariableField, marcxml,
 };
 use std::io::Cursor;
 
@@ -88,17 +88,9 @@ fn interleaved_tags_survive_iso2709_round_trip() {
 }
 
 #[test]
-fn interleaved_tags_survive_marcjson_round_trip() {
-    let record = unimarc_pairs();
-    let json = marcjson::record_to_marcjson(&record).expect("serialize");
-    let parsed = marcjson::marcjson_to_record(&json).expect("parse");
-    assert_eq!(parsed.fields(), record.fields());
-}
-
-#[test]
 fn interleaved_tags_survive_json_round_trip() {
     let record = unimarc_pairs();
-    let json = mrrc::json::record_to_json(&record).expect("serialize");
+    let json = mrrc::json::record_to_json(&record);
     let parsed = mrrc::json::json_to_record(&json).expect("parse");
     assert_eq!(parsed.fields(), record.fields());
 }

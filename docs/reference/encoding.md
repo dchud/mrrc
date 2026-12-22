@@ -161,9 +161,10 @@ raises [E301](error-codes.md#E301) at every validation level.
 The ISO 2709 writers write UTF-8 and set leader position 09 to `a` on output.
 Records read from MARC-8 sources are converted to UTF-8 on the way in, so
 written output is always UTF-8 regardless of the source encoding. The writers
-do not produce MARC-8. MARCXML and the JSON formats are also UTF-8, but write
-the leader as the record holds it, so a record read from MARC-8 keeps a blank
-position 09 there.
+do not produce MARC-8. MARCXML is also UTF-8. MARC-in-JSON is written as ASCII
+text with `\uXXXX` escapes for other characters, unless Python's `as_json()` is
+given `ensure_ascii=False`. Both write the leader as the record holds it, so a
+record read from MARC-8 keeps a blank position 09 there.
 
 ## Mixed Encoding Handling
 

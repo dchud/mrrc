@@ -507,7 +507,8 @@ def _content(record):
 @pytest.mark.parametrize("kind", sorted(RECORD_BYTES))
 class TestWritingAndJson:
     """MARCWriter writes authority and holdings records as ISO 2709, and
-    ``to_json()`` serializes the record as ``Record.to_json()`` does."""
+    ``as_json()`` and ``as_dict()`` serialize the record as
+    ``Record.as_json()`` and ``Record.as_dict()`` do."""
 
     def test_marcwriter_round_trips_the_record(self, kind):
         data, read = RECORD_BYTES[kind]
@@ -535,30 +536,40 @@ class TestWritingAndJson:
         writer.close()
         assert buffer.getvalue() == _utf8_coded(data) * 2
 
-    def test_to_json_serializes_the_record(self, kind):
+    def test_as_json_serializes_the_record(self, kind):
         data, read = RECORD_BYTES[kind]
         record = read(data)
-        as_json = json.loads(record.to_json())
-        assert as_json == json.loads(
-            mrrc.MARCReader(data).read_record().to_json()
-        )
-        assert as_json[0] == {"leader": data[:24].decode()}
-        assert [next(iter(item)) for item in as_json[1:]] == [
+        bib = mrrc.MARCReader(data).read_record()
+        assert record.as_json() == bib.as_json()
+        assert record.as_json(indent=2) == bib.as_json(indent=2)
+        assert record.as_dict() == bib.as_dict()
+        as_dict = record.as_dict()
+        assert as_dict["leader"] == data[:24].decode()
+        assert [next(iter(item)) for item in as_dict["fields"]] == [
             tag for tag, _ in record.control_fields()
         ] + [f.tag for f in record.fields()]
 
-    def test_to_json_round_trips_through_json_to_record(self, kind):
+    def test_as_json_round_trips_through_json_to_record(self, kind):
         data, read = RECORD_BYTES[kind]
         record = read(data)
-        rebuilt = mrrc.json_to_record(record.to_json())
+        rebuilt = mrrc.json_to_record(record.as_json())
         assert rebuilt.as_marc() == _written(record) == _utf8_coded(data)
 
-    def test_to_json_reflects_leader_edits(self, kind):
+    def test_as_json_reflects_leader_edits(self, kind):
         data, read = RECORD_BYTES[kind]
         record = read(data)
         record.leader.record_status = "d"
-        leader = json.loads(record.to_json())[0]["leader"]
-        assert leader[5] == "d"
+        assert record.as_dict()["leader"][5] == "d"
+        assert json.loads(record.as_json())["leader"][5] == "d"
+
+    def test_json_writer_writes_the_record(self, kind):
+        data, read = RECORD_BYTES[kind]
+        out = io.StringIO()
+        writer = mrrc.JSONWriter(out)
+        writer.write(read(data))
+        writer.close(close_fh=False)
+        (rebuilt,) = mrrc.JSONReader(out.getvalue())
+        assert rebuilt.as_marc() == _utf8_coded(data)
 
 
 @pytest.mark.parametrize(

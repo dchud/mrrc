@@ -62,7 +62,7 @@ keeps everything resolved.
 ### Rust Core (`src/`)
 
 The `mrrc` crate handles all parsing, serialization, and record manipulation.
-Formats: ISO 2709, JSON, MARCXML, CSV, Dublin Core, MODS, BIBFRAME (RDF).
+Formats: ISO 2709, MARC-in-JSON, MARCXML, Dublin Core, MODS, BIBFRAME (RDF).
 
 ### Python Bindings (`src-python/src/`)
 

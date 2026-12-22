@@ -7,10 +7,8 @@ MRRC supports multiple serialization formats for MARC records. This page provide
 | Format | Read | Write | Python | Rust | Notes |
 |--------|------|-------|--------|------|-------|
 | ISO 2709 | Yes | Yes | Yes | Yes | Standard MARC binary interchange |
-| JSON | Yes | Yes | Yes | Yes | Generic JSON representation |
-| MARCJSON | Yes | Yes | Yes | Yes | JSON that keeps subfield order and repeated codes |
+| MARC-in-JSON | Yes | Yes | Yes | Yes | The JSON form pymarc reads and writes |
 | MARCXML | Yes | Yes | Yes | Yes | MARC21 XML schema |
-| CSV | - | Yes | Yes | Yes | Tabular export |
 | Dublin Core | - | Yes | Yes | Yes | 15-element metadata |
 | MODS | Yes | Yes | Yes | Yes | Metadata Object Description Schema |
 | BIBFRAME | Yes | Yes | Yes | Yes | RDF/Linked Data (bidirectional) |
@@ -18,10 +16,10 @@ MRRC supports multiple serialization formats for MARC records. This page provide
 All formats are available in both Python and Rust in a default build. In Rust,
 BIBFRAME is behind the `bibframe` Cargo feature, which is on by default.
 
-CSV and Dublin Core are **write-only** (export). Both are lossy projections of
-a MARC record, so MRRC emits them but does not parse them back into MARC. If you
-need to turn CSV or Dublin Core into MARC, write a reader matched to your source
-data — see the per-format sections below for guidance.
+Dublin Core is **write-only** (export). It is a lossy projection of a MARC
+record, so MRRC emits it but does not parse it back into MARC. If you need to
+turn Dublin Core into MARC, write a reader matched to your source data — see
+the Dublin Core section below for guidance.
 
 ## Format Details
 
@@ -55,31 +53,48 @@ with MARCWriter("output.mrc") as writer:
 --8<-- "doc_examples/formats.rs:iso-2709"
 ```
 
-### JSON
+### MARC-in-JSON
 
-Generic JSON representation of MARC records.
+MARC-in-JSON is the JSON form of a MARC record described in Ross Singer's
+[proposal to serialize MARC in JSON](https://web.archive.org/web/20151112001548/http://dilettantes.code4lib.org/blog/2010/09/a-proposal-to-serialize-marc-in-json),
+and the format pymarc, ruby-marc, marc4j, and Perl's MARC::File::MiJ read and
+write. A record is an object holding the leader and a list of fields in record
+order. A control field is an object mapping its tag to its value; a data field
+maps its tag to its indicators and a list of one-key subfield objects, so the
+order of subfields and every repeated subfield code are kept, and the record
+converts back to MARC without loss:
 
-Each field's subfields are written as an object keyed by subfield code, so
-`json_to_record` returns them in code order, and a code repeated within a field
-keeps only its last value. Use MARCJSON when that matters.
+```json
+{"leader": "00000nam a2200000   4500", "fields": [{"001": "12345"}, {"245": {"ind1": "1", "ind2": "0", "subfields": [{"a": "Title"}, {"c": "Author"}]}}]}
+```
+
+MRRC writes MARC-in-JSON as pymarc does: `record.as_json()` returns the same
+text as pymarc's `Record.as_json()`, and `JSONWriter` writes the same file as
+pymarc's `JSONWriter`. The readers read what pymarc writes, indented or not:
+one record object, or an array of them. Text that is not MARC-in-JSON raises
+`mrrc.JsonError` ([E402](error-codes.md#E402)).
 
 **Python**:
 ```python
-json_str = record.to_json()
+json_str = record.as_json()        # json.dumps(record.as_dict()), as in pymarc
+record_dict = record.as_dict()
 record = mrrc.json_to_record(json_str)
+
+# A file of records: a JSON array, as pymarc's JSONWriter writes it
+with open("records.json", "w") as fh:
+    writer = mrrc.JSONWriter(fh)
+    for record in records:
+        writer.write(record)
+    writer.close(close_fh=False)
+
+for record in mrrc.JSONReader("records.json"):
+    print(record.title)
+records = mrrc.parse_json_to_array("records.json")
 ```
 
-### MARCJSON
-
-JSON in which each field's subfields are a list, so it keeps their order and
-repeated codes and converts back to MARC without loss. For the MARC-in-JSON
-layout pymarc reads and writes, use `record.as_json()`.
-
-**Python**:
-```python
-marcjson_str = record.to_marcjson()
-record = mrrc.marcjson_to_record(marcjson_str)
-```
+**Rust**: `mrrc::json::record_to_json` writes one record, `json_to_record`
+reads one record, and `json_to_records` reads an array of records (or one
+record object).
 
 ### MARCXML
 
@@ -89,26 +104,19 @@ MARCXML representation following the MARC21 XML schema.
 ```python
 xml_str = record.to_xml()
 
+# pymarc's record_to_xml: the <record> element as bytes, without an XML
+# declaration; namespace=True adds the MARCXML namespace
+xml_bytes = mrrc.record_to_xml(record, namespace=True)
+
 # Parse a single record from MARCXML
 record = mrrc.xml_to_record(xml_str)
 
 # Parse a MARCXML collection (multiple records)
 records = mrrc.xml_to_records(collection_xml_str)
-```
 
-### CSV
-
-Tabular export for spreadsheet applications.
-
-**Direction**: write-only. CSV is a flat projection — one row per record, columns
-chosen by you — with no canonical mapping back to structured MARC, so MRRC emits
-CSV but does not read it. To build MARC from CSV, write a reader matched to your
-column layout.
-
-**Python**:
-```python
-csv_str = mrrc.record_to_csv(record)
-csv_str = mrrc.records_to_csv(records)
+# pymarc's parse_xml_to_array: a path, file object, or MARCXML text;
+# strict=True reads only elements in the MARCXML namespace
+records = mrrc.parse_xml_to_array("records.xml", strict=True)
 ```
 
 ### Dublin Core

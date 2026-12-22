@@ -29,8 +29,6 @@ from mrrc import (
     MARCWriter,
     Record,
     Subfield,
-    record_to_json,
-    record_to_marcjson,
     record_to_xml,
     xml_to_records,
 )
@@ -393,27 +391,23 @@ class TestConvenienceMethods:
 class TestRecordSerialization:
     """Test converting records to various formats."""
 
-    def test_to_json(self):
+    def test_as_json(self):
         """Test JSON serialization."""
         record = Record(Leader())
         record.add_control_field("001", "test-id")
         record.add_field(create_field("245", "1", "0", a="Title"))
 
-        json_str = record.to_json()
-        assert json_str is not None
-        assert "test-id" in json_str or "Title" in json_str
+        json_str = record.as_json()
+        assert "test-id" in json_str
+        assert "Title" in json_str
 
-    def test_to_json_valid_json(self):
+    def test_as_json_valid_json(self):
         """Test that JSON output is valid JSON."""
         record = Record(Leader())
         record.add_field(create_field("245", "1", "0", a="Title"))
 
-        json_str = record.to_json()
-        try:
-            data = json.loads(json_str)
-            assert isinstance(data, (dict, list))
-        except json.JSONDecodeError:
-            pytest.fail("to_json() did not return valid JSON")
+        data = json.loads(record.as_json())
+        assert isinstance(data, dict)
 
     def test_to_xml(self):
         """Test XML serialization."""
@@ -516,8 +510,10 @@ class TestEdgeCases:
         record = Record(Leader())
 
         # Should handle empty records gracefully
-        json_str = record.to_json()
-        assert json_str is not None
+        assert record.as_dict()["fields"] == []
+        assert (
+            mrrc.json_to_record(record.as_json()).as_dict() == record.as_dict()
+        )
 
     def test_record_with_many_fields(self):
         """Test record with many fields."""
@@ -555,15 +551,14 @@ class TestEdgeCases:
 class TestFormatConversions:
     """Test format conversion compatibility."""
 
-    def test_marcjson_roundtrip(self):
-        """Test MARCJSON round-trip conversion."""
+    def test_json_roundtrip(self):
+        """Test MARC-in-JSON round-trip conversion."""
         record = Record(Leader())
         record.add_control_field("001", "test-id")
         record.add_field(create_field("245", "1", "0", a="Title"))
 
-        marcjson = record.to_marcjson()
-        assert marcjson is not None
-        assert len(marcjson) > 0
+        restored = mrrc.json_to_record(record.as_json())
+        assert restored.as_marc() == record.as_marc()
 
 
 class TestFieldCreation:
@@ -994,7 +989,7 @@ class TestLeaderNumericPositions:
     def test_edit_reaches_the_record(self):
         record = Record(Leader(NUMERIC_LEADER))
         record.leader.indicator_count = "3"
-        assert record.to_json().count('"00714cjm a3200205 i 4500"') == 1
+        assert record.as_json().count('"00714cjm a3200205 i 4500"') == 1
 
 
 # mrrc's names for the one-character leader positions.
@@ -1051,6 +1046,14 @@ def _written_leader(record):
     return buffer.getvalue()[:24].decode("ascii")
 
 
+def _json_written(record):
+    out = io.StringIO()
+    writer = mrrc.JSONWriter(out)
+    writer.write(record)
+    writer.close(close_fh=False)
+    return out.getvalue()
+
+
 def _xml_leader(xml):
     return re.search(r"<leader>(.{24})</leader>", xml).group(1)
 
@@ -1062,14 +1065,10 @@ SERIALIZED_LEADER = {
     "to_marc21": lambda r: bytes(r.to_marc21())[:24].decode("ascii"),
     "MARCWriter": _written_leader,
     "to_xml": lambda r: _xml_leader(r.to_xml()),
-    "record_to_xml": lambda r: _xml_leader(record_to_xml(r)),
-    "to_json": lambda r: json.loads(r.to_json())[0]["leader"],
-    "record_to_json": lambda r: json.loads(record_to_json(r))[0]["leader"],
-    "to_marcjson": lambda r: json.loads(r.to_marcjson())[0]["leader"],
-    "record_to_marcjson": lambda r: json.loads(record_to_marcjson(r))[0][
-        "leader"
-    ],
+    "record_to_xml": lambda r: _xml_leader(record_to_xml(r).decode("ascii")),
     "as_json": lambda r: json.loads(r.as_json())["leader"],
+    "as_dict": lambda r: r.as_dict()["leader"],
+    "JSONWriter": lambda r: json.loads(_json_written(r))[0]["leader"],
 }
 
 BINARY_ENTRY_POINTS = ["as_marc", "to_marc21", "MARCWriter"]
@@ -1358,14 +1357,6 @@ class TestPymarcJsonSchema:
         result = record.as_json(indent=2)
         assert "\n" in result
 
-    def test_to_json_unchanged(self):
-        """to_json() should still return mrrc's native format."""
-        record = Record(Leader())
-        record.add_control_field("001", "test-id")
-        native = record.to_json()
-        pymarc_compat = record.as_json()
-        assert json.loads(native) != json.loads(pymarc_compat)
-
 
 class TestSerialization:
     """Test serialization formats (from pymarc test_json.py, test_xml.py)."""
@@ -1378,10 +1369,8 @@ class TestSerialization:
         field.add_subfield("a", "Title")
         record.add_field(field)
 
-        json_str = record.to_json()
-        assert json_str is not None
-        parsed = json.loads(json_str)
-        assert parsed is not None
+        parsed = json.loads(record.as_json())
+        assert parsed["fields"][0] == {"001": "test-id"}
 
     def test_xml_serialization(self):
         """Test XML serialization."""
@@ -1544,7 +1533,7 @@ class TestFieldUnification:
         record = Record(Leader())
         record.add_field(cf)
         assert record["FMT"].data == "BK"
-        reread = xml_to_records(record_to_xml(record))[0]
+        reread = xml_to_records(record_to_xml(record).decode("ascii"))[0]
         assert reread["FMT"].is_control_field()
         assert reread["FMT"].data == "BK"
 

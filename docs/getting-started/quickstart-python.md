@@ -80,14 +80,16 @@ with MARCWriter("output.mrc") as writer:
 ## Convert Formats
 
 ```python
-# To JSON
-json_str = record.to_json()
+import mrrc
+
+# To MARC-in-JSON (the same text pymarc's as_json() returns)
+json_str = record.as_json()
 
 # To MARCXML
 xml_str = record.to_xml()
 
-# To MARCJSON
-marcjson_str = record.to_marcjson()
+# Back from MARC-in-JSON
+restored = mrrc.json_to_record(json_str)
 ```
 
 ## Next Steps

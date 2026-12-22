@@ -23,7 +23,7 @@ MRRC **holds the GIL** during:
 
 - Reading record bytes from the source (a file path, bytes, or a file object) and writing bytes to the output
 - Field access and the other `Record` and `Field` methods
-- Format conversions (`to_json()`, `to_xml()`, `to_marcjson()`, and the rest)
+- Format conversions (`as_json()`, `to_xml()`, `to_mods()`, and the rest)
 - `AuthorityMARCReader` and `HoldingsMARCReader`, which parse without releasing it
 - Python exception creation, type conversions between Python and Rust, and Python object allocation
 

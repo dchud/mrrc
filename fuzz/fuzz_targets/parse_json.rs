@@ -1,16 +1,23 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use mrrc::json::json_to_record;
+use mrrc::json::{json_to_record, json_to_records, record_to_json};
 
-// Drive the plain-JSON reader over arbitrary bytes. The reader takes a
-// parsed `serde_json::Value`, so the harness first runs `serde_json` over
-// the raw bytes and only reaches mrrc's structural validation when the
-// bytes are well-formed JSON. An `Err` from either the JSON parse or the
-// record mapping is correct behavior on malformed input, so both Results
-// are discarded — libfuzzer only flags panics, OOMs, and timeouts.
+// Drive the MARC-in-JSON reader over arbitrary bytes, and check that every
+// record it reads survives a write and a second read unchanged. An `Err`
+// from the reader is correct behavior on malformed input, so it is
+// discarded; libfuzzer flags panics, OOMs, timeouts, and failed asserts.
 fuzz_target!(|data: &[u8]| {
-    if let Ok(value) = serde_json::from_slice::<serde_json::Value>(data) {
-        let _ = json_to_record(&value);
+    let Ok(text) = std::str::from_utf8(data) else {
+        return;
+    };
+    let Ok(records) = json_to_records(text) else {
+        return;
+    };
+    for record in records {
+        let again = json_to_record(&record_to_json(&record))
+            .expect("a record read from MARC-in-JSON reads back from its own output");
+        assert_eq!(again.leader, record.leader);
+        assert_eq!(again.fields(), record.fields());
     }
 });

@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Field.control_field`, pymarc's flag for a control field (read-only in mrrc), and
   `MissingLinkedFields`, which `Record.get_linked_fields(field)` raises as pymarc does when
   `field`'s `$6` has an occurrence number that no 880 field shares.
+- Python `JSONReader` and `JSONWriter`, which read and write files of MARC-in-JSON records as
+  pymarc's do. `AuthorityRecord` and `HoldingsRecord` have `as_json()` and `as_dict()`. Rust
+  `json::json_to_records` reads a JSON array of records, or one record object.
+- Python `parse_xml_to_array` takes pymarc's `strict` (read only elements in the MARCXML
+  namespace) and `normalize_form` (Unicode normalization of element text), and reads bytes and
+  binary files. `xml_to_records` takes `strict`; Rust has `marcxml::marcxml_to_records_strict`.
 
 ### Changed
 
@@ -54,10 +60,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `get_fields(tag)`, and the role accessors return iterators; `insert_field`,
   `remove_field(index)`, `add_ordered_field`, and `add_grouped_field` work by position. The
   public `fields` and `control_fields` members, `fields_by_tag`, `control_field_str`, and the
-  authority and holdings role adders are removed: use `add_field` and `get_fields`. With serde,
-  a record's fields serialize as one list. `MarcRecord`, and so `RecordHelpers`, can be
-  implemented only by mrrc's record types, and `MarcRecord::control_fields_iter` is replaced by
-  `control_fields()`.
+  authority and holdings role adders are removed: use `add_field` and `get_fields`.
+  `MarcRecord`, and so `RecordHelpers`, can be implemented only by mrrc's record types, and
+  `MarcRecord::control_fields_iter` is replaced by `control_fields()`.
 - Python: `get_fields(*tags)`, `subjects`, `notes`, `series`, and `addedentries` return fields in
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
   insert where pymarc does; an insertion before the end invalidates field handles.
@@ -96,6 +101,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kept the first character of a longer string and ignored an empty one; `reserved` took any
   length. `Record.remove_field()` raises `FieldNotFound` for a field not in the record, as
   pymarc does, instead of `ValueError`.
+- JSON is MARC-in-JSON, the format pymarc reads and writes, in Rust and Python. Rust
+  `json::record_to_json` returns the text pymarc writes for the record; `json::json_to_record`
+  reads one record from a `&str`. Python `as_json()`, `as_dict()`, `json_to_record`, and
+  `parse_json_to_array` use them. Malformed JSON raises `JsonError` (E402) and a bad leader
+  `RecordLeaderInvalid` (E002).
+- Python `str()` of a `Record`, `AuthorityRecord`, or `HoldingsRecord` is pymarc's text form:
+  `=LDR  ` and the leader, then one line per field (`=008  ...`, `=245  10$aTitle`).
+- Python `record_to_xml(record, quiet=False, namespace=False)` returns what pymarc's does: the
+  `<record>` element as bytes, without an XML declaration, with the MARCXML namespace only when
+  `namespace=True`, and with fields in record order. It also takes an `AuthorityRecord` or
+  `HoldingsRecord`. `record.to_xml()` is unchanged.
+- Rust: with serde, `Record`, `AuthorityRecord`, and `HoldingsRecord` serialize and deserialize as
+  MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
+  control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
+  and a `Leader` its 24-character string.
 
 ### Removed
 
@@ -103,6 +123,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on Python 3.10 keeps installing 0.9.2.
 - Rust: `PipelineConfig::batch_size`, which was never read (each `buffer_size` chunk's records
   are parsed together), and `PipelineError` / `PipelineResult`; the pipeline returns `MarcError`.
+- mrrc's own JSON layouts: Rust `mrrc::marcjson` and the array form of `json::record_to_json`;
+  Python `Record.to_json()`, `to_marcjson()`, `AuthorityRecord.to_json()`,
+  `HoldingsRecord.to_json()`, `record_to_json`, `record_to_marcjson`, and `marcjson_to_record`.
+  Use `as_json()`, `as_dict()`, `json_to_record`, `JSONReader`, and `JSONWriter`.
+- CSV export (Rust `mrrc::csv`; Python `record_to_csv`, `records_to_csv`, and
+  `records_to_csv_filtered`). Its one row per subfield follows no published format and drops
+  the leader.
 
 ### Fixed
 
@@ -119,8 +146,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   output, since they always write UTF-8. A record whose leader said MARC-8 was previously
   written with UTF-8 bytes and a MARC-8 label.
 - Python: edits made through `record.leader` now reach every serializer. On records built with
-  `Record()` they were dropped on write, and `to_xml()`, `to_json()`, `to_marcjson()`,
-  `to_marc21()`, and the `record_to_*` functions ignored them on any record.
+  `Record()` they were dropped on write, and `to_xml()`, `to_marc21()`, and the `record_to_*`
+  functions ignored them on any record.
 - The ISO 2709 readers decode MARC-8. Every record was decoded as UTF-8, so MARC-8 diacritics
   and non-Latin text came back as U+FFFD (or E301 under `strict_marc`).
 - MARC-8 decoding uses the Library of Congress code tables: ANSEL was off by one position,
@@ -191,9 +218,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   classes and `fields_by_indicator()` raise it too, where `indicator1("")` matched any indicator.
 - Python: `Record.remove_field_at()` returns `None` when no field matches, as `get_field()` does;
   it returned a `Field` wrapping nothing.
-- Python: `AuthorityRecord.to_json()` and `HoldingsRecord.to_json()` serialize the record as
-  `Record.to_json()` does; they returned only the heading tag or the location count. Rust's
-  `json::record_to_json` takes any record type.
 - Python type annotations: `to_dublin_core()` and `record_to_dublin_core()` return
   `dict[str, list[str]]`, which `dublin_core_to_xml()` takes; they said `str`.
 - `mrrc.__all__` lists the exception classes `mrrc` exports: `EncodingError`, `Marc8Error`,
@@ -222,6 +246,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `to_dublin_core()` up to 15%.
 - Python: `field[code]`, `field.get(code)`, and `code in field` are about a third faster; they
   find the first matching subfield in Rust instead of building a list of every match.
+- Python `as_json()`, `JSONWriter`, `parse_json_to_array`, `record_to_xml`, and `str(record)`
+  do their work in Rust: on a realistic corpus they run about 11x, 38x, 8x, 27x, and 11x as fast
+  as pymarc's.
 
 ### Documentation
 
@@ -235,10 +262,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Examples that did not compile, panicked, or called methods that do not exist (such as
   `IsbnValidator::extract_isbns`) are corrected.
 - The documentation pages, API docstrings, and examples were checked against the code and
-  corrected where they differed. Among the fixes: MARCJSON is not described as JSON-LD or a Library
-  of Congress standard; `to_json()` is documented as keeping only the last value of a repeated
-  subfield code (MARCJSON keeps them all); reading from a file path is not described as avoiding
-  the GIL; and examples that failed or printed wrong values run correctly.
+  corrected where they differed. Among the fixes: reading from a file path is not described as
+  avoiding the GIL, and examples that failed or printed wrong values run correctly.
 - The Rust `concurrent_reading` and `concurrent_writing` examples read and write real MARC
   records, one `MarcReader` or `MarcWriter` per thread, instead of placeholder strings. The
   `rayon_poc` example, which did not use mrrc, is removed.

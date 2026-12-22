@@ -1,11 +1,109 @@
 // Python wrapper classes for core MARC data structures
 
 use mrrc::{
-    AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, Record, RecordHelpers, Subfield,
-    Tag, VariableField,
+    AuthorityRecord, ControlField, Field, HoldingsRecord, Leader, MarcRecord, Record,
+    RecordHelpers, Subfield, Tag, VariableField,
 };
 use pyo3::prelude::*;
-use pyo3::types::{PyString, PyTuple};
+use pyo3::sync::PyOnceLock;
+use pyo3::types::{PyDict, PyString, PyTuple};
+
+/// A record as pymarc's `Record.__str__` writes it: `=LDR  ` and the
+/// leader, then each field on its own line as [`push_field_text`] writes
+/// it, each line ending in a newline.
+fn record_text(leader: &Leader, fields: &[VariableField]) -> String {
+    let mut text = String::with_capacity(32 + 64 * fields.len());
+    text.push_str("=LDR  ");
+    text.push_str(&leader.to_string());
+    for field in fields {
+        text.push('\n');
+        match field {
+            VariableField::Control(control) => push_control_field_text(&mut text, control),
+            VariableField::Data(data) => push_field_text(&mut text, data),
+        }
+    }
+    text.push('\n');
+    text
+}
+
+/// A control field as pymarc's `Field.__str__` writes it: `=`, the tag,
+/// two spaces, and the value with each space written as a backslash.
+fn push_control_field_text(text: &mut String, field: &ControlField) {
+    text.push('=');
+    text.push_str(&field.tag);
+    text.push_str("  ");
+    text.extend(field.value.chars().map(|c| if c == ' ' { '\\' } else { c }));
+}
+
+/// A data field as pymarc's `Field.__str__` writes it: `=`, the tag, two
+/// spaces, the indicators with a blank one written as a backslash, and
+/// `$`, the code, and the value of each subfield.
+fn push_field_text(text: &mut String, field: &Field) {
+    text.push('=');
+    text.push_str(&field.tag);
+    text.push_str("  ");
+    for indicator in [field.indicator1, field.indicator2] {
+        text.push(if indicator == ' ' { '\\' } else { indicator });
+    }
+    for subfield in &field.subfields {
+        text.push('$');
+        text.push(subfield.code);
+        text.push_str(&subfield.value);
+    }
+}
+
+/// pymarc's `Record.as_dict()` for any record type: the record's
+/// MARC-in-JSON object as a dict, `{"leader": ..., "fields": [...]}`.
+///
+/// The dict is `json.loads` of the record's MARC-in-JSON text, so it is the
+/// structure `as_json()` writes.
+fn record_as_dict<R: MarcRecord>(py: Python<'_>, record: &R) -> PyResult<Py<PyAny>> {
+    static LOADS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+    let text = mrrc::json::record_to_json(record);
+    Ok(LOADS.import(py, "json", "loads")?.call1((text,))?.unbind())
+}
+
+/// pymarc's `Record.as_json(**kwargs)` for any record type:
+/// `json.dumps(record.as_dict(), **kwargs)`.
+///
+/// With no arguments, or only `separators`, the text is written directly;
+/// it is the same text `json.dumps` returns. Any other argument goes to
+/// `json.dumps`.
+fn record_as_json<R: MarcRecord>(
+    py: Python<'_>,
+    record: &R,
+    kwargs: Option<&Bound<'_, PyDict>>,
+) -> PyResult<String> {
+    static DUMPS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+    if let Some((item, key)) = json_dumps_separators(kwargs)? {
+        return Ok(mrrc::json::record_to_json_with_separators(
+            record, &item, &key,
+        ));
+    }
+    DUMPS
+        .import(py, "json", "dumps")?
+        .call((record_as_dict(py, record)?,), kwargs)?
+        .extract()
+}
+
+/// The item and key separators `json.dumps(obj, **kwargs)` would use, when
+/// `kwargs` is empty or holds only `separators` (`None` or a tuple of two
+/// strings); `None` for any other `kwargs`.
+fn json_dumps_separators(kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<Option<(String, String)>> {
+    let default = || Some((", ".to_string(), ": ".to_string()));
+    let Some(kwargs) = kwargs else {
+        return Ok(default());
+    };
+    match kwargs.len() {
+        0 => Ok(default()),
+        1 => match kwargs.get_item("separators")? {
+            Some(value) if value.is_none() => Ok(default()),
+            Some(value) => Ok(value.extract::<(String, String)>().ok()),
+            None => Ok(None),
+        },
+        _ => Ok(None),
+    }
+}
 
 /// Read a value assigned to one of the leader's numeric positions
 /// (`record_length`, `indicator_count`, `subfield_code_count`,
@@ -762,8 +860,12 @@ impl PyField {
         )
     }
 
+    /// The field as pymarc's `Field.__str__` writes it,
+    /// `=245  10$aTitle`.
     fn __str__(&self) -> String {
-        format!("Field({})", self.inner.tag)
+        let mut text = String::new();
+        push_field_text(&mut text, &self.inner);
+        text
     }
 
     fn __eq__(&self, other: &PyField) -> bool {
@@ -1745,17 +1847,22 @@ impl PyRecord {
             .collect()
     }
 
-    /// Convert record to JSON string
+    /// The record as MARC-in-JSON text: `json.dumps(record.as_dict(),
+    /// **kwargs)`, as pymarc's `Record.as_json` returns.
     ///
     /// # Example
     /// ```python
-    /// json_str = record.to_json()
+    /// json_str = record.as_json()
     /// ```
-    pub fn to_json(&self) -> PyResult<String> {
-        use mrrc::json;
-        json::record_to_json(&self.inner)
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, &self.inner, kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, `{"leader": ..., "fields":
+    /// [...]}`, as pymarc's `Record.as_dict` returns.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, &self.inner)
     }
 
     /// Convert record to MARCXML string
@@ -1767,19 +1874,6 @@ impl PyRecord {
     pub fn to_xml(&self) -> PyResult<String> {
         use mrrc::marcxml;
         marcxml::record_to_marcxml(&self.inner).map_err(crate::error::marc_error_to_py_err)
-    }
-
-    /// Convert record to MARCJSON format
-    ///
-    /// # Example
-    /// ```python
-    /// marcjson_str = record.to_marcjson()
-    /// ```
-    pub fn to_marcjson(&self) -> PyResult<String> {
-        use mrrc::marcjson;
-        marcjson::record_to_marcjson(&self.inner)
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
     }
 
     /// Convert record to Dublin Core metadata
@@ -1865,8 +1959,10 @@ impl PyRecord {
         )
     }
 
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=245  10$a...`).
     fn __str__(&self) -> String {
-        format!("Record(type={})", self.inner.leader.record_type)
+        record_text(&self.inner.leader, self.inner.fields())
     }
 
     fn __eq__(&self, other: &PyRecord) -> bool {
@@ -1925,7 +2021,7 @@ impl From<AuthorityRecord> for PyAuthorityRecord {
 
 impl PyAuthorityRecord {
     /// Read the record's current leader value.
-    fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
+    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
         match &self.leader {
             Some(leader) => f(&leader.borrow(py).inner),
             None => f(&self.inner.leader),
@@ -2085,13 +2181,16 @@ impl PyAuthorityRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert the record to a JSON string, in the form
-    /// `Record.to_json()` produces: the leader, then every field in record
-    /// order. `json_to_record()` reads it as a `Record`.
-    pub fn to_json(&self, py: Python<'_>) -> PyResult<String> {
-        mrrc::json::record_to_json(self.current(py).as_ref())
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
+    /// The record as MARC-in-JSON text, as `Record.as_json(**kwargs)`
+    /// returns it. `json_to_record()` reads it as a `Record`.
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, self.current(py).as_ref(), kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, self.current(py).as_ref())
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {
@@ -2102,11 +2201,10 @@ impl PyAuthorityRecord {
         )
     }
 
-    fn __str__(&self) -> String {
-        format!(
-            "AuthorityRecord({})",
-            self.heading_text().unwrap_or_else(|| "Unknown".to_string())
-        )
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=100  1\$a...`).
+    fn __str__(&self, py: Python<'_>) -> String {
+        self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }
 
@@ -2137,7 +2235,7 @@ impl From<HoldingsRecord> for PyHoldingsRecord {
 
 impl PyHoldingsRecord {
     /// Read the record's current leader value.
-    fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
+    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
         match &self.leader {
             Some(leader) => f(&leader.borrow(py).inner),
             None => f(&self.inner.leader),
@@ -2332,13 +2430,16 @@ impl PyHoldingsRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Convert the record to a JSON string, in the form
-    /// `Record.to_json()` produces: the leader, then every field in record
-    /// order. `json_to_record()` reads it as a `Record`.
-    pub fn to_json(&self, py: Python<'_>) -> PyResult<String> {
-        mrrc::json::record_to_json(self.current(py).as_ref())
-            .map(|v| v.to_string())
-            .map_err(crate::error::marc_error_to_py_err)
+    /// The record as MARC-in-JSON text, as `Record.as_json(**kwargs)`
+    /// returns it. `json_to_record()` reads it as a `Record`.
+    #[pyo3(signature = (**kwargs))]
+    pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
+        record_as_json(py, self.current(py).as_ref(), kwargs)
+    }
+
+    /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
+    pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        record_as_dict(py, self.current(py).as_ref())
     }
 
     fn __repr__(&self, py: Python<'_>) -> String {
@@ -2349,11 +2450,9 @@ impl PyHoldingsRecord {
         )
     }
 
+    /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
+    /// the leader, then one line per field (`=008  ...`, `=852  0\$a...`).
     fn __str__(&self, py: Python<'_>) -> String {
-        format!(
-            "HoldingsRecord(type={}, locations={})",
-            self.with_leader(py, |leader| leader.record_type),
-            self.locations().len()
-        )
+        self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }

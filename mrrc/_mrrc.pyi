@@ -28,21 +28,16 @@ __all__ = [
     "bibframe_to_marc",
     "dublin_core_to_xml",
     "json_to_record",
+    "json_to_records",
     "marc_to_bibframe",
-    "marcjson_to_record",
     "mods_collection_to_records",
     "mods_to_record",
     "parse_batch_parallel",
     "parse_batch_parallel_limited",
-    "record_to_csv",
     "record_to_dublin_core",
     "record_to_dublin_core_xml",
-    "record_to_json",
-    "record_to_marcjson",
     "record_to_mods",
     "record_to_xml",
-    "records_to_csv",
-    "records_to_csv_filtered",
     "xml_to_record",
     "xml_to_records",
 ]
@@ -245,7 +240,12 @@ class Field:
         """
         ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The field as pymarc's ``Field.__str__`` writes it.
+
+        ``=245  10$aTitle``: a blank indicator is written as a backslash.
+        """
+        ...
     def __eq__(self, other: object, /) -> bool: ...
     def __deepcopy__(self, _memo: object) -> Field: ...
     def add_subfield(self, code: str, value: str) -> None:
@@ -342,7 +342,15 @@ class Record:
     """
     def __new__(cls, leader: Leader) -> Record: ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
     def __eq__(self, other: object, /) -> bool: ...
     def __deepcopy__(self, _memo: object) -> Record: ...
     @property
@@ -611,13 +619,19 @@ class Record:
     def is_serial(self) -> bool: ...
     def is_music(self) -> bool: ...
     def is_audiovisual(self) -> bool: ...
-    def to_json(self) -> str: ...
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text: ``json.dumps(record.as_dict(),
+        **kwargs)``, as pymarc's ``Record.as_json`` returns."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, ``{"leader": ..., "fields":
+        [...]}``, as pymarc's ``Record.as_dict`` returns."""
+        ...
     def to_xml(self) -> str: ...
     def to_dublin_core(self) -> dict[str, list[str]]:
         """The Dublin Core elements as a dict that maps each of the 15
         element names to a list of values."""
         ...
-    def to_marcjson(self) -> str: ...
     def to_mods(self) -> str: ...
     def to_marc21(self) -> bytes:
         """Serialize the record to ISO 2709 binary format."""
@@ -679,13 +693,24 @@ class AuthorityRecord:
         ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str:
-        """The record as JSON, in the form ``Record.to_json()`` produces:
-        the leader, then every field in record order.
-        ``mrrc.json_to_record()`` reads it as a ``Record``."""
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text, as ``Record.as_json(**kwargs)``
+        returns it. ``mrrc.json_to_record()`` reads it as a ``Record``."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, as ``Record.as_dict()``
+        returns it."""
         ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
 
 @final
 class HoldingsRecord:
@@ -755,13 +780,24 @@ class HoldingsRecord:
         ``mrrc.FieldNotFound`` (E105) when there is none."""
         ...
     def get_control_field(self, tag: str) -> str | None: ...
-    def to_json(self) -> str:
-        """The record as JSON, in the form ``Record.to_json()`` produces:
-        the leader, then every field in record order.
-        ``mrrc.json_to_record()`` reads it as a ``Record``."""
+    def as_json(self, **kwargs: Any) -> str:
+        """The record as MARC-in-JSON text, as ``Record.as_json(**kwargs)``
+        returns it. ``mrrc.json_to_record()`` reads it as a ``Record``."""
+        ...
+    def as_dict(self) -> dict[str, Any]:
+        """The record as a MARC-in-JSON dict, as ``Record.as_dict()``
+        returns it."""
         ...
     def __repr__(self) -> str: ...
-    def __str__(self) -> str: ...
+    def __str__(self) -> str:
+        """The record as pymarc's ``Record.__str__`` writes it.
+
+        ``=LDR  `` and the leader, then one line per field in record order:
+        ``=001  12345`` for a control field (spaces written as backslashes)
+        and ``=245  10$aTitle`` for a data field (a blank indicator written
+        as a backslash). Every line ends in a newline.
+        """
+        ...
 
 # =============================================================================
 # Query DSL Classes
@@ -1056,22 +1092,55 @@ class HoldingsMARCReader:
 # Format Conversion Functions
 # =============================================================================
 
-def record_to_json(record: Record) -> str: ...
-def json_to_record(json_str: str) -> Record: ...
-def record_to_xml(record: Record) -> str: ...
+def json_to_record(json_str: str) -> Record:
+    """Read one MARC-in-JSON record object.
+
+    Raises:
+        mrrc.JsonError: If the text is not a MARC-in-JSON record object
+        mrrc.RecordLeaderInvalid: If the leader is not 24 characters or
+            does not parse
+    """
+    ...
+
+def json_to_records(json_str: str) -> list[Record]:
+    """Read a JSON array of MARC-in-JSON record objects, or one record
+    object, as a list of records."""
+    ...
+
+def record_to_xml(
+    record: Record | AuthorityRecord | HoldingsRecord,
+    quiet: bool = False,
+    namespace: bool = False,
+) -> bytes:
+    """The record as MARCXML bytes, as pymarc's ``record_to_xml`` returns
+    them.
+
+    A ``<record>`` element with no XML declaration: the leader, then the
+    fields in record order, with characters outside ASCII written as
+    ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
+    and schema location to the element. ``quiet`` has no effect; pymarc
+    uses it when it converts MARC-8 bytes. ``Record.to_xml()`` returns a
+    MARCXML document as a string.
+    """
+    ...
+
 def xml_to_record(xml_str: str) -> Record: ...
-def xml_to_records(xml_str: str) -> list[Record]: ...
-def record_to_marcjson(record: Record) -> str: ...
-def marcjson_to_record(marcjson_str: str) -> Record: ...
+def xml_to_records(xml_str: str, strict: bool = False) -> list[Record]:
+    """Read the records of a MARCXML collection, or one record.
+
+    With ``strict=True``, only elements in the MARCXML namespace
+    (``http://www.loc.gov/MARC21/slim``) are read, as pymarc's
+    ``parse_xml_to_array(strict=True)`` does: a document without that
+    namespace holds no records.
+    """
+    ...
+
 def record_to_dublin_core(record: Record) -> dict[str, list[str]]: ...
 def record_to_dublin_core_xml(record: Record) -> str: ...
 def record_to_mods(record: Record) -> str: ...
 def mods_to_record(xml_str: str) -> Record: ...
 def mods_collection_to_records(xml_str: str) -> list[Record]: ...
 def dublin_core_to_xml(dublin_core: dict[str, list[str]]) -> str: ...
-def record_to_csv(record: Record) -> str: ...
-def records_to_csv(records: list[Record]) -> str: ...
-def records_to_csv_filtered(records: list[Record], filter_fn: Any) -> str: ...
 
 # =============================================================================
 # BIBFRAME Conversion (LOC Linked Data Format)

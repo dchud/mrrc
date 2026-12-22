@@ -392,15 +392,14 @@ class TestRecordEquality:
 class TestRecordSerialization:
     """Test converting records to various formats."""
 
-    def test_to_json(self):
+    def test_as_json(self):
         """Test JSON serialization."""
         leader = Leader()
         record = Record(leader)
         record.add_control_field("001", "test-id")
 
-        json_str = record.to_json()
-        assert json_str is not None
-        assert "001" in json_str or "test-id" in json_str
+        json_str = record.as_json()
+        assert '{"001": "test-id"}' in json_str
 
     def test_to_xml(self):
         """Test XML serialization."""

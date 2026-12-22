@@ -446,18 +446,18 @@ pub enum MarcError {
         source_name: Option<String>,
     },
 
-    /// An error occurred during MARCJSON parsing.
+    /// MARC-in-JSON text could not be read: it is not JSON, or it is not
+    /// a MARC-in-JSON record object or array of record objects.
     #[non_exhaustive]
     JsonError {
-        /// Underlying JSON parser error.
+        /// Underlying JSON parser error, whose message ends with the line
+        /// and column of the problem.
         #[source]
         cause: serde_json::Error,
         /// 1-based record index in the document, when known.
         record_index: Option<usize>,
-        /// Byte offset within the source document, when known. Computed from
-        /// `serde_json::Error::line()` and `column()` when both are
-        /// available; left `None` when the parser does not expose position
-        /// information.
+        /// Byte offset within the source document. The JSON reader leaves
+        /// it `None`; the line and column are in `cause`.
         byte_offset: Option<usize>,
         /// Source filename or stream identifier, when known.
         source_name: Option<String>,

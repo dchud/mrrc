@@ -284,7 +284,7 @@ fn benchmark_write_10k(c: &mut Criterion) {
     });
 }
 
-/// Benchmark JSON serialization of 1,000 MARC records.
+/// Benchmark reading 1,000 MARC records and writing each as MARC-in-JSON.
 fn benchmark_serialization_to_json_1k(c: &mut Criterion) {
     let fixture = black_box(load_fixture("1k_records.mrc"));
 

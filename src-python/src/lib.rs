@@ -7,7 +7,7 @@
 #![allow(unsafe_code)]
 // `unnecessary_wraps` and `needless_pass_by_value` are allowed crate-wide
 // because they fire pervasively on the binding surface for sound reasons:
-// Python protocol methods (`__iter__`, `__exit__`, `close`, the `to_json`
+// Python protocol methods (`__iter__`, `__exit__`, `close`, the `as_json`
 // converters) return `PyResult` for protocol conformance and forward
 // compatibility even where a given impl is currently infallible; and
 // `#[pyfunction]` arguments are extracted by value by PyO3 — for the parallel
@@ -73,22 +73,17 @@ fn _mrrc(_py: Python<'_>, m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PySubfieldValueQuery>()?;
 
     // Format conversion functions
-    m.add_function(wrap_pyfunction!(formats::record_to_json, m)?)?;
     m.add_function(wrap_pyfunction!(formats::json_to_record, m)?)?;
+    m.add_function(wrap_pyfunction!(formats::json_to_records, m)?)?;
     m.add_function(wrap_pyfunction!(formats::record_to_xml, m)?)?;
     m.add_function(wrap_pyfunction!(formats::xml_to_record, m)?)?;
     m.add_function(wrap_pyfunction!(formats::xml_to_records, m)?)?;
-    m.add_function(wrap_pyfunction!(formats::record_to_marcjson, m)?)?;
-    m.add_function(wrap_pyfunction!(formats::marcjson_to_record, m)?)?;
     m.add_function(wrap_pyfunction!(formats::record_to_dublin_core, m)?)?;
     m.add_function(wrap_pyfunction!(formats::record_to_dublin_core_xml, m)?)?;
     m.add_function(wrap_pyfunction!(formats::record_to_mods, m)?)?;
     m.add_function(wrap_pyfunction!(formats::mods_to_record, m)?)?;
     m.add_function(wrap_pyfunction!(formats::mods_collection_to_records, m)?)?;
     m.add_function(wrap_pyfunction!(formats::dublin_core_to_xml, m)?)?;
-    m.add_function(wrap_pyfunction!(formats::record_to_csv, m)?)?;
-    m.add_function(wrap_pyfunction!(formats::records_to_csv, m)?)?;
-    m.add_function(wrap_pyfunction!(formats::records_to_csv_filtered, m)?)?;
 
     // BIBFRAME conversion (LOC linked data format)
     m.add_class::<PyBibframeConfig>()?;

@@ -29,9 +29,8 @@ Convert MARC to BIBFRAME RDF:
 | Format | Best For |
 |--------|----------|
 | ISO 2709 | Library system interchange |
-| JSON | Web APIs, debugging |
+| MARC-in-JSON | Web APIs, debugging, exchange with pymarc |
 | MARCXML | MARCXML pipelines |
-| CSV | Spreadsheet export |
 | Dublin Core | Simple metadata exchange |
 | MODS | Detailed metadata crosswalks |
 | BIBFRAME | Linked data, RDF |

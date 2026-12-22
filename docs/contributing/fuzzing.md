@@ -21,7 +21,7 @@ playbook for investigating CI findings.
 | `decode_marc8` | MARC-8 encoding state machine | Active |
 | `parse_marcxml` | MARCXML reader | Active |
 | `parse_mods` | MODS XML reader | Active |
-| `parse_json` / `parse_marcjson` | JSON readers | Active |
+| `parse_json` | MARC-in-JSON reader, with a write and re-read of each record it reads | Active |
 | `parse_authority` | `AuthorityMarcReader::read_record` over ISO 2709 authority records | Active |
 | `parse_holdings` | `HoldingsMarcReader::read_record` over ISO 2709 holdings records | Active |
 | `parse_bibframe` | RDF parsing (oxrdfio) plus BIBFRAME-to-MARC reverse conversion | Active |

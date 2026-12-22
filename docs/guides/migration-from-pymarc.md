@@ -308,6 +308,13 @@ reader = mrrc.MARCReader(marc_bytes)    # In-memory data
 with open('output.mrc', 'wb') as out:
     with mrrc.MARCWriter(out) as writer:
         writer.write(record)       # Same method name as pymarc
+
+# MARC-in-JSON files, written and read as pymarc writes and reads them
+writer = mrrc.JSONWriter(open('output.json', 'w'))
+writer.write(record)
+writer.close()                     # Writes the closing ] and closes the file
+for record in mrrc.JSONReader('output.json'):
+    print(record.title)
 ```
 
 ## API Differences
@@ -373,6 +380,7 @@ record.is_music()          # Check if music
 record.as_marc()           # ISO 2709 bytes
 record.as_json()           # pymarc-compatible MARC-in-JSON
 record.as_dict()           # pymarc-compatible dict
+str(record)                # pymarc's text: "=LDR  ...", then one line per field
 field.as_marc()            # Field-level binary (UTF-8; pymarc's takes an encoding)
 field.value()              # Stripped subfield values, space-joined
 field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/$z
@@ -383,7 +391,9 @@ field.format_field()       # Display text: skips $6, " -- " before 6XX $v/$x/$y/
 import mrrc
 
 records = mrrc.parse_xml_to_array(xml_str)    # Also a path or file object
-records = mrrc.parse_json_to_array(json_str)
+records = mrrc.parse_xml_to_array(xml_str, strict=True, normalize_form='NFC')
+xml_bytes = mrrc.record_to_xml(record, namespace=True)  # pymarc's bytes
+records = mrrc.parse_json_to_array('records.json')  # Also a file object or JSON text
 mrrc.map_records(func, 'a.mrc', 'b.mrc')      # Paths or file objects
 ```
 
@@ -403,7 +413,7 @@ hierarchy and the pymarc exception name mapping.
 ## New Features Beyond pymarc
 
 mrrc adds conversion to and from other formats (`record.to_xml()`,
-`record.to_marcjson()`, `mrrc.read()`, `mrrc.write()`; see
+`record.to_mods()`, `mrrc.read()`, `mrrc.write()`; see
 [Format Support](../reference/formats.md) and
 [Format Selection](format-selection.md)), the [Query DSL](query-dsl.md),
 [BIBFRAME conversion](bibframe-conversion.md), the record-type checks
@@ -644,6 +654,7 @@ in the reference for the rationale.
 17. **Whitespace between and after records**: mrrc skips spaces, tabs, CRs, and LFs where a leader is expected, so line endings between records or after the last one are not read as records. pymarc reads them as the start of a record: whitespace between records yields `None` with an error such as `EndOfRecordNotFound` and ends the iteration, so every record after it is lost, and whitespace after the last record yields `None` with `TruncatedRecord` in `current_exception` when it is fewer than five bytes and `RecordLengthInvalid` otherwise
 18. **Trailing bytes too few for a leader**: fewer than 24 bytes after the last record, other than whitespace, raise `TruncatedRecord` in mrrc. pymarc gives `TruncatedRecord` when fewer than five bytes remain or the first five read as a number, and `RecordLengthInvalid` otherwise
 19. **Record length format**: mrrc reads a record length only from five ASCII digits, and raises `RecordLengthInvalid` for anything else in leader bytes 0-4. pymarc converts those bytes with `int()`, which also accepts forms such as `" 0150"`, `"+0150"`, and `"0_150"`
+20. **JSON that is not MARC-in-JSON**: `JSONReader`, `parse_json_to_array`, and `json_to_record` raise `mrrc.JsonError` for text that is not JSON or not shaped as MARC-in-JSON, and `mrrc.RecordLeaderInvalid` for a leader that is not 24 characters, when the reader is created. pymarc raises `json.JSONDecodeError` for text that is not JSON, raises `KeyError` for a record with no leader only when iteration reaches that record, and reads some wrong shapes, such as a data field with no `subfields`, as a control field. mrrc reads a field whose value is a string as a control field and one whose value is an object as a data field, whatever its tag, as its MARCXML reader does; pymarc decides by the tag, so it drops the value of a string under a tag of 010 or above and the subfields of an object under a tag below 010
 
 ## Getting Help
 

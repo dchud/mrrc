@@ -6,7 +6,7 @@ A Rust library for MARC bibliographic records, with Python bindings.
 
 - Reads and writes ISO 2709 (MARC21) binary format
 - Provides Python bindings with a pymarc-compatible API
-- Supports multiple serialization formats (JSON, XML, CSV, Dublin Core, MODS, BIBFRAME)
+- Supports multiple serialization formats (MARC-in-JSON, XML, Dublin Core, MODS, BIBFRAME)
 - Handles MARC-8 and UTF-8 character encodings
 
 ## Performance

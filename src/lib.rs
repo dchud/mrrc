@@ -89,10 +89,8 @@
 //! - [`bibframe`] — BIBFRAME linked data conversion (cargo feature `bibframe`, on by default)
 //! - [`boundary_scanner`] — Record boundary detection for parallel processing
 //! - [`leader`] — MARC record leader (24-byte header)
-//! - [`json`] — JSON serialization/deserialization
-//! - [`marcjson`] — MARCJSON format (standard JSON-LD format for MARC)
+//! - [`json`] — MARC-in-JSON serialization/deserialization
 //! - [`marcxml`] — MARCXML serialization/deserialization
-//! - [`csv`] — CSV (Comma-Separated Values) export format
 //! - [`dublin_core`] — Dublin Core metadata serialization
 //! - [`mods`] — MODS (Metadata Object Description Schema) bidirectional conversion
 //! - [`encoding`] — Character encoding support (MARC-8 and UTF-8)
@@ -102,10 +100,8 @@
 //!
 //! - **ISO 2709 Binary Format** — The standard MARC interchange format
 //! - **BIBFRAME** — LOC linked data format for bibliographic description
-//! - **JSON** — Generic JSON representation of records
-//! - **MARCJSON** — Standard JSON-LD format for MARC records
+//! - **MARC-in-JSON** — The JSON form of MARC records that pymarc reads and writes
 //! - **MARCXML** — Standard MARC 21 XML with proper attributes and namespace
-//! - **CSV** — Tabular export format for spreadsheet applications
 //! - **Dublin Core** — Simplified metadata schema for discovery
 //! - **MODS** — Detailed metadata description schema for libraries
 //! - **Character Encodings** — MARC-8 and UTF-8 with automatic detection
@@ -118,7 +114,6 @@ pub mod authority_writer;
 pub mod bibframe;
 pub mod bibliographic_helpers;
 pub mod boundary_scanner;
-pub mod csv;
 pub mod dublin_core;
 pub mod encoding;
 pub mod encoding_validation;
@@ -145,7 +140,6 @@ pub mod leader;
 pub mod macros;
 pub mod marc8_tables;
 pub mod marc_record;
-pub mod marcjson;
 pub mod marcxml;
 pub mod mods;
 pub mod producer_consumer_pipeline;

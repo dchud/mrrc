@@ -18,13 +18,15 @@
 //! - Positions 20-23: Reserved (usually "4500")
 
 use crate::error::{MarcError, Result};
-use serde::{Deserialize, Serialize};
 
 /// MARC Leader - 24 bytes at the start of every MARC record.
 ///
 /// Contains metadata about the record structure and content.
 /// All MARC records must begin with exactly 24 bytes of leader information.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// With serde, a leader serializes and deserializes as its 24-character
+/// string.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Leader {
     /// Record length (5 digits) - positions 0-4
     pub record_length: u32,
@@ -460,6 +462,10 @@ impl std::fmt::Display for Leader {
     /// formatted as-is without validation, so a leader with out-of-range
     /// values still displays (useful for diagnostics).
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(text) = self.ascii_text() {
+            // `ascii_text` writes only ASCII, so the bytes are UTF-8.
+            return f.write_str(std::str::from_utf8(&text).unwrap_or_default());
+        }
         write!(
             f,
             "{:05}{}{}{}{}{}{}{}{:05}{}{}{}{}",
@@ -477,6 +483,52 @@ impl std::fmt::Display for Leader {
             self.multipart_level,
             self.reserved,
         )
+    }
+}
+
+impl Leader {
+    /// The leader's 24 characters as [`Display`](std::fmt::Display) writes
+    /// them, when each one-character position holds an ASCII character, the
+    /// lengths fit in five digits, the counts in one, and `reserved` is four
+    /// ASCII characters; `None` otherwise. Building the bytes directly is
+    /// several times faster than formatting the leader.
+    pub(crate) fn ascii_text(&self) -> Option<[u8; 24]> {
+        fn ascii(c: char) -> Option<u8> {
+            u8::try_from(c).ok().filter(u8::is_ascii)
+        }
+        fn five_digits(out: &mut [u8], mut value: u32) -> Option<()> {
+            if value > 99_999 {
+                return None;
+            }
+            for byte in out.iter_mut().rev() {
+                *byte = b'0' + u8::try_from(value % 10).ok()?;
+                value /= 10;
+            }
+            Some(())
+        }
+        fn digit(value: u8) -> Option<u8> {
+            (value <= 9).then_some(b'0' + value)
+        }
+
+        let mut text = [0u8; 24];
+        five_digits(&mut text[0..5], self.record_length)?;
+        text[5] = ascii(self.record_status)?;
+        text[6] = ascii(self.record_type)?;
+        text[7] = ascii(self.bibliographic_level)?;
+        text[8] = ascii(self.control_record_type)?;
+        text[9] = ascii(self.character_coding)?;
+        text[10] = digit(self.indicator_count)?;
+        text[11] = digit(self.subfield_code_count)?;
+        five_digits(&mut text[12..17], self.data_base_address)?;
+        text[17] = ascii(self.encoding_level)?;
+        text[18] = ascii(self.cataloging_form)?;
+        text[19] = ascii(self.multipart_level)?;
+        let reserved = self.reserved.as_bytes();
+        if reserved.len() != 4 || !reserved.is_ascii() {
+            return None;
+        }
+        text[20..24].copy_from_slice(reserved);
+        Some(text)
     }
 }
 
@@ -509,6 +561,69 @@ fn fill_blank_number(field: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The leader's text as `Display` writes it with `write!`, for leaders
+    /// whose text `ascii_text` builds directly.
+    fn formatted(leader: &Leader) -> String {
+        format!(
+            "{:05}{}{}{}{}{}{}{}{:05}{}{}{}{}",
+            leader.record_length,
+            leader.record_status,
+            leader.record_type,
+            leader.bibliographic_level,
+            leader.control_record_type,
+            leader.character_coding,
+            leader.indicator_count,
+            leader.subfield_code_count,
+            leader.data_base_address,
+            leader.encoding_level,
+            leader.cataloging_form,
+            leader.multipart_level,
+            leader.reserved,
+        )
+    }
+
+    #[test]
+    fn test_leader_display_matches_formatting_each_position() {
+        let plain = Leader::default();
+        let full = Leader {
+            record_length: 99_999,
+            data_base_address: 7,
+            indicator_count: 9,
+            subfield_code_count: 0,
+            reserved: "4500".to_string(),
+            ..Leader::default()
+        };
+        for leader in [plain, full] {
+            assert!(leader.ascii_text().is_some());
+            assert_eq!(leader.to_string(), formatted(&leader));
+        }
+        // Values `ascii_text` does not build are formatted as they are.
+        let long_length = Leader {
+            record_length: 123_456,
+            ..Leader::default()
+        };
+        assert_eq!(long_length.to_string(), "123456nam a2200000   4500");
+        let wide_count = Leader {
+            indicator_count: 12,
+            ..Leader::default()
+        };
+        assert_eq!(wide_count.to_string(), "00000nam a12200000   4500");
+        let non_ascii = Leader {
+            record_status: 'é',
+            ..Leader::default()
+        };
+        assert_eq!(non_ascii.to_string(), "00000éam a2200000   4500");
+        let short_reserved = Leader {
+            reserved: "45".to_string(),
+            ..Leader::default()
+        };
+        assert_eq!(short_reserved.to_string(), "00000nam a2200000   45");
+        for leader in [long_length, wide_count, non_ascii, short_reserved] {
+            assert!(leader.ascii_text().is_none());
+            assert_eq!(leader.to_string(), formatted(&leader));
+        }
+    }
 
     #[test]
     fn test_leader_default_is_a_new_bibliographic_monograph() {

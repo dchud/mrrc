@@ -7,8 +7,8 @@ using mrrc's Python API, which follows pymarc's. Some calls shown here
 are mrrc forms that pymarc does not accept: Record(leader) (pymarc's
 first argument is MARC data; it takes leader= as a keyword),
 Field(tag, ind1, ind2) with positional indicators, add_control_field(),
-control_field(), get_field(), MARCWriter(path), and the to_json(),
-to_marcjson(), and to_xml() methods.
+control_field(), get_field(), MARCWriter(path), and the to_xml()
+method.
 """
 
 import sys
@@ -362,23 +362,13 @@ def format_conversions():
     print(f"  Author: {record.author}")
     print()
     
-    # JSON
+    # MARC-in-JSON, as pymarc's as_json() writes it
     try:
-        json_str = record.to_json()
-        print("JSON (first 150 chars):")
+        json_str = record.as_json()
+        print("MARC-in-JSON (first 150 chars):")
         print(f"  {json_str[:150]}...")
     except Exception as e:
         print(f"JSON conversion failed: {e}")
-    
-    print()
-    
-    # MARCJSON
-    try:
-        marcjson_str = record.to_marcjson()
-        print("MARCJSON (first 150 chars):")
-        print(f"  {marcjson_str[:150]}...")
-    except Exception as e:
-        print(f"MARCJSON conversion failed: {e}")
     
     print()
     

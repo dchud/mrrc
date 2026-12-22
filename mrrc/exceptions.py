@@ -670,7 +670,8 @@ class XmlError(MrrcException):
 
 
 class JsonError(MrrcException):
-    """An error occurred during MARCJSON parsing."""
+    """MARC-in-JSON text could not be read: it is not JSON, or it is not
+    a MARC-in-JSON record object or array of record objects."""
 
     code = "E402"
     slug = "marcjson_invalid"

@@ -5,8 +5,9 @@
 //! equal record. Around it sits a family of structural invariants that
 //! inspect the emitted bytes directly (leader length, directory tiling,
 //! indicator byte set, subfield code shape), plus round-trip properties
-//! for MARCXML and MARCJSON that deliberately exercise format-specific
-//! escaping (`< > & " '` for XML; `\t \n \r \\ "` for JSON).
+//! for MARCXML and MARC-in-JSON that deliberately exercise format-specific
+//! escaping (`< > & " '` for XML; control characters, `\\`, `"`, and
+//! non-ASCII characters for JSON).
 //!
 //! # Runtime and configuration
 //!
@@ -24,8 +25,8 @@
 use mrrc::{
     AuthorityMarcReader, AuthorityMarcWriter, AuthorityRecord, ControlField, Field,
     HoldingsMarcReader, HoldingsMarcWriter, HoldingsRecord, Leader, MarcError, MarcReader,
-    MarcRecord, MarcWriter, Record, RecoveryMode, Subfield, ValidationLevel, VariableField,
-    marcjson, marcxml,
+    MarcRecord, MarcWriter, Record, RecoveryMode, Subfield, ValidationLevel, VariableField, json,
+    marcxml,
 };
 use proptest::prelude::*;
 use smallvec::SmallVec;
@@ -177,16 +178,22 @@ fn arb_subfield_value_xml() -> BoxedStrategy<String> {
 
 /// Generate subfield values that exercise JSON escaping edge cases.
 ///
-/// Includes control characters (`\t`, `\n`, `\r`), plus `\\` and `"` — the
-/// characters `serde_json` must escape to keep the emitted JSON valid.
+/// Includes control characters, `\\`, and `"`, which JSON escapes, and
+/// characters outside ASCII, which the writer escapes as `\uXXXX` (a
+/// surrogate pair for a character above U+FFFF).
 fn arb_subfield_value_json() -> BoxedStrategy<String> {
     prop::collection::vec(
         prop_oneof![
             Just('\t'),
             Just('\n'),
             Just('\r'),
+            Just('\u{1}'),
+            Just('\u{7f}'),
             Just('\\'),
             Just('"'),
+            Just('é'),
+            Just('€'),
+            Just('😀'),
             (b'a'..=b'z').prop_map(|b| b as char),
             (b'A'..=b'Z').prop_map(|b| b as char),
             (b'0'..=b'9').prop_map(|b| b as char),
@@ -337,7 +344,7 @@ fn arb_record_xml() -> BoxedStrategy<Record> {
     arb_record_with(arb_subfield_value_xml(), arb_control_value_xml())
 }
 
-/// Record strategy for MARCJSON round-trips.
+/// Record strategy for MARC-in-JSON round-trips.
 fn arb_record_json() -> BoxedStrategy<Record> {
     arb_record_with(arb_subfield_value_json(), arb_control_value().boxed())
 }
@@ -680,14 +687,18 @@ proptest! {
         assert_records_equal(&record, &parsed)?;
     }
 
-    /// MARCJSON round-trip: a record with subfield values containing
-    /// JSON-problematic characters (control chars, `\\`, `"`) must survive
-    /// serialize → parse.
+    /// MARC-in-JSON round-trip: a record with subfield values containing
+    /// characters JSON escapes (control characters, `\\`, `"`) and
+    /// characters outside ASCII must survive serialize → parse, and the
+    /// text must be ASCII.
     #[test]
-    fn marcjson_roundtrip(record in arb_record_json()) {
-        let json = marcjson::record_to_marcjson(&record).expect("MARCJSON serialize");
-        let parsed = marcjson::marcjson_to_record(&json).expect("MARCJSON parse");
+    fn json_roundtrip(record in arb_record_json()) {
+        let text = json::record_to_json(&record);
+        prop_assert!(text.is_ascii());
+        let parsed = json::json_to_record(&text).expect("MARC-in-JSON parse");
         assert_records_equal(&record, &parsed)?;
+        prop_assert_eq!(&record.leader, &parsed.leader);
+        prop_assert_eq!(record.fields(), parsed.fields());
     }
 
     /// ISO 2709 keeps field order: the directory lists the fields in record
@@ -726,14 +737,14 @@ proptest! {
         prop_assert_eq!(parsed.fields(), expected.as_slice());
     }
 
-    /// MARCJSON keeps field order: the `fields` array lists every field in
-    /// record order and parsing restores that order.
+    /// MARC-in-JSON keeps field order: the `fields` array lists every
+    /// field in record order and parsing restores that order.
     #[test]
-    fn marcjson_preserves_interleaved_field_order(
+    fn json_preserves_interleaved_field_order(
         record in arb_interleaved_record_with(arb_subfield_value_json(), arb_control_value().boxed())
     ) {
-        let json = marcjson::record_to_marcjson(&record).expect("MARCJSON serialize");
-        let parsed = marcjson::marcjson_to_record(&json).expect("MARCJSON parse");
+        let text = json::record_to_json(&record);
+        let parsed = json::json_to_record(&text).expect("MARC-in-JSON parse");
         prop_assert_eq!(record.fields(), parsed.fields());
     }
 }

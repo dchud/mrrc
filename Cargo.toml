@@ -18,7 +18,7 @@ repository = "https://github.com/dchud/mrrc"
 # features cannot drift between them.
 [workspace.dependencies]
 serde_json = "1.0"
-smallvec = { version = "1.11", features = ["union", "serde"] }
+smallvec = { version = "1.11", features = ["union"] }
 
 [package]
 name = "mrrc"

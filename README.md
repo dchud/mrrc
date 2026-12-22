@@ -13,7 +13,7 @@ A Rust library for reading, writing, and manipulating MARC bibliographic records
 
 - Reads and writes ISO 2709 (MARC21) binary format
 - Python bindings with pymarc-compatible API (minor differences documented)
-- Multiple serialization formats: JSON, MARCXML, MARCJSON, CSV, Dublin Core, MODS, BIBFRAME
+- Multiple serialization formats: MARC-in-JSON, MARCXML, Dublin Core, MODS, BIBFRAME
 - MARC-8 and UTF-8 character encoding support
 - Rust-core parsing with GIL release for multi-threaded Python workloads — roughly 17× pymarc on per-record reads in a recent single-host comparison; see [benchmarks](https://dchud.github.io/mrrc/benchmarks/) for the current three-way figures
 
@@ -78,17 +78,15 @@ fn main() -> mrrc::Result<()> {
 | Format | Read | Write |
 |--------|------|-------|
 | ISO 2709 | Yes | Yes |
-| JSON | Yes | Yes |
-| MARCJSON | Yes | Yes |
+| MARC-in-JSON | Yes | Yes |
 | MARCXML | Yes | Yes |
-| CSV | - | Yes |
 | Dublin Core | - | Yes |
 | MODS | Yes | Yes |
 | BIBFRAME | Yes | Yes |
 
-CSV and Dublin Core are write-only: both are lossy exports of a MARC record, so
-mrrc emits them but does not read them back. Bring your own reader if you need to
-import such data into MARC.
+Dublin Core is write-only: it is a lossy export of a MARC record, so mrrc emits
+it but does not read it back. Bring your own reader if you need to import such
+data into MARC.
 
 [Full format reference](https://dchud.github.io/mrrc/reference/formats/)
 

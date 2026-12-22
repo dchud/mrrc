@@ -14,6 +14,7 @@ import io
 
 import pytest
 
+import mrrc
 from mrrc import Field, Leader, MARCReader, Record
 
 # ============================================================================
@@ -380,9 +381,9 @@ class TestRecordAsJsonXml:
         record = Record()
         record.add_field(create_field("245", "1", "0", a="Title"))
 
-        json_str = record.to_json()
-        assert json_str is not None
+        json_str = record.as_json()
         assert isinstance(json_str, str)
+        assert json_str.startswith('{"leader": ')
 
     def test_as_xml_format(self):
         """Test as_xml() serialization."""
@@ -599,9 +600,9 @@ class TestMultipleFormats:
         record = Record()
         record.add_field(create_field("245", "1", "0", a="Title"))
 
-        json_str = record.to_json()
+        json_str = record.as_json()
         assert isinstance(json_str, str)
-        assert len(json_str) > 0
+        assert mrrc.json_to_record(json_str).as_marc() == record.as_marc()
 
     def test_xml_serialization(self):
         """Test XML serialization."""

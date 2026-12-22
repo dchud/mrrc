@@ -1,19 +1,18 @@
 // Python bindings for MARC format conversion functions
 //
 // This module exposes the format conversion capabilities of mrrc to Python:
-// - JSON serialization/deserialization
+// - MARC-in-JSON deserialization (serialization is `as_json` / `as_dict` on
+//   the record classes)
 // - XML serialization/deserialization
-// - MARCJSON serialization/deserialization
 // - Dublin Core conversion
 // - MODS XML conversion
-// - CSV export
 
 use crate::error::marc_error_to_py_err;
-use crate::wrappers::PyRecord;
-use mrrc::iso2709::ParseContext;
-use mrrc::{Record, csv, dublin_core, json, marcjson, marcxml, mods};
+use crate::wrappers::{PyAuthorityRecord, PyHoldingsRecord, PyRecord};
+use mrrc::{Leader, Record, VariableField, dublin_core, json, marcxml, mods};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
+use pyo3::types::PyBytes;
 
 /// Extract a Rust `Record` from either a raw `PyRecord` or a wrapped Python `Record`
 /// (which stores the inner `PyRecord` as `self._inner`).
@@ -34,34 +33,12 @@ fn extract_record(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<Record> {
         "argument 'record': expected a Record instance",
     ))
 }
-use serde_json::Value;
 
-/// Convert a MARC record to JSON.
+/// Read one MARC-in-JSON record object.
 ///
 /// # Arguments
-/// * `record` - A `PyRecord` instance
-///
-/// # Returns
-/// A JSON string representation of the record
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// record = mrrc.Record(mrrc.Leader())
-/// json_str = mrrc.record_to_json(record)
-/// ```
-#[pyfunction]
-pub fn record_to_json(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<String> {
-    let inner = extract_record(record)?;
-    json::record_to_json(&inner)
-        .map(|v| v.to_string())
-        .map_err(marc_error_to_py_err)
-}
-
-/// Convert JSON back to a MARC record.
-///
-/// # Arguments
-/// * `json_str` - A JSON string representing a MARC record
+/// * `json_str` - A MARC-in-JSON record object, such as `Record.as_json()`
+///   returns
 ///
 /// # Returns
 /// A `PyRecord` instance
@@ -69,37 +46,199 @@ pub fn record_to_json(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<String>
 /// # Example
 /// ```python
 /// import mrrc
-/// json_str = '...'  # JSON representation of a record
-/// record = mrrc.json_to_record(json_str)
+/// record = mrrc.json_to_record(other_record.as_json())
 /// ```
 #[pyfunction]
-pub fn json_to_record(json_str: &str) -> PyResult<PyRecord> {
-    let ctx = ParseContext::new();
-    let json_value: Value =
-        serde_json::from_str(json_str).map_err(|e| marc_error_to_py_err(ctx.err_json(e)))?;
-    json::json_to_record(&json_value)
+pub fn json_to_record(py: Python<'_>, json_str: &str) -> PyResult<PyRecord> {
+    py.detach(|| json::json_to_record(json_str).map_err(Box::new))
         .map(PyRecord::from)
-        .map_err(marc_error_to_py_err)
+        .map_err(|e| marc_error_to_py_err(*e))
 }
 
-/// Convert a MARC record to MARCXML.
+/// Read a JSON array of MARC-in-JSON records, or one record object, as a
+/// list of records.
 ///
 /// # Arguments
-/// * `record` - A `PyRecord` instance
+/// * `json_str` - A JSON array of record objects, such as pymarc's
+///   `JSONWriter` writes, or one record object
 ///
 /// # Returns
-/// A MARCXML string representation of the record
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// record = mrrc.Record(mrrc.Leader())
-/// xml_str = mrrc.record_to_xml(record)
-/// ```
+/// A list of `PyRecord` instances
 #[pyfunction]
-pub fn record_to_xml(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<String> {
-    let inner = extract_record(record)?;
-    marcxml::record_to_marcxml(&inner).map_err(marc_error_to_py_err)
+pub fn json_to_records(py: Python<'_>, json_str: &str) -> PyResult<Vec<PyRecord>> {
+    py.detach(|| json::json_to_records(json_str).map_err(Box::new))
+        .map(|records| records.into_iter().map(PyRecord::from).collect())
+        .map_err(|e| marc_error_to_py_err(*e))
+}
+
+/// A record as MARCXML bytes, as pymarc's `record_to_xml(record, quiet,
+/// namespace)` returns them: a `<record>` element with no XML declaration,
+/// carrying the MARCXML namespace and schema location only when
+/// `namespace` is true; the leader, then the fields in record order;
+/// characters outside ASCII written as `&#NNN;` references.
+///
+/// `quiet` has no effect: pymarc uses it when it converts MARC-8 bytes,
+/// and a record's values are text.
+#[pyfunction]
+#[pyo3(signature = (record, quiet = false, namespace = false))]
+pub fn record_to_xml<'py>(
+    record: &Bound<'py, PyAny>,
+    quiet: bool,
+    namespace: bool,
+) -> PyResult<Bound<'py, PyBytes>> {
+    let _ = quiet;
+    let xml = with_record_parts(record, |leader, fields| {
+        pymarc_record_xml(leader, fields, namespace)
+    })?;
+    Ok(PyBytes::new(record.py(), xml.as_bytes()))
+}
+
+/// Call `f` with the leader and fields of a `Record` (raw or wrapped),
+/// `AuthorityRecord`, or `HoldingsRecord`, without copying the record.
+fn with_record_parts<T>(
+    record: &Bound<'_, PyAny>,
+    f: impl FnOnce(&Leader, &[VariableField]) -> T,
+) -> PyResult<T> {
+    let py = record.py();
+    if let Ok(bib) = record.extract::<PyRef<'_, PyRecord>>() {
+        return Ok(f(&bib.inner.leader, bib.inner.fields()));
+    }
+    if let Ok(authority) = record.extract::<PyRef<'_, PyAuthorityRecord>>() {
+        return Ok(authority.with_leader(py, |leader| f(leader, authority.inner.fields())));
+    }
+    if let Ok(holdings) = record.extract::<PyRef<'_, PyHoldingsRecord>>() {
+        return Ok(holdings.with_leader(py, |leader| f(leader, holdings.inner.fields())));
+    }
+    if let Ok(inner) = record.getattr("_inner")
+        && let Ok(bib) = inner.extract::<PyRef<'_, PyRecord>>()
+    {
+        return Ok(f(&bib.inner.leader, bib.inner.fields()));
+    }
+    Err(PyTypeError::new_err(
+        "argument 'record': expected a Record, AuthorityRecord, or HoldingsRecord",
+    ))
+}
+
+/// The MARCXML namespace, schema-instance namespace, and schema location
+/// attributes pymarc's `record_to_xml_node(record, namespace=True)` sets
+/// on the `<record>` element, in its order.
+const PYMARC_NAMESPACE_ATTRIBUTES: &str = concat!(
+    r#" xmlns="http://www.loc.gov/MARC21/slim""#,
+    r#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance""#,
+    r#" xsi:schemaLocation="http://www.loc.gov/MARC21/slim"#,
+    r#" http://www.loc.gov/standards/marcxml/schema/MARC21slim.xsd""#,
+);
+
+/// A record as `xml.etree.ElementTree.tostring` writes the element
+/// pymarc's `record_to_xml_node` builds: attributes in the order pymarc
+/// sets them, an element with no text and no children written as
+/// `<name attributes />`, and the escaping of `tostring`'s default ASCII
+/// output.
+fn pymarc_record_xml(leader: &Leader, fields: &[VariableField], namespace: bool) -> String {
+    let mut xml = String::with_capacity(128 + 96 * fields.len());
+    xml.push_str("<record");
+    if namespace {
+        xml.push_str(PYMARC_NAMESPACE_ATTRIBUTES);
+    }
+    xml.push('>');
+    push_xml_element(&mut xml, "leader", &[], &leader.to_string());
+    let mut code = [0u8; 4];
+    let mut indicators = [[0u8; 4]; 2];
+    for field in fields {
+        match field {
+            VariableField::Control(control) => {
+                push_xml_element(
+                    &mut xml,
+                    "controlfield",
+                    &[("tag", &control.tag)],
+                    &control.value,
+                );
+            },
+            VariableField::Data(data) => {
+                let [ind1, ind2] = &mut indicators;
+                let attributes = [
+                    ("ind1", &*data.indicator1.encode_utf8(ind1)),
+                    ("ind2", &*data.indicator2.encode_utf8(ind2)),
+                    ("tag", data.tag.as_str()),
+                ];
+                push_xml_start(&mut xml, "datafield", &attributes);
+                if data.subfields.is_empty() {
+                    xml.push_str(" />");
+                    continue;
+                }
+                xml.push('>');
+                for subfield in &data.subfields {
+                    let code = &*subfield.code.encode_utf8(&mut code);
+                    push_xml_element(&mut xml, "subfield", &[("code", code)], &subfield.value);
+                }
+                xml.push_str("</datafield>");
+            },
+        }
+    }
+    xml.push_str("</record>");
+    xml
+}
+
+/// `<name` and the attributes, as `ElementTree` writes them.
+fn push_xml_start(xml: &mut String, name: &str, attributes: &[(&str, &str)]) {
+    xml.push('<');
+    xml.push_str(name);
+    for (key, value) in attributes {
+        xml.push(' ');
+        xml.push_str(key);
+        xml.push_str("=\"");
+        push_xml_escaped(xml, value, true);
+        xml.push('"');
+    }
+}
+
+/// An element holding only `text`, as `ElementTree` writes it: with an
+/// end tag, or as `<name attributes />` when `text` is empty.
+fn push_xml_element(xml: &mut String, name: &str, attributes: &[(&str, &str)], text: &str) {
+    push_xml_start(xml, name, attributes);
+    if text.is_empty() {
+        xml.push_str(" />");
+        return;
+    }
+    xml.push('>');
+    push_xml_escaped(xml, text, false);
+    xml.push_str("</");
+    xml.push_str(name);
+    xml.push('>');
+}
+
+/// `text` escaped as `ElementTree` escapes character data (`&`, `<`, `>`)
+/// or, when `attribute` is true, an attribute value (also `"`, carriage
+/// return, newline, and tab), with each character outside ASCII written
+/// as a decimal character reference, as `tostring`'s ASCII encoding does.
+fn push_xml_escaped(xml: &mut String, text: &str, attribute: bool) {
+    let needs_escape = |c: char| match c {
+        '&' | '<' | '>' => true,
+        '"' | '\r' | '\n' | '\t' => attribute,
+        _ => !c.is_ascii(),
+    };
+    let mut start = 0;
+    for (index, c) in text.char_indices() {
+        if !needs_escape(c) {
+            continue;
+        }
+        xml.push_str(&text[start..index]);
+        start = index + c.len_utf8();
+        match c {
+            '&' => xml.push_str("&amp;"),
+            '<' => xml.push_str("&lt;"),
+            '>' => xml.push_str("&gt;"),
+            '"' => xml.push_str("&quot;"),
+            '\r' => xml.push_str("&#13;"),
+            '\n' => xml.push_str("&#10;"),
+            '\t' => xml.push_str("&#09;"),
+            _ => {
+                use std::fmt::Write;
+                let _ = write!(xml, "&#{};", u32::from(c));
+            },
+        }
+    }
+    xml.push_str(&text[start..]);
 }
 
 /// Convert MARCXML back to a MARC record.
@@ -127,6 +266,8 @@ pub fn xml_to_record(xml_str: &str) -> PyResult<PyRecord> {
 ///
 /// # Arguments
 /// * `xml_str` - A MARCXML string containing a `<collection>` element
+/// * `strict` - Read only elements in the MARCXML namespace, as pymarc's
+///   `parse_xml_to_array(strict=True)` does
 ///
 /// # Returns
 /// A list of `PyRecord` instances
@@ -137,55 +278,15 @@ pub fn xml_to_record(xml_str: &str) -> PyResult<PyRecord> {
 /// records = mrrc.xml_to_records(xml_collection_str)
 /// ```
 #[pyfunction]
-pub fn xml_to_records(xml_str: &str) -> PyResult<Vec<PyRecord>> {
-    marcxml::marcxml_to_records(xml_str)
+#[pyo3(signature = (xml_str, strict = false))]
+pub fn xml_to_records(xml_str: &str, strict: bool) -> PyResult<Vec<PyRecord>> {
+    let records = if strict {
+        marcxml::marcxml_to_records_strict(xml_str)
+    } else {
+        marcxml::marcxml_to_records(xml_str)
+    };
+    records
         .map(|records| records.into_iter().map(PyRecord::from).collect())
-        .map_err(marc_error_to_py_err)
-}
-
-/// Convert a MARC record to MARCJSON (JSON-LD format).
-///
-/// # Arguments
-/// * `record` - A `PyRecord` instance
-///
-/// # Returns
-/// A JSON string in MARCJSON format
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// record = mrrc.Record(mrrc.Leader())
-/// marcjson_str = mrrc.record_to_marcjson(record)
-/// ```
-#[pyfunction]
-pub fn record_to_marcjson(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<String> {
-    let inner = extract_record(record)?;
-    marcjson::record_to_marcjson(&inner)
-        .map(|v| v.to_string())
-        .map_err(marc_error_to_py_err)
-}
-
-/// Convert MARCJSON back to a MARC record.
-///
-/// # Arguments
-/// * `marcjson_str` - A JSON string in MARCJSON format
-///
-/// # Returns
-/// A `PyRecord` instance
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// marcjson_str = '...'  # MARCJSON representation of a record
-/// record = mrrc.marcjson_to_record(marcjson_str)
-/// ```
-#[pyfunction]
-pub fn marcjson_to_record(marcjson_str: &str) -> PyResult<PyRecord> {
-    let ctx = ParseContext::new();
-    let json_value: Value =
-        serde_json::from_str(marcjson_str).map_err(|e| marc_error_to_py_err(ctx.err_json(e)))?;
-    marcjson::marcjson_to_record(&json_value)
-        .map(PyRecord::from)
         .map_err(marc_error_to_py_err)
 }
 
@@ -362,135 +463,4 @@ pub fn dublin_core_to_xml(
     };
 
     Ok(dublin_core::dublin_core_to_xml(&dc_record))
-}
-
-/// Convert a single MARC record to CSV format.
-///
-/// Produces a CSV with one row per field/subfield combination, with columns:
-/// - `tag`: The MARC field tag
-/// - `ind1`: First indicator (or empty for control fields)
-/// - `ind2`: Second indicator (or empty for control fields)
-/// - `subfield_code`: The subfield code (or empty for control fields)
-/// - `value`: The field or subfield value
-///
-/// # Arguments
-/// * `record` - A `PyRecord` instance (can be the internal _mrrc.Record or wrapped Record)
-///
-/// # Returns
-/// A CSV string representation of the record
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// record = mrrc.Record(mrrc.Leader())
-/// csv_str = mrrc.record_to_csv(record)
-/// ```
-#[pyfunction]
-pub fn record_to_csv(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<String> {
-    let inner = extract_record(record)?;
-    csv::record_to_csv(&inner).map_err(marc_error_to_py_err)
-}
-
-/// Convert multiple MARC records to CSV format.
-///
-/// Produces a CSV with one row per field/subfield combination across all records, with columns:
-/// - `tag`: The MARC field tag
-/// - `ind1`: First indicator (or empty for control fields)
-/// - `ind2`: Second indicator (or empty for control fields)
-/// - `subfield_code`: The subfield code (or empty for control fields)
-/// - `value`: The field or subfield value
-///
-/// # Arguments
-/// * `records` - A list of `PyRecord` instances
-///
-/// # Returns
-/// A CSV string representation of all records
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// records = [mrrc.Record(mrrc.Leader()), mrrc.Record(mrrc.Leader())]
-/// csv_str = mrrc.records_to_csv(records)
-/// ```
-#[pyfunction]
-pub fn records_to_csv(records: &pyo3::Bound<'_, pyo3::types::PyList>) -> PyResult<String> {
-    let mut rust_records = Vec::new();
-    for item in records.iter() {
-        // Try PyRecord first
-        if let Ok(record) = item.extract::<pyo3::PyRef<'_, PyRecord>>() {
-            rust_records.push(record.inner.clone());
-            continue;
-        }
-
-        // Try wrapped Record with _inner attribute
-        if let Ok(inner) = item.getattr("_inner")
-            && let Ok(record) = inner.extract::<pyo3::PyRef<'_, PyRecord>>()
-        {
-            rust_records.push(record.inner.clone());
-            continue;
-        }
-
-        return Err(pyo3::exceptions::PyTypeError::new_err(
-            "All items must be PyRecord or wrapped Record",
-        ));
-    }
-    csv::records_to_csv(&rust_records).map_err(marc_error_to_py_err)
-}
-
-/// Convert MARC records to CSV format using a custom field filter.
-///
-/// Allows filtering which fields are exported to CSV. Only fields matching the
-/// provided filter function will be included.
-///
-/// # Arguments
-/// * `records` - A list of `PyRecord` instances
-/// * `filter_fn` - A callable that takes a field tag (str) and returns True to include it
-///
-/// # Returns
-/// A CSV string with only the filtered fields
-///
-/// # Example
-/// ```python
-/// import mrrc
-/// records = [mrrc.Record(mrrc.Leader())]
-/// # Only export 245 field (title)
-/// csv_str = mrrc.records_to_csv_filtered(records, lambda tag: tag == "245")
-/// ```
-#[pyfunction]
-pub fn records_to_csv_filtered(
-    records: &pyo3::Bound<'_, pyo3::types::PyList>,
-    filter_fn: pyo3::Py<pyo3::PyAny>,
-) -> PyResult<String> {
-    let mut rust_records = Vec::new();
-    for item in records.iter() {
-        // Try PyRecord first
-        if let Ok(record) = item.extract::<pyo3::PyRef<'_, PyRecord>>() {
-            rust_records.push(record.inner.clone());
-            continue;
-        }
-
-        // Try wrapped Record with _inner attribute
-        if let Ok(inner) = item.getattr("_inner")
-            && let Ok(record) = inner.extract::<pyo3::PyRef<'_, PyRecord>>()
-        {
-            rust_records.push(record.inner.clone());
-            continue;
-        }
-
-        return Err(pyo3::exceptions::PyTypeError::new_err(
-            "All items must be PyRecord or wrapped Record",
-        ));
-    }
-
-    // Create a closure that calls the Python filter function
-    Python::attach(|py| {
-        csv::records_to_csv_filtered(&rust_records, |tag| {
-            filter_fn
-                .call1(py, (tag,))
-                .ok()
-                .and_then(|obj| obj.extract::<bool>(py).ok())
-                .unwrap_or(false)
-        })
-        .map_err(marc_error_to_py_err)
-    })
 }

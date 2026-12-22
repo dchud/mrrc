@@ -99,12 +99,12 @@ class TestRayonParserPoolParity:
             f"Record count mismatch: {len(parallel_records)} vs {len(sequential_records)}"
         )
 
-        # Verify content matches (using marcjson for comparison)
+        # Verify content matches (comparing MARC-in-JSON text)
         for i, (seq_rec, par_rec) in enumerate(
             zip(sequential_records, parallel_records, strict=False)
         ):
-            seq_json = seq_rec.to_marcjson()
-            par_json = par_rec.to_marcjson()
+            seq_json = seq_rec.as_json()
+            par_json = par_rec.as_json()
             assert seq_json == par_json, (
                 f"Record {i} mismatch:\nSequential: {seq_json}\nParallel: {par_json}"
             )
@@ -132,7 +132,7 @@ class TestRayonParserPoolParity:
         for seq_rec, par_rec in zip(
             sequential_records, parallel_records, strict=False
         ):
-            assert seq_rec.to_marcjson() == par_rec.to_marcjson()
+            assert seq_rec.as_json() == par_rec.as_json()
 
 
 class TestRayonParserPoolBatching:
@@ -294,7 +294,7 @@ class TestRayonParserPoolPerformance:
 
         # Results should be identical
         for r1, r2 in zip(records1, records2, strict=False):
-            assert r1.to_marcjson() == r2.to_marcjson()
+            assert r1.as_json() == r2.as_json()
 
 
 class TestRayonParserPoolAcceptanceCriteria:
@@ -311,13 +311,13 @@ class TestRayonParserPoolAcceptanceCriteria:
             record = reader.read_record()
             if record is None:
                 break
-            sequential.append(record.to_marcjson())
+            sequential.append(record.as_json())
 
         # Parallel
         scanner = RecordBoundaryScanner()
         boundaries = scanner.scan(multi_records_bytes)
         parallel = parse_batch_parallel(boundaries, multi_records_bytes)
-        parallel_json = [r.to_marcjson() for r in parallel]
+        parallel_json = [r.as_json() for r in parallel]
 
         assert sequential == parallel_json, (
             "Parallel output doesn't match sequential"

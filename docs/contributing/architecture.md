@@ -328,14 +328,10 @@ The ISO 2709 writers write UTF-8 and set leader position 9 to 'a'.
 ### Supported Formats
 
 - **ISO 2709**: Binary MARC
-- **JSON**: Generic field-based representation; each data field's subfields
-  are one object keyed by code, so subfield order and repeated codes are
-  not kept
-- **MARCJSON**: A JSON array of the leader and the fields, each field in
-  MARC-in-JSON's field shape (Python's `Record.as_json()` writes pymarc's
-  MARC-in-JSON object instead)
+- **MARC-in-JSON**: The JSON format pymarc, ruby-marc, marc4j, and
+  MARC::File::MiJ read and write; a record object with the leader and a
+  list of fields, each data field's subfields a list of one-key objects
 - **MARCXML**: The Library of Congress MARC 21 XML schema
-- **CSV**: Tabular export for spreadsheets
 - **Dublin Core**: Simplified 15-element metadata
 - **MODS**: Metadata Object Description Schema
 - **BIBFRAME**: RDF/Linked Data (bidirectional conversion)
@@ -345,15 +341,13 @@ The ISO 2709 writers write UTF-8 and set leader position 9 to 'a'.
 Formats differ in direction and in what a round trip keeps (see
 [Format Support](../reference/formats.md)):
 
-1. **ISO 2709, MARCJSON, MARCXML**: Serializer and deserializer; a record
-   read back has the same fields and subfields (MARCXML puts control fields
-   first)
-2. **JSON**: Serializer and deserializer; subfield order and repeated
-   subfield codes are lost
-3. **MODS, BIBFRAME**: Serializer and deserializer for a different data
+1. **ISO 2709, MARC-in-JSON, MARCXML**: Serializer and deserializer; a
+   record read back has the same fields and subfields (MARCXML puts control
+   fields first)
+2. **MODS, BIBFRAME**: Serializer and deserializer for a different data
    model, so a round trip keeps only the data the mapping covers;
    round-trip tests check what is kept
-4. **CSV, Dublin Core**: Serializer only (lossy export)
+3. **Dublin Core**: Serializer only (lossy export)
 
 ## Testing
 

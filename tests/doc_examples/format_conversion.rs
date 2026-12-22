@@ -6,8 +6,8 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     // --8<-- [start:core-formats]
     use mrrc::marcxml::{marcxml_to_record, marcxml_to_records, record_to_marcxml};
 
-    // Convert to JSON
-    let json = mrrc::json::record_to_json(&record)?;
+    // Convert to MARC-in-JSON
+    let json = mrrc::json::record_to_json(&record);
     let restored = mrrc::json::json_to_record(&json)?;
 
     // Convert to MARCXML
@@ -16,9 +16,6 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
 
     // Parse a MARCXML collection (multiple records)
     let records = marcxml_to_records(&collection_xml)?;
-
-    // Convert to MARCJSON
-    let marcjson = mrrc::marcjson::record_to_marcjson(&record)?;
 
     // MODS conversion (bidirectional)
     let mods_xml = mrrc::mods::record_to_mods_xml(&record)?;
@@ -52,6 +49,8 @@ mod batch_conversion {
     use std::fs::File;
     use std::io::{BufWriter, Write};
 
+    /// Write every record in `input` to `output` as a JSON array of
+    /// MARC-in-JSON records, the file pymarc's `JSONWriter` writes.
     fn convert_to_json(input: &str, output: &str) -> mrrc::Result<()> {
         let input_file = File::open(input)?;
         let output_file = File::create(output)?;
@@ -59,11 +58,21 @@ mod batch_conversion {
 
         let mut reader = MarcReader::new(input_file);
 
+        write!(writer, "[")?;
+        let mut count = 0;
         while let Some(record) = reader.read_record()? {
-            let json = mrrc::json::record_to_json(&record)?;
-            writeln!(writer, "{json}")?;
+            if count > 0 {
+                write!(writer, ",")?;
+            }
+            write!(writer, "{}", mrrc::json::record_to_json(&record))?;
+            count += 1;
         }
+        write!(writer, "]")?;
+        writer.flush()?;
 
+        // json_to_records reads the array back
+        let records = mrrc::json::json_to_records(&std::fs::read_to_string(output)?)?;
+        println!("Wrote {} of {count} records", records.len());
         Ok(())
     }
     // --8<-- [end:batch-conversion]
@@ -85,10 +94,13 @@ mod complete_example {
 
         let mut count = 0;
 
+        write!(json_out, "[")?;
         while let Some(record) = reader.read_record()? {
-            // JSON
-            let json = mrrc::json::record_to_json(&record)?;
-            writeln!(json_out, "{json}")?;
+            // MARC-in-JSON, one element of a JSON array
+            if count > 0 {
+                write!(json_out, ",")?;
+            }
+            write!(json_out, "{}", mrrc::json::record_to_json(&record))?;
 
             // MARCXML
             let xml = record_to_marcxml(&record)?;
@@ -96,6 +108,8 @@ mod complete_example {
 
             count += 1;
         }
+
+        write!(json_out, "]")?;
 
         println!("Converted {count} records");
         Ok(())
