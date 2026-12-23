@@ -141,7 +141,8 @@ impl<R: Read> MarcReader<R> {
     ///
     /// - [`ValidationLevel::Structural`] (default): only ISO 2709
     ///   structural errors fire; MARC-8 decoding is lossy; indicator and
-    ///   subfield-code byte validation are skipped.
+    ///   subfield-code bytes are read as pymarc reads them (an indicator
+    ///   byte that isn't ASCII raises E201).
     /// - [`ValidationLevel::StrictMarc`]: adds universal byte-level
     ///   MARC 21 checks (E201 indicator, E202 subfield code, E302 strict
     ///   MARC-8).

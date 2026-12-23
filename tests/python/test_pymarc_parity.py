@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import io
 import itertools
+import warnings
 from pathlib import Path
 
 import pytest
@@ -1627,6 +1628,46 @@ def test_terminator_inside_a_data_field_stays_in_the_value_as_in_pymarc():
     assert [tuple(s) for s in ours["245"]] == expected
     assert [tuple(s) for s in theirs["245"]] == expected
     with pytest.raises(mrrc.InvalidField):
+        list(
+            mrrc.MARCReader(
+                data, validation_level="strict_marc", recovery_mode="strict"
+            )
+        )
+
+
+def test_non_ascii_indicator_fails_the_record_as_in_pymarc():
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(b"\xc3\xa9\x1faX\x1e")
+    reader = pymarc.MARCReader(io.BytesIO(data))
+    assert list(reader) == [None]
+    assert list(mrrc.MARCReader(data, permissive=True)) == [None]
+    with pytest.raises(mrrc.InvalidIndicator):
+        list(mrrc.MARCReader(data, recovery_mode="strict"))
+    # The default recovery keeps the record without the field.
+    (record,) = list(mrrc.MARCReader(data))
+    assert "245" not in record
+    assert [type(e) for e in record.errors] == [mrrc.InvalidIndicator]
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        b"10\x1f\xe9X\x1fbY\x1e",
+        b"10\x1f\xc3\xa9X\x1e",
+        b"10\x1f\xc3\x9fX\x1e",
+        b"10\x1f\xef\xac\x81X\x1e",
+    ],
+    ids=["latin-1", "utf-8", "no-ascii-decomposition", "ligature"],
+)
+def test_non_ascii_subfield_code_reads_as_in_pymarc(field):
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(field)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    (ours,) = list(mrrc.MARCReader(data))
+    assert [tuple(s) for s in ours["245"]] == [tuple(s) for s in theirs["245"]]
+    with pytest.raises(mrrc.BadSubfieldCode):
         list(
             mrrc.MARCReader(
                 data, validation_level="strict_marc", recovery_mode="strict"

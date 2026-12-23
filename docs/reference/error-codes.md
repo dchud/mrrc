@@ -402,8 +402,9 @@ differ only in the `expected` string.
 `validation_level="strict_marc"`: the byte-level shape in all three, the
 per-tag shape in the bibliographic reader only, since the per-tag rules
 follow the MARC 21 Bibliographic format. At the default
-`validation_level="structural"` indicator bytes are accepted as-is and
-this code does not fire.
+`validation_level="structural"` any ASCII indicator byte is accepted, as
+pymarc accepts it, and this code fires only for a byte that isn't ASCII,
+where pymarc fails the record.
 **Populates:** `record_index`, `byte_offset`, `record_byte_offset`,
 `field_tag`, `indicator_position`, `found`, `expected`. May also populate:
 `record_control_number`, `source`.
@@ -413,8 +414,8 @@ records round-tripped through non-conformant ILSes; sloppy cataloging
 from pre-2000s records.
 
 **How to recover.** Use `validation_level="structural"` (default) to
-accept the bytes silently, or `recovery_mode="lenient"` to keep iterating
-past the offending record under `strict_marc`.
+accept any ASCII indicator byte, or `recovery_mode="lenient"` to keep the
+record without the offending field.
 
 **Python class:** `mrrc.InvalidIndicator` (subclass of
 `mrrc.RecordDirectoryInvalid`).
@@ -427,8 +428,11 @@ printable ASCII character.
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers — fired
 uniformly when `validation_level="strict_marc"`. At the default
-`validation_level="structural"` subfield-code bytes are accepted as-is
-and this code does not fire.
+`validation_level="structural"` any ASCII code byte is accepted, and a
+code that isn't ASCII is read as pymarc reads it: the code is the first
+ASCII character of the subfield's text with diacritics removed (`é`
+becomes `e`). This code fires there only when the text has no ASCII
+character, where pymarc fails the record.
 **Populates:** `record_index`, `byte_offset`, `record_byte_offset`,
 `field_tag`, `subfield_code` (the offending byte). May also populate:
 `record_control_number`, `source`.
@@ -437,8 +441,8 @@ and this code does not fire.
 emitting non-ASCII codes for local-use subfields.
 
 **How to recover.** Use `validation_level="structural"` (default) to
-accept the bytes silently, or `recovery_mode="lenient"` to keep iterating
-past the offending record under `strict_marc`.
+read the codes as pymarc does, or `recovery_mode="lenient"` to keep the
+record without the offending field.
 
 **Python class:** `mrrc.BadSubfieldCode` (subclass of
 `mrrc.RecordDirectoryInvalid`).

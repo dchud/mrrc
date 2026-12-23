@@ -361,9 +361,9 @@ Concretely:
 |---|---|---|
 | ISO 2709 structural errors (E001–E007, E101, E106) | fire | fire |
 | Damaged field bytes (E106): a data field without two indicator bytes before its first subfield delimiter or holding a terminator byte before its end, a control field holding a delimiter or terminator byte | read as pymarc reads them | fire |
-| Indicator byte validation (E201, byte-level) | skipped | fires |
+| Indicator byte validation (E201, byte-level) | any ASCII byte accepted, as in pymarc; a byte that isn't ASCII fires | fires |
 | Per-tag MARC 21 indicator semantics (E201, e.g. 245 ind1 ∈ {0,1}) | skipped | fires for bibliographic records; authority and holdings records get the byte-level check only |
-| Subfield-code byte validation (E202) | skipped | fires |
+| Subfield-code byte validation (E202) | any ASCII byte accepted; a code that isn't ASCII loses its diacritics, as in pymarc (fires only when none is left) | fires |
 | MARC 21 leader semantics (E002, e.g. record_status ∈ {a,c,d,n,p}) | skipped | fires |
 | MARC-8 strictness (E302) | lossy decode (`U+FFFD` substitution) across bibliographic + authority + holdings | strict decode raises across all three readers |
 

@@ -147,6 +147,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   past the second before the first subfield delimiter are ignored, and a field keeps all but
   its last byte, so a terminator byte inside a data field stays in its value instead of
   dropping the rest of the field. `strict_marc` raises E106 for them in every reader.
+- As in pymarc, an indicator byte that isn't ASCII raises E201 at the default level (lenient
+  and permissive keep the record without the field), and a subfield code that isn't ASCII
+  loses its diacritics (`é` becomes `e`). They were read as Latin-1 characters the writers
+  refuse. A structure byte inside a control field is still read, as pymarc reads it, and the
+  writers refuse it.
 - Python `parse_batch_parallel` raises the exception `MARCReader` raises for a record that fails
   to parse, with its position, instead of `ValueError`.
 - Rust `AuthorityRecordBuilder::add_field` and `HoldingsRecordBuilder::add_field` are renamed

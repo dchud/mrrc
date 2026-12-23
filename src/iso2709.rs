@@ -1324,7 +1324,9 @@ pub fn decode_field_value(
 /// How to check indicator bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IndicatorMode {
-    /// Accept any byte as an indicator without validation. Selected by
+    /// Accept any ASCII byte as an indicator, as pymarc does. A byte that
+    /// isn't ASCII raises [`crate::MarcError::InvalidIndicator`] (E201),
+    /// as pymarc fails such a record. Selected by
     /// [`crate::ValidationLevel::Structural`].
     Lossy,
     /// Raise [`crate::MarcError::InvalidIndicator`] (E201) on any
@@ -1354,8 +1356,12 @@ impl IndicatorMode {
 /// (`is_ascii_graphic`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubfieldCodeMode {
-    /// Accept any byte as a subfield code without validation. Selected
-    /// by [`crate::ValidationLevel::Structural`].
+    /// Accept any ASCII byte as a subfield code, as pymarc does. A code
+    /// that isn't ASCII is read as pymarc reads it: the code is the first
+    /// ASCII character of the subfield's text with diacritics removed
+    /// (`é` becomes `e`), and [`crate::MarcError::BadSubfieldCode`] (E202)
+    /// is raised when the text has none. Selected by
+    /// [`crate::ValidationLevel::Structural`].
     Lossy,
     /// Raise [`crate::MarcError::BadSubfieldCode`] (E202) on any byte
     /// that isn't printable ASCII. Selected by
@@ -1541,8 +1547,17 @@ pub fn parse_data_field(
     // Per MARC 21, indicator bytes are ASCII digit (b'0'..=b'9') or
     // space (b' '); any other byte fires `InvalidIndicator` (E201) at
     // `IndicatorMode::Bytes` and `IndicatorMode::Strict`. Under
-    // `IndicatorMode::Lossy` the byte is accepted as-is.
-    if config.indicator != IndicatorMode::Lossy {
+    // `IndicatorMode::Lossy` any ASCII byte is accepted, and a byte that
+    // isn't ASCII fires E201, as pymarc, decoding the indicators as ASCII,
+    // fails the record.
+    if config.indicator == IndicatorMode::Lossy {
+        if !i1.is_ascii() {
+            return Err(ctx.err_invalid_indicator(1, &[i1], "an ASCII character"));
+        }
+        if !i2.is_ascii() {
+            return Err(ctx.err_invalid_indicator(2, &[i2], "an ASCII character"));
+        }
+    } else {
         if !is_valid_indicator(i1) {
             return Err(ctx.err_invalid_indicator(1, &[i1], "ASCII digit (0-9) or space"));
         }
@@ -1638,12 +1653,19 @@ pub fn parse_subfields(
         if code_byte == SUBFIELD_DELIMITER {
             continue;
         }
-        let code = code_byte as char;
-        pos += 1;
-        let mut end = pos;
+        let mut end = pos + 1;
         while end < bytes.len() && bytes[end] != SUBFIELD_DELIMITER {
             end += 1;
         }
+        // A code that isn't ASCII (reached only under
+        // `SubfieldCodeMode::Lossy`) is read as pymarc reads it.
+        let (code, code_len) = if code_byte.is_ascii() {
+            (code_byte as char, 1)
+        } else {
+            normalize_subfield_code(&bytes[pos..end])
+                .ok_or_else(|| ctx.err_bad_subfield_code(code_byte))?
+        };
+        pos += code_len;
         let value_bytes = &bytes[pos..end];
         // A terminator byte in a value is kept, as pymarc keeps it, unless
         // the structure is checked. (One in an indicator or code position
@@ -1664,10 +1686,106 @@ pub fn parse_subfields(
     Ok(subfields)
 }
 
+/// pymarc's `normalize_subfield_code`, for a subfield whose code byte
+/// isn't ASCII. `subfield` is the subfield's bytes after its delimiter, code
+/// included. Its text is those bytes as UTF-8 if they decode, else as
+/// Latin-1; the code is the first ASCII character of that text with
+/// diacritics removed (NFKD), and the first character of the text (one
+/// UTF-8 character, or one byte) is left out of the value. Returns the code
+/// and the number of bytes the first character takes, or `None` when the
+/// text has no ASCII character, where pymarc fails the record.
+fn normalize_subfield_code(subfield: &[u8]) -> Option<(char, usize)> {
+    use unicode_normalization::UnicodeNormalization;
+    if let Ok(text) = std::str::from_utf8(subfield) {
+        let first = text.chars().next()?;
+        let code = text.nfkd().find(char::is_ascii)?;
+        Some((code, first.len_utf8()))
+    } else {
+        let code = subfield
+            .iter()
+            .map(|&b| char::from(b))
+            .nfkd()
+            .find(char::is_ascii)?;
+        Some((code, 1))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    #[test]
+    fn a_non_ascii_indicator_fails_the_field_as_in_pymarc() {
+        let ctx = ParseContext::new();
+        for level in [
+            crate::ValidationLevel::Structural,
+            crate::ValidationLevel::StrictMarc,
+        ] {
+            for config in [
+                DataFieldParseConfig::bibliographic(level),
+                DataFieldParseConfig::authority(level),
+                DataFieldParseConfig::holdings(level),
+            ] {
+                for (bytes, position) in [
+                    (&b"\xc3\xa9\x1faX\x1e"[..], 1),
+                    (&b"1\xe9\x1faX\x1e"[..], 2),
+                ] {
+                    let err = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap_err();
+                    match err {
+                        MarcError::InvalidIndicator {
+                            indicator_position, ..
+                        } => assert_eq!(indicator_position, Some(position)),
+                        other => panic!("expected InvalidIndicator, got {other:?}"),
+                    }
+                }
+            }
+        }
+        // Any ASCII byte is still accepted at the structural level.
+        let config = DataFieldParseConfig::bibliographic(crate::ValidationLevel::Structural);
+        let field = parse_data_field(b"a|\x1faX\x1e", Tag::from("245"), config, &ctx).unwrap();
+        assert_eq!((field.indicator1, field.indicator2), ('a', '|'));
+    }
+
+    #[test]
+    fn a_non_ascii_subfield_code_is_read_as_pymarc_reads_it() {
+        let ctx = ParseContext::new();
+        let level = crate::ValidationLevel::Structural;
+        let cases: [(&[u8], &[(char, &str)]); 4] = [
+            // Latin-1 byte: the text is Latin-1, one byte is the code.
+            (b"10\x1f\xe9X\x1fbY\x1e", &[('e', "X"), ('b', "Y")]),
+            // UTF-8 character: its two bytes are the code.
+            (b"10\x1f\xc3\xa9X\x1e", &[('e', "X")]),
+            // No ASCII decomposition: the next ASCII character is the
+            // code, and the first character is still left out.
+            (b"10\x1f\xc3\x9fX\x1e", &[('X', "X")]),
+            // Ligature: NFKD gives ASCII letters.
+            (b"10\x1f\xef\xac\x81X\x1e", &[('f', "X")]),
+        ];
+        for config in [
+            DataFieldParseConfig::bibliographic(level),
+            DataFieldParseConfig::authority(level),
+            DataFieldParseConfig::holdings(level),
+        ] {
+            for (bytes, expected) in cases {
+                let field = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap();
+                let got: Vec<(char, &str)> = field
+                    .subfields
+                    .iter()
+                    .map(|s| (s.code, s.value.as_str()))
+                    .collect();
+                assert_eq!(got, expected, "{bytes:?}");
+            }
+            // No ASCII character at all: E202, where pymarc fails the record.
+            let err = parse_data_field(b"10\x1f\xc3\x9f\x1e", Tag::from("245"), config, &ctx)
+                .unwrap_err();
+            assert!(matches!(err, MarcError::BadSubfieldCode { .. }), "{err:?}");
+        }
+        // Under strict_marc a code that isn't ASCII is E202.
+        let strict = DataFieldParseConfig::bibliographic(crate::ValidationLevel::StrictMarc);
+        let err = parse_data_field(b"10\x1f\xe9X\x1e", Tag::from("245"), strict, &ctx).unwrap_err();
+        assert!(matches!(err, MarcError::BadSubfieldCode { .. }), "{err:?}");
+    }
 
     #[test]
     fn empty_subfields_are_skipped_as_pymarc_skips_them() {
