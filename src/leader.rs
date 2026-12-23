@@ -544,6 +544,39 @@ impl Leader {
     pub(crate) fn ascii_text(&self) -> Option<[u8; 24]> {
         self.iso2709_bytes().ok()
     }
+
+    /// The leader's 24 bytes for a writer: [`MarcError::WriterError`] (E404)
+    /// naming the first position that is not ASCII, or a length or count
+    /// too large for its digits, since no MARC format can hold such a
+    /// leader.
+    ///
+    /// # Errors
+    ///
+    /// As described above.
+    pub(crate) fn writer_bytes(&self) -> Result<[u8; 24]> {
+        self.iso2709_bytes()
+            .map_err(|message| MarcError::WriterError {
+                record_index: None,
+                record_control_number: None,
+                message,
+            })
+    }
+
+    /// [`Leader::writer_bytes`] as a string. The Python bindings use this
+    /// for `as_dict()`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Leader::writer_bytes`].
+    #[doc(hidden)]
+    pub fn writer_text(&self) -> Result<String> {
+        Ok(self
+            .writer_bytes()?
+            .iter()
+            .copied()
+            .map(char::from)
+            .collect())
+    }
 }
 
 /// Parse a 5-byte ASCII-digit field. Returns `None` when the slice is not

@@ -41,7 +41,7 @@ fn benchmark_serialize_parsed_to_json_1k(c: &mut Criterion) {
         b.iter(|| {
             let mut bytes = 0;
             for record in &records {
-                bytes += json::record_to_json(record).len();
+                bytes += json::record_to_json(record).unwrap().len();
             }
             bytes
         });
@@ -51,7 +51,10 @@ fn benchmark_serialize_parsed_to_json_1k(c: &mut Criterion) {
 /// Benchmark MARC-in-JSON parsing of 1,000 records.
 fn benchmark_parse_from_json_1k(c: &mut Criterion) {
     let records = parse_fixture("1k_records.mrc");
-    let texts: Vec<String> = records.iter().map(json::record_to_json).collect();
+    let texts: Vec<String> = records
+        .iter()
+        .map(|record| json::record_to_json(record).unwrap())
+        .collect();
     let texts = black_box(texts);
 
     c.bench_function("parse_1k_from_json", |b| {

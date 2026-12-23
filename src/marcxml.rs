@@ -315,13 +315,14 @@ fn attr_value(start: &quick_xml::events::BytesStart, name: &str) -> Option<Strin
 ///
 /// # Errors
 ///
-/// Returns [`MarcError::InvalidLeader`] for a leader that cannot be written,
-/// and [`MarcError::WriterError`] for a value holding a character XML 1.0
-/// does not allow.
+/// Returns [`MarcError::WriterError`] (E404) for a leader that cannot be
+/// written (a character that is not ASCII, or a length or count too large
+/// for its digits) and for a value holding a character XML 1.0 does not
+/// allow.
 pub fn record_to_marcxml(record: &Record) -> Result<String> {
     use crate::xml_escape::{escape_attribute, escape_text};
 
-    let leader_bytes = record.leader.as_bytes()?;
+    let leader_bytes = record.leader.writer_bytes()?;
     let mut xml = String::with_capacity(128 + 96 * record.fields().len());
     xml.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
     xml.push_str("<record xmlns=\"");

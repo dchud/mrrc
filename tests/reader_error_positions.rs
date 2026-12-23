@@ -794,7 +794,7 @@ fn scanner_and_parallel_parse_match_the_reader() {
         loop {
             assert!(outcomes < 50, "{name}: reader did not end");
             match reader.read_record() {
-                Ok(Some(record)) => records.push(mrrc::json::record_to_json(&record)),
+                Ok(Some(record)) => records.push(mrrc::json::record_to_json(&record).unwrap()),
                 Ok(None) => break,
                 Err(e) => {
                     first_error.get_or_insert(e);
@@ -811,7 +811,10 @@ fn scanner_and_parallel_parse_match_the_reader() {
         );
         match (parse_batch_parallel(&boundaries, &data), first_error) {
             (Ok(parsed), None) => {
-                let parsed: Vec<_> = parsed.iter().map(mrrc::json::record_to_json).collect();
+                let parsed: Vec<_> = parsed
+                    .iter()
+                    .map(|record| mrrc::json::record_to_json(record).unwrap())
+                    .collect();
                 assert_eq!(parsed, records, "{name}");
             },
             (Err(err), Some(expected)) => {

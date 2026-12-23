@@ -128,8 +128,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ISO 2709: a delimiter or terminator byte in a tag, indicator, subfield code, or value; a
   control field tagged 010 or above, or a data field tagged 001-009; a leader character
   outside ASCII. MARCXML, MODS, and Dublin Core: a character XML 1.0 does not allow. They
-  write tab, line feed, and carriage return in attributes as character references.
-- Rust `dublin_core_to_xml` returns `Result<String>`.
+  write tab, line feed, and carriage return in attributes as character references. MARCXML
+  and MARC-in-JSON (`as_json()`, `as_dict()`, `to_xml()`, `record_to_xml`): a leader with a
+  character outside ASCII or a length or count too large for its digits, which their readers
+  reject. MARCXML raised E002 for it and MARC-in-JSON wrote it.
+- Rust `dublin_core_to_xml` and `json::record_to_json` return `Result<String>`.
+- The shared XML escaper changes Dublin Core XML bytes, not content: quotes and apostrophes in
+  element text are written as themselves rather than `&quot;` and `&apos;`, and carriage
+  return as `&#13;`.
 - Rust `encode_string` to MARC-8 decomposes characters MARC-8 lacks into base and combining
   marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
   for a character MARC-8 cannot hold, a control character, or a combining mark with no base

@@ -577,10 +577,15 @@ error rather than write output that would not read back as the record.
 - **XML** (MARCXML, MODS, Dublin Core): a value holds a character XML 1.0
   does not allow, such as a C0 control character other than tab, line feed,
   and carriage return.
+- **MARCXML and MARC-in-JSON** (`record_to_marcxml`, `json::record_to_json`;
+  Python `Record.to_xml()`, `record_to_xml`, `as_json()`, `as_dict()`): a
+  leader position holds a character other than ASCII or a length or count
+  that does not fit its digits.
 
 **Context:** Writer-side.
 **Applies to:** the ISO 2709 writers, `record_to_marcxml` (Python
-`Record.to_xml()`, `record_to_xml`), `record_to_mods_xml` (Python
+`Record.to_xml()`, `record_to_xml`), `json::record_to_json` (Python
+`as_json()`, `as_dict()`), `record_to_mods_xml` (Python
 `record_to_mods`), `record_to_dublin_core_xml`, `dublin_core_to_xml`.
 **Populates:** `message`, which names the limit that was exceeded and the
 actual byte count, or the offending tag, byte, or character. May also

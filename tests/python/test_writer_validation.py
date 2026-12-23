@@ -33,14 +33,26 @@ def test_iso2709_writers_refuse_structure_bytes_in_values(write, byte):
         write(record(ind1=byte))
 
 
-def test_iso2709_writers_refuse_a_non_ascii_leader():
+LEADER_WRITERS = {
+    "as_marc": lambda rec: rec.as_marc(),
+    "MARCWriter": write_iso2709,
+    "as_json": lambda rec: rec.as_json(),
+    "as_json(indent)": lambda rec: rec.as_json(indent=2),
+    "as_dict": lambda rec: rec.as_dict(),
+    "to_xml": lambda rec: rec.to_xml(),
+    "record_to_xml": mrrc.record_to_xml,
+}
+
+
+@pytest.mark.parametrize(
+    "write", LEADER_WRITERS.values(), ids=LEADER_WRITERS.keys()
+)
+def test_writers_refuse_a_non_ascii_leader(write):
     rec = record()
     leader = str(rec.leader)
     rec.leader = leader[:7] + "é" + leader[8:]
     with pytest.raises(mrrc.WriterError, match="Leader position 07"):
-        rec.as_marc()
-    with pytest.raises(mrrc.WriterError, match="Leader position 07"):
-        write_iso2709(rec)
+        write(rec)
 
 
 XML_WRITERS = {

@@ -41,7 +41,7 @@
 //! field.add_subfield('a', "Second title".to_string());
 //! record.add_field(field);
 //!
-//! let text = json::record_to_json(&record);
+//! let text = json::record_to_json(&record)?;
 //! assert!(text.starts_with(r#"{"leader":"00000nam a2200000   4500","fields":[{"001":"12345"}"#));
 //!
 //! let restored = json::json_to_record(&text)?;
@@ -91,12 +91,18 @@ use std::fmt;
 /// record.add_field(field);
 ///
 /// assert_eq!(
-///     json::record_to_json(&record),
+///     json::record_to_json(&record)?,
 ///     r#"{"leader":"00000nam a2200000   4500","fields":[{"245":{"ind1":"1","ind2":"0","subfields":[{"a":"Caf\u00e9"}]}}]}"#
 /// );
+/// # Ok::<(), mrrc::MarcError>(())
 /// ```
-#[must_use]
-pub fn record_to_json<R: MarcRecord>(record: &R) -> String {
+///
+/// # Errors
+///
+/// Returns [`MarcError::WriterError`] (E404) for a leader that cannot be
+/// written: a character that is not ASCII, or a length or count too large
+/// for its digits. [`json_to_record`] would refuse it.
+pub fn record_to_json<R: MarcRecord>(record: &R) -> Result<String> {
     record_to_json_with_separators(record, ",", ":")
 }
 
@@ -107,18 +113,24 @@ pub fn record_to_json<R: MarcRecord>(record: &R) -> String {
 ///
 /// The Python bindings use this for `as_json()`, whose default separators
 /// are `", "` and `": "`.
+///
+/// # Errors
+///
+/// As [`record_to_json`].
 #[doc(hidden)]
-#[must_use]
 pub fn record_to_json_with_separators<R: MarcRecord>(
     record: &R,
     item_separator: &str,
     key_separator: &str,
-) -> String {
-    match (item_separator, key_separator) {
+) -> Result<String> {
+    // A leader the JSON reader would reject is refused, as the other
+    // writers refuse it.
+    record.leader().writer_bytes()?;
+    Ok(match (item_separator, key_separator) {
         (",", ":") => write_record(record, Compact),
         (", ", ": ") => write_record(record, Spaced),
         (item, key) => write_record(record, OtherSeparators { item, key }),
-    }
+    })
 }
 
 /// Write a record with an [`AsciiJsonWriter`] that uses `separators`.
@@ -588,13 +600,15 @@ impl Serialize for HoldingsRecord {
     }
 }
 
-/// A leader serializes as its 24-character string.
+/// A leader serializes as its 24-character string. A leader with a
+/// character that is not ASCII, or a length or count too large for its
+/// digits, is an error, as [`record_to_json`] refuses it.
 impl Serialize for Leader {
     fn serialize<S: Serializer>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error> {
-        match self.ascii_text() {
-            // `ascii_text` writes only ASCII, so the bytes are UTF-8.
-            Some(text) => serializer.serialize_str(std::str::from_utf8(&text).unwrap_or_default()),
-            None => serializer.serialize_str(&self.to_string()),
+        match self.iso2709_bytes() {
+            // The bytes are ASCII, so they are UTF-8.
+            Ok(text) => serializer.serialize_str(std::str::from_utf8(&text).unwrap_or_default()),
+            Err(message) => Err(serde::ser::Error::custom(message)),
         }
     }
 }
@@ -720,7 +734,7 @@ pub fn json_to_record(json: &str) -> Result<Record> {
 /// first.add_control_field("001", "1");
 /// let mut second = Record::new(Leader::default());
 /// second.add_control_field("001", "2");
-/// let text = format!("[{},{}]", json::record_to_json(&first), json::record_to_json(&second));
+/// let text = format!("[{},{}]", json::record_to_json(&first)?, json::record_to_json(&second)?);
 ///
 /// let records = json::json_to_records(&text)?;
 /// assert_eq!(records.len(), 2);
@@ -1486,7 +1500,7 @@ mod tests {
     #[test]
     fn writes_marc_in_json() {
         assert_eq!(
-            record_to_json(&sample_record()),
+            record_to_json(&sample_record()).unwrap(),
             concat!(
                 r#"{"leader":"01000nam a2200100   4500","fields":[{"001":"12345"},"#,
                 r#"{"245":{"ind1":"1","ind2":"0","subfields":[{"a":"Title"},{"c":"Author"}]}}]}"#
@@ -1497,7 +1511,7 @@ mod tests {
     #[test]
     fn writes_with_separators() {
         assert_eq!(
-            record_to_json_with_separators(&sample_record(), ", ", ": "),
+            record_to_json_with_separators(&sample_record(), ", ", ": ").unwrap(),
             concat!(
                 r#"{"leader": "01000nam a2200100   4500", "fields": [{"001": "12345"}, "#,
                 r#"{"245": {"ind1": "1", "ind2": "0", "subfields": [{"a": "Title"}, {"c": "Author"}]}}]}"#
@@ -1513,7 +1527,7 @@ mod tests {
             field.add_subfield(code, value.to_string());
         }
         record.add_field(field);
-        let text = record_to_json(&record);
+        let text = record_to_json(&record).unwrap();
         assert!(text.contains(r#"[{"z":"Last"},{"a":"First"},{"x":"One"},{"x":"Two"}]"#));
         let restored = json_to_record(&text).unwrap();
         assert_eq!(restored.fields(), record.fields());
@@ -1529,7 +1543,7 @@ mod tests {
                 record.add_field(Field::new(tag, ' ', ' '));
             }
         }
-        let restored = json_to_record(&record_to_json(&record)).unwrap();
+        let restored = json_to_record(&record_to_json(&record).unwrap()).unwrap();
         let tags: Vec<&str> = restored.fields().iter().map(|f| f.tag().as_str()).collect();
         assert_eq!(tags, ["650", "001", "245", "008", "650"]);
         assert_eq!(restored.fields(), record.fields());
@@ -1539,7 +1553,7 @@ mod tests {
     fn escapes_as_python_json_dumps() {
         let mut record = Record::new(make_test_leader());
         record.add_control_field("001", "q\"b\\s/\u{8}\u{c}\n\r\t\u{1}\u{1f}\u{7f}é€😀");
-        let text = record_to_json(&record);
+        let text = record_to_json(&record).unwrap();
         assert!(
             text.contains(
                 r#"{"001":"q\"b\\s/\b\f\n\r\t\u0001\u001f\u007f\u00e9\u20ac\ud83d\ude00"}"#
@@ -1561,8 +1575,8 @@ mod tests {
         let mut record = Record::new(leader);
         record.add_control_field("001", "n123");
         record.add_field(heading);
-        let text = record_to_json(&authority);
-        assert_eq!(text, record_to_json(&record));
+        let text = record_to_json(&authority).unwrap();
+        assert_eq!(text, record_to_json(&record).unwrap());
         assert_eq!(json_to_record(&text).unwrap().fields(), authority.fields());
 
         let mut location = Field::new("852", '0', ' ');
@@ -1575,8 +1589,8 @@ mod tests {
         let mut record = Record::new(leader);
         record.add_control_field("001", "h1");
         record.add_field(location);
-        let text = record_to_json(&holdings);
-        assert_eq!(text, record_to_json(&record));
+        let text = record_to_json(&holdings).unwrap();
+        assert_eq!(text, record_to_json(&record).unwrap());
         assert_eq!(json_to_record(&text).unwrap().fields(), holdings.fields());
     }
 
@@ -1600,7 +1614,9 @@ mod tests {
         assert!(record.fields()[0].is_control());
         assert!(!record.fields()[1].is_control());
         assert_eq!(
-            json_to_record(&record_to_json(&record)).unwrap().fields(),
+            json_to_record(&record_to_json(&record).unwrap())
+                .unwrap()
+                .fields(),
             record.fields()
         );
     }
@@ -1659,7 +1675,7 @@ mod tests {
 
     #[test]
     fn json_to_records_reads_an_array_or_one_record() {
-        let one = record_to_json(&sample_record());
+        let one = record_to_json(&sample_record()).unwrap();
         assert_eq!(json_to_records(&one).unwrap().len(), 1);
         let many = format!("[{one}, {one}, {one}]");
         let records = json_to_records(&many).unwrap();
@@ -1756,7 +1772,7 @@ mod tests {
 
     #[test]
     fn json_error_carries_the_record_index() {
-        let good = record_to_json(&sample_record());
+        let good = record_to_json(&sample_record()).unwrap();
         let text = format!("[{good},{good},{{\"leader\":5}}]");
         match json_to_records(&text).unwrap_err() {
             MarcError::JsonError { record_index, .. } => assert_eq!(record_index, Some(3)),
@@ -1770,7 +1786,7 @@ mod tests {
 
     #[test]
     fn json_to_record_rejects_an_array() {
-        let text = format!("[{}]", record_to_json(&sample_record()));
+        let text = format!("[{}]", record_to_json(&sample_record()).unwrap());
         assert!(matches!(
             json_to_record(&text),
             Err(MarcError::JsonError { .. })
@@ -1847,7 +1863,7 @@ mod tests {
         );
         assert_eq!(
             serde_json::to_string(&record).unwrap(),
-            record_to_json(&record)
+            record_to_json(&record).unwrap()
         );
     }
 
@@ -1892,7 +1908,7 @@ mod tests {
     #[test]
     fn writes_with_any_separators() {
         assert_eq!(
-            record_to_json_with_separators(&sample_record(), ";", "="),
+            record_to_json_with_separators(&sample_record(), ";", "=").unwrap(),
             concat!(
                 r#"{"leader"="01000nam a2200100   4500";"fields"=[{"001"="12345"};"#,
                 r#"{"245"={"ind1"="1";"ind2"="0";"subfields"=[{"a"="Title"};{"c"="Author"}]}}]}"#
@@ -1909,7 +1925,7 @@ mod tests {
             MarcError::InvalidLeader { record_index, .. } => assert_eq!(record_index, Some(1)),
             other => panic!("expected InvalidLeader, got {other:?}"),
         }
-        let good = record_to_json(&sample_record());
+        let good = record_to_json(&sample_record()).unwrap();
         for leader in ["00150nam a2200061   450", "00150nam a2200061   45000"] {
             let text = format!("[{good},{{\"leader\":\"{leader}\",\"fields\":[]}}]");
             match json_to_records(&text).unwrap_err() {

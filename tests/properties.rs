@@ -693,7 +693,7 @@ proptest! {
     /// text must be ASCII.
     #[test]
     fn json_roundtrip(record in arb_record_json()) {
-        let text = json::record_to_json(&record);
+        let text = json::record_to_json(&record).unwrap();
         prop_assert!(text.is_ascii());
         let parsed = json::json_to_record(&text).expect("MARC-in-JSON parse");
         assert_records_equal(&record, &parsed)?;
@@ -743,7 +743,7 @@ proptest! {
     fn json_preserves_interleaved_field_order(
         record in arb_interleaved_record_with(arb_subfield_value_json(), arb_control_value().boxed())
     ) {
-        let text = json::record_to_json(&record);
+        let text = json::record_to_json(&record).unwrap();
         let parsed = json::json_to_record(&text).expect("MARC-in-JSON parse");
         prop_assert_eq!(record.fields(), parsed.fields());
     }

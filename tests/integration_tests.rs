@@ -142,7 +142,7 @@ fn test_json_serialization_with_file_data() {
     let record = record.expect("No record found");
 
     // Convert to MARC-in-JSON
-    let json = json::record_to_json(&record);
+    let json = json::record_to_json(&record).unwrap();
     assert!(json.starts_with(r#"{"leader":"00150nam a2200061   4500","fields":[{"#));
     assert!(
         json.contains(r#"{"245":{"ind1":"1","ind2":"0","subfields":[{"a":"The Great Gatsby"}"#)

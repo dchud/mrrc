@@ -96,12 +96,13 @@ pub fn record_to_xml<'py>(
     Ok(PyBytes::new(record.py(), xml.as_bytes()))
 }
 
-/// Check that every character of the leader and fields is one XML 1.0
-/// allows; `record_to_xml` raises `WriterError` rather than write XML a
-/// parser would reject.
+/// Check that the leader can be written, as the other writers check it,
+/// and that every character of the fields is one XML 1.0 allows;
+/// `record_to_xml` raises `WriterError` rather than write XML a parser would
+/// reject.
 fn check_xml_chars(leader: &Leader, fields: &[VariableField]) -> Result<(), Box<mrrc::MarcError>> {
     let check = |text: &str| mrrc::xml_escape::check_xml_chars(text).map_err(Box::new);
-    check(&leader.to_string())?;
+    leader.writer_text().map_err(Box::new)?;
     for field in fields {
         check(field.tag().as_str())?;
         match field {

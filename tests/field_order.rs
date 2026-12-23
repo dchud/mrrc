@@ -90,7 +90,7 @@ fn interleaved_tags_survive_iso2709_round_trip() {
 #[test]
 fn interleaved_tags_survive_json_round_trip() {
     let record = unimarc_pairs();
-    let json = mrrc::json::record_to_json(&record);
+    let json = mrrc::json::record_to_json(&record).unwrap();
     let parsed = mrrc::json::json_to_record(&json).expect("parse");
     assert_eq!(parsed.fields(), record.fields());
 }

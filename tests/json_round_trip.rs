@@ -36,7 +36,7 @@ fn assert_same<R: MarcRecord, S: MarcRecord>(original: &R, restored: &S, context
 /// Assert that serde writes `record` as `record_to_json` does, and reads
 /// it back, as type `R`, from both texts.
 fn assert_serde_matches<R: MarcRecord + Serialize + DeserializeOwned>(record: &R, context: &str) {
-    let text = record_to_json(record);
+    let text = record_to_json(record).unwrap();
     let serde_text = serde_json::to_string(record).expect(context);
     // `record_to_json` writes characters outside ASCII as `\uXXXX`
     // escapes, as pymarc does; `serde_json` writes them as UTF-8.
@@ -78,7 +78,7 @@ fn every_bibliographic_fixture_record_round_trips() {
         let mut array = String::from("[");
         for (index, record) in records.iter().enumerate() {
             let context = format!("{} record {}", path.display(), index + 1);
-            let text = record_to_json(record);
+            let text = record_to_json(record).unwrap();
             assert_same(record, &json_to_record(&text).expect(&context), &context);
             assert_serde_matches(record, &context);
             if index > 0 {
@@ -118,7 +118,7 @@ fn authority_fixture_records_round_trip() {
     );
     let mut count = 0;
     while let Some(record) = reader.read_record().expect("read authority record") {
-        let text = record_to_json(&record);
+        let text = record_to_json(&record).unwrap();
         assert_same(
             &record,
             &json_to_record(&text).expect("read back"),
@@ -137,7 +137,7 @@ fn holdings_fixture_records_round_trip() {
     );
     let mut count = 0;
     while let Some(record) = reader.read_record().expect("read holdings record") {
-        let text = record_to_json(&record);
+        let text = record_to_json(&record).unwrap();
         assert_same(
             &record,
             &json_to_record(&text).expect("read back"),

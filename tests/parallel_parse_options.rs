@@ -32,7 +32,7 @@ type Outcome = Result<String, (String, String)>;
 
 fn outcome(result: mrrc::Result<Record>) -> Outcome {
     result
-        .map(|r| mrrc::json::record_to_json(&r))
+        .map(|r| mrrc::json::record_to_json(&r).unwrap())
         .map_err(|e| (e.code().to_string(), e.to_string()))
 }
 

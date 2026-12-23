@@ -85,8 +85,12 @@ fn record_as_dict<R: MarcRecord>(py: Python<'_>, record: &R) -> PyResult<Py<PyAn
         fields.append(object)?;
     }
     let record_dict = PyDict::new(py);
-    // `Display` writes the leader as the JSON writer does.
-    record_dict.set_item(intern!(py, "leader"), record.leader().to_string())?;
+    // The leader as the JSON writer writes it, refusing one it refuses.
+    let leader = record
+        .leader()
+        .writer_text()
+        .map_err(crate::error::marc_error_to_py_err)?;
+    record_dict.set_item(intern!(py, "leader"), leader)?;
     record_dict.set_item(intern!(py, "fields"), fields)?;
     Ok(record_dict.into_any().unbind())
 }
@@ -104,9 +108,8 @@ fn record_as_json<R: MarcRecord>(
 ) -> PyResult<String> {
     static DUMPS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
     if let Some((item, key)) = json_dumps_separators(kwargs)? {
-        return Ok(mrrc::json::record_to_json_with_separators(
-            record, &item, &key,
-        ));
+        return mrrc::json::record_to_json_with_separators(record, &item, &key)
+            .map_err(crate::error::marc_error_to_py_err);
     }
     DUMPS
         .import(py, "json", "dumps")?

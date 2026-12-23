@@ -177,6 +177,51 @@ fn writers_refuse_fields_iso2709_cannot_represent() {
     }
 }
 
+/// Leaders no MARC format can hold: a character that is not ASCII, and a
+/// record length too large for its five digits.
+fn unwritable_leaders() -> Vec<(&'static str, Leader)> {
+    vec![
+        (
+            "non-ASCII record status",
+            Leader {
+                record_status: '\u{e9}',
+                ..Leader::default()
+            },
+        ),
+        (
+            "six-digit record length",
+            Leader {
+                record_length: 123_456,
+                ..Leader::default()
+            },
+        ),
+    ]
+}
+
+#[test]
+fn json_and_marcxml_writers_refuse_unwritable_leaders() {
+    for (name, leader) in unwritable_leaders() {
+        let mut record = Record::new(leader);
+        record.add_control_field("001", "n123");
+        let results = [
+            ("record_to_json", mrrc::json::record_to_json(&record).err()),
+            (
+                "record_to_marcxml",
+                mrrc::marcxml::record_to_marcxml(&record).err(),
+            ),
+        ];
+        for (writer, err) in results {
+            let err = err.unwrap_or_else(|| panic!("{writer} wrote a {name} leader"));
+            assert!(
+                matches!(err, MarcError::WriterError { .. }),
+                "{writer}, {name}: {err:?}"
+            );
+            assert!(err.to_string().contains("Leader position"), "{err}");
+        }
+        assert!(serde_json::to_string(&record).is_err(), "serde, {name}");
+    }
+}
+
 #[test]
 fn writer_names_the_subfield_holding_a_structure_byte() {
     let mut field = Field::new("245", '1', '0');
