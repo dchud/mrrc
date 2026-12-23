@@ -319,7 +319,7 @@ files of MARC-in-JSON records, as pymarc's classes of the same names do.
 
 ### MARCReader
 
-Reads MARC records from files with GIL-released I/O for parallelism.
+Reads MARC records from a path, bytes, or a file object. Parsing releases the GIL, so threads that each have their own reader parse in parallel.
 
 ```python
 MARCReader(marc_target, to_unicode=True, force_utf8=False,
@@ -388,8 +388,8 @@ Instead of skipping bad records entirely (like `permissive=True`), `recovery_mod
 | Mode | Behavior |
 |------|----------|
 | `"strict"` | Raise on any malformation. |
-| `"lenient"` | Attempt to recover, salvage valid fields from damaged records; diagnostics attach to `record.errors`. |
-| `"permissive"` | Very lenient — accept partial data even from severely malformed records (default when `recovery_mode` is not given and `permissive=False`). |
+| `"lenient"` | Salvage what can be read of a damaged record, skipping the fields that can't be; each problem goes on `record.errors`. |
+| `"permissive"` | The same as `"lenient"`; the default when `recovery_mode` is not given and `permissive=False`. |
 
 See [Recovery modes and errors](error-handling.md#recovery-modes-and-errors) for the full
 default story and guidance on choosing a mode.

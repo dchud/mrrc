@@ -299,7 +299,7 @@ def writing_records():
     fd, temp_file = tempfile.mkstemp(suffix='.mrc')
     os.close(fd)
 
-    # Pass path string so mrrc uses Rust I/O with GIL released
+    # Pass a path string so Rust writes the file
     writer = MARCWriter(temp_file)
     for record in records:
         writer.write_record(record)
@@ -431,7 +431,7 @@ def main():
    ])
    record.add_control_field('001', 'my-control-number')
 
-   # Write — pass path string for Rust I/O (releases GIL)
+   # Write — pass a path string so Rust writes the file
    writer = MARCWriter('output.mrc')
    writer.write_record(record)
    writer.close()

@@ -158,21 +158,23 @@ wall-clock and machine-specific — **not** a portable records/sec claim.
 `10k_records.mrc`); they exercise parsing throughput, not real-world MARC
 variety. Pass `--fixture` to change.
 
-Worked example — Apple M4 (10 logical / 4 performance cores), Python 3.14,
-release build, 10k fixture, 4 copies/thread, median of 7 runs:
+Worked example — Apple M4 (10 logical / 4 performance cores, 24 GiB), Python
+3.14.6, release build of mrrc 0.10.0 (measured 2026-12-23), 10k fixture, 4
+copies/thread; each figure is the median of three sweeps, each the median of
+7 runs, and varied by up to 7% between sweeps:
 
 | threads | records/s | speedup |
 |--:|--:|--:|
-| 1 | 430,999 | 1.00x |
-| 2 | 631,165 | 1.46x |
-| 3 | 622,760 | 1.44x |
-| 4 | 615,328 | 1.43x |
-| 6 | 574,051 | 1.33x |
-| 8 | 560,982 | 1.30x |
-| 10 | 532,438 | 1.24x |
+| 1 | 1,587,367 | 1.00x |
+| 2 | 2,793,873 | 1.76x |
+| 3 | 2,747,326 | 1.73x |
+| 4 | 2,738,909 | 1.73x |
+| 6 | 2,714,648 | 1.71x |
+| 8 | 2,716,396 | 1.71x |
+| 10 | 2,690,606 | 1.70x |
 
-**Interpreting the curve.** Speedup peaks near the performance-core count and
-then declines. `MARCReader.__next__` releases the GIL for the batch parse but
+**Interpreting the curve.** Speedup peaks at two threads and then stays near
+1.7x. `MARCReader.__next__` releases the GIL for the batch parse but
 re-acquires it to hand each record back to Python, so a workload that
 materializes every record in Python (as this one does) serializes on that
 handoff — capping the gain well below linear. Workloads that do more
@@ -182,27 +184,29 @@ representative number.
 
 **Free-threaded CPython lifts that ceiling.** The cap is the GIL, not the
 algorithm. Rebuilding the same extension for a free-threaded interpreter
-(3.14t) and re-running on the same machine, the speedup against the 3.14
-baseline above climbs to a ~2.4x plateau instead of stalling near ~1.5x —
-each column is relative to its own single-thread baseline:
+(3.14t) and re-running on the same machine, the speedup reaches about 3x at
+four threads and again at ten, instead of staying near 1.7x — each column is
+relative to its own single-thread baseline:
 
 | threads | 3.14 GIL on | 3.14t GIL off |
 |--:|--:|--:|
 | 1 | 1.00x | 1.00x |
-| 2 | 1.46x | 1.44x |
-| 4 | 1.43x | 2.24x |
-| 8 | 1.30x | 2.39x |
+| 2 | 1.76x | 1.68x |
+| 4 | 1.73x | 3.00x |
+| 8 | 1.71x | 2.87x |
+| 10 | 1.70x | 3.08x |
 
-That is not free, though: the no-GIL build starts ~23% slower single-threaded
-(331,516 vs 430,999 records/sec — the biased-reference-counting tax), so in
-absolute throughput it only pulls ahead past ~3 threads. Free-threading is not
-built into the shipped wheels, and mrrc does not declare support for it: the
-module sets `#[pymodule(gil_used = true)]`, so a free-threaded interpreter turns
-the GIL back on when it imports mrrc and prints a `RuntimeWarning`. To measure
-it, build the extension against a free-threaded interpreter
-(`uv python install 3.14t`) and run with `PYTHON_GIL=0` (or `python -X gil=0`),
-which keeps the GIL off; use that setting for measurement only. PyO3 0.30
-supports free-threading only on Python 3.14+, so 3.13t will not build.
+Single-threaded, the two builds run at about the same speed (1,571,244 and
+1,587,367 records/sec, a smaller difference than the variation between sweeps),
+so in absolute throughput the free-threaded build pulls ahead from three
+threads. Free-threading is not built into the shipped wheels, and mrrc does not
+declare support for it: the module sets `#[pymodule(gil_used = true)]`, so a
+free-threaded interpreter turns the GIL back on when it imports mrrc and prints
+a `RuntimeWarning`. To measure it, build the extension against a free-threaded
+interpreter (`uv python install 3.14t`) and run with `PYTHON_GIL=0` (or
+`python -X gil=0`), which keeps the GIL off; use that setting for measurement
+only. PyO3 0.30 supports free-threading only on Python 3.14+, so 3.13t will
+not build.
 
 To confirm the GIL is actually released — a yes/no detector, not a throughput
 number — run:

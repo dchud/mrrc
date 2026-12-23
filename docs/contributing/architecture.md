@@ -34,11 +34,12 @@ A MARC record consists of:
 Each record type holds its leader and one list of fields, control fields
 and data fields together, in record order: the order of the input when a
 record is read, and the order of insertion when it is built. Writers keep
-that order, except MARCXML, which writes control fields first. Finding
-fields by tag walks the list. The ISO 2709 readers and Python's `Field`
-constructor decide the kind of field from its tag: a tag of three digits
-below `010` is a control field. A tag (`mrrc::Tag`) stores its three
-characters inline, without a heap allocation.
+that order, except MARCXML, which writes control fields first, as its
+schema requires. Finding fields by tag walks the list. The ISO 2709
+readers and Python's `Field` constructor decide the kind of field from its
+tag: a tag of three digits below `010` is a control field. A tag
+(`mrrc::Tag`) stores its three characters inline, without a heap
+allocation.
 
 ### Parser Architecture
 
@@ -276,8 +277,11 @@ for record in pipeline:
 ### Throughput
 
 Throughput depends on hardware and workload; see
-[Benchmark Results](../benchmarks/results.md) for how to measure it. Parallel
-modes scale with core count because parsing happens outside the GIL.
+[Benchmark Results](../benchmarks/results.md) for how to measure it. Parsing
+happens outside the GIL, but each record is handed back to Python with it
+held, so a reader per thread gains about 1.7x with the GIL (see
+[Parallel throughput](benchmarking.md#parallel-throughput-wall-clock)); the
+Rayon batch parsers parse across all cores.
 
 ### Memory Usage
 

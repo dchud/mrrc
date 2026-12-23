@@ -15,7 +15,7 @@ A Rust library for reading, writing, and manipulating MARC bibliographic records
 - Python bindings with pymarc-compatible API (minor differences documented)
 - Multiple serialization formats: MARC-in-JSON, MARCXML, Dublin Core, MODS
 - MARC-8 and UTF-8 character encoding support
-- Rust-core parsing with GIL release for multi-threaded Python workloads — roughly 17× pymarc on per-record reads in a recent single-host comparison; see [benchmarks](https://dchud.github.io/mrrc/benchmarks/) for the current three-way figures
+- Rust-core parsing with GIL release for multi-threaded Python workloads — roughly 16× pymarc on per-record reads in a recent single-host comparison; see [benchmarks](https://dchud.github.io/mrrc/benchmarks/) for the current three-way figures
 
 ## Installation
 
@@ -40,12 +40,12 @@ cargo add mrrc
 ```python
 from mrrc import MARCReader
 
-# Pass filename directly for best performance (releases GIL)
+# Pass a filename and Rust reads the file
 for record in MARCReader("records.mrc"):
     print(record.title)
 ```
 
-> File paths are read with Rust I/O, and the reader releases Python's GIL while it parses records, so threads that each read their own file parse in parallel. See the [threading guide](https://dchud.github.io/mrrc/guides/threading-python/) for details.
+> The reader releases Python's GIL while it parses records, whatever it reads from, so threads that each read their own file parse in parallel. A file path is read with Rust I/O instead of calls to Python's `read()`. See the [threading guide](https://dchud.github.io/mrrc/guides/threading-python/) for details.
 
 **Rust:**
 
@@ -105,7 +105,7 @@ Pre-built Python wheels are available for:
 
 ## Roadmap
 
-Version 0.9.2 is suitable for testing but remains experimental. Before a 1.0 release, we plan to complete:
+Version 0.10.0 is suitable for testing but remains experimental. Before a 1.0 release, we plan to complete:
 
 1. **Real-world data testing** — Validate against large-scale MARC datasets from LOC, Internet Archive, and other sources to discover edge cases
 2. **Code review** — Thorough review of the codebase, particularly the Rust core and `PyO3` bindings

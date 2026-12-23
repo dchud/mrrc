@@ -413,7 +413,7 @@ remember to inspect.
 
 #### A gentle case for choosing `strict` when feasible
 
-Permissive mode is the more forgiving default, but it has a real cost
+Permissive mode, the default, is more forgiving than strict, but it has a real cost
 worth understanding before you ship it past a prototype:
 
 - **Some records cannot be salvaged.** A record whose leader cannot be
@@ -437,8 +437,8 @@ worth understanding before you ship it past a prototype:
 - **`record.errors` accumulates up to `max_errors`.** Without an
   explicit `max_errors=N` kwarg, a pathological stream can fill memory
   with diagnostic objects before anyone notices. The Rust core caps
-  at `DEFAULT_MAX_ERRORS` (10 000) per parse, but the Python wrapper-
-  level cap defaults to disabled (see [Capping recovered errors with
+  at `DEFAULT_MAX_ERRORS` (10 000) per record, but the Python wrapper-
+  level cap across the stream defaults to disabled (see [Capping recovered errors with
   `max_errors`](#capping-recovered-errors-with-max_errors)).
 
 If you control the input and quality matters more than throughput,

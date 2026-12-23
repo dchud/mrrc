@@ -12,15 +12,20 @@ Learn to process MARC records in parallel using Python.
 
 ## Why Concurrency?
 
-MRRC releases Python's GIL during record parsing, enabling true parallel
-processing: speedup scales with available cores (sub-linearly, due to thread
-management and memory bandwidth). Parallelism is opt-in — the default reader
-stays single-threaded; the GIL release is what makes the patterns below
-effective. Ideal for processing multiple files or large datasets.
+MRRC releases Python's GIL while it parses records, so threads can parse at
+the same time. How far that goes depends on the approach. Threads that each run
+their own reader hand every record back to Python with the GIL held, so on a
+10-core laptop they reach about 1.8x at two threads and stay near 1.7x beyond
+that (see the [thread-scaling
+measurement](../../contributing/benchmarking.md#parallel-throughput-wall-clock)).
+`parse_batch_parallel` parses whole batches across cores in Rust and reads a
+realistic corpus about 3.5x as fast as one reader (see [Benchmark
+Results](../../benchmarks/results.md)). Parallelism is opt-in: the default
+reader stays single-threaded.
 
 ## Reading a Single File
 
-For single-file processing, pass file paths directly. This uses pure Rust I/O and releases the GIL during parsing, making your code "concurrency-ready" even in sequential use:
+For single-file processing, pass file paths directly, so Rust reads the file instead of calls to Python's `read()`. Parsing releases the GIL whatever the reader reads from:
 
 ```python
 from mrrc import MARCReader
@@ -158,8 +163,9 @@ if __name__ == "__main__":
 | ThreadPoolExecutor | Multiple files |
 | ProducerConsumerPipeline | One large file |
 
-Threaded approaches scale with core count, sub-linearly. Measure on your own
-files — see the [performance guide](../../guides/performance-tuning.md).
+With the GIL, separate readers on threads gain about 1.7x; the batch
+parsers gain more. Measure on your own files — see the [performance
+guide](../../guides/performance-tuning.md).
 
 ## Next Steps
 

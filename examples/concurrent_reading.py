@@ -50,8 +50,8 @@ def process_file(filename: str) -> dict:
     errors = 0
     
     try:
-        # Create a NEW reader for this thread — pass path string
-        # so mrrc uses Rust I/O with GIL released
+        # Create a NEW reader for this thread — pass a path string
+        # so Rust reads the file
         reader = MARCReader(filename)
 
         for record in reader:

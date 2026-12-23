@@ -103,9 +103,11 @@ pub enum RecoveryMode {
     /// Strict mode: return errors for any malformation (default)
     #[default]
     Strict,
-    /// Lenient mode: attempt to recover and salvage valid data
+    /// Lenient mode: salvage what can be read of a damaged record, recording
+    /// each problem on the record
     Lenient,
-    /// Permissive mode: be very lenient with recovery, accepting partial data
+    /// Permissive mode: the same as [`Self::Lenient`]. It is the Python
+    /// reader's default name for it.
     Permissive,
 }
 

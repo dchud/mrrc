@@ -163,6 +163,11 @@ const PYMARC_NAMESPACE_ATTRIBUTES: &str = concat!(
 /// sets them, an element with no text and no children written as
 /// `<name attributes />`, and the escaping of `tostring`'s default ASCII
 /// output.
+///
+/// Control fields come before data fields, each kind in record order, as
+/// the MARCXML schema requires. pymarc writes the fields in record order,
+/// so the bytes differ from pymarc's only for a record with a control field
+/// after a data field, for which pymarc's output does not match the schema.
 fn pymarc_record_xml(leader: &Leader, fields: &[VariableField], namespace: bool) -> String {
     let mut xml = String::with_capacity(128 + 96 * fields.len());
     xml.push_str("<record");
@@ -174,35 +179,36 @@ fn pymarc_record_xml(leader: &Leader, fields: &[VariableField], namespace: bool)
     let mut code = [0u8; 4];
     let mut indicators = [[0u8; 4]; 2];
     for field in fields {
-        match field {
-            VariableField::Control(control) => {
-                push_xml_element(
-                    &mut xml,
-                    "controlfield",
-                    &[("tag", &control.tag)],
-                    &control.value,
-                );
-            },
-            VariableField::Data(data) => {
-                let [ind1, ind2] = &mut indicators;
-                let attributes = [
-                    ("ind1", &*data.indicator1.encode_utf8(ind1)),
-                    ("ind2", &*data.indicator2.encode_utf8(ind2)),
-                    ("tag", data.tag.as_str()),
-                ];
-                push_xml_start(&mut xml, "datafield", &attributes);
-                if data.subfields.is_empty() {
-                    xml.push_str(" />");
-                    continue;
-                }
-                xml.push('>');
-                for subfield in &data.subfields {
-                    let code = &*subfield.code.encode_utf8(&mut code);
-                    push_xml_element(&mut xml, "subfield", &[("code", code)], &subfield.value);
-                }
-                xml.push_str("</datafield>");
-            },
+        if let VariableField::Control(control) = field {
+            push_xml_element(
+                &mut xml,
+                "controlfield",
+                &[("tag", &control.tag)],
+                &control.value,
+            );
         }
+    }
+    for field in fields {
+        let VariableField::Data(data) = field else {
+            continue;
+        };
+        let [ind1, ind2] = &mut indicators;
+        let attributes = [
+            ("ind1", &*data.indicator1.encode_utf8(ind1)),
+            ("ind2", &*data.indicator2.encode_utf8(ind2)),
+            ("tag", data.tag.as_str()),
+        ];
+        push_xml_start(&mut xml, "datafield", &attributes);
+        if data.subfields.is_empty() {
+            xml.push_str(" />");
+            continue;
+        }
+        xml.push('>');
+        for subfield in &data.subfields {
+            let code = &*subfield.code.encode_utf8(&mut code);
+            push_xml_element(&mut xml, "subfield", &[("code", code)], &subfield.value);
+        }
+        xml.push_str("</datafield>");
     }
     xml.push_str("</record>");
     xml
