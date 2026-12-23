@@ -291,6 +291,9 @@ impl PyMARCWriter {
                     // Already closed, nothing to do
                 },
             }
+            // Dropping the backend closes a file opened from a path and
+            // releases a file object passed in.
+            self.backend = None;
             self.closed = true;
         }
         Ok(())

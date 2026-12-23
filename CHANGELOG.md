@@ -65,7 +65,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MarcRecord::control_fields_iter` is replaced by `control_fields()`.
 - Python: `get_fields(*tags)`, `subjects`, `notes`, `series`, and `addedentries` return fields in
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
-  insert where pymarc does; an insertion before the end invalidates field handles.
+  insert where pymarc does.
+- Python: a field handle follows its field when other fields are added or removed, as pymarc's
+  field objects do, so `for f in record.get_fields("650"): record.remove_field(f)` works. Only a
+  handle whose own field was removed raises `StaleFieldError`; any removal, or an insertion
+  before the end, made every handle raise it.
+- Python: `MARCWriter.close()` and the end of a `with` block close the file object the writer
+  was given, as pymarc's do; pass `close_fh=False` to keep it open, to read an `io.BytesIO`.
+  `MARCReader.close()` closes the reader and its file object as pymarc's does, and a
+  `MARCReader` works as a context manager.
 - Python `Field` follows pymarc 5: `field[code]` raises `KeyError` for a missing subfield (use
   `field.get(code)` to get `None`); a code that is not one character matches no subfield;
   `linkage_occurrence_num()` gives pymarc's result for a malformed `$6`; and a tag below 010
@@ -151,7 +159,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   written with UTF-8 bytes and a MARC-8 label.
 - Python: edits made through `record.leader` now reach every serializer. On records built with
   `Record()` they were dropped on write, and `to_xml()`, `to_marc21()`, and the `record_to_*`
-  functions ignored them on any record.
+  functions ignored them on any record. A leader belongs to one record: giving another record's
+  leader to `Record()` or `record.leader` copies it, and a replaced leader changes nothing.
 - The ISO 2709 readers decode MARC-8. Every record was decoded as UTF-8, so MARC-8 diacritics
   and non-Latin text came back as U+FFFD (or E301 under `strict_marc`).
 - MARC-8 decoding uses the Library of Congress code tables: ANSEL was off by one position,
@@ -211,7 +220,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python: `for subfield in field` yields the subfields, as in pymarc; it raised `KeyError: 0`.
 - Python: `record.remove_field(h1, h2)` with handles from the same record removes both, so
   `record.remove_field(*record.get_fields("650"))` works; the second handle raised
-  `StaleFieldError`. A handle used after a separate removal call still raises it.
+  `StaleFieldError`.
+- Python: a field given to `add_field`, `add_ordered_field`, `add_grouped_field`, or
+  `Record(fields=...)` becomes the record's field, as in pymarc, so later edits through it
+  change the record; they were lost. A field that already belongs to a record is copied.
+- Python: `parse_xml_to_array` raises `FileNotFoundError` for a path to a missing file, as
+  pymarc does; it returned an empty list. A string is MARCXML text only if it starts with `<`.
+- Python: `AuthorityMARCReader.read_record()` and `HoldingsMARCReader.read_record()` return
+  `None` on every call after the end of the input, as the stubs say; the second call raised
+  `StopIteration`.
+- Python stubs: the `record_to_*` functions accept the `mrrc.Record` that readers return, and
+  `Field(indicators=...)` accepts a tuple or `Indicators`; type checkers rejected both.
 - Python: `Record(leader="...")` takes a 24-character string, and the constructor sets leader
   positions 10-11 to `22` and 20-23 to `4500` for a string or a `Leader`, as pymarc does.
 - Python: `leader[position] = value` replaces as many characters as `value` has, a slice starts

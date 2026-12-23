@@ -76,11 +76,11 @@ cargo clippy --package mrrc-python --all-targets -- -D warnings
 
 echo ""
 echo "=== Python format (ruff format --check) ==="
-uv run ruff format --check mrrc/ tests/python/
+uv run ruff format --check mrrc/ tests/python/ tests/typecheck/
 
 echo ""
 echo "=== Python lint (ruff) ==="
-uv run ruff check mrrc/ tests/python/
+uv run ruff check mrrc/ tests/python/ tests/typecheck/
 
 echo ""
 echo "=== Rust library + integration tests ==="
@@ -162,12 +162,14 @@ if [ "$QUICK" = false ]; then
     uv run python scripts/verify_error_docs.py
 
     echo ""
-    echo "=== Python type check (mypy on mrrc/) ==="
-    uv run mypy mrrc/
+    # tests/typecheck/ holds typed calls to the public API, so a stub that
+    # rejects an ordinary call fails here.
+    echo "=== Python type check (mypy on mrrc/ and tests/typecheck/) ==="
+    uv run mypy mrrc/ tests/typecheck/
 
     echo ""
-    echo "=== Python type check (pyright on mrrc/) ==="
-    uv run pyright mrrc/
+    echo "=== Python type check (pyright on mrrc/ and tests/typecheck/) ==="
+    uv run pyright mrrc/ tests/typecheck/
 
     echo ""
     echo "=== Stub verification (stubtest: _mrrc.pyi vs compiled extension) ==="

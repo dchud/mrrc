@@ -82,6 +82,9 @@ pub struct PyMARCReader {
     /// not a byte copy: the same allocation is borrowed by the parser
     /// (via `parse_record_from_shared_bytes`) and retained here.
     last_chunk: Option<std::sync::Arc<Vec<u8>>>,
+    /// Set by `close()`: reading then raises `ValueError`, as reading a
+    /// closed file does.
+    closed: bool,
 }
 
 #[pymethods]
@@ -162,7 +165,16 @@ impl PyMARCReader {
             max_errors,
             accumulated_errors: 0,
             last_chunk: None,
+            closed: false,
         })
+    }
+
+    /// Close the reader: drop its source, closing a file it opened from a
+    /// path. Reading afterwards raises `ValueError`. Closing again does
+    /// nothing. A file object passed in is closed by `mrrc.MARCReader`.
+    pub fn close(&mut self) {
+        self.reader = None;
+        self.closed = true;
     }
 
     /// Bytes of the most recent record chunk read from the source.
@@ -186,6 +198,7 @@ impl PyMARCReader {
     /// Note: serves from the batched reader's parsed-record queue; a parse
     /// that yields no record returns `None` here (EOF-equivalent).
     pub fn read_record(&mut self) -> PyResult<Option<PyRecord>> {
+        self.check_open()?;
         Python::attach(|py| {
             let outcome = {
                 let reader = self
@@ -239,6 +252,7 @@ impl PyMARCReader {
         // idiomatic way to obtain an unbound handle without re-acquiring,
         // which would panic when the GIL is already held.
         let py = unsafe { Python::assume_attached() };
+        slf.check_open()?;
 
         let outcome = {
             let reader = slf
@@ -281,6 +295,17 @@ impl PyMARCReader {
 }
 
 impl PyMARCReader {
+    /// Raise `ValueError` if `close()` was called, as reading a closed file
+    /// does.
+    fn check_open(&self) -> PyResult<()> {
+        if self.closed {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "I/O operation on closed reader",
+            ));
+        }
+        Ok(())
+    }
+
     /// Turn a queued [`RecordOutcome`] into the value `__next__` /
     /// `read_record` return. `Ok(Some(record))` yields a record;
     /// `Ok(None)` means the parser produced no record for a complete slice

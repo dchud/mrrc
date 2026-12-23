@@ -66,13 +66,20 @@ record["245"]["a"] = "New title /"    # persists
 record["005"].data = "20260603120000.0"  # control fields too
 ```
 
-Two caveats. Handles to the same field are distinct objects
+Handles to the same field are distinct objects
 (`record["245"] is record["245"]` is `False`) that share underlying
-state — don't compare fields with `is` or `id()`. And removing fields,
-or inserting one before the end with `add_ordered_field` or
-`add_grouped_field`, invalidates all outstanding handles for that
-record: any later use raises [`StaleFieldError`](#exceptions); re-fetch
-the field and retry. Appending with `add_field` leaves handles valid.
+state — don't compare fields with `is` or `id()`.
+
+A handle follows its field when other fields are added or removed. Once
+its own field is removed, any later use raises
+[`StaleFieldError`](#exceptions); re-fetch the field and retry. A handle
+left unused across more than 8,192 insertions and removals raises it too.
+
+A field passed to `add_field`, `add_ordered_field`, `add_grouped_field`,
+or `Record(fields=...)` becomes a handle to the field it added, so later
+edits through it change the record, as in pymarc. A field that already
+belongs to a record is copied instead and stays with its record.
+
 Query results (`fields_matching`, `fields_by_indicator`,
 `fields_in_range`, and related) are snapshots, not handles — edits to
 them do not write back.
@@ -383,6 +390,11 @@ combined — they represent different error-handling strategies. Use `permissive
 for pymarc-compatible "skip bad records" behavior, or `recovery_mode` for mrrc's
 "salvage what you can" approach.
 
+**Closing:** `close()` closes the reader and, as in pymarc, the file object
+it reads from; a file the reader opened from a path is closed too. Reading
+afterwards raises `ValueError`. A `with MARCReader(...) as reader:` block
+calls `close()` when it ends.
+
 **Thread Safety:**
 
 - NOT thread-safe - each thread needs its own reader
@@ -407,6 +419,20 @@ with MARCWriter("authorities-out.mrc") as writer:
 
 `write()` raises `TypeError` for an object that is not a `Record`,
 `AuthorityRecord`, or `HoldingsRecord`.
+
+As in pymarc, `close()` and the end of a `with` block close the file object
+the writer was given. To read an `io.BytesIO` afterwards, call
+`close(close_fh=False)`:
+
+```python
+import io
+
+buffer = io.BytesIO()
+writer = MARCWriter(buffer)
+writer.write(record)
+writer.close(close_fh=False)
+data = buffer.getvalue()
+```
 
 ::: mrrc.MARCWriter
 
@@ -647,9 +673,9 @@ except MrrcException as e:
 
 `MrrcException` is the base class for all mrrc errors; per-error-code subclasses
 (`RecordLeaderInvalid`, `TruncatedRecord`, `FatalReaderError`, …) let you catch
-specific failures, and `StaleFieldError` signals that a live field handle was
-invalidated by a field removal or an insertion before the end (re-fetch the
-field from the record and retry). `MissingLinkedFields`, as in pymarc, is
+specific failures, and `StaleFieldError` signals that a live field handle's
+field was removed from its record (re-fetch the field from the record and
+retry). `MissingLinkedFields`, as in pymarc, is
 raised by `Record.get_linked_fields(field)` when `field`'s `$6` has an
 occurrence number that no 880 field shares. `FieldNotFound`, as in pymarc, is
 raised by `Record.remove_field()` for a field that is not in the record, and

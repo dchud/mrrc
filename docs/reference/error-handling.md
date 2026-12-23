@@ -53,7 +53,7 @@ pymarc-style `except` clauses keep catching the same conditions.
 | Catch only I/O errors | `OSError` (or its `IOError` alias). |
 | Handle a field whose `$6` links to no 880 field | `MissingLinkedFields`, raised by `Record.get_linked_fields(field)` when `field`'s `$6` has an occurrence number that no 880 field shares, as in pymarc. `e.field` is the field and `e.field_tag` its tag. It is a lookup error, not a data error, so it carries no E-code. |
 | Handle a value that does not fit a leader position | `BadLeaderValue`, raised by a `Leader` property setter, as in pymarc, for a string that is not the width of its position, and for a numeric position given characters other than ASCII digits. It also subclasses `ValueError`. It is a usage error, not a data error, so it carries no E-code. |
-| Handle a field handle invalidated by a removal or insertion | `StaleFieldError` — re-fetch the field from the record and retry. Raised by live field handles (see [Field handles](python-api.md#record)) after any `remove_field`/`remove_fields` call, or an `add_ordered_field`/`add_grouped_field` call that inserts before the end; it is a usage error, not a data error, so it carries no E-code. |
+| Handle a field handle whose field was removed | `StaleFieldError` — re-fetch the field from the record and retry. Raised by a live field handle (see [Field handles](python-api.md#record)) once its own field is removed from the record, or after it is left unused across more than 8,192 insertions and removals; handles to other fields follow them. It is a usage error, not a data error, so it carries no E-code. |
 
 ## Pymarc exception compatibility
 

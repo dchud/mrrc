@@ -159,6 +159,23 @@ class TestAuthorityIteration:
             assert reader.read_record() is not None
             assert reader.read_record() is None
 
+    def test_read_record_keeps_returning_none_after_the_end(self):
+        """As ``MARCReader.read_record()`` does, and as the stub says."""
+        with open(AUTHORITY_FIXTURE, "rb") as fh:
+            reader = mrrc.AuthorityMARCReader(fh)
+            reader.read_record()
+            assert [reader.read_record() for _ in range(3)] == [None] * 3
+            with pytest.raises(StopIteration):
+                next(reader)
+
+    def test_read_record_returns_none_after_the_reader_is_closed(self):
+        with (
+            open(AUTHORITY_FIXTURE, "rb") as fh,
+            mrrc.AuthorityMARCReader(fh) as reader,
+        ):
+            pass
+        assert reader.read_record() is None
+
     def test_context_manager(self):
         with (
             open(AUTHORITY_FIXTURE, "rb") as fh,
@@ -313,6 +330,23 @@ class TestHoldingsIteration:
             reader = mrrc.HoldingsMARCReader(fh)
             assert reader.read_record() is not None
             assert reader.read_record() is None
+
+    def test_read_record_keeps_returning_none_after_the_end(self):
+        """As ``MARCReader.read_record()`` does, and as the stub says."""
+        with open(HOLDINGS_FIXTURE, "rb") as fh:
+            reader = mrrc.HoldingsMARCReader(fh)
+            reader.read_record()
+            assert [reader.read_record() for _ in range(3)] == [None] * 3
+            with pytest.raises(StopIteration):
+                next(reader)
+
+    def test_read_record_returns_none_after_the_reader_is_closed(self):
+        with (
+            open(HOLDINGS_FIXTURE, "rb") as fh,
+            mrrc.HoldingsMARCReader(fh) as reader,
+        ):
+            pass
+        assert reader.read_record() is None
 
     def test_context_manager(self):
         with (
@@ -495,8 +529,9 @@ RECORD_BYTES = {
 
 def _written(record) -> bytes:
     buffer = io.BytesIO()
-    with mrrc.MARCWriter(buffer) as writer:
-        writer.write(record)
+    writer = mrrc.MARCWriter(buffer)
+    writer.write(record)
+    writer.close(close_fh=False)
     return buffer.getvalue()
 
 
@@ -599,5 +634,5 @@ def test_marcwriter_rejects_other_objects(value):
         TypeError, match="Record, AuthorityRecord, or HoldingsRecord"
     ):
         writer.write(value)
-    writer.close()
+    writer.close(close_fh=False)
     assert buffer.getvalue() == b""

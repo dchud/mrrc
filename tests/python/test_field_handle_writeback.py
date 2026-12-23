@@ -2,12 +2,14 @@
 
 Fields returned by record accessors (``record[tag]``, ``get_field``,
 ``get_fields``) are live handles: every read and write goes through to
-the record. Handles invalidated by field
-removal raise :class:`mrrc.StaleFieldError` instead of silently
-targeting the wrong field.
+the record. A handle follows its field when other fields are added or
+removed; once its own field is removed it raises
+:class:`mrrc.StaleFieldError` instead of silently targeting another
+field.
 
-Detached fields (constructed directly or via builders) are unaffected:
-they own their data and are added to a record with ``add_field``.
+Detached fields (constructed directly or via builders) own their data
+until they are added to a record with ``add_field``, which makes them
+handles to the field they became, as pymarc shares the object.
 """
 
 from __future__ import annotations
@@ -140,8 +142,9 @@ def test_handles_fetched_together_see_later_edits(fetch) -> None:
     handles[2]["a"] = "Fish."
     assert [f["a"] for f in fetch(record)] == ["Cats.", "Horses.", "Fish."]
     record.remove_field(handles[0])
+    assert [f["a"] for f in handles[1:]] == ["Horses.", "Fish."]
     with pytest.raises(mrrc.StaleFieldError):
-        handles[1]["a"]
+        handles[0]["a"]
 
 
 def test_handle_reuses_its_copy_until_the_record_changes() -> None:
@@ -298,29 +301,64 @@ def test_remove_all_during_iteration_stales_pending_handles() -> None:
     assert seen == ["stale", "stale", "stale"]
 
 
-def test_remove_one_occurrence_during_iteration_stales_all_handles() -> None:
-    """Removing a single occurrence invalidates every outstanding handle.
-
-    Staleness is record-wide: handles to the surviving occurrences raise
-    StaleFieldError rather than shifting to a neighboring field.
-    """
+def test_remove_one_occurrence_stales_only_its_handle() -> None:
+    """Removing a single occurrence stales the handle to it; handles to
+    the surviving occurrences follow their fields to their new positions
+    rather than shifting to a neighboring field."""
     record = _build_record()
     handles = record.get_fields("650")
     record.remove_field_at("650", 1)
-    for handle in handles:
-        with pytest.raises(mrrc.StaleFieldError):
-            handle["a"]
-    # Re-fetched handles see the post-removal state in order.
-    assert [f["a"] for f in record.get_fields("650")] == ["Cats.", "Birds."]
-
-
-def test_removal_stales_handles_of_other_tags() -> None:
-    """Removing one tag invalidates handles to unrelated tags as well."""
-    record = _build_record()
-    title = record["245"]
-    record.remove_field_at("650", 1)
     with pytest.raises(mrrc.StaleFieldError):
-        title["a"]
+        handles[1]["a"]
+    assert [handles[0]["a"], handles[2]["a"]] == ["Cats.", "Birds."]
+    handles[2]["a"] = "Fish."
+    assert [f["a"] for f in record.get_fields("650")] == ["Cats.", "Fish."]
+
+
+def test_removal_keeps_handles_of_other_tags() -> None:
+    """Removing one tag's field leaves handles to other fields working,
+    including those before and after it."""
+    record = _build_record()
+    control = record["001"]
+    title = record["245"]
+    record.remove_field_at("650", 0)
+    title["a"] = "New title /"
+    control.data = "ocm99"
+    assert record["245"]["a"] == "New title /"
+    assert record["001"].data == "ocm99"
+
+
+def test_handle_follows_its_field_across_many_edits() -> None:
+    """A handle held across a series of removals and insertions before and
+    after its field keeps reading and writing that field."""
+    record = _build_record()
+    dogs = record.get_fields("650")[1]
+    record.remove_field(record["005"])
+    record.add_ordered_field(
+        mrrc.Field("100", "1", " ", subfields=[mrrc.Subfield("a", "Author.")])
+    )
+    record.remove_field(record.get_fields("650")[0])
+    record.add_grouped_field(
+        mrrc.Field("600", "1", "0", subfields=[mrrc.Subfield("a", "Person.")])
+    )
+    record.add_field(
+        mrrc.Field("700", "1", " ", subfields=[mrrc.Subfield("a", "Editor.")])
+    )
+    record.add_ordered_field(mrrc.Field("008", data="x" * 40))
+    assert dogs["a"] == "Dogs."
+    dogs["a"] = "Wolves."
+    assert [f["a"] for f in record.get_fields("650")] == ["Wolves.", "Birds."]
+    # add_grouped_field puts the 600 after the 650s, as pymarc does.
+    assert [f.tag for f in record.fields()] == [
+        "001",
+        "008",
+        "100",
+        "245",
+        "650",
+        "650",
+        "600",
+        "700",
+    ]
 
 
 def test_addition_during_iteration_keeps_snapshot_and_handles() -> None:
@@ -492,15 +530,107 @@ def test_remove_occurrence_then_readd_requires_refetch() -> None:
     ]
 
 
-def test_remove_field_by_handle_stales_other_handles() -> None:
-    """``remove_field(handle)`` removes that occurrence and stales the rest."""
+def test_remove_field_by_handle_stales_only_that_handle() -> None:
+    """``remove_field(handle)`` removes that occurrence; only its handle
+    goes stale."""
     record = _build_record()
     handles = record.get_fields("650")
     record.remove_field(handles[1])
-    for handle in handles:
-        with pytest.raises(mrrc.StaleFieldError):
-            handle["a"]
+    with pytest.raises(mrrc.StaleFieldError):
+        handles[1]["a"]
+    assert [handles[0]["a"], handles[2]["a"]] == ["Cats.", "Birds."]
     assert [f["a"] for f in record.get_fields("650")] == ["Cats.", "Birds."]
+
+
+# ---------------------------------------------------------------------
+# add_field binds the added field, as pymarc shares the object
+# ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "method", ["add_field", "add_ordered_field", "add_grouped_field"]
+)
+def test_field_edited_after_adding_changes_the_record(method) -> None:
+    """A detached field added to a record is that record's field: later
+    edits through it change the record, as in pymarc."""
+    record = _build_record()
+    note = mrrc.Field("500", " ", " ", subfields=[mrrc.Subfield("a", "Note.")])
+    getattr(record, method)(note)
+    note.add_subfield("b", "More.")
+    note.indicator1 = "1"
+    note["a"] = "Changed."
+    assert str(record["500"]) == "=500  1\\$aChanged.$bMore."
+    assert note in record.get_fields("500")
+
+
+@pytest.mark.parametrize(
+    "method", ["add_field", "add_ordered_field", "add_grouped_field"]
+)
+def test_control_field_edited_after_adding_changes_the_record(method) -> None:
+    record = mrrc.Record()
+    record.add_field(
+        mrrc.Field("245", "1", "0", subfields=[mrrc.Subfield("a", "T")])
+    )
+    control = mrrc.Field("001", data="old")
+    getattr(record, method)(control)
+    control.data = "new"
+    assert record["001"].data == "new"
+
+
+def test_control_field_without_data_reads_empty_once_added() -> None:
+    """``Field('001')`` has no data; once added, it is the record's field,
+    whose data is empty, as the written record has it."""
+    record = mrrc.Record()
+    control = mrrc.Field("001")
+    assert control.data is None
+    record.add_field(control)
+    assert control.data == ""
+    control.data = "ocm1"
+    assert record["001"].data == "ocm1"
+
+
+def test_fields_passed_to_record_constructor_are_bound() -> None:
+    title = mrrc.Field("245", "1", "0", subfields=[mrrc.Subfield("a", "T")])
+    record = mrrc.Record(fields=[title])
+    title.add_subfield("b", "sub")
+    assert record["245"]["b"] == "sub"
+
+
+def test_added_field_follows_later_edits_to_the_record() -> None:
+    """A field bound by add_field follows its position when fields before
+    it are inserted or removed."""
+    record = _build_record()
+    note = mrrc.Field("500", " ", " ", subfields=[mrrc.Subfield("a", "Note.")])
+    record.add_ordered_field(note)
+    record.remove_field(record["245"])
+    record.add_ordered_field(
+        mrrc.Field("100", "1", " ", subfields=[mrrc.Subfield("a", "Author.")])
+    )
+    note["a"] = "Still mine."
+    assert record["500"]["a"] == "Still mine."
+
+
+def test_field_of_another_record_is_copied_when_added() -> None:
+    """A field that already belongs to a record stays bound to that record
+    when it is added to another: the second record gets a copy."""
+    first = _build_record()
+    second = mrrc.Record()
+    title = first["245"]
+    second.add_field(title)
+    title["a"] = "Only the first."
+    assert first["245"]["a"] == "Only the first."
+    assert second["245"]["a"] == "Original title /"
+
+
+def test_field_added_twice_to_one_record_is_copied_the_second_time() -> None:
+    record = mrrc.Record()
+    note = mrrc.Field("500", " ", " ", subfields=[mrrc.Subfield("a", "Note.")])
+    record.add_field(note, note)
+    note["a"] = "First only."
+    assert [f["a"] for f in record.get_fields("500")] == [
+        "First only.",
+        "Note.",
+    ]
 
 
 # ---------------------------------------------------------------------

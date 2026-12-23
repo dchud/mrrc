@@ -103,7 +103,7 @@ def fixture_small(fixture_1k):
     writer = MARCWriter(output)
     for record in small_records:
         writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 
@@ -123,7 +123,7 @@ def fixture_217(fixture_1k):
     writer = MARCWriter(output)
     for record in records:
         writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 
@@ -143,7 +143,7 @@ def fixture_500(fixture_1k):
     writer = MARCWriter(output)
     for record in records:
         writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 
@@ -164,7 +164,7 @@ def fixture_5k(fixture_1k, fixture_10k):
     writer = MARCWriter(output)
     for record in records:
         writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 

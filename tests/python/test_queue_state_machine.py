@@ -242,7 +242,7 @@ class TestQueueEdgeCases:
         output = io.BytesIO()
         writer = MARCWriter(output)
         writer.write_record(rec)
-        writer.close()
+        writer.close(close_fh=False)
 
         reader = MARCReader(io.BytesIO(output.getvalue()))
         records = list(reader)
