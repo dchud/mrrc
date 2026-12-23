@@ -688,7 +688,7 @@ class WriterError(MrrcException):
     """An error occurred while writing a MARC record."""
 
     code = "E404"
-    slug = "record_too_large_for_iso2709"
+    slug = "not_representable"
     _extra_fields = ("message",)
     message: str | None
 

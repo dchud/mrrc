@@ -1421,12 +1421,17 @@ impl DataFieldParseConfig {
 /// Parse a data field's indicator bytes followed by its subfields, producing
 /// a [`Field`].
 ///
+/// `field_data` is the field's bytes as its directory entry gives them. As in
+/// pymarc, the last byte, where the field terminator belongs, is dropped and
+/// every other byte is kept: a terminator byte inside the field is part of a
+/// subfield value, not the end of the field. Under
+/// [`SubfieldStructureMode::Strict`] a terminator byte (0x1D or 0x1E) inside
+/// the field raises an error instead.
+///
 /// The bytes before the first subfield delimiter are the indicators. As in
 /// pymarc, a missing indicator is a blank and bytes after the first two are
 /// ignored, unless `config.structure` is [`SubfieldStructureMode::Strict`],
-/// where anything but exactly two indicator bytes raises an error. The
-/// subfields are then walked until either the slice is exhausted or a
-/// [`FIELD_TERMINATOR`] is encountered.
+/// where anything but exactly two indicator bytes raises an error.
 ///
 /// The `config` argument selects between the historical per-reader behaviors
 /// for handling unrecognized bytes and decoding subfield values; see
@@ -1439,7 +1444,8 @@ impl DataFieldParseConfig {
 /// # Errors
 ///
 /// Returns [`MarcError::InvalidField`] if the indicators are not exactly two
-/// bytes under [`SubfieldStructureMode::Strict`],
+/// bytes, or the field holds a terminator byte before its end, under
+/// [`SubfieldStructureMode::Strict`],
 /// [`MarcError::InvalidIndicator`] or [`MarcError::BadSubfieldCode`] for
 /// bytes `config` rejects, or the error [`decode_field_value`] returns for a
 /// subfield value that doesn't decode.
@@ -1454,12 +1460,14 @@ pub fn parse_data_field(
     config: DataFieldParseConfig,
     ctx: &ParseContext,
 ) -> Result<Field> {
+    // As in pymarc, drop the last byte, where the terminator belongs.
+    let body = &field_data[..field_data.len().saturating_sub(1)];
     // The indicators are the bytes before the first delimiter (or the end
     // of the field).
-    let head_end = field_data
+    let head_end = body
         .iter()
-        .position(|&b| b == SUBFIELD_DELIMITER || b == FIELD_TERMINATOR)
-        .unwrap_or(field_data.len());
+        .position(|&b| b == SUBFIELD_DELIMITER)
+        .unwrap_or(body.len());
     if config.structure == SubfieldStructureMode::Strict {
         match head_end {
             2 => {},
@@ -1467,7 +1475,7 @@ pub fn parse_data_field(
             _ => return Err(ctx.err_invalid_field("Expected subfield delimiter")),
         }
     }
-    let (i1, i2) = match &field_data[..head_end] {
+    let (i1, i2) = match &body[..head_end] {
         [] => (b' ', b' '),
         [i1] => (*i1, b' '),
         [i1, i2, ..] => (*i1, *i2),
@@ -1497,7 +1505,7 @@ pub fn parse_data_field(
         }
     }
     let mut field = Field::new(tag, i1 as char, i2 as char);
-    let subfields = parse_subfields(&field_data[head_end..], config, ctx)?;
+    let subfields = parse_subfields(&body[head_end..], config, ctx)?;
     field.subfields = subfields;
     Ok(field)
 }
@@ -1508,7 +1516,9 @@ fn is_valid_indicator(b: u8) -> bool {
 }
 
 /// Walk the subfield bytes of a data field (everything after the two
-/// indicator bytes) and produce a vector of [`Subfield`]s.
+/// indicator bytes, without the field terminator) and produce a vector of
+/// [`Subfield`]s. Every byte up to the next delimiter belongs to the value,
+/// as in pymarc, including a stray terminator byte.
 ///
 /// A delimiter followed by another delimiter or by the end of the field is
 /// skipped, as pymarc skips empty subfields, except under
@@ -1534,9 +1544,6 @@ pub fn parse_subfields(
     let mut pos = 0;
     while pos < bytes.len() {
         let byte = bytes[pos];
-        if byte == FIELD_TERMINATOR {
-            break;
-        }
         if byte != SUBFIELD_DELIMITER {
             match config.structure {
                 SubfieldStructureMode::Strict => {
@@ -1548,9 +1555,15 @@ pub fn parse_subfields(
                 },
             }
         }
-        // We're on a delimiter; the next byte (if any) is the code.
+        // We're on a delimiter; the next byte (if any) is the code. A
+        // delimiter that ends the field has no code: skipped as pymarc skips
+        // it, and E202 (naming the terminator that follows it) when codes are
+        // checked.
         pos += 1;
         if pos >= bytes.len() {
+            if config.subfield_code == SubfieldCodeMode::Strict {
+                return Err(ctx.err_bad_subfield_code(FIELD_TERMINATOR));
+            }
             break;
         }
         let code_byte = bytes[pos];
@@ -1567,19 +1580,25 @@ pub fn parse_subfields(
         if code_byte == SUBFIELD_DELIMITER {
             continue;
         }
-        if code_byte == FIELD_TERMINATOR {
-            break;
-        }
         let code = code_byte as char;
         pos += 1;
         let mut end = pos;
-        while end < bytes.len()
-            && bytes[end] != SUBFIELD_DELIMITER
-            && bytes[end] != FIELD_TERMINATOR
-        {
+        while end < bytes.len() && bytes[end] != SUBFIELD_DELIMITER {
             end += 1;
         }
         let value_bytes = &bytes[pos..end];
+        // A terminator byte in a value is kept, as pymarc keeps it, unless
+        // the structure is checked. (One in an indicator or code position
+        // gets the more specific E201 or E202 above.)
+        if config.structure == SubfieldStructureMode::Strict
+            && value_bytes
+                .iter()
+                .any(|&b| b == FIELD_TERMINATOR || b == RECORD_TERMINATOR)
+        {
+            return Err(
+                ctx.err_invalid_field("Data field contains a terminator byte before its end")
+            );
+        }
         let value = decode_field_value(value_bytes, config, ctx, || "subfield value".to_string())?;
         subfields.push(Subfield { code, value });
         pos = end;
@@ -1645,6 +1664,29 @@ mod tests {
             let err = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap_err();
             assert!(matches!(err, MarcError::BadSubfieldCode { .. }), "{err:?}");
         }
+    }
+
+    #[test]
+    fn a_terminator_byte_inside_a_data_field_stays_in_the_value() {
+        let ctx = ParseContext::new();
+        let field_bytes = &b"10\x1faX\x1eY\x1fbZ\x1e"[..];
+        let level = crate::ValidationLevel::Structural;
+        for config in [
+            DataFieldParseConfig::bibliographic(level),
+            DataFieldParseConfig::authority(level),
+            DataFieldParseConfig::holdings(level),
+        ] {
+            let field = parse_data_field(field_bytes, Tag::from("245"), config, &ctx).unwrap();
+            let subfields: Vec<(char, &str)> = field
+                .subfields
+                .iter()
+                .map(|s| (s.code, s.value.as_str()))
+                .collect();
+            assert_eq!(subfields, [('a', "X\u{1e}Y"), ('b', "Z")]);
+        }
+        let strict = DataFieldParseConfig::bibliographic(crate::ValidationLevel::StrictMarc);
+        let err = parse_data_field(field_bytes, Tag::from("245"), strict, &ctx).unwrap_err();
+        assert!(matches!(err, MarcError::InvalidField { .. }), "{err:?}");
     }
 
     #[test]

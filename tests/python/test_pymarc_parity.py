@@ -1618,6 +1618,22 @@ def test_empty_subfields_are_skipped_as_in_pymarc(field):
     assert [tuple(s) for s in theirs["245"]] == [("a", "T")]
 
 
+def test_terminator_inside_a_data_field_stays_in_the_value_as_in_pymarc():
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(b"10\x1faX\x1eY\x1fbZ\x1e")
+    (ours,) = list(mrrc.MARCReader(data))
+    (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    expected = [("a", "X\x1eY"), ("b", "Z")]
+    assert [tuple(s) for s in ours["245"]] == expected
+    assert [tuple(s) for s in theirs["245"]] == expected
+    with pytest.raises(mrrc.InvalidField):
+        list(
+            mrrc.MARCReader(
+                data, validation_level="strict_marc", recovery_mode="strict"
+            )
+        )
+
+
 @pytest.mark.parametrize("position", [5, 17, 20, 22])
 def test_non_ascii_leader_byte_rejects_the_record_as_in_pymarc(position):
     pymarc = pytest.importorskip("pymarc")

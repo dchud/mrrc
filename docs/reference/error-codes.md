@@ -353,10 +353,12 @@ A field is structurally invalid in a way not covered by the more
 specific [E201](#E201) / [E202](#E202) subclasses. At
 `validation_level="strict_marc"`, every reader raises it for a data field
 with fewer than two indicator bytes or more than two bytes before its first
-subfield delimiter, and for a control field holding a delimiter or
-terminator byte. At the default `"structural"` level the readers read such
-a field as pymarc does: missing indicators are blank, bytes past the second
-are ignored, and a control field keeps every byte but its last.
+subfield delimiter, for a data field holding a terminator byte before its
+end, and for a control field holding a delimiter or terminator byte. At the
+default `"structural"` level the readers read such a field as pymarc does:
+missing indicators are blank, bytes past the second are ignored, and a
+field keeps every byte but its last, so a stray terminator byte is part of
+a value.
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
@@ -556,7 +558,7 @@ the input or fix upstream.
 
 **Python class:** `mrrc.JsonError`.
 
-### E404 — `record_too_large_for_iso2709` { #E404 }
+### E404 — `not_representable` { #E404 }
 
 A writer refused a record its format cannot represent. Writers raise this
 error rather than write output that would not read back as the record.

@@ -1187,7 +1187,7 @@ impl MarcError {
                 message,
             } => ErrorMetadata {
                 code: "E404",
-                slug: "record_too_large_for_iso2709",
+                slug: "not_representable",
                 kind: "WriterError",
                 record_index: *record_index,
                 record_control_number: record_control_number.as_deref(),
@@ -2284,7 +2284,7 @@ mod tests {
         ("E302", "marc8_invalid"),
         ("E401", "marcxml_invalid"),
         ("E402", "json_invalid"),
-        ("E404", "record_too_large_for_iso2709"),
+        ("E404", "not_representable"),
     ];
 
     #[test]

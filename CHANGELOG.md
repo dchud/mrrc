@@ -134,13 +134,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
   for a character MARC-8 cannot hold. It wrote `?` for each of these.
 - Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
-  past the second before the first subfield delimiter are ignored, and a control field keeps
-  all but its last byte. `strict_marc` raises E106 for them in every reader.
+  past the second before the first subfield delimiter are ignored, and a field keeps all but
+  its last byte, so a terminator byte inside a data field stays in its value instead of
+  dropping the rest of the field. `strict_marc` raises E106 for them in every reader.
 - Python `parse_batch_parallel` raises the exception `MARCReader` raises for a record that fails
   to parse, with its position, instead of `ValueError`.
 - Rust `AuthorityRecordBuilder::add_field` and `HoldingsRecordBuilder::add_field` are renamed
   `field`, as on `RecordBuilder`. `ProducerConsumerPipeline::from_file` takes any path.
-- Error code E402's slug is `json_invalid` (was `marcjson_invalid`).
+- Error code E402's slug is `json_invalid` (was `marcjson_invalid`), and E404's is
+  `not_representable` (was `record_too_large_for_iso2709`), since every writer refusal raises it.
 
 ### Removed
 
