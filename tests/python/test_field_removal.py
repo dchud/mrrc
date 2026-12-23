@@ -73,7 +73,7 @@ def test_remove_field_sole_occurrence_removes_tag() -> None:
 
 def test_remove_field_keeps_other_handles() -> None:
     """Handles to the fields that remain follow them to their new
-    positions; the removed field's handle raises."""
+    positions; the removed field keeps its content, detached."""
     record = _build_record()
     first, second, third = record.get_fields("650")
     record.remove_field(first)
@@ -82,8 +82,7 @@ def test_remove_field_keeps_other_handles() -> None:
     assert [f["a"] for f in record.get_fields("650")] == ["Dogs.", "Fish."]
     second.add_subfield("x", "Behavior.")
     assert record.get_fields("650")[0]["x"] == "Behavior."
-    with pytest.raises(mrrc.StaleFieldError):
-        first["a"]
+    assert first["a"] == "Cats."
 
 
 def test_remove_field_already_removed_handle_raises() -> None:
@@ -369,3 +368,72 @@ def test_fields_matches_get_fields_enumeration() -> None:
     fields_view = [(f.tag, f.value()) for f in record.fields()]
     get_fields_view = [(f.tag, f.value()) for f in record.get_fields()]
     assert fields_view == get_fields_view
+
+
+# ---------------------------------------------------------------------
+# A field passed to remove_field stays usable, as in pymarc
+# ---------------------------------------------------------------------
+
+
+def test_removed_field_can_be_edited_and_added_back() -> None:
+    """pymarc's ``remove_field(f); f["a"] = ...; add_field(f)`` idiom:
+    the removed field keeps its content, takes edits apart from the
+    record, and is live again once added back."""
+    record = _build_record()
+    first = record.get_fields("650")[0]
+    record.remove_field(first)
+    first["a"] = "Changed."
+    assert [f["a"] for f in record.get_fields("650")] == ["Dogs.", "Birds."]
+    record.add_field(first)
+    assert [f["a"] for f in record.get_fields("650")] == [
+        "Dogs.",
+        "Birds.",
+        "Changed.",
+    ]
+    first["a"] = "Again."
+    assert record.get_fields("650")[2]["a"] == "Again."
+
+
+def test_removed_field_can_move_to_another_record() -> None:
+    record = _build_record()
+    other = mrrc.Record()
+    title = record["245"]
+    record.remove_field(title)
+    other.add_field(title)
+    title["a"] = "Moved /"
+    assert other["245"]["a"] == "Moved /"
+    assert "245" not in record
+
+
+def test_removed_control_field_keeps_its_data() -> None:
+    record = _build_record()
+    control = record["001"]
+    record.remove_field(control)
+    assert control.data == "ocm12345678"
+    control.data = "ocm1"
+    record.add_ordered_field(control)
+    assert record["001"].data == "ocm1"
+    control.data = "ocm2"
+    assert record["001"].data == "ocm2"
+
+
+def test_removed_field_matches_pymarc() -> None:
+    pymarc = pytest.importorskip("pymarc")
+
+    def edit(record) -> list[tuple[str, str]]:
+        field = record.get_fields("650")[0]
+        record.remove_field(field)
+        field["a"] = "Changed."
+        record.add_field(field)
+        return [(f.tag, f["a"]) for f in record.get_fields("650")]
+
+    theirs = pymarc.Record()
+    for heading in ("Cats.", "Dogs.", "Birds."):
+        theirs.add_field(
+            pymarc.Field(
+                "650",
+                indicators=pymarc.Indicators(" ", "0"),
+                subfields=[pymarc.Subfield("a", heading)],
+            )
+        )
+    assert edit(_build_record()) == edit(theirs)

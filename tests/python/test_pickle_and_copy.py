@@ -97,6 +97,63 @@ def test_record_copy_stays_shallow() -> None:
     assert record["245"]["a"] == "Shared"
 
 
+def _first_realistic_record() -> mrrc.Record:
+    with open(REALISTIC, "rb") as handle:
+        return next(iter(mrrc.MARCReader(handle)))
+
+
+def test_leader_copy_is_independent() -> None:
+    """A copy of a record's leader is detached, as a copy of pymarc's
+    leader is."""
+    record = _unusual_record()
+    before = record.as_marc()
+    leader = copy.copy(record.leader)
+    leader.record_status = "d"
+    assert str(record.leader)[5] == before[5:6].decode()
+    assert record.as_marc() == before
+
+
+def test_record_copy_takes_over_the_leader_of_a_freed_original() -> None:
+    record = _first_realistic_record()
+    assert record.leader.record_status != "d"
+    shallow = copy.copy(record)
+    del record
+    shallow.leader.record_status = "d"
+    assert shallow.as_marc()[5:6] == b"d"
+
+
+def test_record_copy_shares_one_leader() -> None:
+    """Edits through either record's leader reach the shared fields and
+    both leaders, though the leader was not built before the copy."""
+    record = _first_realistic_record()
+    shallow = copy.copy(record)
+    shallow.leader.record_status = "d"
+    record.leader.type_of_record = "c"
+    assert str(shallow.leader)[5:7] == "dc"
+    assert str(record.leader)[5:7] == "dc"
+    assert shallow.as_marc()[5:7] == b"dc"
+
+
+class _TaggedRecord(mrrc.Record):
+    pass
+
+
+def test_record_subclass_keeps_its_attributes() -> None:
+    record = _TaggedRecord()
+    record.add_field(mrrc.Field("001", data="ocm1"))
+    record.batch = {"source": "vendor"}
+    for restored in (
+        pickle.loads(pickle.dumps(record)),
+        copy.deepcopy(record),
+    ):
+        assert type(restored) is _TaggedRecord
+        assert restored.batch == {"source": "vendor"}
+        assert restored["001"].data == "ocm1"
+    deep = copy.deepcopy(record)
+    deep.batch["source"] = "local"
+    assert record.batch["source"] == "vendor"
+
+
 @pytest.mark.parametrize(
     "field",
     [

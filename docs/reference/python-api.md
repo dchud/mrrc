@@ -70,10 +70,13 @@ Handles to the same field are distinct objects
 (`record["245"] is record["245"]` is `False`) that share underlying
 state — don't compare fields with `is` or `id()`.
 
-A handle follows its field when other fields are added or removed. Once
-its own field is removed, any later use raises
+A handle follows its field when other fields are added or removed. A
+field passed to `remove_field` becomes a detached field holding the
+removed content, which can be edited and added to a record again, as in
+pymarc. Any other handle to a removed field raises
 [`StaleFieldError`](#exceptions); re-fetch the field and retry. A handle
-left unused across more than 8,192 insertions and removals raises it too.
+follows its field across at least 8,192 insertions and removals; past
+that it may raise `StaleFieldError` too.
 
 A field passed to `add_field`, `add_ordered_field`, `add_grouped_field`,
 or `Record(fields=...)` becomes a handle to the field it added, so later
@@ -437,8 +440,8 @@ with MARCWriter("authorities-out.mrc") as writer:
 `write()` raises `TypeError` for an object that is not a `Record`,
 `AuthorityRecord`, or `HoldingsRecord`.
 
-As in pymarc, `close()` and the end of a `with` block close the file object
-the writer was given. To read an `io.BytesIO` afterwards, call
+`close()` closes the file object the writer was given, as pymarc's does,
+and so does the end of a `with` block. To read an `io.BytesIO` afterwards, call
 `close(close_fh=False)`:
 
 ```python

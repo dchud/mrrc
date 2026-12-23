@@ -71,13 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
   insert where pymarc does.
 - Python: a field handle follows its field when other fields are added or removed, as pymarc's
-  field objects do, so `for f in record.get_fields("650"): record.remove_field(f)` works. Only a
-  handle whose own field was removed raises `StaleFieldError`; any removal, or an insertion
-  before the end, made every handle raise it.
-- Python: `MARCWriter.close()` and the end of a `with` block close the file object the writer
-  was given, as pymarc's do; pass `close_fh=False` to keep it open, to read an `io.BytesIO`.
-  `MARCReader.close()` closes the reader and its file object as pymarc's does, and a
-  `MARCReader` works as a context manager.
+  field objects do, so `for f in record.get_fields("650"): record.remove_field(f)` works. The
+  field passed to `remove_field` stays usable, holding the removed content, and can be added
+  again; only other handles to a removed field raise `StaleFieldError`. Any removal, or an
+  insertion before the end, made every handle raise it.
+- Python: `MARCWriter.close()` closes the file object the writer was given, as pymarc's does,
+  and so does the end of a `with` block; pass `close_fh=False` to keep it open, to read an
+  `io.BytesIO`. `MARCReader.close()` closes the reader and its file object as pymarc's does,
+  and a `MARCReader` works as a context manager.
 - Python `Field` follows pymarc 5: `field[code]` raises `KeyError` for a missing subfield (use
   `field.get(code)` to get `None`); a code that is not one character matches no subfield;
   `linkage_occurrence_num()` gives pymarc's result for a malformed `$6`; and a tag below 010
@@ -231,8 +232,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python: a field given to `add_field`, `add_ordered_field`, `add_grouped_field`, or
   `Record(fields=...)` becomes the record's field, as in pymarc, so later edits through it
   change the record; they were lost. A field that already belongs to a record is copied.
-- Python: `parse_xml_to_array` raises `FileNotFoundError` for a path to a missing file, as
-  pymarc does; it returned an empty list. A string is MARCXML text only if it starts with `<`.
+- Python: `parse_xml_to_array` raises `FileNotFoundError` for a path to a missing file; it
+  returned an empty list (pymarc raises `ValueError`). A string is MARCXML text only if it
+  starts with `<`.
 - Python: `AuthorityMARCReader.read_record()` and `HoldingsMARCReader.read_record()` return
   `None` on every call after the end of the input, as the stubs say; the second call raised
   `StopIteration`.

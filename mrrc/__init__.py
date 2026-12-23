@@ -7,6 +7,7 @@ reading, writing, and manipulation of MARC bibliographic records.
 The Python wrapper aims for API compatibility with pymarc.
 """
 
+import copy
 import weakref
 from collections.abc import Iterator, Sequence
 from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union
@@ -1187,11 +1188,9 @@ class Leader:
         )
 
     def __copy__(self) -> "Leader":
-        """A shallow copy, sharing this leader's data and its record."""
-        new: Leader = Leader.__new__(Leader)
-        new._rust_leader = self._rust_leader
-        new._parent_record = self._parent_record
-        return new
+        """An independent copy, detached from any record, as a copy of
+        pymarc's leader is."""
+        return self.__deepcopy__({})
 
     def __reduce__(self) -> tuple:
         """Pickle the leader's 24 characters; it unpickles detached from
@@ -1428,6 +1427,8 @@ class Record:
     def __copy__(self) -> "Record":
         """A shallow copy: the new wrapper shares this record's fields and
         leader."""
+        # Build the leader now, so the two wrappers share one Leader.
+        _ = self.leader
         new = type(self).__new__(type(self))
         new.__dict__.update(self.__dict__)
         return new
@@ -1453,9 +1454,16 @@ class Record:
                         tuple((sf.code, sf.value) for sf in item.subfields()),
                     )
                 )
+        # A subclass's own attributes are pickled as the record's state.
+        extra = {
+            name: value
+            for name, value in self.__dict__.items()
+            if name not in ("_inner", "_leader")
+        }
         return (
             _record_from_state,
             (type(self), str(self._inner.leader), tuple(fields)),
+            extra or None,
         )
 
     def __deepcopy__(self, memo: dict) -> "Record":
@@ -1468,6 +1476,9 @@ class Record:
         new = type(self).__new__(type(self))
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
+        for name, value in self.__dict__.items():
+            if name not in ("_inner", "_leader"):
+                new.__dict__[name] = copy.deepcopy(value, memo)
         return new
 
     def __repr__(self) -> str:
@@ -1600,6 +1611,11 @@ class Record:
         record.remove_field(field)``: each handle follows its field while
         the others are removed.
 
+        As in pymarc, a field passed in is the caller's to keep once it is
+        removed: it becomes a field detached from the record, holding the
+        removed content, that can be edited and added to a record again.
+        Other handles to the removed field raise StaleFieldError.
+
         Raises :class:`mrrc.FieldNotFound`, as pymarc does, if a Field
         argument is not in the record (including a handle whose field was
         already removed), or names the same field as an earlier argument.
@@ -1607,15 +1623,24 @@ class Record:
         """
         positions: list[int] = []
         tags: list[str] = []
+        handles: list[Field] = []
         for field in fields:
             if isinstance(field, Field):
                 positions.append(self._position_of(field, positions))
+                if field._parent is self:
+                    handles.append(field)
             else:
                 tags.append(field)
         # Removing from the end first leaves the positions still to be
         # removed unchanged.
         for position in sorted(positions, reverse=True):
             self._inner.remove_at(position)
+        # _position_of refreshed each handle, so it already holds the
+        # removed field's content; detach it as pymarc's removed field is.
+        for field in handles:
+            object.__setattr__(field, "_parent", None)
+            object.__setattr__(field, "_index", 0)
+            object.__setattr__(field, "_version", 0)
         for tag in tags:
             self._remove_tag(tag)
 
@@ -2185,6 +2210,10 @@ class Record:
             leader._rust_leader = self._inner.leader
             leader._parent_record = weakref.ref(self)
             self._leader = leader
+        elif leader._parent_record is None or leader._parent_record() is None:
+            # A shallow copy shares its original's leader; when the
+            # original has been freed, this record takes the leader over.
+            leader._parent_record = weakref.ref(self)
         return leader
 
     @leader.setter

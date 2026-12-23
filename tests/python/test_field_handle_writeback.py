@@ -133,7 +133,8 @@ def test_alias_handles_stay_in_sync_after_reads() -> None:
 )
 def test_handles_fetched_together_see_later_edits(fetch) -> None:
     """Handles from one call that returns many fields follow edits made
-    through other handles, and go stale when a field is removed."""
+    through other handles, and follow their fields when one is removed;
+    the removed one keeps its content, detached from the record."""
     record = _build_record()
     handles = fetch(record)
     assert [f["a"] for f in handles] == ["Cats.", "Dogs.", "Birds."]
@@ -143,8 +144,7 @@ def test_handles_fetched_together_see_later_edits(fetch) -> None:
     assert [f["a"] for f in fetch(record)] == ["Cats.", "Horses.", "Fish."]
     record.remove_field(handles[0])
     assert [f["a"] for f in handles[1:]] == ["Horses.", "Fish."]
-    with pytest.raises(mrrc.StaleFieldError):
-        handles[0]["a"]
+    assert handles[0]["a"] == "Cats."
 
 
 def test_handle_reuses_its_copy_until_the_record_changes() -> None:
@@ -530,14 +530,17 @@ def test_remove_occurrence_then_readd_requires_refetch() -> None:
     ]
 
 
-def test_remove_field_by_handle_stales_only_that_handle() -> None:
-    """``remove_field(handle)`` removes that occurrence; only its handle
-    goes stale."""
+def test_remove_field_by_handle_stales_only_other_handles_to_it() -> None:
+    """``remove_field(handle)`` removes that occurrence. The handle passed
+    in keeps the removed content, detached; another handle to the same
+    field goes stale."""
     record = _build_record()
     handles = record.get_fields("650")
+    other = record.get_fields("650")[1]
     record.remove_field(handles[1])
+    assert handles[1]["a"] == "Dogs."
     with pytest.raises(mrrc.StaleFieldError):
-        handles[1]["a"]
+        other["a"]
     assert [handles[0]["a"], handles[2]["a"]] == ["Cats.", "Birds."]
     assert [f["a"] for f in record.get_fields("650")] == ["Cats.", "Birds."]
 
