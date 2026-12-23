@@ -164,7 +164,8 @@ print(f"Throughput: {count / elapsed:.0f} rec/s")
 ## Comparison: mrrc vs pymarc
 
 mrrc parses each record in Rust and releases the GIL while doing so, so it
-is faster single-threaded and its threading speedup scales with cores; pymarc
+is faster single-threaded and threads can parse in parallel (about 1.6-1.7x
+with a reader per thread, more through the parallel batch path); pymarc
 parses in Python under the GIL, so threads provide no parsing parallelism. On a
 realistic corpus the Python wrapper reads considerably faster than pymarc per
 record, and faster still through the parallel batch path (see [Benchmark

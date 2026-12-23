@@ -958,8 +958,10 @@ class MARCReader:
         NOT thread-safe. Each thread must create its own reader instance.
 
     Concurrency:
-        Use ThreadPoolExecutor with separate readers per thread for 2-3x speedup.
-        GIL is released during record parsing (Phase 2).
+        Use a separate reader per thread. The GIL is released while records
+        are parsed, but each record is handed back to Python with it held,
+        so threads gain about 1.6-1.7x; ``parse_batch_parallel`` parses
+        batches across cores.
 
     Examples:
         Simple sequential reading::
