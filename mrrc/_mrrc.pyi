@@ -943,16 +943,16 @@ class SubfieldValueQuery:
 
 @final
 class MARCReader:
-    """Reader for ISO 2709 binary MARC format with GIL-released I/O operations.
+    """Reader for ISO 2709 binary MARC records.
 
     Reads MARC records from file paths, bytes, or file-like objects. Supports iteration
     protocol for easy use in for-loops. GIL is released during record parsing, enabling
     true multi-thread parallelism.
 
     Accepts multiple input types:
-    - str or pathlib.Path: File path (pure Rust I/O, zero GIL overhead)
+    - str or pathlib.Path: File path, read with Rust I/O
     - bytes or bytearray: In-memory data
-    - file object: Python file-like object (GIL managed)
+    - file object: Python file-like object, read through its ``read()``
 
     Thread Safety:
         NOT thread-safe. Each thread must create its own reader instance.
@@ -962,7 +962,7 @@ class MARCReader:
         GIL is released during record parsing (Phase 2).
 
     Examples:
-        Simple sequential reading (path string uses Rust I/O, releases GIL)::
+        Simple sequential reading::
 
             reader = mrrc.MARCReader('records.mrc')
             for record in reader:
@@ -1157,8 +1157,9 @@ def record_to_xml(
     them.
 
     A ``<record>`` element with no XML declaration: the leader, then the
-    fields in record order, with characters outside ASCII written as
-    ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
+    control fields and then the data fields, each in record order, as the
+    MARCXML schema requires (pymarc writes every field in record order),
+    with characters outside ASCII written as ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
     and schema location to the element. ``quiet`` has no effect; pymarc
     uses it when it converts MARC-8 bytes. ``Record.to_xml()`` returns a
     MARCXML document as a string.

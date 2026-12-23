@@ -16,7 +16,7 @@ Add Rayon to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-mrrc = "0.9"
+mrrc = "0.10"
 rayon = "1.8"
 ```
 

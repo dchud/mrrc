@@ -92,8 +92,8 @@ impl PyMARCReader {
     /// Create a new `MARCReader` from any supported source
     ///
     /// Accepts:
-    /// - str path (e.g., 'records.mrc') → `RustFile` backend (no GIL)
-    /// - pathlib.Path → `RustFile` backend (no GIL)
+    /// - str path (e.g., 'records.mrc') → `RustFile` backend (Rust I/O)
+    /// - pathlib.Path → `RustFile` backend (Rust I/O)
     /// - bytes → `PyBytesBuffer`; bytearray → `OwnedBytes` (no Python calls)
     /// - Python file object → `PythonFile` backend (chunked `read()` calls)
     ///

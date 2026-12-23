@@ -18,7 +18,7 @@ for record in MARCReader("records.mrc"):
     print(record.title)
 ```
 
-This approach reads the file with Rust I/O, and the reader releases Python's GIL while it parses records, so threads that each read their own file parse in parallel.
+This approach reads the file with Rust I/O instead of calls to Python's `read()`. The reader releases Python's GIL while it parses records, whatever it reads from, so threads that each read their own file parse in parallel.
 
 By default the reader salvages the valid fields of a malformed record and lists each problem in `record.errors`. Use `permissive=True` to get `None` for such records instead, as pymarc does, or `recovery_mode="strict"` to raise on the first problem. See the [error handling guide](../guides/migration-from-pymarc.md#error-handling) for details.
 

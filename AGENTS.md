@@ -138,7 +138,7 @@ This single command runs everything needed to verify your changes (~30s):
 4. **Security audit** — `cargo audit`
 5. **Python extension** — `maturin develop` (builds PyO3 bindings)
 6. **Rust tests** — library + integration + doc tests
-7. **Python tests** — all core tests excluding benchmarks (~6s, 300+ tests)
+7. **Python tests** — all core tests excluding benchmarks (about 2,600 tests)
 8. **Python lint** — `ruff check mrrc/ tests/python/`
 
 ### Test Commands Reference
@@ -164,13 +164,13 @@ This single command runs everything needed to verify your changes (~30s):
 | Local Command | GitHub Actions Workflow |
 |---------------|------------------------|
 | `.cargo/check.sh` | `lint.yml` + `test.yml` + `python-build.yml` |
-| `pytest -m benchmark` | `python-benchmark.yml` |
+| `pytest -m benchmark` | `benchmarks.yml` |
 
 If `.cargo/check.sh` passes locally, CI will pass.
 
 ## Warnings
 
-- **`docs/history/`** — archival only (89 files). Do not modify.
+- **`docs/history/`** — archival only (115 files). Do not modify.
 - **Close a bead in the PR that resolves it** — the closure rides in
   `.beads/issues.jsonl` and takes effect on `main` when the PR merges, exactly
   like a `Closes #NNN` line. Don't mark a bead done for work that won't ship;

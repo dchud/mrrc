@@ -114,8 +114,9 @@ impl<R: Read> MarcReader<R> {
     /// The recovery mode determines how the reader handles truncated or
     /// malformed MARC records:
     /// - `Strict`: Return errors immediately (default)
-    /// - `Lenient`: Attempt to recover and salvage valid data
-    /// - `Permissive`: Be very lenient, accepting partial data
+    /// - `Lenient`: Salvage what can be read of a damaged record, recording
+    ///   each problem on the record
+    /// - `Permissive`: The same as `Lenient`
     ///
     /// # Examples
     ///

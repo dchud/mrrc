@@ -196,6 +196,34 @@ class TestRecordToXml:
             actual, namespace=namespace
         ) == pymarc.record_to_xml(expected, namespace=namespace)
 
+    @pytest.mark.parametrize("namespace", [False, True])
+    def test_writes_control_fields_before_data_fields(self, namespace):
+        """The MARCXML schema puts every controlfield before every
+        datafield. pymarc writes the fields in record order; mrrc writes
+        what pymarc writes for the record with its control fields first,
+        and leaves the record's order unchanged."""
+        fields = [
+            ("245", "1", "0", [("a", "Title")]),
+            ("001", "x"),
+            ("650", " ", "0", [("a", "Subject")]),
+            ("005", "y"),
+        ]
+        _, actual = _records_with(fields)
+        in_order, _ = _records_with(
+            [f for f in fields if len(f) == 2]
+            + [f for f in fields if len(f) != 2]
+        )
+
+        assert mrrc.record_to_xml(
+            actual, namespace=namespace
+        ) == pymarc.record_to_xml(in_order, namespace=namespace)
+        assert [f.tag for f in actual.get_fields()] == [
+            "245",
+            "001",
+            "650",
+            "005",
+        ]
+
     def test_signature_and_output_form(self):
         expected, actual = _records_with([("001", "x")])
         plain = mrrc.record_to_xml(actual)

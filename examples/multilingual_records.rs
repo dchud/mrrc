@@ -11,20 +11,12 @@ use mrrc::{Field, Leader, Record};
 
 /// Create a basic leader for examples
 fn create_leader() -> Leader {
+    // Leader::default() describes a new UTF-8 monograph; leader position
+    // 18 is "a" (AACR2) for these records.
     Leader {
-        record_length: 0,
-        record_status: 'n',
-        record_type: 'a',
-        bibliographic_level: 'm',
-        control_record_type: ' ',
-        character_coding: ' ',
-        indicator_count: 2,
-        subfield_code_count: 2,
-        data_base_address: 0,
         encoding_level: 'I',
         cataloging_form: 'a',
-        multipart_level: ' ',
-        reserved: "4500".to_string(),
+        ..Leader::default()
     }
 }
 

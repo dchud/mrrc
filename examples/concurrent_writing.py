@@ -3,9 +3,10 @@
 Concurrent MARC file writing example using ThreadPoolExecutor.
 
 This example demonstrates how to use separate MARCWriter instances per thread
-to write several files at once. Given a path, MARCWriter serializes each
-record and writes it with the GIL released, so writers on separate files can
-run concurrently. Given a Python file object, it holds the GIL for each write.
+to write several files at once. MARCWriter serializes each record with the
+GIL released, so writers on separate files can run concurrently; writing the
+bytes holds the GIL. Given a path, it writes with Rust I/O instead of calls to
+Python's write().
 
 - Each thread writes to its own file
 - Demonstrates error handling and thread-safe patterns
@@ -48,7 +49,7 @@ def copy_records(input_file: str, output_file: str) -> dict:
     errors = 0
     
     try:
-        # Pass path strings so mrrc uses Rust I/O with GIL released
+        # Pass path strings so Rust reads and writes the files
         reader = MARCReader(input_file)
         writer = MARCWriter(output_file)
 

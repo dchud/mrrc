@@ -60,7 +60,8 @@ enum WriterBackend {
     /// Python file-like object (e.g., `BytesIO`, open file in 'wb' mode)
     /// Requires GIL for I/O operations
     PythonFile { file_obj: Py<PyAny> },
-    /// Pure Rust file I/O via `std::fs::File` (no GIL overhead)
+    /// Pure Rust file I/O via `std::fs::File`: no Python calls, though the
+    /// GIL is held while writing
     /// Used when writer initialized with file path string
     RustFile { writer: BufWriter<File> },
 }
@@ -80,9 +81,8 @@ enum WriterBackend {
 /// - Limited concurrency due to GIL contention
 ///
 /// **`RustFile`:** Rust file paths (str, pathlib.Path)
-/// - Phase 3 uses no GIL (pure Rust I/O)
-/// - Enables near-native concurrent performance
-/// - Ideal for write-heavy workloads
+/// - Phase 3 writes with Rust I/O and calls no Python method (the GIL is
+///   still held)
 ///
 /// This allows multiple threads to write different files concurrently.
 #[pyclass(module = "mrrc._mrrc", name = "MARCWriter")]
@@ -98,9 +98,9 @@ impl PyMARCWriter {
     /// Create a new `MARCWriter` from any supported source
     ///
     /// Accepts:
-    /// - str path (e.g., 'output.mrc') → `RustFile` backend (no GIL)
-    /// - pathlib.Path → `RustFile` backend (no GIL)
-    /// - Python file object → `PythonFile` backend (GIL managed)
+    /// - str path (e.g., 'output.mrc') → `RustFile` backend (Rust I/O)
+    /// - pathlib.Path → `RustFile` backend (Rust I/O)
+    /// - Python file object → `PythonFile` backend (its `write()` method)
     ///
     /// # Arguments
     /// * `source` - File path (str), pathlib.Path, or file-like object
@@ -173,7 +173,7 @@ impl PyMARCWriter {
     /// This pattern allows multiple threads to write different files concurrently:
     /// - Each thread releases the GIL during Phase 2 (serialization)
     /// - Only acquires GIL for Phase 1 (data extraction) and Phase 3 (I/O)
-    /// - `RustFile` backend (Phase 3) doesn't need GIL, enabling near-native performance
+    /// - `RustFile` backend (Phase 3) writes with Rust I/O, calling no Python method
     /// - `PythonFile` backend (Phase 3) requires GIL for calling Python .`write()` method
     ///
     /// # Errors
@@ -270,7 +270,7 @@ impl PyMARCWriter {
     ///
     /// ## GIL Management
     /// - **`PythonFile`:** GIL is held while calling Python `flush()` method
-    /// - **`RustFile`:** No GIL needed (pure Rust I/O)
+    /// - **`RustFile`:** Rust I/O, calling no Python method
     pub fn close(&mut self) -> PyResult<()> {
         if !self.closed {
             match &mut self.backend {
@@ -283,7 +283,7 @@ impl PyMARCWriter {
                     }
                 },
                 Some(WriterBackend::RustFile { writer }) => {
-                    // RustFile backend: flush via Rust I/O (no GIL)
+                    // RustFile backend: flush via Rust I/O
                     use std::io::Write;
                     let _ = writer.flush();
                 },

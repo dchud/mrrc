@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Performance
+
+### Documentation
+
+## [0.10.0] - 2026-12-22
+
+### Added
+
 - `Leader` now implements `Default`, so `Record::new(Leader::default())` compiles: a new
   monograph record (`n`/`a`/`m`, indicator and subfield code counts of 2, reserved `4500`).
   The Python binding delegates to it. Reported by @fredericd (#447).
@@ -62,19 +74,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Record` properties return pymarc's values: `title` and `issn_title` add `$b`; `author`,
   `sudoc`, and `uniformtitle` are `format_field()` text; `isbn` is digits only; `issnl` reads
   022 `$l`; `pubyear` is `$c` as cataloged. `subjects`, `notes`, `series`, `location`,
-  `physicaldescription`, and `addedentries` return lists of `Field` with pymarc's tags.
+  `physicaldescription` (and `physical_description`), and `addedentries` return lists of
+  `Field` with pymarc's tags.
 - Rust: field tags are `mrrc::Tag` (in `Field::tag` and `ControlField::tag`), which stores a
   three-character tag without a heap allocation, derefs to `str`, and compares with strings.
   `Field::new`, `Field::builder`, and `add_control_field` take `impl Into<Tag>`, so
   `Field::new("245", '1', '0')` needs no `.to_string()`.
 - Rust: `Record`, `AuthorityRecord`, and `HoldingsRecord` hold one ordered list of fields.
-  `fields()` returns `&[VariableField]` (control and data); `data_fields()`, `control_fields()`,
-  `get_fields(tag)`, and the role accessors return iterators; `insert_field`,
-  `remove_field(index)`, `add_ordered_field`, and `add_grouped_field` work by position. The
-  public `fields` and `control_fields` members, `fields_by_tag`, `control_field_str`, and the
-  authority and holdings role adders are removed: use `add_field` and `get_fields`.
-  `MarcRecord`, and so `RecordHelpers`, can be implemented only by mrrc's record types, and
-  `MarcRecord::control_fields_iter` is replaced by `control_fields()`.
+  `fields()` and `fields_mut()` return slices of `VariableField` (control and data);
+  `data_fields()`, `control_fields()`, `get_fields(tag)`, `get_fields_mut(tag)`, and the role
+  accessors return iterators; `insert_field`, `remove_field(index)`, `add_ordered_field`, and
+  `add_grouped_field` work by position. `clear_fields()` and `remove_fields_by_tag()` include
+  control fields.
+- Rust: `MarcRecord`, and so `RecordHelpers`, can be implemented only by mrrc's record types,
+  and `MarcRecord::control_fields_iter` is replaced by `control_fields()`.
 - Python: `get_fields(*tags)`, `subjects`, `notes`, `series`, and `addedentries` return fields in
   record order, as pymarc does, not grouped by tag. `add_ordered_field` and `add_grouped_field`
   insert where pymarc does.
@@ -95,10 +108,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Field` and `ControlField` normalize the tag as pymarc does: `"1"`, `"0001"`, and `1`
   give `"001"`, and `245` gives `"245"`. A subfield code that is not exactly one character raises
   `ValueError` in `Subfield()`, `add_subfield()`, `field[code] = value`, and the query classes;
-  a longer code was cut to its first character. `Record.get_linked_fields()`,
-  `get_linked_field()`, `get_original_field()`, and `get_field_pairs()` match `$6` occurrence
-  numbers as `linkage_occurrence_num()` reads them and return live handles; an 880 field with a
-  malformed `$6` matches nothing, where pymarc raises `IndexError`.
+  a longer code was cut to its first character.
+- Python `Record.get_linked_fields()`, `get_linked_field()`, `get_original_field()`, and
+  `get_field_pairs()` match `$6` occurrence numbers as `linkage_occurrence_num()` reads them and
+  return live handles; an 880 field with a malformed `$6` matches nothing (pymarc raises
+  `IndexError`).
 - Python: `ProducerConsumerPipeline`, `parse_batch_parallel`, and `parse_batch_parallel_limited`
   (also in `mrrc.rayon_parser_pool`) return `mrrc.Record`, the class `MARCReader` returns.
 - Rust: `ProducerConsumerPipeline` returns `mrrc::Result`; `next()`, `try_next()`, and
@@ -120,7 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `Leader` setters raise the new `BadLeaderValue` (a `MrrcException` and a `ValueError`)
   for a string that is not the width of the position, as pymarc does. A one-character position
   kept the first character of a longer string and ignored an empty one; `reserved` took any
-  length. `Record.remove_field()` raises `FieldNotFound` for a field not in the record, as
+  length.
+- Python `Record.remove_field()` raises `FieldNotFound` for a field not in the record, as
   pymarc does, instead of `ValueError`.
 - JSON is MARC-in-JSON, the format pymarc reads and writes, in Rust and Python. Rust
   `json::record_to_json` returns the text pymarc writes for the record; `json::json_to_record`
@@ -130,30 +145,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `str()` of a `Record`, `AuthorityRecord`, or `HoldingsRecord` is pymarc's text form:
   `=LDR  ` and the leader, then one line per field (`=008  ...`, `=245  10$aTitle`).
 - Python `record_to_xml(record, quiet=False, namespace=False)` returns what pymarc's does: the
-  `<record>` element as bytes, without an XML declaration, with the MARCXML namespace only when
-  `namespace=True`, and with fields in record order. It also takes an `AuthorityRecord` or
+  `<record>` element as bytes, without an XML declaration, and with the MARCXML namespace only
+  when `namespace=True`. It writes control fields before data fields, as the MARCXML schema
+  requires, where pymarc writes record order. It also takes an `AuthorityRecord` or
   `HoldingsRecord`. `record.to_xml()` is unchanged.
 - Rust: with serde, `Record`, `AuthorityRecord`, and `HoldingsRecord` serialize and deserialize as
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
-- Writers raise `WriterError` (E404) instead of writing output their format cannot represent.
-  ISO 2709: a delimiter or terminator byte in a tag, indicator, subfield code, or value; a
-  control field tagged 010 or above, or a data field tagged 001-009; a leader character
-  outside ASCII. MARCXML, MODS, and Dublin Core: a character XML 1.0 does not allow. They
-  write tab, line feed, and carriage return in attributes as character references. MARCXML
-  and MARC-in-JSON (`as_json()`, `as_dict()`, `to_xml()`, `record_to_xml`): a leader with a
-  character outside ASCII or a length or count too large for its digits, which their readers
-  reject. MARCXML raised E002 for it and MARC-in-JSON wrote it.
+- Writers raise `WriterError` (E404) instead of writing output their format cannot represent:
+  in ISO 2709, a delimiter or terminator byte in a tag, indicator, code, or value, a control
+  field tagged 010 or above, a data field tagged 001-009, or a leader character outside ASCII;
+  in MARCXML, MODS, and Dublin Core, a character XML 1.0 does not allow; in MARCXML and
+  MARC-in-JSON, a leader their readers reject. XML attributes write tab, line feed, and
+  carriage return as character references.
 - Rust `dublin_core_to_xml` and `json::record_to_json` return `Result<String>`.
 - The shared XML escaper changes Dublin Core XML bytes, not content: quotes and apostrophes in
   element text are written as themselves rather than `&quot;` and `&apos;`, and carriage
   return as `&#13;`.
-- Rust `encode_string` to MARC-8 decomposes characters MARC-8 lacks into base and combining
-  marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
-  for a character MARC-8 cannot hold, a control character, or a combining mark with no base
-  before it. It wrote `?` for the first three and wrote the others as given. It designates a
-  set only when G0 or G1 holds another one, so accented Latin needs no escape sequence.
+- Rust `encode_string` to MARC-8 writes precomposed and EACC (CJK) characters, with combining
+  marks before their base, and switches character sets only when needed, so accented Latin
+  needs no escape sequence. It wrote `?` for them, and now returns an error for a character
+  MARC-8 cannot hold, a control character, or a combining mark with no base.
 - MARC-8 decoding reads EACC's four codes that start with 0x7F (em dash, right single and
   double quotes, trademark sign); they were read as spaces or U+FFFD.
 - Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
@@ -194,13 +207,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   on mrrc's MARCXML output.
 - Rust `field_collection` and its field-accessor macros, and the `marcxml` serde structs
   (`MarcxmlRecord`, `MarcxmlCollection`, and their field types).
+- Rust record members and methods that the single field list replaces: the public `fields`
+  and `control_fields` members, `fields_by_tag`, `fields_by_tag_mut`, `control_field_str`,
+  `add_control_field_str`, `clear_control_fields`, and the authority and holdings role adders.
+  Use `add_field`, `get_fields`, and `get_fields_mut`.
 
 ### Fixed
 
 - Records keep their field order when a tag repeats with other fields in between: 423 701 423
   701 was read and written as 423 423 701 701. Every reader keeps the input order and every
-  writer writes it, except MARCXML, which writes control fields first. Reported by @fredericd
-  (#496).
+  writer writes it, except the MARCXML writers, which write control fields first, as the
+  MARCXML schema requires. Reported by @fredericd (#496).
 - The MARCXML reader keeps control fields in place among data fields, and the ISO 2709 writers
   no longer drop control fields tagged 010 or above.
 - A default leader now declares Unicode (position 09 = `a`) instead of MARC-8. `MarcWriter`
@@ -322,8 +339,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   lists what a round trip loses.
 - Dublin Core output follows the Library of Congress `MARC21slim2OAIDC.xsl` stylesheet and adds
   the fields LC's MARC to Dublin Core crosswalk maps; it read 17 fields, most for `$a` only. 7XX
-  names are creators, ISBNs are `URN:ISBN:` identifiers, and 001 and 300 are not mapped. Python
-  stubs type the element dict as `dict[str, list[str]]`, not `str`.
+  names are creators, ISBNs are `URN:ISBN:` identifiers, and 001 and 300 are not mapped.
 - Python `record_to_dublin_core()` and `Record.to_dublin_core()` return their keys in one fixed
   order, the stylesheet's, then contributor and source; the order changed from run to run. Dublin
   Core XML and Rust `DublinCoreRecord::elements()` use the same order.
@@ -356,8 +372,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Performance
 
-- On a realistic corpus the Python wrapper now reads about 17x as fast as pymarc per record (about
-  8x in 0.9), 62x through the parallel batch path (35x), and 4.4x when reading every field's
+- On a realistic corpus the Python wrapper now reads about 16x as fast as pymarc per record (about
+  8x in 0.9), 59x through the parallel batch path (35x), and 4.4x when reading every field's
   value (1.7x); see the benchmark results page.
 - Python: records are freed as soon as nothing refers to them. A record and its leader referred
   to each other, so records, including every record a reader returned, stayed in memory until
@@ -367,8 +383,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the like) no longer copies the field out of the record when the record's fields have not
   changed since the field was last read or written, which makes such reads 20-30% faster.
 - Reading ISO 2709 takes about 15-20% less time and makes a third fewer allocations, because
-  field tags are stored inline. Writing takes 15-30% less time: the writer no longer looks up
-  the record's control number for every field.
+  field tags are stored inline. Writing takes about 10% less time than in 0.9, including the
+  checks writers now make: the writer no longer looks up the record's control number for every
+  field.
 - Records keep their fields in one list instead of maps by tag, so reading takes another 12-34%
   less time in Rust and 13-31% in Python (larger records gain less), and a realistic record uses
   27% less heap (5.1 KB to 3.7 KB) in 30% fewer allocations. Finding fields by tag now walks the
@@ -398,7 +415,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   records, one `MarcReader` or `MarcWriter` per thread, instead of placeholder strings. The
   `rayon_poc` example, which did not use mrrc, is removed.
 - The pymarc migration guide describes how pymarc reads whitespace between records, short
-  trailing bytes, and record lengths such as `+0150`.
+  trailing bytes, and record lengths such as `+0150`, and lists more differences: fields
+  compare by content, the default leader, the pymarc names mrrc lacks, and that
+  `AuthorityRecord` and `HoldingsRecord` are not pymarc-shaped.
+
+### Security
+
+- quick-xml 0.37.5, with the RUSTSEC-2026-0194/0195 DoS advisories, is no longer in any build:
+  it came in only through BIBFRAME conversion, which is removed.
 
 ### Dependencies
 
@@ -416,7 +440,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump flate2 from 1.1.9 to 1.1.11
 - Remove indexmap and foldhash, which held the per-tag field maps
 - Bump insta from 1.48.0 to 1.49.0
-- Bump mkdocs-material from 9.7.6 to 9.7.7
+- Bump mkdocs-material from 9.7.6 to 9.8.2
 - Bump mkdocstrings from 1.0.4 to 1.0.8
 - Bump mypy from 2.3.0 to 2.4.1
 - Bump obi1kenobi/cargo-semver-checks-action from 2.9 to 2.10
@@ -429,18 +453,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump pyright from 1.1.411 to 1.1.414
 - Bump pytest from 9.1.1 to 9.2.0
 - Bump pytest-benchmark from 5.2.3 to 5.3.1
-- Add pytest-codspeed 5.0.4 to the `benchmark` extra
+- Add pytest-codspeed 5.1.0 to the `benchmark` extra
 - Bump quick-xml from 0.41.0 to 0.42.0
 - Bump regex from 1.13.0 to 1.13.2
-- Bump ruff from 0.15.21 to 0.17.6
+- Bump ruff from 0.15.21 to 0.17.7
 - Bump serde from 1.0.228 to 1.0.230
 - Bump serde_json from 1.0.150 to 1.0.157
 - Bump smallvec from 1.15.2 to 1.16.6
 - Bump softprops/action-gh-release from 3.0.2 to 3.0.6
 - Pin Swatinem/rust-cache to the v2.9.3 release
-- Bump syrupy from 5.5.3 to 6.1.1
+- Bump syrupy from 5.5.3 to 7.0.4
 - Bump thiserror from 2.0.18 to 2.0.21
 - Bump toml from 1.1.2+spec-1.1.0 to 1.1.6+spec-1.1.0
+- Remove tomli, which the `test` and `benchmark` extras needed only on Python 3.10
 - Bump unicode-normalization from 0.1.25 to 0.1.26
 - Bump urllib3 from 2.7.0 to 2.8.0
 

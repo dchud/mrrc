@@ -20,7 +20,7 @@ effective. Ideal for processing multiple files or large datasets.
 
 ## Reading a Single File
 
-For single-file processing, pass file paths directly. This uses pure Rust I/O and releases the GIL during parsing, making your code "concurrency-ready" even in sequential use:
+For single-file processing, pass file paths directly, so Rust reads the file instead of calls to Python's `read()`. Parsing releases the GIL whatever the reader reads from:
 
 ```python
 from mrrc import MARCReader

@@ -6,7 +6,7 @@ Get started with MRRC in Rust in 5 minutes.
 
 ```toml
 [dependencies]
-mrrc = "0.9"
+mrrc = "0.10"
 ```
 
 ## Read Records

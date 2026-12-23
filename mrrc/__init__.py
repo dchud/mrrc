@@ -1077,12 +1077,13 @@ class Leader:
     def get_valid_values(cls, position: int) -> dict | None:
         """Get dictionary of valid values for a leader position.
 
-        MARC 21 positions with defined valid values:
-        - 5: Record status (RECORD_STATUS_VALUES)
-        - 6: Type of record (RECORD_TYPE_VALUES)
-        - 7: Bibliographic level (BIBLIOGRAPHIC_LEVEL_VALUES)
-        - 17: Encoding level (ENCODING_LEVEL_VALUES)
-        - 18: Cataloging form (CATALOGING_FORM_VALUES)
+        MARC 21 positions with defined valid values: 5 (record status), 6
+        (type of record), 7 (bibliographic level), 8 (type of control), 9
+        (character coding scheme), 17 (encoding level), 18 (descriptive
+        cataloging form), and 19 (multipart resource record level). The
+        class tables ``RECORD_STATUS_VALUES``, ``RECORD_TYPE_VALUES``,
+        ``BIBLIOGRAPHIC_LEVEL_VALUES``, ``ENCODING_LEVEL_VALUES``, and
+        ``CATALOGING_FORM_VALUES`` hold positions 5, 6, 7, 17, and 18.
 
         Args:
             position: Leader position (0-23)
@@ -2990,8 +2991,9 @@ def record_to_xml(
     them.
 
     A ``<record>`` element with no XML declaration: the leader, then the
-    fields in record order, with characters outside ASCII written as
-    ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
+    control fields and then the data fields, each in record order, as the
+    MARCXML schema requires (pymarc writes every field in record order),
+    with characters outside ASCII written as ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
     and schema location to the element. ``quiet`` has no effect; pymarc
     uses it when it converts MARC-8 bytes. ``Record.to_xml()`` returns a
     MARCXML document as a string.
@@ -3216,7 +3218,10 @@ Leader.get_value_description = staticmethod(get_leader_value_description)  # typ
 
 # Format-agnostic reader helper
 def read(path: str | Any, format: str | None = None):
-    """Read MARC records from a file, auto-detecting format from extension.
+    """Read ISO 2709 MARC records from a file.
+
+    The file's extension must be ``.mrc`` or ``.marc`` unless ``format``
+    is given; ISO 2709 is the only format.
 
     Args:
         path: File path (str or pathlib.Path) to read from.
@@ -3278,7 +3283,10 @@ def read(path: str | Any, format: str | None = None):
 
 
 def write(records, path: str | Any, format: str | None = None) -> int:
-    """Write MARC records to a file, auto-detecting format from extension.
+    """Write MARC records to an ISO 2709 file.
+
+    The file's extension must be ``.mrc`` or ``.marc`` unless ``format``
+    is given; ISO 2709 is the only format.
 
     Args:
         records: An iterable of Record objects to write.
