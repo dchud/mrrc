@@ -274,7 +274,7 @@ impl AuthorityRecordBuilder {
 
     /// Add a data field
     #[must_use]
-    pub fn add_field(mut self, field: Field) -> Self {
+    pub fn field(mut self, field: Field) -> Self {
         self.record.add_field(field);
         self
     }
@@ -344,7 +344,7 @@ mod tests {
             indicator2: ' ',
             subfields: smallvec::smallvec![],
         };
-        let record = AuthorityRecord::builder(leader).add_field(field).build();
+        let record = AuthorityRecord::builder(leader).field(field).build();
         assert_eq!(record.heading_type(), Some(HeadingType::PersonalName));
 
         // Test topical term heading
@@ -355,7 +355,7 @@ mod tests {
             subfields: smallvec::smallvec![],
         };
         let record = AuthorityRecord::builder(create_test_leader())
-            .add_field(field)
+            .field(field)
             .build();
         assert_eq!(record.heading_type(), Some(HeadingType::TopicalTerm));
     }
@@ -494,8 +494,8 @@ mod tests {
         };
 
         let record = AuthorityRecord::builder(leader)
-            .add_field(see_from)
-            .add_field(see_also)
+            .field(see_from)
+            .field(see_also)
             .build();
 
         assert_eq!(record.see_from_tracings().count(), 1);
@@ -515,9 +515,7 @@ mod tests {
             }],
         };
 
-        let record = AuthorityRecord::builder(leader)
-            .add_field(source_note)
-            .build();
+        let record = AuthorityRecord::builder(leader).field(source_note).build();
 
         assert_eq!(record.notes().count(), 1);
         assert_eq!(record.source_data_found().count(), 1);

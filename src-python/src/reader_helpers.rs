@@ -106,19 +106,21 @@ pub fn try_open_as_path(source: &Bound<'_, PyAny>) -> PyResult<Option<File>> {
 }
 
 /// Open a file path with proper Python error mapping.
-pub fn open_file_path(path: &str) -> PyResult<File> {
+pub fn open_file_path(path: impl AsRef<std::path::Path>) -> PyResult<File> {
+    let path = path.as_ref();
+    let shown = path.display();
     match File::open(path) {
         Ok(file) => Ok(file),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             Err(pyo3::exceptions::PyFileNotFoundError::new_err(format!(
-                "No such file or directory: '{path}'"
+                "No such file or directory: '{shown}'"
             )))
         },
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(
-            pyo3::exceptions::PyPermissionError::new_err(format!("Permission denied: '{path}'")),
+            pyo3::exceptions::PyPermissionError::new_err(format!("Permission denied: '{shown}'")),
         ),
         Err(e) => Err(pyo3::exceptions::PyIOError::new_err(format!(
-            "Failed to open file '{path}': {e}"
+            "Failed to open file '{shown}': {e}"
         ))),
     }
 }

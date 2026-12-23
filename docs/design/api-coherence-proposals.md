@@ -138,7 +138,7 @@ this group.
 | ARCH-2 (round-trip contract undeclared) | Still true; MODS does read (`src/mods.rs:600`), DC remains write-only | `bd-d7aq.3` (open); GitHub #92 open, reframed |
 | ARCH-3 (three copy-pasted writers) | Still true: authority/holdings use unchecked `as u32` (`src/authority_writer.rs:131-132`, `src/holdings_writer.rs:133-134`) vs checked `u32::try_from` in the bib writer (`src/writer.rs:243-262`). The PERF-10a `format!`-per-directory-entry portion already landed (`push_zero_padded` at `authority_writer.rs:86-87`, `holdings_writer.rs:86-87`, PR #335) | `bd-d7aq.1` (open; now unblocked — its blocker `bd-pk26.3` closed in PR #306) |
 | ARCH-4 (flat module layout) | Still true: ~38 flat modules beside `formats/` (`src/lib.rs:110-158`) | `bd-d7aq.6` (open) |
-| ARCH-5 (query trait sprawl) | Still true: all eight query/helper modules flat; `field_collection` still exported (`src/lib.rs:123`) | `bd-d7aq.7` (open); design inputs `bd-2snh`, `bd-1pej` (open) |
+| ARCH-5 (query trait sprawl) | Still true: all eight query/helper modules flat; `field_collection` has been deleted | `bd-d7aq.7` (open); design inputs `bd-2snh`, `bd-1pej` (open) |
 | ARCH-6 (live-handle deep clones) | Still true: `_refresh` fetches a full field clone on every delegated access (`mrrc/__init__.py:275-306` → `src-python/src/wrappers.rs:859-864`); details in Part B | `bd-d7aq.4` (open; now unblocked — its blocker `bd-pk26.5`/PAR-4 closed in PR #301) |
 | ARCH-7 (reader builder parity) | Still true: builder options exist on the bibliographic `MarcReader` only | `bd-d7aq.5` (open); `bd-fe3l` related |
 | ARCH-8 (flat re-exports, no prelude) | Still true: 25 `pub use` statements re-export ~30 types flat (`src/lib.rs:160-189`) | `bd-d7aq.8` (open) |
@@ -191,7 +191,7 @@ Verified compactly; no gaps in this group.
 | OPS-10g | Resolved: `timeout-minutes` present in all 16 workflows |
 | OPS-10h | Resolved: no `GIL_RELEASE_IMPLEMENTATION_PLAN` references remain in `src-python/src/` |
 | CLEAN-1, CLEAN-2 | Resolved (PR #319) |
-| CLEAN-3 (`field_collection` deletion) | Open, inside `bd-d7aq.7` |
+| CLEAN-3 (`field_collection` deletion) | Done: the module and its macros are deleted |
 
 ### Genuine gaps
 

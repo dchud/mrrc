@@ -367,52 +367,91 @@ impl Leader {
     ///
     /// # Errors
     ///
-    /// Returns an error if the leader values are invalid for serialization.
+    /// Returns [`MarcError::InvalidLeader`] when the leader cannot be written
+    /// as 24 ISO 2709 bytes: a one-character position that isn't ASCII, an
+    /// indicator or subfield-code count above 9, a length above 99999, or a
+    /// `reserved` that isn't four ASCII characters.
     pub fn as_bytes(&self) -> Result<Vec<u8>> {
-        let mut bytes = Vec::with_capacity(24);
-        self.write_into(&mut bytes)?;
-        Ok(bytes)
+        Ok(self
+            .iso2709_bytes()
+            .map_err(MarcError::leader_msg)?
+            .to_vec())
     }
 
     /// Append this leader's 24 serialized bytes to `buf`.
     ///
-    /// Equivalent to extending `buf` with [`Leader::as_bytes`], but writes the
-    /// two 5-digit fields directly with a no-allocation zero-pad helper instead
-    /// of routing each through a heap-allocating `format!`. Lets a writer reuse
-    /// one buffer across records rather than allocating a fresh `Vec` per leader.
+    /// Equivalent to extending `buf` with [`Leader::as_bytes`] without
+    /// allocating, so a writer can reuse one buffer across records.
     ///
     /// # Errors
     ///
-    /// Returns an error if the reserved field is not exactly 4 bytes.
+    /// As [`Leader::as_bytes`]; `buf` is left untouched.
     pub fn write_into(&self, buf: &mut Vec<u8>) -> Result<()> {
-        // Reserved (4 bytes) — validate before writing any bytes so a bad
-        // leader leaves `buf` untouched.
-        let reserved_bytes = self.reserved.as_bytes();
-        if reserved_bytes.len() != 4 {
-            return Err(MarcError::leader_msg(format!(
-                "Reserved field must be 4 characters, got {}",
-                reserved_bytes.len()
-            )));
+        buf.extend_from_slice(&self.iso2709_bytes().map_err(MarcError::leader_msg)?);
+        Ok(())
+    }
+
+    /// The leader's 24 bytes, or a message naming the first position that
+    /// cannot be written as one ISO 2709 byte.
+    pub(crate) fn iso2709_bytes(&self) -> std::result::Result<[u8; 24], String> {
+        fn ascii(position: usize, c: char) -> std::result::Result<u8, String> {
+            u8::try_from(c)
+                .ok()
+                .filter(u8::is_ascii)
+                .ok_or_else(|| format!("Leader position {position:02} is not ASCII: {c:?}"))
+        }
+        fn five_digits(
+            out: &mut [u8],
+            position: usize,
+            mut value: u32,
+        ) -> std::result::Result<(), String> {
+            if value > 99_999 {
+                return Err(format!(
+                    "Leader position {position:02} holds a length of five digits, got {value}"
+                ));
+            }
+            for byte in out.iter_mut().rev() {
+                // value % 10 is below 10, so the cast is exact.
+                #[allow(clippy::cast_possible_truncation)]
+                {
+                    *byte = b'0' + (value % 10) as u8;
+                }
+                value /= 10;
+            }
+            Ok(())
+        }
+        fn digit(position: usize, value: u8) -> std::result::Result<u8, String> {
+            if value <= 9 {
+                Ok(b'0' + value)
+            } else {
+                Err(format!(
+                    "Leader position {position:02} holds a count of one digit, got {value}"
+                ))
+            }
         }
 
-        // Record length (5 digits, zero-padded)
-        crate::iso2709::push_zero_padded(buf, self.record_length as usize, 5);
-        buf.push(self.record_status as u8);
-        buf.push(self.record_type as u8);
-        buf.push(self.bibliographic_level as u8);
-        buf.push(self.control_record_type as u8);
-        buf.push(self.character_coding as u8);
-        buf.push(b'0' + self.indicator_count);
-        buf.push(b'0' + self.subfield_code_count);
-
-        // Base address of data (5 digits, zero-padded)
-        crate::iso2709::push_zero_padded(buf, self.data_base_address as usize, 5);
-        buf.push(self.encoding_level as u8);
-        buf.push(self.cataloging_form as u8);
-        buf.push(self.multipart_level as u8);
-
-        buf.extend_from_slice(reserved_bytes);
-        Ok(())
+        let mut text = [0u8; 24];
+        five_digits(&mut text[0..5], 0, self.record_length)?;
+        text[5] = ascii(5, self.record_status)?;
+        text[6] = ascii(6, self.record_type)?;
+        text[7] = ascii(7, self.bibliographic_level)?;
+        text[8] = ascii(8, self.control_record_type)?;
+        text[9] = ascii(9, self.character_coding)?;
+        text[10] = digit(10, self.indicator_count)?;
+        text[11] = digit(11, self.subfield_code_count)?;
+        five_digits(&mut text[12..17], 12, self.data_base_address)?;
+        text[17] = ascii(17, self.encoding_level)?;
+        text[18] = ascii(18, self.cataloging_form)?;
+        text[19] = ascii(19, self.multipart_level)?;
+        let reserved = self.reserved.as_bytes();
+        if reserved.len() != 4 || !reserved.is_ascii() {
+            return Err(format!(
+                "Leader positions 20-23 hold four ASCII characters, got {:?}",
+                self.reserved
+            ));
+        }
+        text[20..24].copy_from_slice(reserved);
+        Ok(text)
     }
 }
 
@@ -503,42 +542,7 @@ impl Leader {
     /// ASCII characters; `None` otherwise. Building the bytes directly is
     /// several times faster than formatting the leader.
     pub(crate) fn ascii_text(&self) -> Option<[u8; 24]> {
-        fn ascii(c: char) -> Option<u8> {
-            u8::try_from(c).ok().filter(u8::is_ascii)
-        }
-        fn five_digits(out: &mut [u8], mut value: u32) -> Option<()> {
-            if value > 99_999 {
-                return None;
-            }
-            for byte in out.iter_mut().rev() {
-                *byte = b'0' + u8::try_from(value % 10).ok()?;
-                value /= 10;
-            }
-            Some(())
-        }
-        fn digit(value: u8) -> Option<u8> {
-            (value <= 9).then_some(b'0' + value)
-        }
-
-        let mut text = [0u8; 24];
-        five_digits(&mut text[0..5], self.record_length)?;
-        text[5] = ascii(self.record_status)?;
-        text[6] = ascii(self.record_type)?;
-        text[7] = ascii(self.bibliographic_level)?;
-        text[8] = ascii(self.control_record_type)?;
-        text[9] = ascii(self.character_coding)?;
-        text[10] = digit(self.indicator_count)?;
-        text[11] = digit(self.subfield_code_count)?;
-        five_digits(&mut text[12..17], self.data_base_address)?;
-        text[17] = ascii(self.encoding_level)?;
-        text[18] = ascii(self.cataloging_form)?;
-        text[19] = ascii(self.multipart_level)?;
-        let reserved = self.reserved.as_bytes();
-        if reserved.len() != 4 || !reserved.is_ascii() {
-            return None;
-        }
-        text[20..24].copy_from_slice(reserved);
-        Some(text)
+        self.iso2709_bytes().ok()
     }
 }
 

@@ -38,35 +38,54 @@ impl PyProducerConsumerPipeline {
     ///
     /// # Arguments
     ///
-    /// * `path` - Path to MARC file
+    /// * `path` - Path to MARC file, a `str` or `os.PathLike`
     /// * `buffer_size` - Optional: bytes read per chunk; the records that
     ///   end in one chunk are parsed together (default: 512 KB)
     /// * `channel_capacity` - Optional: Channel capacity in parsed batches, each
     ///   one file chunk (default: 4)
+    /// * `character_coding` - How each record's encoding is chosen, as
+    ///   `MARCReader` takes it: 'leader' (default), 'utf-8', or 'detect'
+    /// * `utf8_handling` - What to do with invalid UTF-8, as `MARCReader`
+    ///   takes it: 'strict' (default), 'replace', or 'ignore'
     ///
     /// # Raises
     ///
     /// `FileNotFoundError` if the file does not exist, `PermissionError` if
     /// it cannot be read, `OSError` if it cannot be opened for another
-    /// reason, and `ValueError` if `buffer_size` is 0.
+    /// reason, and `ValueError` if `buffer_size` is 0 or an encoding
+    /// setting is not one of its values.
     #[staticmethod]
-    #[pyo3(signature = (path, buffer_size=None, channel_capacity=None))]
+    #[pyo3(signature = (
+        path,
+        buffer_size=None,
+        channel_capacity=None,
+        *,
+        character_coding=None,
+        utf8_handling="strict",
+    ))]
     pub fn from_file(
-        path: &str,
+        path: std::path::PathBuf,
         buffer_size: Option<usize>,
         channel_capacity: Option<usize>,
+        character_coding: Option<&str>,
+        utf8_handling: &str,
     ) -> PyResult<Self> {
         let defaults = PipelineConfig::default();
         let config = PipelineConfig {
             buffer_size: buffer_size.unwrap_or(defaults.buffer_size),
             channel_capacity: channel_capacity.unwrap_or(defaults.channel_capacity),
+            character_coding: crate::reader_helpers::parse_character_coding(
+                character_coding,
+                false,
+            )?,
+            utf8_handling: crate::reader_helpers::parse_utf8_handling(utf8_handling)?,
         };
         if config.buffer_size == 0 {
             return Err(pyo3::exceptions::PyValueError::new_err(
                 "buffer_size must be at least 1",
             ));
         }
-        let file = crate::reader_helpers::open_file_path(path)?;
+        let file = crate::reader_helpers::open_file_path(&path)?;
         Ok(PyProducerConsumerPipeline {
             inner: ProducerConsumerPipeline::from_reader(file, &config),
         })

@@ -1,5 +1,6 @@
 """Type stubs for the mrrc native extension module."""
 
+import os
 from collections.abc import Iterator
 from typing import Any, final, overload
 
@@ -1144,7 +1145,8 @@ def dublin_core_to_xml(dublin_core: dict[str, list[str]]) -> str: ...
 
 @final
 class RecordBoundaryScanner:
-    """Scanner for finding record boundaries in MARC data."""
+    """Cuts a buffer of ISO 2709 records into records as ``MARCReader``
+    cuts a file, for ``parse_batch_parallel``."""
     def __init__(self) -> None: ...
     def scan(self, data: bytes) -> list[tuple[int, int]]: ...
     def scan_limited(
@@ -1174,9 +1176,12 @@ class ProducerConsumerPipeline:
     """
     @staticmethod
     def from_file(
-        path: str,
+        path: str | os.PathLike[str],
         buffer_size: int | None = None,
         channel_capacity: int | None = None,
+        *,
+        character_coding: str | None = None,
+        utf8_handling: str = "strict",
     ) -> ProducerConsumerPipeline: ...
     def next(self) -> Record | None: ...
     def try_next(self) -> Record | None: ...
@@ -1186,9 +1191,15 @@ class ProducerConsumerPipeline:
 def parse_batch_parallel(
     boundaries: list[tuple[int, int]],
     buffer: bytes | bytearray,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]: ...
 def parse_batch_parallel_limited(
     boundaries: list[tuple[int, int]],
     buffer: bytes | bytearray,
     limit: int,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]: ...

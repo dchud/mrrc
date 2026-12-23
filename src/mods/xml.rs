@@ -99,9 +99,36 @@ impl Element {
         self.text.trim().is_empty() && self.children.is_empty()
     }
 
+    /// Whether the element holds content: text (whitespace counts under
+    /// `xml:space="preserve"`), a child that holds content, or an
+    /// `xlink:href`, which gives content by reference. Attributes such as
+    /// `type` or `unit` only qualify content, so an element with nothing but
+    /// those is empty.
+    fn has_content(&self) -> bool {
+        let attr = |name: &str| {
+            self.attrs
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.as_str())
+        };
+        let text = if attr("xml:space") == Some("preserve") {
+            self.text.as_str()
+        } else {
+            self.text.trim()
+        };
+        !text.is_empty()
+            || attr("xlink:href").is_some_and(|href| !href.is_empty())
+            || self.children.iter().any(Element::has_content)
+    }
+
     /// Write the element, indented by `depth` levels, with the `mods:`
-    /// prefix on every element name.
-    pub(super) fn write(&self, out: &mut String, depth: usize) {
+    /// prefix on every element name. An element without content (see
+    /// [`Element::has_content`]) is not written.
+    pub(super) fn write(&self, out: &mut String, depth: usize) -> Result<()> {
+        use crate::xml_escape::{escape_attribute, escape_text};
+        if !self.has_content() {
+            return Ok(());
+        }
         for _ in 0..depth {
             out.push_str("  ");
         }
@@ -111,16 +138,16 @@ impl Element {
             out.push(' ');
             out.push_str(key);
             out.push_str("=\"");
-            escape_into(out, value, true);
+            escape_attribute(out, value)?;
             out.push('"');
         }
         if self.children.is_empty() {
             out.push('>');
-            escape_into(out, &self.text, false);
+            escape_text(out, &self.text)?;
         } else {
             out.push_str(">\n");
             for child in &self.children {
-                child.write(out, depth + 1);
+                child.write(out, depth + 1)?;
             }
             for _ in 0..depth {
                 out.push_str("  ");
@@ -129,19 +156,20 @@ impl Element {
         out.push_str("</mods:");
         out.push_str(&self.name);
         out.push_str(">\n");
+        Ok(())
     }
 }
 
-/// Append `s` to `out` with XML special characters escaped.
-fn escape_into(out: &mut String, s: &str, attribute: bool) {
-    for c in s.chars() {
-        match c {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' if attribute => out.push_str("&quot;"),
-            _ => out.push(c),
-        }
+/// Remove whitespace at either end of `text` when it holds a line break.
+fn trim_indentation(text: &mut String) {
+    let is_ws = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r');
+    let end = text.trim_end_matches(is_ws).len();
+    if text[end..].contains(['\n', '\r']) {
+        text.truncate(end);
+    }
+    let start = text.len() - text.trim_start_matches(is_ws).len();
+    if text[..start].contains(['\n', '\r']) {
+        text.drain(..start);
     }
 }
 
@@ -249,8 +277,13 @@ pub(super) fn parse_mods_elements(xml: &str) -> Result<Vec<Element>> {
 }
 
 /// Attach a finished element to its parent, or keep it when it is a
-/// `mods` element outside any other `mods` element.
-fn close(element: Element, stack: &mut [Element], found: &mut Vec<Element>) {
+/// `mods` element outside any other `mods` element. A leaf element's text
+/// loses whitespace at either end that holds a line break, the indentation
+/// a pretty-printer adds, unless the element has `xml:space="preserve"`.
+fn close(mut element: Element, stack: &mut [Element], found: &mut Vec<Element>) {
+    if element.children.is_empty() && element.get("space") != Some("preserve") {
+        trim_indentation(&mut element.text);
+    }
     let inside_mods = stack.iter().any(|e| e.name == "mods");
     if element.name == "mods" && !inside_mods {
         found.push(element);

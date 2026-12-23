@@ -41,21 +41,21 @@ fn working_with_authority_records() {
         .control_field("001", "n79021850")
         .control_field("008", "840117n| acannaabn          |a ana")
         // Heading - main entry (1XX)
-        .add_field(
+        .field(
             Field::builder("100", '1', ' ')
                 .subfield_str('a', "Twain, Mark,")
                 .subfield_str('d', "1835-1910.")
                 .build(),
         )
         // See from tracings - variant names (4XX)
-        .add_field(
+        .field(
             Field::builder("400", '1', ' ')
                 .subfield_str('a', "Clemens, Samuel Langhorne,")
                 .subfield_str('d', "1835-1910.")
                 .build(),
         )
         // See also from tracings - related headings (5XX)
-        .add_field(
+        .field(
             Field::builder("500", '1', ' ')
                 .subfield_str('a', "Clemens, Olivia Langdon,")
                 .subfield_str('d', "1845-1904.")
@@ -63,18 +63,18 @@ fn working_with_authority_records() {
                 .build(),
         )
         // Source data found note (670)
-        .add_field(
+        .field(
             Field::builder("670", ' ', ' ')
                 .subfield_str('a', "His Tom Sawyer abroad, 1894.")
                 .build(),
         )
-        .add_field(
+        .field(
             Field::builder("670", ' ', ' ')
                 .subfield_str('a', "His Following the equator, 1897.")
                 .build(),
         )
         // General note (680)
-        .add_field(
+        .field(
             Field::builder("680", ' ', ' ')
                 .subfield_str('a', "American writer and humorist.")
                 .build(),
@@ -134,7 +134,7 @@ fn working_with_holdings_records() {
         .control_field("001", "ocm00012345")
         .control_field("008", "050101c        8   ||| ||||||||||||eng||")
         // Holding institution (852)
-        .add_field(
+        .field(
             Field::builder("852", ' ', ' ')
                 .subfield_str('a', "University Library")
                 .subfield_str('b', "General Stacks")
@@ -144,7 +144,7 @@ fn working_with_holdings_records() {
                 .build(),
         )
         // Item information (876)
-        .add_field(
+        .field(
             Field::builder("876", ' ', ' ')
                 .subfield_str('a', "Item 1")
                 .subfield_str('p', "Copy 1")
@@ -153,7 +153,7 @@ fn working_with_holdings_records() {
                 .build(),
         )
         // Textual holdings (866)
-        .add_field(
+        .field(
             Field::builder("866", ' ', ' ')
                 .subfield_str('a', "General note about the holdings.")
                 .build(),

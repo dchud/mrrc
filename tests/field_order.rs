@@ -123,16 +123,21 @@ fn marcxml_reader_keeps_document_order() {
 }
 
 #[test]
-fn writer_keeps_control_fields_tagged_010_and_above() {
+fn writer_refuses_control_fields_tagged_010_and_above() {
+    // ISO 2709 would read a 035 back as a data field, so the writer refuses
+    // to write one as a control field.
     let mut record = Record::new(leader('a'));
     record.add_control_field("001", "id1");
     record.add_field(field("245", &[('a', "Title")]));
     record.add_control_field("035", "(OCoLC)123");
 
-    let bytes = write_bib(&record);
-    assert_eq!(directory_tags(&bytes), ["001", "245", "035"]);
-    let text = String::from_utf8_lossy(&bytes);
-    assert!(text.contains("(OCoLC)123\u{1e}"));
+    let mut bytes = Vec::new();
+    let err = MarcWriter::new(&mut bytes)
+        .write_record(&record)
+        .expect_err("a control field tagged 035");
+    assert_eq!(err.code(), "E404", "{err}");
+    assert!(err.to_string().contains("035"), "{err}");
+    assert!(bytes.is_empty());
 }
 
 #[test]

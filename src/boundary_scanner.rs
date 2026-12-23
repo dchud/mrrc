@@ -1,17 +1,22 @@
-//! Record boundary detection using 0x1D delimiters for parallel processing.
+//! Cutting a buffer of ISO 2709 records into records, for parsing them in
+//! parallel.
 //!
-//! This module provides optimized scanning of MARC record boundaries using the
-//! SIMD-accelerated `memchr` crate to locate 0x1D (record terminator) bytes.
-//! Boundaries are returned as (offset, length) tuples for use in parallel parsing pipelines.
+//! [`RecordBoundaryScanner`] cuts a buffer as [`MarcReader`](crate::MarcReader)
+//! cuts a stream: each record is as long as its leader says, whitespace
+//! between records is skipped, a leader whose record length cannot be used
+//! runs to the next record terminator (0x1D), and bytes at the end that are
+//! too short for their record still form one. Parsing each boundary with
+//! [`parse_batch_parallel`](crate::rayon_parser_pool::parse_batch_parallel)
+//! gives the records, and the errors, the reader gives.
 //!
 //! # Example
 //!
 //! ```no_run
 //! use mrrc::boundary_scanner::RecordBoundaryScanner;
 //!
-//! let buffer = b"...binary MARC data...";
+//! let buffer = std::fs::read("records.mrc")?;
 //! let mut scanner = RecordBoundaryScanner::new();
-//! let boundaries = scanner.scan(buffer)?;
+//! let boundaries = scanner.scan(&buffer)?;
 //!
 //! for (offset, len) in boundaries {
 //!     println!("Record at offset {} with length {}", offset, len);
@@ -20,20 +25,34 @@
 //! ```
 
 use crate::error::{MarcError, Result};
+use crate::iso2709::{Frame, find_record_terminator, frame_record};
 
-/// The byte value that terminates MARC records (ISO 2709).
-/// In ISO 2709 format, records end with 0x1D (not 0x1E, which is the field terminator).
-const RECORD_TERMINATOR: u8 = 0x1D;
-
-/// Record boundary scanner using SIMD-accelerated delimiter detection.
-///
-/// This scanner locates MARC record boundaries by finding 0x1D (record terminator) bytes
-/// in a buffer. It's designed for use in parallel processing pipelines
-/// where record boundaries must be known before parsing.
+/// Cuts a buffer of ISO 2709 records into records as
+/// [`MarcReader`](crate::MarcReader) does, for parallel parsing.
 #[derive(Debug, Default)]
 pub struct RecordBoundaryScanner {
     /// Pre-allocated buffer for reuse across scans
     boundaries: Vec<(usize, usize)>,
+}
+
+/// Call `each` with the `(offset, length)` of every record in `buffer`, cut
+/// as the readers cut a stream (see the module documentation).
+fn for_each_record(buffer: &[u8], mut each: impl FnMut(usize, usize)) {
+    let mut pos = 0;
+    while pos < buffer.len() {
+        let rest = &buffer[pos..];
+        let len = match frame_record(rest, true) {
+            Frame::Gap(len) => {
+                pos += len;
+                continue;
+            },
+            Frame::Record(len) | Frame::Truncated { len, .. } | Frame::PartialLeader(len) => len,
+            Frame::BadLength(_) => find_record_terminator(rest).map_or(rest.len(), |i| i + 1),
+            Frame::End | Frame::NeedMore(_) => break,
+        };
+        each(pos, len);
+        pos += len;
+    }
 }
 
 impl RecordBoundaryScanner {
@@ -53,128 +72,92 @@ impl RecordBoundaryScanner {
         }
     }
 
-    /// Scan a buffer for record boundaries.
+    /// Cut a buffer into records.
     ///
-    /// Returns a vector of (offset, length) tuples for each record found.
-    /// The offset is the byte position where the record starts, and length
-    /// includes the terminating 0x1D byte (record terminator).
-    ///
-    /// # Arguments
-    ///
-    /// * `buffer` - The bytes to scan for record boundaries
-    ///
-    /// # Returns
-    ///
-    /// A vector of (offset, length) tuples for each complete record.
+    /// Returns an (offset, length) pair for each record, in buffer order:
+    /// the offset of its first byte and its length, record terminator
+    /// included. Records are cut as [`MarcReader`](crate::MarcReader) cuts
+    /// them, so a pair can hold a record the reader would raise an error
+    /// for, such as a truncated last record; parsing it raises that error.
     ///
     /// # Errors
     ///
-    /// Returns an error if the buffer is empty or no complete records (no 0x1D terminators) are found.
+    /// Returns an error if the buffer holds no record: it is empty or holds
+    /// only the whitespace that may separate records.
     ///
     /// # Examples
     ///
     /// ```
     /// use mrrc::boundary_scanner::RecordBoundaryScanner;
     ///
-    /// let data = vec![1, 2, 3, 0x1D, 4, 5, 0x1D];  // 0x1D = record terminator
+    /// // Two 30-byte records separated by a line break.
+    /// let record = b"00030nam a2200025   4500\x1e    \x1d";
+    /// let data = [&record[..], b"\r\n", &record[..]].concat();
     /// let mut scanner = RecordBoundaryScanner::new();
     /// let boundaries = scanner.scan(&data)?;
     ///
-    /// assert_eq!(boundaries.len(), 2);
-    /// assert_eq!(boundaries[0], (0, 4)); // offset 0, length 4 (includes 0x1D)
-    /// assert_eq!(boundaries[1], (4, 3)); // offset 4, length 3 (includes 0x1D)
+    /// assert_eq!(boundaries, [(0, 30), (32, 30)]);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn scan(&mut self, buffer: &[u8]) -> Result<Vec<(usize, usize)>> {
-        if buffer.is_empty() {
-            return Err(MarcError::invalid_field_msg("buffer is empty".to_string()));
-        }
-
         self.boundaries.clear();
-        let mut offset = 0;
-
-        // Use memchr for SIMD-accelerated scanning of 0x1D terminators
-        for terminator_pos in memchr::memchr_iter(RECORD_TERMINATOR, buffer) {
-            let record_len = terminator_pos - offset + 1; // +1 to include terminator
-            self.boundaries.push((offset, record_len));
-            offset = terminator_pos + 1;
-        }
-
+        for_each_record(buffer, |offset, len| self.boundaries.push((offset, len)));
         if self.boundaries.is_empty() {
             return Err(MarcError::invalid_field_msg(
-                "no complete MARC records found (no 0x1D record terminators)".to_string(),
+                "no MARC records found: the buffer is empty or holds only whitespace".to_string(),
             ));
         }
-
         Ok(self.boundaries.clone())
     }
 
-    /// Scan a buffer and return boundaries up to a maximum limit.
+    /// Cut a buffer into records, and return the first `limit` of them.
     ///
     /// Useful for limiting the number of records returned in a single batch.
     ///
-    /// # Arguments
-    ///
-    /// * `buffer` - The bytes to scan
-    /// * `limit` - Maximum number of boundaries to return
-    ///
-    /// # Returns
-    ///
-    /// A vector of up to `limit` boundaries.
-    ///
     /// # Errors
     ///
-    /// Returns an error if the buffer is empty or no complete records are found.
+    /// Same as [`RecordBoundaryScanner::scan`].
     ///
     /// # Examples
     ///
     /// ```
     /// use mrrc::boundary_scanner::RecordBoundaryScanner;
     ///
-    /// let data = vec![1, 0x1D, 2, 0x1D, 3, 0x1D];  // 0x1D = record terminator
+    /// let record = b"00030nam a2200025   4500\x1e    \x1d";
+    /// let data = record.repeat(3);
     /// let mut scanner = RecordBoundaryScanner::new();
     /// let boundaries = scanner.scan_limited(&data, 2)?;
     ///
-    /// assert_eq!(boundaries.len(), 2);
+    /// assert_eq!(boundaries, [(0, 30), (30, 30)]);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn scan_limited(&mut self, buffer: &[u8], limit: usize) -> Result<Vec<(usize, usize)>> {
-        let all_boundaries = self.scan(buffer)?;
-        Ok(all_boundaries.into_iter().take(limit).collect())
+        let mut all_boundaries = self.scan(buffer)?;
+        all_boundaries.truncate(limit);
+        Ok(all_boundaries)
     }
 
-    /// Get the number of complete records in a buffer without parsing.
-    ///
-    /// This is useful for diagnostics and deciding batch sizes.
-    ///
-    /// # Arguments
-    ///
-    /// * `buffer` - The bytes to scan
-    ///
-    /// # Returns
-    ///
-    /// The number of 0x1D terminators (complete records) found.
+    /// Count the records [`RecordBoundaryScanner::scan`] would return,
+    /// without parsing them. Zero for a buffer that holds no record.
     ///
     /// # Examples
     ///
     /// ```
     /// use mrrc::boundary_scanner::RecordBoundaryScanner;
     ///
-    /// let data = vec![1, 0x1D, 2, 0x1D];
-    /// let mut scanner = RecordBoundaryScanner::new();
-    /// let count = scanner.count_records(&data);
+    /// let record = b"00030nam a2200025   4500\x1e    \x1d";
+    /// let scanner = RecordBoundaryScanner::new();
     ///
-    /// assert_eq!(count, 2);
+    /// assert_eq!(scanner.count_records(&record.repeat(2)), 2);
     /// ```
     #[must_use]
     pub fn count_records(&self, buffer: &[u8]) -> usize {
-        memchr::memchr_iter(RECORD_TERMINATOR, buffer).count()
+        let mut count = 0;
+        for_each_record(buffer, |_, _| count += 1);
+        count
     }
 
-    /// Clear internal state and return capacity information.
-    ///
-    /// Returns the current capacity of the internal boundaries buffer,
-    /// useful for capacity planning in high-throughput scenarios.
+    /// Clear the scanner's internal boundaries buffer, keeping its capacity.
     pub fn clear(&mut self) {
         self.boundaries.clear();
     }
@@ -190,108 +173,79 @@ impl RecordBoundaryScanner {
 mod tests {
     use super::*;
 
-    #[test]
-    fn test_scan_single_record() {
-        let data = vec![1, 2, 3, 0x1D];
-        let mut scanner = RecordBoundaryScanner::new();
-        let boundaries = scanner.scan(&data).unwrap();
+    /// A 30-byte record: leader, directory terminator, 4 data bytes, record
+    /// terminator.
+    const RECORD: &[u8; 30] = b"00030nam a2200025   4500\x1e    \x1d";
 
-        assert_eq!(boundaries.len(), 1);
-        assert_eq!(boundaries[0], (0, 4));
+    fn scan(data: &[u8]) -> Vec<(usize, usize)> {
+        RecordBoundaryScanner::new().scan(data).unwrap()
     }
 
     #[test]
-    fn test_scan_multiple_records() {
-        let data = vec![1, 2, 0x1D, 3, 4, 0x1D, 5, 0x1D];
-        let mut scanner = RecordBoundaryScanner::new();
-        let boundaries = scanner.scan(&data).unwrap();
-
-        assert_eq!(boundaries.len(), 3);
-        assert_eq!(boundaries[0], (0, 3));
-        assert_eq!(boundaries[1], (3, 3));
-        assert_eq!(boundaries[2], (6, 2));
+    fn records_are_cut_by_leader_length() {
+        assert_eq!(scan(RECORD), [(0, 30)]);
+        assert_eq!(scan(&RECORD.repeat(3)), [(0, 30), (30, 30), (60, 30)]);
     }
 
     #[test]
-    fn test_scan_empty_buffer() {
-        let data = vec![];
-        let mut scanner = RecordBoundaryScanner::new();
-        let result = scanner.scan(&data);
-
-        assert!(result.is_err());
+    fn terminator_bytes_inside_a_record_do_not_cut_it() {
+        let mut record = *RECORD;
+        record[26] = 0x1D;
+        assert_eq!(scan(&record.repeat(2)), [(0, 30), (30, 30)]);
     }
 
     #[test]
-    fn test_scan_no_terminators() {
-        let data = vec![1, 2, 3, 4];
-        let mut scanner = RecordBoundaryScanner::new();
-        let result = scanner.scan(&data);
-
-        assert!(result.is_err());
+    fn whitespace_between_records_is_skipped() {
+        let data = [&b"\n"[..], RECORD, b"\r\n", RECORD, b" \t\r\n"].concat();
+        assert_eq!(scan(&data), [(1, 30), (33, 30)]);
     }
 
     #[test]
-    fn test_scan_limited() {
-        let data = vec![1, 0x1D, 2, 0x1D, 3, 0x1D];
-        let mut scanner = RecordBoundaryScanner::new();
-        let boundaries = scanner.scan_limited(&data, 2).unwrap();
-
-        assert_eq!(boundaries.len(), 2);
-        assert_eq!(boundaries[0], (0, 2));
-        assert_eq!(boundaries[1], (2, 2));
+    fn a_truncated_last_record_is_one_record() {
+        let data = [&RECORD[..], &RECORD[..20]].concat();
+        assert_eq!(scan(&data), [(0, 30), (30, 20)]);
+        let data = [&RECORD[..], &RECORD[..26]].concat();
+        assert_eq!(scan(&data), [(0, 30), (30, 26)]);
     }
 
     #[test]
-    fn test_count_records() {
-        let data = vec![1, 0x1D, 2, 0x1D, 3, 4];
+    fn an_unusable_length_runs_to_the_next_record_terminator() {
+        let mut bad = *RECORD;
+        bad[0] = b'X';
+        let data = [&RECORD[..], &bad, RECORD].concat();
+        assert_eq!(scan(&data), [(0, 30), (30, 30), (60, 30)]);
+        let data = [&RECORD[..], &bad[..29]].concat();
+        assert_eq!(scan(&data), [(0, 30), (30, 29)]);
+    }
+
+    #[test]
+    fn a_buffer_with_no_record_is_an_error() {
+        let mut scanner = RecordBoundaryScanner::new();
+        assert!(scanner.scan(b"").is_err());
+        assert!(scanner.scan(b" \r\n").is_err());
+        assert_eq!(scanner.count_records(b""), 0);
+        assert_eq!(scanner.count_records(b"\r\n"), 0);
+    }
+
+    #[test]
+    fn scan_limited_returns_the_first_records() {
+        let mut scanner = RecordBoundaryScanner::new();
+        let data = RECORD.repeat(3);
+        assert_eq!(scanner.scan_limited(&data, 2).unwrap(), [(0, 30), (30, 30)]);
+        assert_eq!(scanner.scan_limited(&data, 10).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn count_records_counts_what_scan_returns() {
         let scanner = RecordBoundaryScanner::new();
-
-        assert_eq!(scanner.count_records(&data), 2);
+        let data = [&RECORD[..], b"\r\n", RECORD, &RECORD[..10]].concat();
+        assert_eq!(scanner.count_records(&data), 3);
     }
 
     #[test]
-    fn test_count_records_empty() {
-        let data = vec![];
-        let scanner = RecordBoundaryScanner::new();
-
-        assert_eq!(scanner.count_records(&data), 0);
-    }
-
-    #[test]
-    fn test_reuse_scanner() {
+    fn a_scanner_is_reusable() {
         let mut scanner = RecordBoundaryScanner::new();
-
-        // First scan
-        let data1 = vec![1, 0x1D, 2, 0x1D];
-        let boundaries1 = scanner.scan(&data1).unwrap();
-        assert_eq!(boundaries1.len(), 2);
-
-        // Second scan (should reuse internal buffer)
-        let data2 = vec![1, 0x1D];
-        let boundaries2 = scanner.scan(&data2).unwrap();
-        assert_eq!(boundaries2.len(), 1);
-
-        // Verify no cross-contamination
-        assert_eq!(boundaries2[0], (0, 2));
-    }
-
-    #[test]
-    fn test_large_buffer_performance() {
-        // Create a buffer with 1000 records (avoid 0x1D bytes in data)
-        let mut data = Vec::new();
-        for i in 0..1000 {
-            // Each record: pattern of safe bytes + terminator
-            // Use bytes < 0x1D and > 0x1D to avoid collisions
-            data.push(if i % 2 == 0 { 0x01 } else { 0x02 });
-            data.push(0x1D);
-        }
-
-        let mut scanner = RecordBoundaryScanner::new();
-        let boundaries = scanner.scan(&data).unwrap();
-
-        assert_eq!(boundaries.len(), 1000);
-        // Spot check first and last: offsets should be at even positions
-        assert_eq!(boundaries[0], (0, 2));
-        assert_eq!(boundaries[999], (1998, 2));
+        assert_eq!(scanner.scan(&RECORD.repeat(2)).unwrap().len(), 2);
+        assert_eq!(scanner.scan(RECORD).unwrap(), [(0, 30)]);
     }
 }

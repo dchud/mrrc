@@ -65,7 +65,7 @@ Key modules:
 | `field_query.rs` | Query DSL for searching fields |
 | `json.rs`, `marcxml.rs` | Serialization formats (MARC-in-JSON, MARCXML) |
 | `dublin_core.rs`, `mods/` | Metadata crosswalk formats |
-| `boundary_scanner.rs` | Fast record boundary detection |
+| `boundary_scanner.rs` | Cuts a buffer into records, as the readers do, for parallel parsing |
 | `rayon_parser_pool.rs` | Parallel parsing with Rayon |
 | `producer_consumer_pipeline.rs` | Threaded producer-consumer reader |
 

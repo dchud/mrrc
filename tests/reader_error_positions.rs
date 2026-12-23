@@ -76,7 +76,7 @@ fn body_errors_after_the_first_record_carry_stream_positions() {
         ),
         (
             "e106_expected_subfield_delimiter.bin",
-            ValidationLevel::Structural,
+            ValidationLevel::StrictMarc,
             61,
         ),
         ("e201_bad_indicator.bin", ValidationLevel::StrictMarc, 86),
@@ -219,7 +219,8 @@ fn trailing_whitespace_is_the_end_of_input() {
 #[test]
 fn authority_reader_errors_carry_stream_positions() {
     let good = fixture("simple_authority.mrc");
-    let bad = fixture("error_fixtures/e106_authority_field_too_short.bin");
+    // A non-digit in the first directory entry's length.
+    let bad = concat(&[&good[..27], b"X", &good[28..]]);
     let data = concat(&[&good, &bad, &good, &bad]);
     for mode in MODES {
         let mut reader =
@@ -557,5 +558,268 @@ fn non_ascii_leader_byte_is_an_invalid_leader_in_every_reader() {
         let boundaries = [(book.len(), book.len())];
         let err = parse_batch_parallel(&boundaries, &data).expect_err("non-ASCII leader");
         assert_eq!(err.code(), "E002", "batch {position}");
+    }
+}
+
+/// A UTF-8 record from raw directory and data bytes, with the leader's
+/// lengths computed.
+fn raw_record(directory: &[u8], data: &[u8]) -> Vec<u8> {
+    let base = 24 + directory.len() + 1;
+    let total = base + data.len() + 1;
+    let mut out = format!("{total:05}nam a22{base:05}   4500").into_bytes();
+    out.extend_from_slice(directory);
+    out.push(0x1E);
+    out.extend_from_slice(data);
+    out.push(0x1D);
+    out
+}
+
+#[test]
+fn lenient_directory_error_after_an_overlong_field_has_no_stale_tag() {
+    // 001's entry runs past the data area; the next entry is cut short.
+    let data = raw_record(b"0010020000002450", b"abc\x1e");
+    let out = read_all(&data, RecoveryMode::Lenient, ValidationLevel::Structural);
+    let [Outcome::Record(errors)] = &out[..] else {
+        panic!("expected one record, got {out:?}");
+    };
+    assert_eq!(errors.len(), 2, "{errors:?}");
+    assert_eq!(errors[0].metadata().field_tag, Some("001"), "{}", errors[0]);
+    assert_eq!(errors[1].metadata().field_tag, None, "{}", errors[1]);
+    assert!(
+        !errors[1].to_string().contains("field 001"),
+        "{}",
+        errors[1]
+    );
+}
+
+#[test]
+fn control_field_decode_error_carries_its_tag_and_offset() {
+    let data = raw_record(b"001000400000245000700004", b"a\xffb\x1e10\x1faT\x1e");
+    for mode in [RecoveryMode::Lenient, RecoveryMode::Strict] {
+        let out = read_all(&data, mode, ValidationLevel::Structural);
+        let err = match &out[..] {
+            [Outcome::Record(errors)] => errors[0].clone(),
+            [Outcome::Error(e)] => e.clone(),
+            other => panic!("{mode:?}: {other:?}"),
+        };
+        assert_eq!(err.code(), "E301", "{err}");
+        assert_eq!(err.metadata().field_tag, Some("001"), "{mode:?}: {err}");
+        // The field starts at the base address: leader, two entries, terminator.
+        let field_start = 24 + 24 + 1;
+        let offset = err.metadata().byte_offset.unwrap();
+        assert!(
+            (field_start..field_start + 4).contains(&offset),
+            "{mode:?}: offset {offset}, field at {field_start}: {err}"
+        );
+    }
+}
+
+/// One record with a 001 control field and a 245 data field, its leader's
+/// record type set to `record_type`.
+fn damaged_record(record_type: u8, control: &[u8], data_field: &[u8]) -> Vec<u8> {
+    let mut directory = format!("001{:04}{:05}", control.len(), 0).into_bytes();
+    directory.extend(format!("245{:04}{:05}", data_field.len(), control.len()).bytes());
+    let mut out = raw_record(&directory, &[control, data_field].concat());
+    // Leader values each format allows, so strict_marc reaches the fields.
+    out[6] = record_type;
+    match record_type {
+        b'z' => {
+            out[7] = b' ';
+            out[17] = b'n';
+        },
+        b'x' => {
+            out[7] = b' ';
+            out[17] = b'u';
+            out[18] = b'n';
+        },
+        _ => {},
+    }
+    out
+}
+
+/// The 001 value and the 245's indicators and subfields as each ISO 2709
+/// reader reads them.
+#[allow(clippy::type_complexity)]
+fn read_damaged(
+    record_type: u8,
+    control: &[u8],
+    data_field: &[u8],
+    level: ValidationLevel,
+) -> Vec<Result<(String, char, char, Vec<(char, String)>), String>> {
+    let data = damaged_record(record_type, control, data_field);
+    let shape = |fields: &[&mrrc::Field], value: Option<&str>| {
+        let f = fields.first().copied().expect("one 245");
+        (
+            value.unwrap_or_default().to_string(),
+            f.indicator1,
+            f.indicator2,
+            f.subfields
+                .iter()
+                .map(|s| (s.code, s.value.clone()))
+                .collect(),
+        )
+    };
+    let mut out = Vec::new();
+    match record_type {
+        b'z' => {
+            let r = AuthorityMarcReader::new(Cursor::new(data))
+                .with_validation_level(level)
+                .read_record();
+            out.push(r.map_err(|e| e.code().to_string()).map(|r| {
+                let r = r.expect("a record");
+                let fields: Vec<&mrrc::Field> = r.get_fields("245").collect();
+                shape(&fields, r.get_control_field("001"))
+            }));
+        },
+        b'x' => {
+            let r = HoldingsMarcReader::new(Cursor::new(data))
+                .with_validation_level(level)
+                .read_record();
+            out.push(r.map_err(|e| e.code().to_string()).map(|r| {
+                let r = r.expect("a record");
+                let fields: Vec<&mrrc::Field> = r.get_fields("245").collect();
+                shape(&fields, r.get_control_field("001"))
+            }));
+        },
+        _ => {
+            let r = MarcReader::new(Cursor::new(data))
+                .with_validation_level(level)
+                .read_record();
+            out.push(r.map_err(|e| e.code().to_string()).map(|r| {
+                let r = r.expect("a record");
+                let fields: Vec<&mrrc::Field> = r.get_fields("245").collect();
+                shape(&fields, r.get_control_field("001"))
+            }));
+        },
+    }
+    out
+}
+
+#[test]
+fn every_reader_reads_damaged_field_bytes_as_pymarc_does() {
+    let sub = |v: &str| vec![('a', v.to_string())];
+    let cases: [(&[u8], &[u8], (&str, char, char, Vec<(char, String)>)); 5] = [
+        // Bytes between the indicators and the first delimiter are ignored.
+        (b"x\x1e", b"10xx\x1faT\x1e", ("x", '1', '0', sub("T"))),
+        // A data field holding only indicators has no subfields.
+        (b"x\x1e", b"10\x1e", ("x", '1', '0', vec![])),
+        // A missing second indicator is a blank.
+        (b"x\x1e", b"1\x1e", ("x", '1', ' ', vec![])),
+        // Missing indicators are blanks.
+        (b"x\x1e", b"\x1faT\x1e", ("x", ' ', ' ', sub("T"))),
+        // A control field keeps every byte but its last.
+        (
+            b"abc\x1f\x1e",
+            b"10\x1faT\x1e",
+            ("abc\x1f", '1', '0', sub("T")),
+        ),
+    ];
+    for record_type in [b'a', b'z', b'x'] {
+        for (control, data_field, expected) in &cases {
+            let expected = (
+                expected.0.to_string(),
+                expected.1,
+                expected.2,
+                expected.3.clone(),
+            );
+            let got = read_damaged(
+                record_type,
+                control,
+                data_field,
+                ValidationLevel::Structural,
+            );
+            assert_eq!(
+                got,
+                vec![Ok(expected)],
+                "type {} {data_field:?}",
+                record_type as char
+            );
+            // strict_marc rejects each of them except the field without
+            // subfields, which it accepts as before.
+            if *data_field == b"10\x1e" {
+                continue;
+            }
+            let got = read_damaged(
+                record_type,
+                control,
+                data_field,
+                ValidationLevel::StrictMarc,
+            );
+            assert!(
+                matches!(&got[..], [Err(code)] if code == "E106"),
+                "type {} {control:?} {data_field:?} under strict_marc: {got:?}",
+                record_type as char
+            );
+        }
+    }
+}
+
+/// The scanner cuts a buffer into the records `MarcReader` reads from it,
+/// and parsing them in parallel gives the reader's records, or its first
+/// error with the same position.
+#[test]
+fn scanner_and_parallel_parse_match_the_reader() {
+    use mrrc::boundary_scanner::RecordBoundaryScanner;
+    let good = fixture("simple_book.mrc");
+    let mut bad_length = good.clone();
+    bad_length[2] = b'X';
+    let cases: [(&str, Vec<u8>); 5] = [
+        (
+            "CRLF between records",
+            concat(&[&good, b"\r\n", &good, b"\n", &good, b"\r\n"]),
+        ),
+        (
+            "truncated tail",
+            concat(&[&good, &good, &good[..good.len() - 10]]),
+        ),
+        (
+            "partial leader at the end",
+            concat(&[&good, b"\r\n", b"00123nam"]),
+        ),
+        (
+            "unusable record length",
+            concat(&[&good, &bad_length, &good]),
+        ),
+        ("a record shorter than its leader says", {
+            let mut short = good.clone();
+            short[4] = b'0'; // the length drops by 5, cutting the record
+            concat(&[&good, &short[..short.len() - 5], &good])
+        }),
+    ];
+    for (name, data) in cases {
+        let mut reader = MarcReader::new(Cursor::new(data.clone()));
+        let mut records = Vec::new();
+        let mut outcomes = 0;
+        let mut first_error = None;
+        loop {
+            assert!(outcomes < 50, "{name}: reader did not end");
+            match reader.read_record() {
+                Ok(Some(record)) => records.push(mrrc::json::record_to_json(&record)),
+                Ok(None) => break,
+                Err(e) => {
+                    first_error.get_or_insert(e);
+                },
+            }
+            outcomes += 1;
+        }
+
+        let boundaries = RecordBoundaryScanner::new().scan(&data).unwrap();
+        assert_eq!(
+            boundaries.len(),
+            outcomes,
+            "{name}: boundaries {boundaries:?}"
+        );
+        match (parse_batch_parallel(&boundaries, &data), first_error) {
+            (Ok(parsed), None) => {
+                let parsed: Vec<_> = parsed.iter().map(mrrc::json::record_to_json).collect();
+                assert_eq!(parsed, records, "{name}");
+            },
+            (Err(err), Some(expected)) => {
+                assert_eq!(err.code(), expected.code(), "{name}");
+                assert_eq!(err.to_string(), expected.to_string(), "{name}");
+                assert_eq!(position(&err), position(&expected), "{name}");
+            },
+            (parsed, expected) => panic!("{name}: batch {parsed:?}, reader {expected:?}"),
+        }
     }
 }

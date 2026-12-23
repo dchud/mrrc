@@ -31,7 +31,7 @@
 use crate::authority_record::AuthorityRecord;
 use crate::encoding::{CharacterCoding, Utf8Handling};
 use crate::error::Result;
-use crate::iso2709::{DataFieldParseConfig, ParseContext, decode_field_value};
+use crate::iso2709::{DataFieldParseConfig, ParseContext};
 use crate::iso2709_skeleton::{Iso2709Builder, ParseOptions, parse_iso2709_record};
 use crate::leader::Leader;
 use crate::record::Field;
@@ -239,40 +239,6 @@ impl Iso2709Builder for AuthorityBuilder {
         }
     }
 
-    /// Drops the field's last byte, the field terminator by its directory
-    /// length, as the bibliographic and holdings readers do. Authority
-    /// control fields then also drop any `FIELD_TERMINATOR` (0x1E) or
-    /// `SUBFIELD_DELIMITER` (0x1F) bytes left at the end, which some
-    /// real-world authority data carries. Decodes under `config` like the
-    /// trait default.
-    fn decode_control_field_value(
-        field_bytes: &[u8],
-        tag: &str,
-        ctx: &ParseContext,
-        config: DataFieldParseConfig,
-    ) -> Result<String> {
-        let mut raw = field_bytes
-            .get(..field_bytes.len().saturating_sub(1))
-            .unwrap_or(&[]);
-        while let [rest @ .., 0x1E | 0x1F] = raw {
-            raw = rest;
-        }
-        decode_field_value(raw, config, ctx, || format!("control field {tag}"))
-    }
-
-    /// Authority skips data fields shorter than 2 bytes (can't read
-    /// indicators). Treated as a strict-Err / lenient-skip event with cap
-    /// accounting, matching the rest of the recovery shape across readers
-    /// — silently dropping fields would diverge from the per-field
-    /// recovery contract the skeleton enforces everywhere else.
-    fn validate_data_field_bytes(field_bytes: &[u8], _tag: &str, ctx: &ParseContext) -> Result<()> {
-        if field_bytes.len() < 2 {
-            Err(ctx.err_invalid_field("Data field too short for indicators"))
-        } else {
-            Ok(())
-        }
-    }
-
     fn add_control_field(&mut self, tag: Tag, value: String) {
         self.record.add_control_field(tag, value);
     }
@@ -472,8 +438,8 @@ mod tests {
 
     #[test]
     fn test_authority_field_too_short_error_carries_field_offset_and_tag() {
-        // A 100 data field with a 1-byte data area trips the per-reader
-        // minimum-bytes guard (authority's `< 2`). The raised InvalidField must
+        // A 100 data field with a 1-byte data area holds too few indicators
+        // for `strict_marc`. The raised InvalidField must
         // carry the offending field's tag and a byte_offset pointing at the
         // field's data-area start — not the directory entry the parser was last
         // walking. Regression for the guard inheriting stale ctx positional
@@ -481,18 +447,20 @@ mod tests {
         let mut directory = Vec::new();
         directory.extend_from_slice(b"100000100000");
         directory.push(FIELD_TERMINATOR);
-        let bytes = build_authority_record_with(&directory, b"x");
+        let mut bytes = build_authority_record_with(&directory, b"x");
+        bytes[17] = b'n'; // a valid authority encoding level for strict_marc
 
         // The data area begins at the leader's base address; with start_position
         // 0 the field's absolute offset equals base_address. The buggy path
         // reported the directory entry's offset (24) and a null field_tag.
         let base_address = 24 + directory.len();
 
-        let mut reader =
-            AuthorityMarcReader::new(Cursor::new(bytes)).with_recovery_mode(RecoveryMode::Strict);
+        let mut reader = AuthorityMarcReader::new(Cursor::new(bytes))
+            .with_recovery_mode(RecoveryMode::Strict)
+            .with_validation_level(crate::ValidationLevel::StrictMarc);
         let err = reader
             .read_record()
-            .expect_err("field below the 2-byte minimum must error in strict mode");
+            .expect_err("a field without both indicators must error under strict_marc");
 
         match err {
             MarcError::InvalidField {
@@ -678,9 +646,10 @@ mod tests {
     }
 
     #[test]
-    fn test_control_field_drops_delimiter_before_terminator() {
+    fn test_control_field_keeps_delimiter_before_terminator_like_marc_reader() {
+        // pymarc keeps every byte of a control field but its last.
         let (authority, bibliographic) = read_001_both_ways(b"n79021800\x1f\x1e");
-        assert_eq!(authority, "n79021800");
-        assert_eq!(bibliographic, "n79021800\x1f");
+        assert_eq!(authority, "n79021800\x1f");
+        assert_eq!(authority, bibliographic);
     }
 }

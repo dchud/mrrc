@@ -201,9 +201,9 @@ def build_fixtures(base: bytes) -> list[tuple[str, str, bytes]]:
         (
             "e106_expected_subfield_delimiter.bin",
             "Byte 63 (subfield delimiter 0x1F for the first subfield of "
-            "the 100 field) replaced with 'X'. Bibliographic reader "
-            "(SubfieldStructureMode::Strict) fires E106 when the byte "
-            "after the indicators is not a subfield delimiter.",
+            "the 100 field) replaced with 'X'. Every reader fires E106 "
+            "under strict_marc when the byte after the indicators is not "
+            "a subfield delimiter.",
             mutate(base, 63, b"X"),
         ),
         # ----- E302 ---------------------------------------------------------

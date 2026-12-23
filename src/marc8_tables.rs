@@ -137,6 +137,50 @@ pub fn find_unicode_in_marc8(unicode_char: u32) -> Option<(CharacterSetId, u32)>
     None
 }
 
+/// Every character the MARC-8 code tables hold, keyed by code point: the set
+/// that holds it and its byte, or for EACC its three bytes as one key. Where
+/// more than one set holds a character, the first in this order wins: Basic
+/// Latin, ANSEL, the other single-byte sets as [`find_unicode_in_marc8`]
+/// orders them, then EACC. Within a set the lowest byte wins.
+static MARC8_CODES: LazyLock<HashMap<u32, (CharacterSetId, u32)>> = LazyLock::new(|| {
+    let mut codes = HashMap::new();
+    for charset in [
+        CharacterSetId::BasicLatin,
+        CharacterSetId::AnselExtendedLatin,
+        CharacterSetId::Subscript,
+        CharacterSetId::Superscript,
+        CharacterSetId::BasicHebrew,
+        CharacterSetId::BasicArabic,
+        CharacterSetId::ExtendedArabic,
+        CharacterSetId::BasicCyrillic,
+        CharacterSetId::ExtendedCyrillic,
+        CharacterSetId::BasicGreek,
+        CharacterSetId::GreekSymbols,
+    ] {
+        let table = get_charset_table(charset);
+        let mut bytes: Vec<u8> = table.keys().copied().collect();
+        bytes.sort_unstable();
+        for byte in bytes {
+            let (unicode, _) = table[&byte];
+            codes.entry(unicode).or_insert((charset, u32::from(byte)));
+        }
+    }
+    let mut keys: Vec<u32> = EACC_TABLE.keys().copied().collect();
+    keys.sort_unstable();
+    for key in keys {
+        let (unicode, _) = EACC_TABLE[&key];
+        codes.entry(unicode).or_insert((CharacterSetId::EACC, key));
+    }
+    codes
+});
+
+/// The MARC-8 set and code for a Unicode character, combining marks
+/// included: a byte for the single-byte sets, or EACC's three bytes as one
+/// key. `None` when no MARC-8 set holds the character.
+pub(crate) fn marc8_code_for(unicode_char: u32) -> Option<(CharacterSetId, u32)> {
+    MARC8_CODES.get(&unicode_char).copied()
+}
+
 /// Internal helper: search for `unicode_char` in a charset
 /// Returns (`byte_value`, `is_combining`) if found
 fn find_in_charset(charset: CharacterSetId, unicode_char: u32) -> Option<(u32, bool)> {

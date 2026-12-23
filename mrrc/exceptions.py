@@ -674,7 +674,7 @@ class JsonError(MrrcException):
     a MARC-in-JSON record object or array of record objects."""
 
     code = "E402"
-    slug = "marcjson_invalid"
+    slug = "json_invalid"
     _extra_fields = ("message",)
     message: str | None
 

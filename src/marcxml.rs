@@ -35,63 +35,39 @@ use quick_xml::XmlVersion;
 use quick_xml::events::Event;
 use quick_xml::name::{Namespace, ResolveResult};
 use quick_xml::reader::NsReader;
-use quick_xml::se::to_string as xml_to_string;
-use serde::{Deserialize, Serialize};
 
 /// The MARCXML namespace URI.
 const MARCXML_NS: &str = "http://www.loc.gov/MARC21/slim";
 
-/// MARCXML record representation for serialization.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename = "record")]
-pub struct MarcxmlRecord {
-    /// MARC leader string
-    pub leader: String,
-    /// Control fields (tags 001-009)
-    #[serde(default)]
-    pub controlfield: Vec<MarcxmlControlField>,
-    /// Data fields (tags 010+)
-    #[serde(default)]
-    pub datafield: Vec<MarcxmlDataField>,
+/// A control field read from a MARCXML `<controlfield>`.
+#[derive(Debug)]
+pub(crate) struct MarcxmlControlField {
+    /// The `tag` attribute.
+    pub(crate) tag: String,
+    /// The element's text.
+    pub(crate) value: String,
 }
 
-/// MARCXML control field representation.
-#[derive(Debug, Serialize, Deserialize)]
-pub struct MarcxmlControlField {
-    /// Field tag as an XML attribute (e.g., "001", "008")
-    #[serde(rename = "@tag")]
-    pub tag: String,
-    /// Control field value (text content)
-    #[serde(rename = "$value")]
-    pub value: String,
+/// A data field read from a MARCXML `<datafield>`.
+#[derive(Debug)]
+pub(crate) struct MarcxmlDataField {
+    /// The `tag` attribute.
+    pub(crate) tag: String,
+    /// The `ind1` attribute.
+    pub(crate) ind1: String,
+    /// The `ind2` attribute.
+    pub(crate) ind2: String,
+    /// The `<subfield>` elements.
+    pub(crate) subfield: Vec<MarcxmlSubfield>,
 }
 
-/// MARCXML data field representation.
-#[derive(Debug, Serialize, Deserialize)]
-pub struct MarcxmlDataField {
-    /// Field tag as an XML attribute (e.g., "245", "650")
-    #[serde(rename = "@tag")]
-    pub tag: String,
-    /// First indicator as an XML attribute
-    #[serde(rename = "@ind1")]
-    pub ind1: String,
-    /// Second indicator as an XML attribute
-    #[serde(rename = "@ind2")]
-    pub ind2: String,
-    /// Subfields
-    #[serde(default)]
-    pub subfield: Vec<MarcxmlSubfield>,
-}
-
-/// MARCXML subfield representation.
-#[derive(Debug, Serialize, Deserialize)]
-pub struct MarcxmlSubfield {
-    /// Subfield code as an XML attribute (e.g., "a", "b", "c")
-    #[serde(rename = "@code")]
-    pub code: String,
-    /// Subfield value (text content)
-    #[serde(rename = "$value")]
-    pub value: String,
+/// A subfield read from a MARCXML `<subfield>`.
+#[derive(Debug)]
+pub(crate) struct MarcxmlSubfield {
+    /// The `code` attribute.
+    pub(crate) code: String,
+    /// The element's text.
+    pub(crate) value: String,
 }
 
 /// A field read from a MARCXML `<record>`, before conversion. The reader
@@ -106,15 +82,6 @@ enum ParsedField {
 struct ParsedRecord {
     leader: String,
     fields: Vec<ParsedField>,
-}
-
-/// MARCXML collection wrapper for multiple records.
-#[derive(Debug, Serialize, Deserialize)]
-#[serde(rename = "collection")]
-pub struct MarcxmlCollection {
-    /// Records in the collection
-    #[serde(default, rename = "record")]
-    pub records: Vec<MarcxmlRecord>,
 }
 
 // ---------------------------------------------------------------------------
@@ -348,52 +315,84 @@ fn attr_value(start: &quick_xml::events::BytesStart, name: &str) -> Option<Strin
 ///
 /// # Errors
 ///
-/// Returns an error if the record cannot be serialized to XML.
+/// Returns [`MarcError::InvalidLeader`] for a leader that cannot be written,
+/// and [`MarcError::WriterError`] for a value holding a character XML 1.0
+/// does not allow.
 pub fn record_to_marcxml(record: &Record) -> Result<String> {
+    use crate::xml_escape::{escape_attribute, escape_text};
+
     let leader_bytes = record.leader.as_bytes()?;
-    let leader_str = String::from_utf8_lossy(&leader_bytes).to_string();
+    let mut xml = String::with_capacity(128 + 96 * record.fields().len());
+    xml.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+    xml.push_str("<record xmlns=\"");
+    xml.push_str(MARCXML_NS);
+    xml.push_str("\"><leader>");
+    escape_text(&mut xml, &String::from_utf8_lossy(&leader_bytes))?;
+    xml.push_str("</leader>");
+
+    // An element holding `text`, written `<name attributes/>` when empty.
+    let element =
+        |xml: &mut String, name: &str, attributes: &[(&str, &str)], text: &str| -> Result<()> {
+            xml.push('<');
+            xml.push_str(name);
+            for (key, value) in attributes {
+                xml.push(' ');
+                xml.push_str(key);
+                xml.push_str("=\"");
+                escape_attribute(xml, value)?;
+                xml.push('"');
+            }
+            if text.is_empty() {
+                xml.push_str("/>");
+            } else {
+                xml.push('>');
+                escape_text(xml, text)?;
+                xml.push_str("</");
+                xml.push_str(name);
+                xml.push('>');
+            }
+            Ok(())
+        };
 
     // The MARCXML schema puts every control field before the data fields,
     // so each kind is written in record order, control fields first.
-    let controlfields = record
-        .control_fields()
-        .map(|field| MarcxmlControlField {
-            tag: field.tag.to_string(),
-            value: field.value.clone(),
-        })
-        .collect();
-
-    let datafields = record
-        .data_fields()
-        .map(|field| MarcxmlDataField {
-            tag: field.tag.to_string(),
-            ind1: field.indicator1.to_string(),
-            ind2: field.indicator2.to_string(),
-            subfield: field
-                .subfields
-                .iter()
-                .map(|subfield| MarcxmlSubfield {
-                    code: subfield.code.to_string(),
-                    value: subfield.value.clone(),
-                })
-                .collect(),
-        })
-        .collect();
-
-    let xml_record = MarcxmlRecord {
-        leader: leader_str,
-        controlfield: controlfields,
-        datafield: datafields,
-    };
-
-    let body = xml_to_string(&xml_record).map_err(|e| {
-        MarcError::invalid_field_msg(format!("Failed to serialize to MARCXML: {e}"))
-    })?;
-
-    // Insert xmlns attribute into the root <record> element
-    let body = body.replacen("<record>", &format!("<record xmlns=\"{MARCXML_NS}\">"), 1);
-
-    Ok(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>{body}"))
+    for field in record.control_fields() {
+        element(
+            &mut xml,
+            "controlfield",
+            &[("tag", field.tag.as_str())],
+            &field.value,
+        )?;
+    }
+    let mut buffers = [[0u8; 4]; 3];
+    for field in record.data_fields() {
+        let [ind1, ind2, code] = &mut buffers;
+        let attributes = [
+            ("tag", field.tag.as_str()),
+            ("ind1", &*field.indicator1.encode_utf8(ind1)),
+            ("ind2", &*field.indicator2.encode_utf8(ind2)),
+        ];
+        if field.subfields.is_empty() {
+            element(&mut xml, "datafield", &attributes, "")?;
+            continue;
+        }
+        xml.push_str("<datafield");
+        for (key, value) in attributes {
+            xml.push(' ');
+            xml.push_str(key);
+            xml.push_str("=\"");
+            escape_attribute(&mut xml, value)?;
+            xml.push('"');
+        }
+        xml.push('>');
+        for subfield in &field.subfields {
+            let code = &*subfield.code.encode_utf8(code);
+            element(&mut xml, "subfield", &[("code", code)], &subfield.value)?;
+        }
+        xml.push_str("</datafield>");
+    }
+    xml.push_str("</record>");
+    Ok(xml)
 }
 
 // ---------------------------------------------------------------------------
@@ -956,6 +955,38 @@ mod tests {
             back.get_fields("500").next().unwrap().get_subfield('a'),
             Some(r#"x <b:c> xmlns:q="u" y"#)
         );
+    }
+
+    #[test]
+    fn marcxml_writer_refuses_characters_xml_does_not_allow() {
+        let mut values = Record::new(Leader::default());
+        let mut field = Field::new("245", '1', '0');
+        field.add_subfield('a', "Title\u{0}".to_string());
+        values.add_field(field);
+        let mut control = Record::new(Leader::default());
+        control.add_control_field("001", "id\u{ffff}");
+        let mut indicator = Record::new(Leader::default());
+        indicator.add_field(Field::new("245", '\u{1f}', '0'));
+        for record in [values, control, indicator] {
+            let err = record_to_marcxml(&record).unwrap_err();
+            assert!(matches!(err, MarcError::WriterError { .. }), "{err:?}");
+        }
+    }
+
+    #[test]
+    fn marcxml_writer_keeps_whitespace_and_reads_it_back() {
+        let mut record = Record::new(Leader::default());
+        record.add_control_field("001", "a\r\nb");
+        let mut field = Field::new("245", '\t', '\n');
+        field.add_subfield('a', "x\ty\r".to_string());
+        record.add_field(field);
+        let xml = record_to_marcxml(&record).unwrap();
+        assert!(xml.contains(r#"ind1="&#9;" ind2="&#10;""#), "{xml}");
+        let back = marcxml_to_record(&xml).unwrap();
+        assert_eq!(back.get_control_field("001"), Some("a\r\nb"));
+        let field = back.get_field("245").unwrap();
+        assert_eq!((field.indicator1, field.indicator2), ('\t', '\n'));
+        assert_eq!(field.get_subfield('a'), Some("x\ty\r"));
     }
 
     #[test]

@@ -4,14 +4,10 @@
 //! to ISO 2709 binary format. Holdings records use the same binary format as bibliographic
 //! and authority records but with different content organization.
 
-use crate::encoding::MarcEncoding;
 use crate::error::Result;
 use crate::holdings_record::HoldingsRecord;
-use crate::iso2709::write_fields;
+use crate::iso2709::Iso2709Writer;
 use std::io::Write;
-
-const FIELD_TERMINATOR: u8 = 0x1E;
-const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC Holdings records.
 ///
@@ -19,7 +15,7 @@ const RECORD_TERMINATOR: u8 = 0x1D;
 /// Records are written one at a time to any destination implementing [`std::io::Write`].
 #[derive(Debug)]
 pub struct HoldingsMarcWriter<W: Write> {
-    writer: W,
+    inner: Iso2709Writer<W>,
 }
 
 impl<W: Write> HoldingsMarcWriter<W> {
@@ -29,60 +25,37 @@ impl<W: Write> HoldingsMarcWriter<W> {
     ///
     /// * `writer` - Any destination implementing [`std::io::Write`]
     pub fn new(writer: W) -> Self {
-        HoldingsMarcWriter { writer }
+        HoldingsMarcWriter {
+            inner: Iso2709Writer::new(writer),
+        }
     }
 
     /// Write a single Holdings MARC record.
     ///
     /// # Errors
     ///
-    /// Returns an error if serialization or I/O fails.
+    /// Returns [`crate::MarcError::WriterError`] for a record ISO 2709 cannot
+    /// represent or a write after [`Self::finish`], with the record's index
+    /// and 001 control number, or an I/O error.
     pub fn write_record(&mut self, record: &HoldingsRecord) -> Result<()> {
-        // Build directory and data section, writing the fields in record
-        // order.
-        let mut directory = Vec::new();
-        let mut data = Vec::new();
-        write_fields(record.fields(), &mut directory, &mut data, None, None)?;
+        self.inner.write(&record.leader, record.fields())
+    }
 
-        // Add directory terminator
-        directory.push(FIELD_TERMINATOR);
+    /// Flush the writer and mark it as finished.
+    ///
+    /// After calling `finish`, no more records can be written.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if flushing the underlying writer fails.
+    pub fn finish(&mut self) -> Result<()> {
+        self.inner.finish()
+    }
 
-        // Calculate base address of data section
-        let base_address = 24 + directory.len();
-
-        // Calculate total record length
-        let record_length = base_address + data.len() + 1; // +1 for record terminator
-
-        crate::iso2709::check_iso2709_size(
-            record_length,
-            base_address,
-            None,
-            record.get_control_field("001"),
-        )?;
-
-        // Write leader
-        let mut leader = record.leader.clone();
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            leader.record_length = record_length as u32;
-            leader.data_base_address = base_address as u32;
-        }
-        // Field values are written as UTF-8 bytes above, so declare UTF-8
-        // whatever position 09 held in memory.
-        leader.character_coding = MarcEncoding::Utf8.as_leader_char();
-        let leader_bytes = leader.as_bytes()?;
-        self.writer.write_all(&leader_bytes)?;
-
-        // Write directory
-        self.writer.write_all(&directory)?;
-
-        // Write data
-        self.writer.write_all(&data)?;
-
-        // Write record terminator
-        self.writer.write_all(&[RECORD_TERMINATOR])?;
-
-        Ok(())
+    /// Returns the number of records written so far.
+    #[must_use]
+    pub fn records_written(&self) -> usize {
+        self.inner.records_written()
     }
 }
 

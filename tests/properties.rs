@@ -815,9 +815,13 @@ fn arb_record_with_data_field() -> BoxedStrategy<Record> {
 }
 
 /// Generate a byte that is neither an ASCII digit nor a space — i.e., a
-/// byte that fails the universal indicator-validity check.
+/// byte that fails the universal indicator-validity check. Structure bytes
+/// (0x1D-0x1F) are left out: a subfield delimiter or terminator ends the
+/// indicators instead of being one.
 fn arb_non_digit_non_space() -> impl Strategy<Value = u8> {
-    (0u8..=255u8).prop_filter("not digit or space", |b| !b.is_ascii_digit() && *b != b' ')
+    (0u8..=255u8).prop_filter("not digit, space, or structure byte", |b| {
+        !b.is_ascii_digit() && *b != b' ' && !(0x1D..=0x1F).contains(b)
+    })
 }
 
 /// Generate a byte that, placed in a leader's 5-byte numeric field

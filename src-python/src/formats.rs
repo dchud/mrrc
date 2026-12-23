@@ -89,9 +89,36 @@ pub fn record_to_xml<'py>(
 ) -> PyResult<Bound<'py, PyBytes>> {
     let _ = quiet;
     let xml = with_record_parts(record, |leader, fields| {
-        pymarc_record_xml(leader, fields, namespace)
-    })?;
+        check_xml_chars(leader, fields)?;
+        Ok(pymarc_record_xml(leader, fields, namespace))
+    })?
+    .map_err(|e: Box<mrrc::MarcError>| marc_error_to_py_err(*e))?;
     Ok(PyBytes::new(record.py(), xml.as_bytes()))
+}
+
+/// Check that every character of the leader and fields is one XML 1.0
+/// allows; `record_to_xml` raises `WriterError` rather than write XML a
+/// parser would reject.
+fn check_xml_chars(leader: &Leader, fields: &[VariableField]) -> Result<(), Box<mrrc::MarcError>> {
+    let check = |text: &str| mrrc::xml_escape::check_xml_chars(text).map_err(Box::new);
+    check(&leader.to_string())?;
+    for field in fields {
+        check(field.tag().as_str())?;
+        match field {
+            VariableField::Control(control) => check(&control.value)?,
+            VariableField::Data(data) => {
+                let mut buffer = [0u8; 4];
+                for c in [data.indicator1, data.indicator2] {
+                    check(c.encode_utf8(&mut buffer))?;
+                }
+                for subfield in &data.subfields {
+                    check(subfield.code.encode_utf8(&mut buffer))?;
+                    check(&subfield.value)?;
+                }
+            },
+        }
+    }
+    Ok(())
 }
 
 /// Call `f` with the leader and fields of a `Record` (raw or wrapped),
@@ -461,5 +488,5 @@ pub fn dublin_core_to_xml(
         rights: get_string_list("rights"),
     };
 
-    Ok(dublin_core::dublin_core_to_xml(&dc_record))
+    dublin_core::dublin_core_to_xml(&dc_record).map_err(marc_error_to_py_err)
 }

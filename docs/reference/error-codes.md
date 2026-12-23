@@ -349,9 +349,14 @@ the tag; programming error or assumption about input shape.
 
 ### E106 — `invalid_field` { #E106 }
 
-A data field is structurally invalid in a way not covered by the more
-specific [E201](#E201) / [E202](#E202) subclasses (e.g., field bytes too
-short for indicators, field declared length exceeds available bytes).
+A field is structurally invalid in a way not covered by the more
+specific [E201](#E201) / [E202](#E202) subclasses. At
+`validation_level="strict_marc"`, every reader raises it for a data field
+with fewer than two indicator bytes or more than two bytes before its first
+subfield delimiter, and for a control field holding a delimiter or
+terminator byte. At the default `"structural"` level the readers read such
+a field as pymarc does: missing indicators are blank, bytes past the second
+are ignored, and a control field keeps every byte but its last.
 
 **Context:** Parse-side.
 **Applies to:** Bibliographic, Authority, Holdings readers.
@@ -359,8 +364,8 @@ short for indicators, field declared length exceeds available bytes).
 `field_tag`. May also populate: `record_control_number`, `source`. The
 `message` attribute carries a human-readable description of the problem.
 
-**Common causes.** Encoder dropped subfields; declared field length
-inconsistent with actual data.
+**Common causes.** Encoder dropped indicators or a subfield delimiter;
+declared field length inconsistent with actual data.
 
 **How to recover.** `recovery_mode="lenient"` skips the bad field and
 continues with the rest.
@@ -526,7 +531,7 @@ The bytes can't be re-parsed without correction.
 
 **Python class:** `mrrc.XmlError`.
 
-### E402 — `marcjson_invalid` { #E402 }
+### E402 — `json_invalid` { #E402 }
 
 Text read as MARC-in-JSON is not JSON, or is JSON without MARC-in-JSON's
 structure: a record with no `leader` or `fields`, a field object without
@@ -553,27 +558,40 @@ the input or fix upstream.
 
 ### E404 — `record_too_large_for_iso2709` { #E404 }
 
-The writer refused a record that ISO 2709 cannot represent: its total
-length or base address of data exceeds the 5-digit limit (99999 bytes),
-a field is longer than the 9999 bytes a directory entry's 4-digit length
-allows, or a field tag is not three ASCII characters. The Rust
-`MarcWriter` also raises it for a write after `finish()`; Python's
-`MARCWriter` raises `RuntimeError` for a write after `close()`.
+A writer refused a record its format cannot represent. Writers raise this
+error rather than write output that would not read back as the record.
+
+- **ISO 2709** (`MarcWriter`, `AuthorityMarcWriter`, `HoldingsMarcWriter`;
+  Python `MARCWriter`, `Record.as_marc()`): the total length or base address
+  of data exceeds the 5-digit limit (99999 bytes); a field is longer than the
+  9999 bytes a directory entry's 4-digit length allows; a tag is not three
+  ASCII characters; a control field has a tag outside 001-009, or a data
+  field a tag inside it; an indicator or subfield code is not one ASCII
+  byte; a tag, indicator, subfield code, or value holds a delimiter or
+  terminator byte (0x1D, 0x1E, 0x1F); or a leader position holds a
+  character other than ASCII or a count that does not fit its digits. The
+  Rust writers also raise it for a write after `finish()`; Python's
+  `MARCWriter` raises `RuntimeError` for a write after `close()`.
+- **XML** (MARCXML, MODS, Dublin Core): a value holds a character XML 1.0
+  does not allow, such as a C0 control character other than tab, line feed,
+  and carriage return.
 
 **Context:** Writer-side.
-**Applies to:** `MarcWriter` (Python `MARCWriter`), `AuthorityMarcWriter`,
-`HoldingsMarcWriter`.
+**Applies to:** the ISO 2709 writers, `record_to_marcxml` (Python
+`Record.to_xml()`, `record_to_xml`), `record_to_mods_xml` (Python
+`record_to_mods`), `record_to_dublin_core_xml`, `dublin_core_to_xml`.
 **Populates:** `message`, which names the limit that was exceeded and the
-actual byte count, or the offending tag. May also populate:
-`record_index`, `record_control_number`.
+actual byte count, or the offending tag, byte, or character. May also
+populate: `record_index`, `record_control_number`.
 **Never populates:** `byte_offset` (this fires before any bytes are written).
 
 **Common causes.** Records with very large fields (full-text content in
-505 or 520); aggregations of records with many repeated fields.
+505 or 520); aggregations of records with many repeated fields; values
+copied from sources that hold control characters.
 
-**How to recover.** Split the record into smaller units; use a different
+**How to recover.** Split an oversized record into smaller units, or use a
 serialization format (MARCXML or MARC-in-JSON) that doesn't have the 5-digit
-length limit.
+length limit. Remove or replace the bytes or characters the message names.
 
 **Python class:** `mrrc.WriterError`.
 

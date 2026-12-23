@@ -32,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `parse_xml_to_array` takes pymarc's `strict` (read only elements in the MARCXML
   namespace) and `normalize_form` (Unicode normalization of element text), and reads bytes and
   binary files. `xml_to_records` takes `strict`; Rust has `marcxml::marcxml_to_records_strict`.
+- Rust `ParseOptions`, the readers' settings with `with_*` methods, for the parsers outside a
+  reader: `parse_record_from_bytes_with_options` and `parse_batch_parallel_with_options` (and
+  `_limited_with_options`). `PipelineConfig` has `character_coding` and `utf8_handling`.
+- Python `parse_batch_parallel`, `parse_batch_parallel_limited`, and
+  `ProducerConsumerPipeline.from_file` take `character_coding` and `utf8_handling`, as
+  `MARCReader` does. `from_file` accepts a `pathlib.Path`.
+- Rust `AuthorityMarcWriter` and `HoldingsMarcWriter` have `finish()` and `records_written()`,
+  and their errors name the record, as `MarcWriter`'s do.
 
 ### Changed
 
@@ -116,6 +124,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
+- Writers raise `WriterError` (E404) instead of writing output their format cannot represent.
+  ISO 2709: a delimiter or terminator byte in a tag, indicator, subfield code, or value; a
+  control field tagged 010 or above, or a data field tagged 001-009; a leader character
+  outside ASCII. MARCXML, MODS, and Dublin Core: a character XML 1.0 does not allow. They
+  write tab, line feed, and carriage return in attributes as character references.
+- Rust `dublin_core_to_xml` returns `Result<String>`.
+- Rust `encode_string` to MARC-8 decomposes characters MARC-8 lacks into base and combining
+  marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
+  for a character MARC-8 cannot hold. It wrote `?` for each of these.
+- Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
+  past the second before the first subfield delimiter are ignored, and a control field keeps
+  all but its last byte. `strict_marc` raises E106 for them in every reader.
+- Python `parse_batch_parallel` raises the exception `MARCReader` raises for a record that fails
+  to parse, with its position, instead of `ValueError`.
+- Rust `AuthorityRecordBuilder::add_field` and `HoldingsRecordBuilder::add_field` are renamed
+  `field`, as on `RecordBuilder`. `ProducerConsumerPipeline::from_file` takes any path.
+- Error code E402's slug is `json_invalid` (was `marcjson_invalid`).
 
 ### Removed
 
@@ -134,6 +159,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `marc_to_bibframe`, `bibframe_to_marc`, `BibframeConfig`, and `RdfGraph`. To produce BIBFRAME,
   run the Library of Congress converter [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2)
   on mrrc's MARCXML output.
+- Rust `field_collection` and its field-accessor macros, and the `marcxml` serde structs
+  (`MarcxmlRecord`, `MarcxmlCollection`, and their field types).
 
 ### Fixed
 
@@ -267,6 +294,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   message said 0 and 1, so an invalid second indicator was reported as `ind1`.
 - The leader value tables key position 08's blank as a space, not `#`, so
   `get_leader_is_valid_value(8, " ")` is `True`.
+- `RecordBoundaryScanner` cuts records by leader length, as `MarcReader` does. It scanned for
+  0x1D, so a line break between records made the next record fail to parse, a 0x1D inside a
+  record split it, and a truncated last record was dropped without an error.
+- Lenient-mode errors no longer carry the previous field's tag, and a control field's decoding
+  error carries its tag and byte offset.
+- The MODS writer writes no element without content, such as an empty `extent` or `note`; the
+  MODS reader drops the indentation around a pretty-printed element's text.
 
 ### Performance
 

@@ -26,7 +26,7 @@ use crate::recovery::RecoveryMode;
 use crate::tag::Tag;
 use crate::validation::IndicatorValidator;
 use smallvec::SmallVec;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::sync::OnceLock;
 
 /// MARC 21 Bibliographic per-tag indicator rules, lazily built once and
@@ -511,7 +511,7 @@ pub fn leader_record_length(leader: &[u8; LEADER_LEN]) -> std::result::Result<us
 /// the next record from the byte after it.
 #[must_use]
 pub fn find_record_terminator(bytes: &[u8]) -> Option<usize> {
-    bytes.iter().position(|&b| b == RECORD_TERMINATOR)
+    memchr::memchr(RECORD_TERMINATOR, bytes)
 }
 
 /// How the unread input of a buffered ISO 2709 reader begins, as decided by
@@ -986,17 +986,42 @@ pub fn check_directory_field_length(
     Ok(())
 }
 
+/// A [`MarcError::WriterError`] for the record being written.
+fn writer_error(
+    record_index: Option<usize>,
+    record_control_number: Option<&str>,
+    message: String,
+) -> MarcError {
+    MarcError::WriterError {
+        record_index,
+        record_control_number: record_control_number.map(String::from),
+        message,
+    }
+}
+
+/// Whether `byte` is one of the ISO 2709 structure bytes: a subfield
+/// delimiter, field terminator, or record terminator.
+#[inline]
+fn is_structure_byte(byte: u8) -> bool {
+    matches!(
+        byte,
+        SUBFIELD_DELIMITER | FIELD_TERMINATOR | RECORD_TERMINATOR
+    )
+}
+
 /// Serialize `fields`, in order, into an ISO 2709 directory and data area,
 /// appending one 12-byte entry to `directory` and the field's bytes to
-/// `data` for each field. A control field is written as its value and a data
-/// field as its indicators and subfields, whatever the tag. Directory start
-/// positions count from the beginning of `data`. Shared by the
-/// bibliographic, authority, and holdings writers.
+/// `data` for each field. Directory start positions count from the beginning
+/// of `data`. Shared by the bibliographic, authority, and holdings writers.
 ///
 /// # Errors
 ///
-/// Returns [`MarcError::WriterError`] (E404) when a tag is not 3 ASCII bytes
-/// or a field is too long for its directory entry.
+/// Returns [`MarcError::WriterError`] (E404) for a field ISO 2709 cannot
+/// represent: a tag that is not 3 ASCII bytes; a control field whose tag is
+/// not 001-009, or a data field whose tag is; an indicator or subfield code
+/// that is not one ASCII byte; a structure byte (0x1D, 0x1E, 0x1F) in a tag,
+/// indicator, subfield code, or value; or a field too long for its
+/// directory entry.
 pub(crate) fn write_fields(
     fields: &[VariableField],
     directory: &mut Vec<u8>,
@@ -1004,18 +1029,64 @@ pub(crate) fn write_fields(
     record_index: Option<usize>,
     record_control_number: Option<&str>,
 ) -> Result<()> {
+    let error = |message: String| writer_error(record_index, record_control_number, message);
     for field in fields {
         let tag = field.tag();
         validate_directory_tag(tag, record_index, record_control_number)?;
+        if tag.as_bytes().iter().any(|&b| is_structure_byte(b)) {
+            return Err(error(format!(
+                "Field tag {tag:?} holds a delimiter or terminator byte"
+            )));
+        }
         let start = data.len();
         match field {
-            VariableField::Control(control) => data.extend_from_slice(control.value.as_bytes()),
+            VariableField::Control(control) => {
+                if !is_control_field_tag(tag.as_str()) {
+                    return Err(error(format!(
+                        "Control field {tag} needs a tag from 001 to 009; ISO 2709 would read it back as a data field"
+                    )));
+                }
+                if control.value.bytes().any(is_structure_byte) {
+                    return Err(error(format!(
+                        "Control field {tag} holds a delimiter or terminator byte"
+                    )));
+                }
+                data.extend_from_slice(control.value.as_bytes());
+            },
             VariableField::Data(field) => {
-                data.push(field.indicator1 as u8);
-                data.push(field.indicator2 as u8);
+                if is_control_field_tag(tag.as_str()) {
+                    return Err(error(format!(
+                        "Data field {tag} needs a tag of 010 or above; ISO 2709 would read it back as a control field"
+                    )));
+                }
+                for (position, indicator) in [(1, field.indicator1), (2, field.indicator2)] {
+                    match u8::try_from(indicator) {
+                        Ok(byte) if byte.is_ascii() && !is_structure_byte(byte) => data.push(byte),
+                        _ => {
+                            return Err(error(format!(
+                                "Field {tag} indicator {position} {indicator:?} is not one ASCII byte other than a delimiter or terminator"
+                            )));
+                        },
+                    }
+                }
                 for subfield in &field.subfields {
+                    let code = match u8::try_from(subfield.code) {
+                        Ok(byte) if byte.is_ascii() && !is_structure_byte(byte) => byte,
+                        _ => {
+                            return Err(error(format!(
+                                "Field {tag} subfield code {:?} is not one ASCII byte other than a delimiter or terminator",
+                                subfield.code
+                            )));
+                        },
+                    };
+                    if subfield.value.bytes().any(is_structure_byte) {
+                        return Err(error(format!(
+                            "Field {tag} subfield ${} holds a delimiter or terminator byte",
+                            subfield.code
+                        )));
+                    }
                     data.push(SUBFIELD_DELIMITER);
-                    data.push(subfield.code as u8);
+                    data.push(code);
                     data.extend_from_slice(subfield.value.as_bytes());
                 }
             },
@@ -1030,16 +1101,112 @@ pub(crate) fn write_fields(
     Ok(())
 }
 
-/// How to handle unrecognized bytes encountered while walking subfield
-/// boundaries inside a data field.
+/// The ISO 2709 record writer shared by [`crate::MarcWriter`],
+/// [`crate::AuthorityMarcWriter`], and [`crate::HoldingsMarcWriter`]. It
+/// counts the records written, refuses records after [`Self::finish`], and
+/// gives every error the record's 1-based index and 001 control number.
+#[derive(Debug)]
+pub(crate) struct Iso2709Writer<W: Write> {
+    writer: W,
+    records_written: usize,
+    finished: bool,
+    /// Scratch buffers, cleared and refilled per record so a bulk write does
+    /// not allocate for every record.
+    data_area: Vec<u8>,
+    directory: Vec<u8>,
+}
+
+impl<W: Write> Iso2709Writer<W> {
+    pub(crate) fn new(writer: W) -> Self {
+        Self {
+            writer,
+            records_written: 0,
+            finished: false,
+            data_area: Vec::new(),
+            directory: Vec::new(),
+        }
+    }
+
+    /// Write one record from its leader and fields. The leader's lengths are
+    /// computed and its position 09 set to `a`, since values are written as
+    /// UTF-8.
+    pub(crate) fn write(&mut self, leader: &crate::Leader, fields: &[VariableField]) -> Result<()> {
+        if self.finished {
+            return Err(writer_error(
+                None,
+                None,
+                "Cannot write to a finished writer".to_string(),
+            ));
+        }
+        let record_index = Some(self.records_written.saturating_add(1));
+        let rcn = fields.iter().find_map(|field| match field {
+            VariableField::Control(control) if control.tag == "001" => Some(control.value.as_str()),
+            _ => None,
+        });
+
+        self.data_area.clear();
+        self.directory.clear();
+        write_fields(
+            fields,
+            &mut self.directory,
+            &mut self.data_area,
+            record_index,
+            rcn,
+        )?;
+        self.directory.push(FIELD_TERMINATOR);
+
+        let base_address = LEADER_LEN + self.directory.len();
+        let record_length = base_address + self.data_area.len() + 1;
+        check_iso2709_size(record_length, base_address, record_index, rcn)?;
+
+        let mut leader = leader.clone();
+        // check_iso2709_size caps both at 99999, so the conversions are exact.
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            leader.record_length = record_length as u32;
+            leader.data_base_address = base_address as u32;
+        }
+        leader.character_coding = MarcEncoding::Utf8.as_leader_char();
+
+        let bytes = leader
+            .iso2709_bytes()
+            .map_err(|message| writer_error(record_index, rcn, message))?;
+        self.writer.write_all(&bytes)?;
+        self.writer.write_all(&self.directory)?;
+        self.writer.write_all(&self.data_area)?;
+        self.writer.write_all(&[RECORD_TERMINATOR])?;
+        self.records_written += 1;
+        Ok(())
+    }
+
+    pub(crate) fn finish(&mut self) -> Result<()> {
+        self.writer.flush()?;
+        self.finished = true;
+        Ok(())
+    }
+
+    pub(crate) fn records_written(&self) -> usize {
+        self.records_written
+    }
+
+    #[cfg(test)]
+    pub(crate) fn get_ref(&self) -> &W {
+        &self.writer
+    }
+}
+
+/// How to handle a data field whose indicators are not exactly two bytes
+/// before its first subfield delimiter, and a control field holding a
+/// delimiter byte.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubfieldStructureMode {
-    /// Raise an error if a byte that should be a subfield delimiter isn't
-    /// one. Matches the bibliographic reader's historical behavior.
+    /// Raise [`crate::MarcError::InvalidField`] (E106). Selected by
+    /// [`crate::ValidationLevel::StrictMarc`].
     Strict,
-    /// Silently skip any byte between subfields that isn't a recognized
-    /// delimiter or terminator. Matches the authority and holdings readers'
-    /// historical behavior.
+    /// Read the field as pymarc does: missing indicators are blanks, bytes
+    /// after the first two are ignored, and a control field keeps every
+    /// byte but its last. Selected by
+    /// [`crate::ValidationLevel::Structural`].
     Permissive,
 }
 
@@ -1140,14 +1307,13 @@ pub enum SubfieldCodeMode {
 
 /// Configuration for [`parse_data_field`].
 ///
-/// `structure` is per-reader-type (bibliographic = Strict, authority +
-/// holdings = Permissive). `marc8`, `indicator`, and `subfield_code` flow
-/// from [`crate::ValidationLevel`] and behave the same way in every reader
-/// at each level, except that only the bibliographic reader checks
-/// indicators against per-tag rules ([`IndicatorMode::Strict`]).
+/// Every mode flows from [`crate::ValidationLevel`] and behaves the same way
+/// in every reader at each level, except that only the bibliographic reader
+/// checks indicators against per-tag rules ([`IndicatorMode::Strict`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DataFieldParseConfig {
-    /// How to handle unrecognized bytes between subfields.
+    /// How to handle indicators that aren't exactly two bytes, and
+    /// delimiter bytes in a control field.
     pub structure: SubfieldStructureMode,
     /// How to handle MARC-8 characters that don't decode.
     pub marc8: DecodeMode,
@@ -1173,14 +1339,21 @@ impl DataFieldParseConfig {
     /// constructor below.
     const fn modes_for(
         level: crate::ValidationLevel,
-    ) -> (DecodeMode, IndicatorMode, SubfieldCodeMode) {
+    ) -> (
+        SubfieldStructureMode,
+        DecodeMode,
+        IndicatorMode,
+        SubfieldCodeMode,
+    ) {
         match level {
             crate::ValidationLevel::Structural => (
+                SubfieldStructureMode::Permissive,
                 DecodeMode::Lossy,
                 IndicatorMode::Lossy,
                 SubfieldCodeMode::Lossy,
             ),
             crate::ValidationLevel::StrictMarc => (
+                SubfieldStructureMode::Strict,
                 DecodeMode::Strict,
                 IndicatorMode::Strict,
                 SubfieldCodeMode::Strict,
@@ -1188,13 +1361,14 @@ impl DataFieldParseConfig {
         }
     }
 
-    /// Bibliographic reader config (strict structure: any byte that
-    /// should be a subfield delimiter but isn't raises an error).
+    /// Bibliographic reader config: indicators are checked against the
+    /// MARC 21 Bibliographic per-tag rules at
+    /// [`crate::ValidationLevel::StrictMarc`].
     #[must_use]
     pub const fn bibliographic(level: crate::ValidationLevel) -> Self {
-        let (marc8, indicator, subfield_code) = Self::modes_for(level);
+        let (structure, marc8, indicator, subfield_code) = Self::modes_for(level);
         Self {
-            structure: SubfieldStructureMode::Strict,
+            structure,
             marc8,
             utf8: Utf8Handling::Strict,
             encoding: MarcEncoding::Utf8,
@@ -1203,13 +1377,12 @@ impl DataFieldParseConfig {
         }
     }
 
-    /// Authority reader config (permissive structure: unrecognized bytes
-    /// between subfields are silently skipped; no per-tag indicator rules).
+    /// Authority reader config (no per-tag indicator rules).
     #[must_use]
     pub const fn authority(level: crate::ValidationLevel) -> Self {
-        let (marc8, indicator, subfield_code) = Self::modes_for(level);
+        let (structure, marc8, indicator, subfield_code) = Self::modes_for(level);
         Self {
-            structure: SubfieldStructureMode::Permissive,
+            structure,
             marc8,
             utf8: Utf8Handling::Strict,
             encoding: MarcEncoding::Utf8,
@@ -1218,13 +1391,12 @@ impl DataFieldParseConfig {
         }
     }
 
-    /// Holdings reader config (permissive structure: unrecognized bytes
-    /// between subfields are silently skipped; no per-tag indicator rules).
+    /// Holdings reader config (no per-tag indicator rules).
     #[must_use]
     pub const fn holdings(level: crate::ValidationLevel) -> Self {
-        let (marc8, indicator, subfield_code) = Self::modes_for(level);
+        let (structure, marc8, indicator, subfield_code) = Self::modes_for(level);
         Self {
-            structure: SubfieldStructureMode::Permissive,
+            structure,
             marc8,
             utf8: Utf8Handling::Strict,
             encoding: MarcEncoding::Utf8,
@@ -1249,9 +1421,12 @@ impl DataFieldParseConfig {
 /// Parse a data field's indicator bytes followed by its subfields, producing
 /// a [`Field`].
 ///
-/// The first two bytes of `field_data` are interpreted as indicators 1 and 2.
-/// Subsequent bytes are walked subfield-by-subfield until either the slice is
-/// exhausted or a [`FIELD_TERMINATOR`] is encountered.
+/// The bytes before the first subfield delimiter are the indicators. As in
+/// pymarc, a missing indicator is a blank and bytes after the first two are
+/// ignored, unless `config.structure` is [`SubfieldStructureMode::Strict`],
+/// where anything but exactly two indicator bytes raises an error. The
+/// subfields are then walked until either the slice is exhausted or a
+/// [`FIELD_TERMINATOR`] is encountered.
 ///
 /// The `config` argument selects between the historical per-reader behaviors
 /// for handling unrecognized bytes and decoding subfield values; see
@@ -1263,10 +1438,11 @@ impl DataFieldParseConfig {
 ///
 /// # Errors
 ///
-/// Returns [`MarcError::InvalidField`] if `field_data` is shorter than 2
-/// bytes (insufficient for indicators), [`MarcError::BadSubfieldCode`] (when
-/// applicable in future enrichment work), or the error
-/// [`decode_field_value`] returns for a subfield value that doesn't decode.
+/// Returns [`MarcError::InvalidField`] if the indicators are not exactly two
+/// bytes under [`SubfieldStructureMode::Strict`],
+/// [`MarcError::InvalidIndicator`] or [`MarcError::BadSubfieldCode`] for
+/// bytes `config` rejects, or the error [`decode_field_value`] returns for a
+/// subfield value that doesn't decode.
 // Forced inline: removing this regresses read-hot-path throughput
 // ~15% (see CHANGELOG v0.8 perf restoration entry). Pairs with the
 // compact `current_field_tag: Option<[u8; 3]>` in `ParseContext`.
@@ -1278,11 +1454,24 @@ pub fn parse_data_field(
     config: DataFieldParseConfig,
     ctx: &ParseContext,
 ) -> Result<Field> {
-    if field_data.len() < 2 {
-        return Err(ctx.err_invalid_field("Data field too short (needs indicators)"));
+    // The indicators are the bytes before the first delimiter (or the end
+    // of the field).
+    let head_end = field_data
+        .iter()
+        .position(|&b| b == SUBFIELD_DELIMITER || b == FIELD_TERMINATOR)
+        .unwrap_or(field_data.len());
+    if config.structure == SubfieldStructureMode::Strict {
+        match head_end {
+            2 => {},
+            0 | 1 => return Err(ctx.err_invalid_field("Data field too short (needs indicators)")),
+            _ => return Err(ctx.err_invalid_field("Expected subfield delimiter")),
+        }
     }
-    let i1 = field_data[0];
-    let i2 = field_data[1];
+    let (i1, i2) = match &field_data[..head_end] {
+        [] => (b' ', b' '),
+        [i1] => (*i1, b' '),
+        [i1, i2, ..] => (*i1, *i2),
+    };
     // Per MARC 21, indicator bytes are ASCII digit (b'0'..=b'9') or
     // space (b' '); any other byte fires `InvalidIndicator` (E201) at
     // `IndicatorMode::Bytes` and `IndicatorMode::Strict`. Under
@@ -1308,7 +1497,7 @@ pub fn parse_data_field(
         }
     }
     let mut field = Field::new(tag, i1 as char, i2 as char);
-    let subfields = parse_subfields(&field_data[2..], config, ctx)?;
+    let subfields = parse_subfields(&field_data[head_end..], config, ctx)?;
     field.subfields = subfields;
     Ok(field)
 }
@@ -1325,17 +1514,16 @@ fn is_valid_indicator(b: u8) -> bool {
 /// skipped, as pymarc skips empty subfields, except under
 /// [`SubfieldCodeMode::Strict`], where it raises E202.
 ///
-/// Behavior on unrecognized bytes between subfields is controlled by
-/// `config.structure`; subfield values are decoded by
-/// [`decode_field_value`] under `config`. See
-/// [`DataFieldParseConfig`] for the mappings to the per-reader historical
-/// behaviors.
+/// `bytes` should start at the first subfield delimiter; a byte before it
+/// raises an error under [`SubfieldStructureMode::Strict`] and is skipped
+/// otherwise. Subfield values are decoded by [`decode_field_value`] under
+/// `config`.
 ///
 /// # Errors
 ///
 /// Returns [`MarcError::InvalidField`] if `config.structure` is
-/// [`SubfieldStructureMode::Strict`] and an unrecognized byte is encountered
-/// where a subfield delimiter was expected, or the error
+/// [`SubfieldStructureMode::Strict`] and `bytes` does not start with a
+/// subfield delimiter, or the error
 /// [`decode_field_value`] returns for a subfield value that doesn't decode.
 pub fn parse_subfields(
     bytes: &[u8],

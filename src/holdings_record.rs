@@ -289,7 +289,7 @@ impl HoldingsRecordBuilder {
 
     /// Add a data field
     #[must_use]
-    pub fn add_field(mut self, field: Field) -> Self {
+    pub fn field(mut self, field: Field) -> Self {
         self.record.add_field(field);
         self
     }
@@ -446,7 +446,7 @@ mod tests {
             }],
         };
 
-        let record = HoldingsRecord::builder(leader).add_field(location).build();
+        let record = HoldingsRecord::builder(leader).field(location).build();
 
         assert_eq!(record.locations().count(), 1);
         assert_eq!(record.locations().next().unwrap().tag, "852");
@@ -465,7 +465,7 @@ mod tests {
             }],
         };
 
-        let record = HoldingsRecord::builder(leader).add_field(holdings).build();
+        let record = HoldingsRecord::builder(leader).field(holdings).build();
 
         assert_eq!(record.textual_holdings_basic().count(), 1);
         assert_eq!(
@@ -603,8 +603,8 @@ mod tests {
         };
 
         let record = HoldingsRecord::builder(leader)
-            .add_field(caption_field)
-            .add_field(enum_field)
+            .field(caption_field)
+            .field(enum_field)
             .build();
 
         assert_eq!(record.captions_basic().count(), 1);
@@ -638,8 +638,8 @@ mod tests {
         };
 
         let record = HoldingsRecord::builder(leader)
-            .add_field(item_876)
-            .add_field(item_877)
+            .field(item_876)
+            .field(item_877)
             .build();
 
         assert!(record.get_item_information("876").next().is_some());
@@ -664,7 +664,7 @@ mod tests {
             }],
         };
 
-        let record = HoldingsRecord::builder(leader).add_field(field_500).build();
+        let record = HoldingsRecord::builder(leader).field(field_500).build();
 
         assert!(record.get_field("500").is_some());
         assert_eq!(record.get_fields("500").collect::<Vec<_>>()[0].tag, "500");

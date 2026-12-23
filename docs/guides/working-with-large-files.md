@@ -97,7 +97,9 @@ strict mode, and keeps them in file order, so it yields the records
 raises the exception that reader raises for it, with the same class and
 positions, when the consumer reaches it; the next call continues with the
 record after it. An error reading the file raises `OSError` and ends the
-stream. `from_file` raises `FileNotFoundError` for a missing file.
+stream. `from_file` raises `FileNotFoundError` for a missing file. It takes a `str` or
+`pathlib.Path`, and `MARCReader`'s `character_coding` and `utf8_handling`
+keyword arguments.
 
 ### Configuration Options
 
@@ -206,7 +208,9 @@ with ThreadPoolExecutor(max_workers=4) as executor:
 ## Record Boundary Scanner (Rust)
 
 For advanced parallel processing within a single file, use the boundary scanner
-to find record boundaries, then parse sections in parallel.
+to cut the file into records as `MarcReader` does, then parse them in parallel.
+`parse_batch_parallel_with_options` takes the reader's settings, such as its
+character coding, as a `ParseOptions`.
 
 ```rust
 --8<-- "doc_examples/working_with_large_files.rs:record-boundary-scanner"

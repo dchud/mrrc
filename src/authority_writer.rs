@@ -5,13 +5,9 @@
 //! records but with different content organization.
 
 use crate::authority_record::AuthorityRecord;
-use crate::encoding::MarcEncoding;
 use crate::error::Result;
-use crate::iso2709::write_fields;
+use crate::iso2709::Iso2709Writer;
 use std::io::Write;
-
-const FIELD_TERMINATOR: u8 = 0x1E;
-const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC Authority records.
 ///
@@ -19,7 +15,7 @@ const RECORD_TERMINATOR: u8 = 0x1D;
 /// Records are written one at a time to any destination implementing [`std::io::Write`].
 #[derive(Debug)]
 pub struct AuthorityMarcWriter<W: Write> {
-    writer: W,
+    inner: Iso2709Writer<W>,
 }
 
 impl<W: Write> AuthorityMarcWriter<W> {
@@ -29,60 +25,37 @@ impl<W: Write> AuthorityMarcWriter<W> {
     ///
     /// * `writer` - Any destination implementing [`std::io::Write`]
     pub fn new(writer: W) -> Self {
-        AuthorityMarcWriter { writer }
+        AuthorityMarcWriter {
+            inner: Iso2709Writer::new(writer),
+        }
     }
 
     /// Write a single Authority MARC record.
     ///
     /// # Errors
     ///
-    /// Returns an error if serialization or I/O fails.
+    /// Returns [`crate::MarcError::WriterError`] for a record ISO 2709 cannot
+    /// represent or a write after [`Self::finish`], with the record's index
+    /// and 001 control number, or an I/O error.
     pub fn write_record(&mut self, record: &AuthorityRecord) -> Result<()> {
-        // Build directory and data section, writing the fields in record
-        // order.
-        let mut directory = Vec::new();
-        let mut data = Vec::new();
-        write_fields(record.fields(), &mut directory, &mut data, None, None)?;
+        self.inner.write(&record.leader, record.fields())
+    }
 
-        // Add directory terminator
-        directory.push(FIELD_TERMINATOR);
+    /// Flush the writer and mark it as finished.
+    ///
+    /// After calling `finish`, no more records can be written.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if flushing the underlying writer fails.
+    pub fn finish(&mut self) -> Result<()> {
+        self.inner.finish()
+    }
 
-        // Calculate record length and base address
-        let base_address = 24 + directory.len();
-        let record_length = 24 + directory.len() + data.len() + 1; // +1 for record terminator
-
-        crate::iso2709::check_iso2709_size(
-            record_length,
-            base_address,
-            None,
-            record.get_control_field("001"),
-        )?;
-
-        // Update leader with calculated values
-        let mut leader = record.leader.clone();
-        #[allow(clippy::cast_possible_truncation)]
-        {
-            leader.record_length = record_length as u32;
-            leader.data_base_address = base_address as u32;
-        }
-        // Field values are written as UTF-8 bytes above, so declare UTF-8
-        // whatever position 09 held in memory.
-        leader.character_coding = MarcEncoding::Utf8.as_leader_char();
-
-        // Write leader
-        let leader_bytes = leader.as_bytes()?;
-        self.writer.write_all(&leader_bytes)?;
-
-        // Write directory
-        self.writer.write_all(&directory)?;
-
-        // Write data
-        self.writer.write_all(&data)?;
-
-        // Write record terminator
-        self.writer.write_all(&[RECORD_TERMINATOR])?;
-
-        Ok(())
+    /// Returns the number of records written so far.
+    #[must_use]
+    pub fn records_written(&self) -> usize {
+        self.inner.records_written()
     }
 }
 
@@ -121,7 +94,7 @@ mod tests {
 
         writer.write_record(&record)?;
 
-        let output = writer.writer;
+        let output = writer.inner.get_ref().clone();
         assert!(!output.is_empty());
         assert!(output.len() > 24); // At least leader + directory terminator + record terminator
         Ok(())
@@ -151,7 +124,7 @@ mod tests {
 
         writer.write_record(&record)?;
 
-        assert_eq!(writer.writer[9], b'a');
+        assert_eq!(writer.inner.get_ref()[9], b'a');
         Ok(())
     }
 
@@ -180,7 +153,7 @@ mod tests {
         let mut writer = AuthorityMarcWriter::new(buffer);
         writer.write_record(&record)?;
 
-        let output = writer.writer;
+        let output = writer.inner.get_ref().clone();
         assert!(output.len() > 24);
         // Check for control field data
         assert!(output.windows(9).any(|w| w == b"n79021800"));

@@ -314,10 +314,11 @@ pub fn record_to_dublin_core(record: &Record) -> Result<DublinCoreRecord> {
 ///
 /// # Errors
 ///
-/// Returns an error if the record cannot be converted to Dublin Core metadata.
+/// Returns [`crate::MarcError::WriterError`] for a value holding a character
+/// XML 1.0 does not allow.
 pub fn record_to_dublin_core_xml(record: &Record) -> Result<String> {
     let dc = record_to_dublin_core(record)?;
-    Ok(dublin_core_to_xml(&dc))
+    dublin_core_to_xml(&dc)
 }
 
 /// The fields of `fields` with a tag in `tags`, in record order.
@@ -611,8 +612,12 @@ fn extract_sources(fields: &[&Field], dc: &mut DublinCoreRecord) {
 /// Produces RDF/XML: an `rdf:RDF` element holding one `rdf:Description`
 /// with a `dc:` element for each value, in the order of
 /// [`DublinCoreRecord::elements`].
-#[must_use]
-pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> String {
+///
+/// # Errors
+///
+/// Returns [`crate::MarcError::WriterError`] for a value holding a character
+/// XML 1.0 does not allow.
+pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> Result<String> {
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
     xml.push_str("<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" ");
     xml.push_str("xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n");
@@ -623,7 +628,7 @@ pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> String {
             xml.push_str("    <dc:");
             xml.push_str(name);
             xml.push('>');
-            escape_xml_into(&mut xml, value);
+            crate::xml_escape::escape_text(&mut xml, value)?;
             xml.push_str("</dc:");
             xml.push_str(name);
             xml.push_str(">\n");
@@ -633,24 +638,7 @@ pub fn dublin_core_to_xml(dc: &DublinCoreRecord) -> String {
     xml.push_str("  </rdf:Description>\n");
     xml.push_str("</rdf:RDF>\n");
 
-    xml
-}
-
-/// Append `s` to `out` with the XML special characters escaped.
-fn escape_xml_into(out: &mut String, s: &str) {
-    let mut rest = s;
-    while let Some(i) = rest.find(['&', '<', '>', '"', '\'']) {
-        out.push_str(&rest[..i]);
-        out.push_str(match rest.as_bytes()[i] {
-            b'&' => "&amp;",
-            b'<' => "&lt;",
-            b'>' => "&gt;",
-            b'"' => "&quot;",
-            _ => "&apos;",
-        });
-        rest = &rest[i + 1..];
-    }
-    out.push_str(rest);
+    Ok(xml)
 }
 
 #[cfg(test)]
@@ -1157,7 +1145,7 @@ mod tests {
     #[test]
     fn test_dublin_core_to_xml() {
         let record = record_with(vec![field("245", '1', '0', &[('a', "Test")])]);
-        let xml = dublin_core_to_xml(&convert(&record));
+        let xml = dublin_core_to_xml(&convert(&record)).unwrap();
 
         assert!(xml.contains("<?xml"));
         assert!(xml.contains("rdf:RDF"));
@@ -1190,7 +1178,7 @@ mod tests {
             contributor: vec!["Con".to_string()],
             source: vec!["Src".to_string()],
         };
-        let xml = dublin_core_to_xml(&dc);
+        let xml = dublin_core_to_xml(&dc).unwrap();
         let written: Vec<&str> = xml
             .lines()
             .filter_map(|line| line.trim().strip_prefix("<dc:"))
@@ -1207,10 +1195,21 @@ mod tests {
             '0',
             &[('a', "Title with <brackets> & ampersand")],
         )]);
-        let xml = dublin_core_to_xml(&convert(&record));
+        let xml = dublin_core_to_xml(&convert(&record)).unwrap();
 
         assert!(xml.contains("&lt;"));
         assert!(xml.contains("&gt;"));
         assert!(xml.contains("&amp;"));
+    }
+
+    #[test]
+    fn test_xml_writer_refuses_characters_xml_does_not_allow() {
+        let record = record_with(vec![field("245", '1', '0', &[('a', "Title\u{1}")])]);
+        let err = record_to_dublin_core_xml(&record).unwrap_err();
+        assert!(
+            matches!(err, crate::MarcError::WriterError { .. }),
+            "{err:?}"
+        );
+        assert!(err.to_string().contains("U+0001"), "{err}");
     }
 }

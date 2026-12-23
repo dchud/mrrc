@@ -360,6 +360,7 @@ Concretely:
 | | `validation_level="structural"` (default) | `validation_level="strict_marc"` |
 |---|---|---|
 | ISO 2709 structural errors (E001–E007, E101, E106) | fire | fire |
+| Damaged field bytes (E106): a data field without two indicator bytes before its first subfield delimiter, a control field holding a delimiter or terminator byte | read as pymarc reads them | fire |
 | Indicator byte validation (E201, byte-level) | skipped | fires |
 | Per-tag MARC 21 indicator semantics (E201, e.g. 245 ind1 ∈ {0,1}) | skipped | fires for bibliographic records; authority and holdings records get the byte-level check only |
 | Subfield-code byte validation (E202) | skipped | fires |

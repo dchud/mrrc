@@ -1,15 +1,20 @@
 //! Python wrapper for the Rust `RecordBoundaryScanner`.
 //!
-//! This module provides Python bindings to the Rust `RecordBoundaryScanner` for
-//! efficient MARC record boundary detection using SIMD-accelerated memchr.
+//! The scanner cuts a buffer of ISO 2709 records into records as
+//! `MARCReader` cuts a file, for `parse_batch_parallel`.
 
 use mrrc::boundary_scanner::RecordBoundaryScanner as RustBoundaryScanner;
 use pyo3::prelude::*;
 
 /// Python wrapper for `RecordBoundaryScanner`.
 ///
-/// Scans MARC record boundaries by detecting 0x1E delimiters in binary data.
-/// Returns (offset, length) tuples for each complete record found.
+/// Cuts a buffer of ISO 2709 records into records as `MARCReader` cuts a
+/// file: each record is as long as its leader says, whitespace between
+/// records is skipped, a leader whose record length cannot be used runs to
+/// the next record terminator (0x1D), and bytes at the end too short for
+/// their record still form one. Returns an (offset, length) tuple for each
+/// record; `parse_batch_parallel` parses them into the records, and raises
+/// the errors, a strict `MARCReader` gives.
 ///
 /// # Example
 ///
@@ -17,7 +22,8 @@ use pyo3::prelude::*;
 /// from mrrc import RecordBoundaryScanner
 ///
 /// scanner = RecordBoundaryScanner()
-/// data = b'...binary MARC data...'
+/// with open("records.mrc", "rb") as f:
+///     data = f.read()
 /// boundaries = scanner.scan(data)
 ///
 /// for offset, length in boundaries:
@@ -33,8 +39,6 @@ pub struct PyRecordBoundaryScanner {
 #[pymethods]
 impl PyRecordBoundaryScanner {
     /// Create a new `RecordBoundaryScanner`.
-    ///
-    /// The scanner uses SIMD-accelerated memchr for efficient boundary detection.
     #[new]
     fn new() -> Self {
         PyRecordBoundaryScanner {
@@ -42,91 +46,37 @@ impl PyRecordBoundaryScanner {
         }
     }
 
-    /// Scan a buffer for MARC record boundaries.
+    /// Cut a buffer into records.
     ///
-    /// Returns a list of (offset, length) tuples for each complete MARC record.
-    /// The offset is the byte position where the record starts, and length includes
-    /// the terminating 0x1E byte.
-    ///
-    /// # Arguments
-    ///
-    /// * `data` - The bytes to scan for record boundaries
-    ///
-    /// # Returns
-    ///
-    /// A list of (offset, length) tuples for each complete record.
+    /// Returns a list of (offset, length) tuples, one per record in buffer
+    /// order: the offset of its first byte and its length, record
+    /// terminator included. A tuple can hold a record `MARCReader` would
+    /// raise an error for, such as a truncated last record; parsing it
+    /// raises that error.
     ///
     /// # Raises
     ///
-    /// Raises `MarcError` if the buffer is empty or no complete records are found.
-    ///
-    /// # Example
-    ///
-    /// ```python
-    /// scanner = RecordBoundaryScanner()
-    /// data = b'\x01\x02\x1E\x03\x04\x1E'
-    /// boundaries = scanner.scan(data)
-    /// # boundaries = [(0, 3), (3, 3)]
-    /// ```
+    /// `ValueError` if the buffer holds no record: it is empty or holds only
+    /// the whitespace that may separate records.
     fn scan(&mut self, data: &[u8]) -> PyResult<Vec<(usize, usize)>> {
         self.inner
             .scan(data)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
     }
 
-    /// Scan a buffer and return boundaries up to a maximum limit.
-    ///
-    /// Useful for limiting the number of records returned in a single batch.
-    /// This is efficient for processing large files in controlled batches.
-    ///
-    /// # Arguments
-    ///
-    /// * `data` - The bytes to scan
-    /// * `limit` - Maximum number of boundaries to return
-    ///
-    /// # Returns
-    ///
-    /// A list of up to `limit` (offset, length) tuples.
+    /// Cut a buffer into records, and return the first `limit` of them.
     ///
     /// # Raises
     ///
-    /// Raises `MarcError` if the buffer is empty or no complete records are found.
-    ///
-    /// # Example
-    ///
-    /// ```python
-    /// scanner = RecordBoundaryScanner()
-    /// data = b'\x01\x1E\x02\x1E\x03\x1E'
-    /// boundaries = scanner.scan_limited(data, 2)
-    /// # boundaries = [(0, 2), (2, 2)]
-    /// ```
+    /// `ValueError` as `scan` does.
     fn scan_limited(&mut self, data: &[u8], limit: usize) -> PyResult<Vec<(usize, usize)>> {
         self.inner
             .scan_limited(data, limit)
             .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))
     }
 
-    /// Get the number of complete records in a buffer without parsing.
-    ///
-    /// This is useful for diagnostics and deciding batch sizes. It only counts
-    /// 0x1E terminators; it doesn't validate that they form complete MARC records.
-    ///
-    /// # Arguments
-    ///
-    /// * `data` - The bytes to scan
-    ///
-    /// # Returns
-    ///
-    /// The number of 0x1E terminators (potential complete records) found.
-    ///
-    /// # Example
-    ///
-    /// ```python
-    /// scanner = RecordBoundaryScanner()
-    /// data = b'\x01\x1E\x02\x1E'
-    /// count = scanner.count_records(data)
-    /// # count = 2
-    /// ```
+    /// Count the records `scan` would return, without parsing them; 0 for a
+    /// buffer that holds no record.
     fn count_records(&self, data: &[u8]) -> usize {
         self.inner.count_records(data)
     }

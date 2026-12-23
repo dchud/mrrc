@@ -629,9 +629,18 @@ records = mrrc.parse_batch_parallel(boundaries, data)
 first_100 = mrrc.parse_batch_parallel_limited(boundaries, data, 100)
 ```
 
-Both return a list of `Record` objects, the class `MARCReader` yields. They
-parse in strict mode and raise `ValueError` for the first record that fails to
-parse or the first boundary outside the buffer.
+Both return a list of `Record` objects, the class `MARCReader` yields. The
+scanner cuts the buffer into records as `MARCReader` cuts a file, so the
+records are the ones `MARCReader(data, recovery_mode="strict")` reads. They
+parse in strict mode: the first record that fails to parse raises the
+exception `MARCReader` raises for it, with the same `record_index` and
+`byte_offset`, and a boundary outside the buffer raises `ValueError`. Both
+take `MARCReader`'s `character_coding` and `utf8_handling` keyword arguments,
+as does `ProducerConsumerPipeline.from_file`:
+
+```python
+records = mrrc.parse_batch_parallel(boundaries, data, character_coding="utf-8")
+```
 
 ## Exceptions
 

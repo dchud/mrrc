@@ -1174,7 +1174,7 @@ impl MarcError {
                 source_name,
             } => ErrorMetadata {
                 code: "E402",
-                slug: "marcjson_invalid",
+                slug: "json_invalid",
                 kind: "JsonError",
                 record_index: *record_index,
                 byte_offset: *byte_offset,
@@ -2283,7 +2283,7 @@ mod tests {
         ("E301", "utf8_invalid"),
         ("E302", "marc8_invalid"),
         ("E401", "marcxml_invalid"),
-        ("E402", "marcjson_invalid"),
+        ("E402", "json_invalid"),
         ("E404", "record_too_large_for_iso2709"),
     ];
 

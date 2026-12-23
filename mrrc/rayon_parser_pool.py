@@ -48,7 +48,11 @@ __all__ = ["parse_batch_parallel", "parse_batch_parallel_limited"]
 
 
 def parse_batch_parallel(
-    boundaries: list[tuple[int, int]], buffer: bytes | bytearray
+    boundaries: list[tuple[int, int]],
+    buffer: bytes | bytearray,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]:
     """Parse a batch of MARC record boundaries in parallel using Rayon.
 
@@ -63,6 +67,11 @@ def parse_batch_parallel(
                     These are typically obtained from RecordBoundaryScanner.scan().
     - `buffer`: The complete binary buffer containing all records.
                 Can be bytes or bytearray.
+    - `character_coding`: How each record's encoding is chosen, as
+                `MARCReader` takes it: "leader" (default), "utf-8", or
+                "detect".
+    - `utf8_handling`: What to do with invalid UTF-8, as `MARCReader`
+                takes it: "strict" (default), "replace", or "ignore".
 
     # Returns
 
@@ -70,7 +79,11 @@ def parse_batch_parallel(
 
     # Raises
 
-    - `ValueError`: If any boundary exceeds the buffer size or if a record fails to parse.
+    - `ValueError`: If any boundary exceeds the buffer size, or an encoding
+      setting is not one of its values.
+    - The first record that fails to parse, in boundary order, raises the
+      exception a strict `MARCReader` raises for it, with the same
+      `record_index` and `byte_offset`.
 
     # Example
 
@@ -104,11 +117,21 @@ def parse_batch_parallel(
     - Memory usage scales with boundary count (each thread has its own stack)
     - GIL is released during parsing, allowing other Python threads to run
     """
-    return _parse_batch_parallel(boundaries, buffer)
+    return _parse_batch_parallel(
+        boundaries,
+        buffer,
+        character_coding=character_coding,
+        utf8_handling=utf8_handling,
+    )
 
 
 def parse_batch_parallel_limited(
-    boundaries: list[tuple[int, int]], buffer: bytes | bytearray, limit: int
+    boundaries: list[tuple[int, int]],
+    buffer: bytes | bytearray,
+    limit: int,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]:
     """Parse a limited batch of MARC records in parallel.
 
@@ -120,6 +143,7 @@ def parse_batch_parallel_limited(
     - `boundaries`: List of (offset, length) tuples
     - `buffer`: The complete binary buffer
     - `limit`: Maximum number of records to parse
+    - `character_coding`, `utf8_handling`: As for parse_batch_parallel()
 
     # Returns
 
@@ -141,4 +165,10 @@ def parse_batch_parallel_limited(
     records = parse_batch_parallel_limited(boundaries, buffer, 10)
     ```
     """
-    return _parse_batch_parallel_limited(boundaries, buffer, limit)
+    return _parse_batch_parallel_limited(
+        boundaries,
+        buffer,
+        limit,
+        character_coding=character_coding,
+        utf8_handling=utf8_handling,
+    )

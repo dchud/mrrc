@@ -402,6 +402,33 @@ pub fn parse_record_from_bytes(
     )
 }
 
+/// [`parse_record_from_bytes`] with every [`ParseOptions`] setting, so the
+/// record's encoding can be chosen as a reader's
+/// [`MarcReader::with_character_coding`] and
+/// [`MarcReader::with_utf8_handling`] choose it.
+///
+/// # Examples
+///
+/// ```no_run
+/// use mrrc::{CharacterCoding, ParseOptions, parse_record_from_bytes_with_options};
+/// # fn doc() -> Result<(), Box<dyn std::error::Error>> {
+/// let bytes: Vec<u8> = std::fs::read("one_record.mrc")?;
+/// let options = ParseOptions::default().with_character_coding(CharacterCoding::Utf8);
+/// let record = parse_record_from_bytes_with_options(bytes, options)?;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// Same as [`parse_record_from_bytes`].
+pub fn parse_record_from_bytes_with_options(
+    record_bytes: Vec<u8>,
+    options: ParseOptions,
+) -> Result<Option<Record>> {
+    parse_record_from_shared_bytes_with_options(&std::sync::Arc::new(record_bytes), options, 1, 0)
+}
+
 /// Parse one complete MARC record from a buffer the caller already holds
 /// behind a shared [`Arc`](std::sync::Arc), without taking ownership of the bytes.
 ///

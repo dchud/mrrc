@@ -102,7 +102,7 @@
 //! - **MARCXML** — Standard MARC 21 XML with proper attributes and namespace
 //! - **Dublin Core** — Simplified metadata schema for discovery
 //! - **MODS** — Detailed metadata description schema for libraries
-//! - **Character Encodings** — MARC-8 and UTF-8 with automatic detection
+//! - **Character Encodings** — MARC-8 and UTF-8, chosen by leader position 09 or detected on request
 
 pub mod authority_queries;
 pub mod authority_reader;
@@ -114,7 +114,6 @@ pub mod dublin_core;
 pub mod encoding;
 pub mod encoding_validation;
 pub mod error;
-pub mod field_collection;
 pub mod field_linkage;
 pub mod field_query;
 pub mod field_query_helpers;
@@ -133,7 +132,6 @@ pub mod iso2709;
 pub mod iso2709_skeleton;
 pub mod json;
 pub mod leader;
-pub mod macros;
 pub mod marc8_tables;
 pub mod marc_record;
 pub mod marcxml;
@@ -150,6 +148,8 @@ pub mod recovery;
 pub mod tag;
 pub mod validation;
 pub mod writer;
+#[doc(hidden)]
+pub mod xml_escape;
 
 pub use authority_queries::AuthorityQueries;
 pub use authority_reader::AuthorityMarcReader;
@@ -171,12 +171,16 @@ pub use holdings_record::{
     MethodOfAcquisition,
 };
 pub use holdings_writer::HoldingsMarcWriter;
+pub use iso2709_skeleton::ParseOptions;
 pub use leader::Leader;
 pub use marc_record::MarcRecord;
 pub use producer_consumer_pipeline::{PipelineConfig, ProducerConsumerPipeline};
 #[doc(hidden)]
 pub use reader::parse_record_from_shared_bytes_with_options;
-pub use reader::{MarcReader, parse_record_from_bytes, parse_record_from_shared_bytes};
+pub use reader::{
+    MarcReader, parse_record_from_bytes, parse_record_from_bytes_with_options,
+    parse_record_from_shared_bytes,
+};
 pub use record::{
     ControlField, Field, FieldBuilder, Record, RecordBuilder, Subfield, VariableField,
 };
