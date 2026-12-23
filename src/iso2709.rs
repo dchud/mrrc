@@ -1000,13 +1000,67 @@ fn writer_error(
 }
 
 /// Whether `byte` is one of the ISO 2709 structure bytes: a subfield
-/// delimiter, field terminator, or record terminator.
+/// delimiter, field terminator, or record terminator (0x1D-0x1F).
 #[inline]
 fn is_structure_byte(byte: u8) -> bool {
-    matches!(
-        byte,
-        SUBFIELD_DELIMITER | FIELD_TERMINATOR | RECORD_TERMINATOR
-    )
+    (RECORD_TERMINATOR..=SUBFIELD_DELIMITER).contains(&byte)
+}
+
+/// Whether `bytes` holds a structure byte. Every byte is checked, with no
+/// early exit, so the compiler can vectorize the loop: values are short, and
+/// a structure byte in one is rare.
+#[inline]
+fn holds_structure_byte(bytes: &[u8]) -> bool {
+    // The structure bytes are 0x1D-0x1F: subtracting 0x1D maps them to 0-2
+    // and every other byte, wrapping, to 3 or more.
+    bytes.iter().fold(u8::MAX, |least, &byte| {
+        least.min(byte.wrapping_sub(RECORD_TERMINATOR))
+    }) < 3
+}
+
+/// How many structure bytes (0x1D-0x1F) `bytes` holds. Counted in chunks
+/// of 255 bytes with a one-byte counter, which the compiler vectorizes.
+fn count_structure_bytes(bytes: &[u8]) -> usize {
+    bytes
+        .chunks(255)
+        .map(|chunk| {
+            let count = chunk.iter().fold(0u8, |count, &byte| {
+                count + u8::from(is_structure_byte(byte))
+            });
+            usize::from(count)
+        })
+        .sum()
+}
+
+/// The error for the first field in `fields` whose value holds a structure
+/// byte, or `None` if no value does.
+fn value_structure_error(fields: &[VariableField]) -> Option<String> {
+    fields.iter().find_map(|field| match field {
+        VariableField::Control(control) => {
+            holds_structure_byte(control.value.as_bytes()).then(|| {
+                format!(
+                    "Control field {} holds a delimiter or terminator byte",
+                    control.tag
+                )
+            })
+        },
+        VariableField::Data(data) => data
+            .subfields
+            .iter()
+            .find(|subfield| holds_structure_byte(subfield.value.as_bytes()))
+            .map(|subfield| {
+                format!(
+                    "Field {} subfield ${} holds a delimiter or terminator byte",
+                    data.tag, subfield.code
+                )
+            }),
+    })
+}
+
+/// [`is_control_field_tag`] for a tag already known to be 3 bytes.
+#[inline]
+fn is_control_tag_bytes(tag: &[u8]) -> bool {
+    matches!(tag, [b'0', b'0', last] if last.is_ascii_digit())
 }
 
 /// Serialize `fields`, in order, into an ISO 2709 directory and data area,
@@ -1030,10 +1084,13 @@ pub(crate) fn write_fields(
     record_control_number: Option<&str>,
 ) -> Result<()> {
     let error = |message: String| writer_error(record_index, record_control_number, message);
+    let data_start = data.len();
+    let mut subfields = 0;
     for field in fields {
         let tag = field.tag();
         validate_directory_tag(tag, record_index, record_control_number)?;
-        if tag.as_bytes().iter().any(|&b| is_structure_byte(b)) {
+        let tag_bytes = tag.as_bytes();
+        if tag_bytes.iter().any(|&b| is_structure_byte(b)) {
             return Err(error(format!(
                 "Field tag {tag:?} holds a delimiter or terminator byte"
             )));
@@ -1041,20 +1098,15 @@ pub(crate) fn write_fields(
         let start = data.len();
         match field {
             VariableField::Control(control) => {
-                if !is_control_field_tag(tag.as_str()) {
+                if !is_control_tag_bytes(tag_bytes) {
                     return Err(error(format!(
                         "Control field {tag} needs a tag from 001 to 009; ISO 2709 would read it back as a data field"
-                    )));
-                }
-                if control.value.bytes().any(is_structure_byte) {
-                    return Err(error(format!(
-                        "Control field {tag} holds a delimiter or terminator byte"
                     )));
                 }
                 data.extend_from_slice(control.value.as_bytes());
             },
             VariableField::Data(field) => {
-                if is_control_field_tag(tag.as_str()) {
+                if is_control_tag_bytes(tag_bytes) {
                     return Err(error(format!(
                         "Data field {tag} needs a tag of 010 or above; ISO 2709 would read it back as a control field"
                     )));
@@ -1079,16 +1131,11 @@ pub(crate) fn write_fields(
                             )));
                         },
                     };
-                    if subfield.value.bytes().any(is_structure_byte) {
-                        return Err(error(format!(
-                            "Field {tag} subfield ${} holds a delimiter or terminator byte",
-                            subfield.code
-                        )));
-                    }
                     data.push(SUBFIELD_DELIMITER);
                     data.push(code);
                     data.extend_from_slice(subfield.value.as_bytes());
                 }
+                subfields += field.subfields.len();
             },
         }
         data.push(FIELD_TERMINATOR);
@@ -1097,6 +1144,15 @@ pub(crate) fn write_fields(
         directory.extend_from_slice(tag.as_bytes());
         push_zero_padded(directory, length, 4);
         push_zero_padded(directory, start, 5);
+    }
+    // Tags, indicators, and codes are checked above, so the data area holds
+    // exactly one structure byte per field (its terminator) and one per
+    // subfield (its delimiter) unless a value holds one. One pass over the
+    // data area checks every value at once.
+    if count_structure_bytes(&data[data_start..]) != fields.len() + subfields {
+        return Err(error(value_structure_error(fields).unwrap_or_else(|| {
+            "A field holds a delimiter or terminator byte".to_string()
+        })));
     }
     Ok(())
 }
@@ -1140,7 +1196,9 @@ impl<W: Write> Iso2709Writer<W> {
         }
         let record_index = Some(self.records_written.saturating_add(1));
         let rcn = fields.iter().find_map(|field| match field {
-            VariableField::Control(control) if control.tag == "001" => Some(control.value.as_str()),
+            VariableField::Control(control) if control.tag.as_bytes() == b"001" => {
+                Some(control.value.as_str())
+            },
             _ => None,
         });
 

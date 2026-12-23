@@ -103,6 +103,12 @@ fn write_second(fields: &[VariableField]) -> Vec<Result<Vec<u8>>> {
 fn writers_refuse_fields_iso2709_cannot_represent() {
     let control = |tag: &str, value: &str| VariableField::Control(ControlField::new(tag, value));
     let data = |field: Field| VariableField::Data(field);
+    let long_value = format!("{}\u{1f}x", "y".repeat(600));
+    let mut many_subfields = Field::new("505", '0', ' ');
+    for _ in 0..300 {
+        many_subfields.add_subfield_str('t', "Part.");
+    }
+    many_subfields.add_subfield_str('t', "Last\u{1e}part.");
     let cases: Vec<(&str, VariableField)> = vec![
         ("control field tagged 245", control("245", "x")),
         ("control field tagged 010", control("010", "x")),
@@ -120,6 +126,14 @@ fn writers_refuse_fields_iso2709_cannot_represent() {
         (
             "delimiter in a subfield value",
             data(data_field("245", '1', '0', 'a', "x\u{1f}by")),
+        ),
+        (
+            "delimiter late in a long value",
+            data(data_field("245", '1', '0', 'a', &long_value)),
+        ),
+        (
+            "terminator in the last of many subfields",
+            data(many_subfields),
         ),
         (
             "delimiter as a subfield code",
@@ -160,6 +174,25 @@ fn writers_refuse_fields_iso2709_cannot_represent() {
                 "{name}: {err}"
             );
         }
+    }
+}
+
+#[test]
+fn writer_names_the_subfield_holding_a_structure_byte() {
+    let mut field = Field::new("245", '1', '0');
+    field.add_subfield_str('a', "Title");
+    field.add_subfield_str('b', "sub\u{1f}title");
+    let fields = [
+        VariableField::Data(data_field("100", '1', ' ', 'a', "Author")),
+        VariableField::Data(field),
+    ];
+    for result in write_second(&fields) {
+        let err = result.expect_err("structure byte in 245 $b");
+        assert!(
+            err.to_string()
+                .contains("Field 245 subfield $b holds a delimiter or terminator byte"),
+            "{err}"
+        );
     }
 }
 

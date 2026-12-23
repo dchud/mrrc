@@ -136,7 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before it. It wrote `?` for the first three and wrote the others as given. It designates a
   set only when G0 or G1 holds another one, so accented Latin needs no escape sequence.
 - MARC-8 decoding reads EACC's four codes that start with 0x7F (em dash, right single and
-  double quote, trademark sign); they were read as spaces or U+FFFD.
+  double quotes, trademark sign); they were read as spaces or U+FFFD.
 - Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
   past the second before the first subfield delimiter are ignored, and a field keeps all but
   its last byte, so a terminator byte inside a data field stays in its value instead of
