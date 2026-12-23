@@ -159,6 +159,23 @@ class TestAuthorityIteration:
             assert reader.read_record() is not None
             assert reader.read_record() is None
 
+    def test_read_record_keeps_returning_none_after_the_end(self):
+        """As ``MARCReader.read_record()`` does, and as the stub says."""
+        with open(AUTHORITY_FIXTURE, "rb") as fh:
+            reader = mrrc.AuthorityMARCReader(fh)
+            reader.read_record()
+            assert [reader.read_record() for _ in range(3)] == [None] * 3
+            with pytest.raises(StopIteration):
+                next(reader)
+
+    def test_read_record_returns_none_after_the_reader_is_closed(self):
+        with (
+            open(AUTHORITY_FIXTURE, "rb") as fh,
+            mrrc.AuthorityMARCReader(fh) as reader,
+        ):
+            pass
+        assert reader.read_record() is None
+
     def test_context_manager(self):
         with (
             open(AUTHORITY_FIXTURE, "rb") as fh,
@@ -200,6 +217,15 @@ class TestAuthoritySyntheticAccessors:
             ],
         )
         return read_authority(data)
+
+    def test_subfield_code_in_field(self, record):
+        """``code in field`` answers as ``mrrc.Field`` and pymarc do."""
+        heading = record.get_fields("100")[0]
+        assert "a" in heading
+        assert "d" in heading
+        assert "z" not in heading
+        assert "ad" not in heading
+        assert 1 not in heading
 
     def test_heading_with_multiple_subfields(self, record):
         heading = record.heading()
@@ -314,6 +340,23 @@ class TestHoldingsIteration:
             assert reader.read_record() is not None
             assert reader.read_record() is None
 
+    def test_read_record_keeps_returning_none_after_the_end(self):
+        """As ``MARCReader.read_record()`` does, and as the stub says."""
+        with open(HOLDINGS_FIXTURE, "rb") as fh:
+            reader = mrrc.HoldingsMARCReader(fh)
+            reader.read_record()
+            assert [reader.read_record() for _ in range(3)] == [None] * 3
+            with pytest.raises(StopIteration):
+                next(reader)
+
+    def test_read_record_returns_none_after_the_reader_is_closed(self):
+        with (
+            open(HOLDINGS_FIXTURE, "rb") as fh,
+            mrrc.HoldingsMARCReader(fh) as reader,
+        ):
+            pass
+        assert reader.read_record() is None
+
     def test_context_manager(self):
         with (
             open(HOLDINGS_FIXTURE, "rb") as fh,
@@ -359,6 +402,12 @@ class TestHoldingsSyntheticAccessors:
             ],
         )
         return read_holdings(data)
+
+    def test_subfield_code_in_field(self, record):
+        """``code in field`` answers as ``mrrc.Field`` and pymarc do."""
+        location = record.get_fields("852")[0]
+        assert "b" in location
+        assert "z" not in location
 
     def test_control_field(self, record):
         assert record.get_control_field("001") == "ocm00098765"
@@ -495,8 +544,9 @@ RECORD_BYTES = {
 
 def _written(record) -> bytes:
     buffer = io.BytesIO()
-    with mrrc.MARCWriter(buffer) as writer:
-        writer.write(record)
+    writer = mrrc.MARCWriter(buffer)
+    writer.write(record)
+    writer.close(close_fh=False)
     return buffer.getvalue()
 
 
@@ -599,5 +649,5 @@ def test_marcwriter_rejects_other_objects(value):
         TypeError, match="Record, AuthorityRecord, or HoldingsRecord"
     ):
         writer.write(value)
-    writer.close()
+    writer.close(close_fh=False)
     assert buffer.getvalue() == b""

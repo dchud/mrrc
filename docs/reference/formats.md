@@ -113,7 +113,8 @@ record = mrrc.xml_to_record(xml_str)
 records = mrrc.xml_to_records(collection_xml_str)
 
 # pymarc's parse_xml_to_array: a path, file object, or MARCXML text;
-# strict=True reads only elements in the MARCXML namespace
+# bytes, paths, and binary files are decoded by the XML declaration's
+# encoding; strict=True reads only elements in the MARCXML namespace
 records = mrrc.parse_xml_to_array("records.xml", strict=True)
 ```
 

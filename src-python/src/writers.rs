@@ -85,7 +85,7 @@ enum WriterBackend {
 /// - Ideal for write-heavy workloads
 ///
 /// This allows multiple threads to write different files concurrently.
-#[pyclass(name = "MARCWriter")]
+#[pyclass(module = "mrrc._mrrc", name = "MARCWriter")]
 // wraps WriterBackend which does not implement Debug
 #[allow(missing_debug_implementations)]
 pub struct PyMARCWriter {
@@ -291,6 +291,9 @@ impl PyMARCWriter {
                     // Already closed, nothing to do
                 },
             }
+            // Dropping the backend closes a file opened from a path and
+            // releases a file object passed in.
+            self.backend = None;
             self.closed = true;
         }
         Ok(())

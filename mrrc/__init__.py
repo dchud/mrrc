@@ -7,8 +7,9 @@ reading, writing, and manipulation of MARC bibliographic records.
 The Python wrapper aims for API compatibility with pymarc.
 """
 
+import copy
 import weakref
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union
 
 from . import _mrrc
@@ -25,10 +26,6 @@ from ._mrrc import (
     SubfieldValueQuery,
     TagRangeQuery,
     dublin_core_to_xml,
-    record_to_dublin_core,
-    record_to_dublin_core_xml,
-    record_to_mods,
-    record_to_xml,
 )
 from ._mrrc import (
     Field as _Field,
@@ -65,6 +62,18 @@ from ._mrrc import (
 )
 from ._mrrc import (
     parse_batch_parallel_limited as _parse_batch_parallel_limited,
+)
+from ._mrrc import (
+    record_to_dublin_core as _record_to_dublin_core,
+)
+from ._mrrc import (
+    record_to_dublin_core_xml as _record_to_dublin_core_xml,
+)
+from ._mrrc import (
+    record_to_mods as _record_to_mods,
+)
+from ._mrrc import (
+    record_to_xml as _record_to_xml,
 )
 from ._mrrc import (
     xml_to_record as _xml_to_record,
@@ -105,12 +114,12 @@ __author__ = "MRRC Contributors"
 
 
 class StaleFieldError(MrrcException):
-    """A field handle was invalidated by record modification.
+    """A field handle's field is no longer in its record.
 
-    Fields obtained from a record are live handles: reads and writes go
-    through to the record. A change that shifts field positions invalidates
-    all outstanding handles: removing fields, or inserting a field before
-    the end with ``add_ordered_field`` or ``add_grouped_field``. Re-fetch
+    Fields obtained from a record, and fields added to one, are live
+    handles: reads and writes go through to the record. A handle follows
+    its field when other fields are added or removed; once its own field
+    is removed, reading or writing through it raises this error. Re-fetch
     the field from the record (e.g., ``record[tag]`` or
     ``record.get_fields(tag)``) and retry.
     """
@@ -275,7 +284,7 @@ class Field:
         indicator2: str = " ",
         *,
         subfields: list[Subfield] | None = None,
-        indicators: list[str] | None = None,
+        indicators: Sequence[str] | None = None,
         data: str | None = None,
     ):
         """Create a new Field.
@@ -297,7 +306,8 @@ class Field:
             indicator1: First indicator (default ' ').
             indicator2: Second indicator (default ' ').
             subfields: Optional list of Subfield objects to add.
-            indicators: Optional list/tuple of [ind1, ind2], overrides indicator1/indicator2.
+            indicators: Optional pair of indicators, as an Indicators,
+                tuple, or list; overrides indicator1/indicator2.
             data: For control fields, the data string value. A control
                 field built without it has ``data`` of None until set.
         """
@@ -320,7 +330,9 @@ class Field:
                     indicator1,
                     indicator2,
                     subfields=subfields,
-                    indicators=indicators,
+                    indicators=None
+                    if indicators is None
+                    else list(indicators),
                 )
             return
         except (TypeError, ValueError):
@@ -341,14 +353,37 @@ class Field:
             data=data,
         )
 
+    def _follow(self, inner: _Record) -> None:
+        """Move a live handle to its field's current position after fields
+        before it were inserted or removed.
+
+        Raises StaleFieldError if the handle's own field was removed, or if
+        the record no longer remembers the changes made since the handle
+        last read or wrote its field.
+        """
+        try:
+            index = inner.resolve_index(self._index, self._version)
+        except LookupError:
+            raise StaleFieldError(
+                f"field handle for tag {self._inner.tag!r} was held across "
+                "too many changes to the record - re-fetch the field from "
+                "the record"
+            ) from None
+        if index is None:
+            raise StaleFieldError(
+                f"field handle for tag {self._inner.tag!r}: its field was "
+                "removed from the record - re-fetch the field from the record"
+            )
+        object.__setattr__(self, "_index", index)
+
     def _refresh(self) -> None:
         """Re-sync a live handle from its record; no-op when detached.
 
         Skips the re-read when the record's fields have not changed since
         the handle last read or wrote its field (the record's ``version``
-        is unchanged). Raises StaleFieldError if a change since then shifted
-        field positions (a removal, or an insertion before the end) or the
-        handle's position no longer resolves.
+        is unchanged). Follows the field to its new position when fields
+        were inserted or removed since, and raises StaleFieldError if the
+        field itself was removed.
         """
         parent = self._parent
         if parent is None:
@@ -358,18 +393,19 @@ class Field:
         if version == self._version:
             return
         if inner.removed_at > self._version:
-            raise StaleFieldError(
-                f"field handle for tag {self._inner.tag!r} was invalidated by "
-                "record modification - re-fetch the field from the record"
-            )
+            self._follow(inner)
         if self._data is not None:
-            value = parent._inner.control_field_value_at(self._index)
+            value = inner.control_field_value_at(self._index)
             if value is None:
                 raise StaleFieldError(
                     f"control field handle for tag {self._inner.tag!r} no longer "
                     "resolves - re-fetch the field from the record"
                 )
             object.__setattr__(self, "_data", value)
+            tag = inner.tag_at(self._index)
+            if tag is not None and tag != self._inner.tag:
+                # Another handle to this field changed its tag.
+                object.__setattr__(self, "_inner", _Field(tag, " ", " "))
         else:
             fresh = parent._inner.field_at(self._index)
             if fresh is None:
@@ -383,17 +419,15 @@ class Field:
     def _writeback(self) -> None:
         """Push a live handle's state back to its record; no-op when detached.
 
-        Raises StaleFieldError if a change since the handle last read or
-        wrote its field shifted field positions.
+        Follows the field to its new position when fields were inserted or
+        removed since the handle last read or wrote it, and raises
+        StaleFieldError if the field itself was removed.
         """
         parent = self._parent
         if parent is None:
             return
         if parent._inner.removed_at > self._version:
-            raise StaleFieldError(
-                f"field handle for tag {self._inner.tag!r} was invalidated by "
-                "record modification - re-fetch the field from the record"
-            )
+            self._follow(parent._inner)
         if self._data is not None:
             ok = parent._inner.set_control_field_value_at(
                 self._index, self._data
@@ -421,6 +455,35 @@ class Field:
             self._refresh()
         return getattr(self._inner, name)
 
+    def __copy__(self) -> "Field":
+        """A shallow copy: a handle stays a live handle to the same field,
+        and a detached field shares its data."""
+        new = type(self).__new__(type(self))
+        new.__dict__.update(self.__dict__)
+        return new
+
+    def __reduce__(self) -> tuple:
+        """Pickle the field's tag, indicators, subfields, or data. A field
+        from a record unpickles as a field detached from any record."""
+        if self._parent is not None:
+            self._refresh()
+        return (_field_from_state, (type(self), self._state()))
+
+    def _state(self) -> tuple:
+        """The field's content: ``(tag, data)`` for a control field, with
+        None for one built without data, and ``(tag, indicator1,
+        indicator2, ((code, value), ...))`` for a data field."""
+        inner = self._inner
+        data = self._data
+        if data is not None:
+            return (inner.tag, None if data is _NO_DATA else str(data))
+        return (
+            inner.tag,
+            inner.indicator1,
+            inner.indicator2,
+            tuple((sf.code, sf.value) for sf in inner.subfields()),
+        )
+
     def __deepcopy__(self, memo: dict) -> "Field":
         """Return an independent, detached copy of this field.
 
@@ -431,7 +494,7 @@ class Field:
         """
         if self._parent is not None:
             self._refresh()
-        new = Field.__new__(Field)
+        new = type(self).__new__(type(self))
         new._data = self._data
         new._parent = None
         new._index = 0
@@ -705,7 +768,38 @@ class Field:
     @property
     def tag(self) -> str:
         """Field tag."""
+        parent = self._parent
+        if parent is not None and parent._inner.version != self._version:
+            # Another handle to this field may have changed its tag.
+            self._refresh()
         return self._inner.tag
+
+    @tag.setter
+    def tag(self, value: str) -> None:
+        """Change the field's tag; live handles write through to the record.
+
+        The tag is normalized and checked as ``Field()`` does: ``1`` and
+        ``'1'`` become ``'001'``, and a tag that is still not three
+        characters raises ValueError. As in pymarc, the field keeps its
+        kind: a data field given a tag below ``010`` stays a data field,
+        and a control field given another tag stays a control field.
+        """
+        tag = _pymarc_tag(value)
+        self._refresh()
+        if self._data is None:
+            self._inner.tag = tag
+            self._writeback()
+            return
+        inner = _Field(tag, " ", " ")
+        parent = self._parent
+        if parent is not None:
+            if not parent._inner.set_tag_at(self._index, tag):
+                raise StaleFieldError(
+                    f"field handle for tag {self._inner.tag!r} no longer "
+                    "resolves - re-fetch the field from the record"
+                )
+            object.__setattr__(self, "_version", parent._inner.version)
+        object.__setattr__(self, "_inner", inner)
 
     @property
     def indicator1(self) -> str:
@@ -1093,6 +1187,16 @@ class Leader:
             self._rust_leader, Leader._PYMARC_ALIASES.get(name, name)
         )
 
+    def __copy__(self) -> "Leader":
+        """An independent copy, detached from any record, as a copy of
+        pymarc's leader is."""
+        return self.__deepcopy__({})
+
+    def __reduce__(self) -> tuple:
+        """Pickle the leader's 24 characters; it unpickles detached from
+        any record."""
+        return (Leader, (self._get_leader_as_string(),))
+
     def __deepcopy__(self, memo: dict) -> "Leader":
         """Return an independent copy of this leader, detached from any record."""
         new: Leader = Leader.__new__(Leader)
@@ -1122,16 +1226,29 @@ class Leader:
         )
         self._write_through()
 
+    def _owner(self) -> "Record | None":
+        """The record whose leader this is, or None.
+
+        A leader is bound to the last record it was given to, by weak
+        reference, so the pair forms no reference cycle and the record is
+        freed as soon as nothing else refers to it. It is that record's
+        leader only while the record has not been given another one.
+        """
+        ref = self._parent_record
+        record: Record | None = ref() if ref is not None else None
+        if record is not None and getattr(record, "_leader", None) is self:
+            return record
+        return None
+
     def _write_through(self) -> None:
-        """Copy this leader into the record it belongs to, if any.
+        """Copy this leader into the record whose leader it is, if any.
 
         The Rust record holds its own copy of the leader, so every edit made
         here is pushed to it immediately; serializers that read the Rust
-        record then see the edit without any later sync step. The record is
-        held by weak reference, so the pair forms no reference cycle and the
-        record is freed as soon as nothing else refers to it.
+        record then see the edit without any later sync step. A leader the
+        record has since replaced changes nothing.
         """
-        record = self._parent_record() if self._parent_record else None
+        record = self._owner()
         if record is not None:
             record._inner.set_leader(self._rust_leader)
 
@@ -1197,10 +1314,19 @@ class Leader:
         return str(self._rust_leader)
 
     def _update_leader_from_string(self, leader_str: str) -> None:
-        """Update leader properties from a 24-character string."""
+        """Update leader properties from a 24-character string.
+
+        Raises BadLeaderValue, changing nothing, for a string that is not
+        ASCII: a leader is 24 ASCII bytes, and the readers reject any
+        other byte.
+        """
         if len(leader_str) != 24:
             raise ValueError(
                 f"Leader string must be exactly 24 characters, got {len(leader_str)}"
+            )
+        if not leader_str.isascii():
+            raise BadLeaderValue(
+                f"Leader must be ASCII characters, got '{leader_str}'"
             )
 
         # Parse MARC21 leader format (positions as per standard)
@@ -1254,16 +1380,23 @@ class Record:
             leader: Optional Leader, or a 24-character leader string
                 (defaults to ``Leader()``). As in pymarc, the record's
                 leader has positions 10-11 set to ``22`` and 20-23 set to
-                ``4500``; a Leader passed in becomes the record's leader
-                and is changed in place.
+                ``4500``. A Leader that is not another record's leader
+                becomes this record's leader and is changed in place;
+                another record's leader is copied, as pymarc copies the
+                leader it is given, and stays with its record.
             fields: Optional list of Field objects to add to the record.
+                They become the record's fields, as :meth:`add_field`
+                adds them.
         """
         given = leader is not None
         if leader is None:
             leader = Leader()
         elif isinstance(leader, str):
             leader = Leader(leader)
-        elif not isinstance(leader, Leader):
+        elif isinstance(leader, Leader):
+            if leader._owner() is not None:
+                leader = leader.__deepcopy__({})
+        else:
             # A bare Rust leader: wrap it so edits reach this record.
             wrapped = Leader()
             wrapped._rust_leader = leader
@@ -1291,6 +1424,48 @@ class Record:
             raise AttributeError(name)
         return getattr(self._inner, name)
 
+    def __copy__(self) -> "Record":
+        """A shallow copy: the new wrapper shares this record's fields and
+        leader."""
+        # Build the leader now, so the two wrappers share one Leader.
+        _ = self.leader
+        new = type(self).__new__(type(self))
+        new.__dict__.update(self.__dict__)
+        return new
+
+    def __reduce__(self) -> tuple:
+        """Pickle the record's leader and fields, in record order.
+
+        The record unpickles with the same leader characters and fields,
+        control and data fields kept as they are whatever their tags.
+        ``record.errors``, the diagnostics a lenient reader attaches, is
+        not pickled.
+        """
+        fields: list[tuple] = []
+        for tag, _, item in self._inner.field_entries():
+            if isinstance(item, str):
+                fields.append((tag, item))
+            else:
+                fields.append(
+                    (
+                        tag,
+                        item.indicator1,
+                        item.indicator2,
+                        tuple((sf.code, sf.value) for sf in item.subfields()),
+                    )
+                )
+        # A subclass's own attributes are pickled as the record's state.
+        extra = {
+            name: value
+            for name, value in self.__dict__.items()
+            if name not in ("_inner", "_leader")
+        }
+        return (
+            _record_from_state,
+            (type(self), str(self._inner.leader), tuple(fields)),
+            extra or None,
+        )
+
     def __deepcopy__(self, memo: dict) -> "Record":
         """Return a fully independent copy of this record.
 
@@ -1298,9 +1473,12 @@ class Record:
         ``copy.deepcopy`` clones the underlying Rust record so the two
         records share no state, matching pymarc.
         """
-        new = Record.__new__(Record)
+        new = type(self).__new__(type(self))
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
+        for name, value in self.__dict__.items():
+            if name not in ("_inner", "_leader"):
+                new.__dict__[name] = copy.deepcopy(value, memo)
         return new
 
     def __repr__(self) -> str:
@@ -1356,12 +1534,32 @@ class Record:
         return result
 
     def add_field(self, *fields: "Field") -> None:
-        """Add one or more fields at the end of the record."""
+        """Add one or more fields at the end of the record.
+
+        As in pymarc, a field added to the record is the record's field:
+        later edits through it change the record. A field that already
+        belongs to a record (this one or another) is copied instead, and
+        stays bound to the record it came from.
+        """
         for field in fields:
             if field.is_control_field():
-                self._inner.add_control_field(field.tag, field.data or "")
+                index = self._inner.add_control_field(
+                    field.tag, field.data or ""
+                )
             else:
-                self._inner.add_field(field._inner)
+                index = self._inner.add_field(field._inner)
+            self._bind_added(field, index)
+
+    def _bind_added(self, field: "Field", index: int) -> None:
+        """Make ``field``, just added at ``index``, a live handle to the
+        field it became, unless it already belongs to a record."""
+        if field._parent is not None:
+            return
+        if field._data is not None:
+            field._data = field._data or ""
+        field._parent = self
+        field._index = index
+        field._version = self._inner.version
 
     def get(self, tag: str, default=None):
         """Get first field with given tag, or default (pymarc compatibility)."""
@@ -1408,22 +1606,41 @@ class Record:
         tag string removes all fields with that tag, control tags
         included.
 
+        Handles from this record can also be removed one at a time, as
+        in pymarc's ``for field in record.get_fields('650'):
+        record.remove_field(field)``: each handle follows its field while
+        the others are removed.
+
+        As in pymarc, a field passed in is the caller's to keep once it is
+        removed: it becomes a field detached from the record, holding the
+        removed content, that can be edited and added to a record again.
+        Other handles to the removed field raise StaleFieldError.
+
         Raises :class:`mrrc.FieldNotFound`, as pymarc does, if a Field
-        argument is not in the record, or names the same field as an
-        earlier argument; and StaleFieldError for a handle invalidated
-        before the call. Either way, no field is removed.
+        argument is not in the record (including a handle whose field was
+        already removed), or names the same field as an earlier argument.
+        Either way, no field is removed.
         """
         positions: list[int] = []
         tags: list[str] = []
+        handles: list[Field] = []
         for field in fields:
             if isinstance(field, Field):
                 positions.append(self._position_of(field, positions))
+                if field._parent is self:
+                    handles.append(field)
             else:
                 tags.append(field)
         # Removing from the end first leaves the positions still to be
         # removed unchanged.
         for position in sorted(positions, reverse=True):
             self._inner.remove_at(position)
+        # _position_of refreshed each handle, so it already holds the
+        # removed field's content; detach it as pymarc's removed field is.
+        for field in handles:
+            object.__setattr__(field, "_parent", None)
+            object.__setattr__(field, "_index", 0)
+            object.__setattr__(field, "_version", 0)
         for tag in tags:
             self._remove_tag(tag)
 
@@ -1456,30 +1673,37 @@ class Record:
         """The position in this record of the field ``field`` names,
         leaving out the positions in ``taken``.
 
-        A live handle bound to this record names its own field (raising
-        StaleFieldError if the handle was invalidated). A detached or
-        foreign field names the first value-equal field in record order.
-        Raises FieldNotFound when no field is left to match.
+        A live handle bound to this record names its own field, wherever
+        it is now. A detached or foreign field names the first value-equal
+        field in record order. Raises FieldNotFound when no field is left
+        to match, including for a handle whose field was removed.
         """
-        if field._parent is not None:
-            field._refresh()
         if field._parent is self:
+            inner = self._inner
+            if inner.removed_at > field._version:
+                try:
+                    index = inner.resolve_index(field._index, field._version)
+                except LookupError:
+                    index = field._index  # _refresh raises StaleFieldError
+                if index is None:
+                    raise FieldNotFound(field_tag=field._inner.tag)
+            field._refresh()
             if field._index not in taken:
                 return field._index
-        else:
-            tag = field._inner.tag
-            is_control = field.is_control_field()
-            wanted = (
-                field._data if is_control else _field_value_key(field._inner)
-            )
-            for _, index, item in self._inner.field_entries(tag):
-                if index in taken:
-                    continue
-                if isinstance(item, str):
-                    if is_control and item == wanted:
-                        return index
-                elif not is_control and _field_value_key(item) == wanted:
+            raise FieldNotFound(field_tag=field._inner.tag)
+        if field._parent is not None:
+            field._refresh()
+        tag = field._inner.tag
+        is_control = field.is_control_field()
+        wanted = field._data if is_control else _field_value_key(field._inner)
+        for _, index, item in self._inner.field_entries(tag):
+            if index in taken:
+                continue
+            if isinstance(item, str):
+                if is_control and item == wanted:
                     return index
+            elif not is_control and _field_value_key(item) == wanted:
+                return index
         raise FieldNotFound(field_tag=field._inner.tag)
 
     def add_ordered_field(self, *fields: "Field") -> None:
@@ -1488,16 +1712,18 @@ class Record:
         Each field goes before the first field whose tag is greater than
         its own as a number, or is not all digits; with no such field it
         goes at the end. A field whose own tag is not all digits goes at
-        the end. An insertion before the end invalidates outstanding field
-        handles, as a removal does.
+        the end. Fields are bound to the record as :meth:`add_field` binds
+        them, and handles to other fields follow them to their new
+        positions.
         """
         for field in fields:
             if field.is_control_field():
-                self._inner.add_ordered_control_field(
+                index = self._inner.add_ordered_control_field(
                     field.tag, field.data or ""
                 )
             else:
-                self._inner.add_ordered_field(field._inner)
+                index = self._inner.add_ordered_field(field._inner)
+            self._bind_added(field, index)
 
     def add_grouped_field(self, *fields: "Field") -> None:
         """Insert fields grouped by the first digit of the tag, as pymarc
@@ -1505,16 +1731,18 @@ class Record:
 
         Each field goes before the first field whose tag's first digit is
         greater than its own; otherwise placement follows
-        :meth:`add_ordered_field`. An insertion before the end invalidates
-        outstanding field handles, as a removal does.
+        :meth:`add_ordered_field`. Fields are bound to the record as
+        :meth:`add_field` binds them, and handles to other fields follow
+        them to their new positions.
         """
         for field in fields:
             if field.is_control_field():
-                self._inner.add_grouped_control_field(
+                index = self._inner.add_grouped_control_field(
                     field.tag, field.data or ""
                 )
             else:
-                self._inner.add_grouped_field(field._inner)
+                index = self._inner.add_grouped_field(field._inner)
+            self._bind_added(field, index)
 
     def add_control_field(self, tag: str, value: str) -> None:
         """Add a control field at the end of the record."""
@@ -1982,18 +2210,29 @@ class Record:
             leader._rust_leader = self._inner.leader
             leader._parent_record = weakref.ref(self)
             self._leader = leader
+        elif leader._parent_record is None or leader._parent_record() is None:
+            # A shallow copy shares its original's leader; when the
+            # original has been freed, this record takes the leader over.
+            leader._parent_record = weakref.ref(self)
         return leader
 
     @leader.setter
     def leader(self, value: Union["Leader", str]) -> None:
         """Replace the leader with a Leader or a 24-character string
-        (matching pymarc's assignable record.leader)."""
+        (matching pymarc's assignable record.leader).
+
+        The leader replaced no longer changes this record. A Leader that is
+        another record's leader is copied: a leader belongs to one record,
+        where pymarc lets two records share one.
+        """
         if isinstance(value, str):
             value = Leader(value)
         elif not isinstance(value, Leader):
             raise TypeError(
                 f"leader must be a Leader or 24-character string, got {type(value).__name__}"
             )
+        elif value._owner() not in (None, self):
+            value = value.__deepcopy__({})
         value._parent_record = weakref.ref(self)
         self._leader = value
         value._write_through()
@@ -2138,6 +2377,8 @@ class MARCReader:
                 "'strict' — they represent different error-handling strategies"
             )
         self._permissive = permissive
+        # A file object passed in, which close() closes as pymarc's does.
+        self._source = marc_target if hasattr(marc_target, "read") else None
         self._inner = _MARCReader(
             marc_target,
             recovery_mode=recovery_mode,
@@ -2159,9 +2400,26 @@ class MARCReader:
         self.current_exception: Exception | None = None
         self._chunk_live = False
 
-    def __iter__(self):
+    def __iter__(self) -> "MARCReader":
         """Iterate over records."""
         return self
+
+    def close(self) -> None:
+        """Close the reader and the file object it reads from, as pymarc's
+        ``MARCReader.close()`` does. A file the reader opened from a path
+        is closed too. Reading afterwards raises ValueError.
+        """
+        self._inner.close()
+        if self._source is not None:
+            self._source.close()
+
+    def __enter__(self) -> "MARCReader":
+        """Context manager support."""
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        """Close the reader, and the file object it reads from."""
+        self.close()
 
     def __next__(self) -> Record | None:
         """Get next record.
@@ -2268,6 +2526,8 @@ class MARCWriter:
         opened in binary mode.
         """
         self._inner = _MARCWriter(file_obj)
+        # A file object passed in, which close() closes as pymarc's does.
+        self._file_obj = file_obj if hasattr(file_obj, "write") else None
 
     def write(self, record: Record | AuthorityRecord | HoldingsRecord) -> None:
         """Write a record as ISO 2709.
@@ -2285,18 +2545,26 @@ class MARCWriter:
         """Write a record (alias for write)."""
         self.write(record)
 
-    def close(self) -> None:
-        """Close the writer."""
-        self._inner.close()
+    def close(self, close_fh: bool = True) -> None:
+        """Flush and close the writer.
 
-    def __enter__(self):
+        As in pymarc, the file object the writer was given is closed too
+        unless ``close_fh`` is False: pass ``close_fh=False`` to read an
+        ``io.BytesIO`` afterwards. A file the writer opened from a path is
+        always closed. Writing afterwards raises RuntimeError.
+        """
+        self._inner.close()
+        if close_fh and self._file_obj is not None:
+            self._file_obj.close()
+        self._file_obj = None
+
+    def __enter__(self) -> "MARCWriter":
         """Context manager support."""
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
-        """Context manager support."""
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        """Close the writer, and the file object it writes to."""
         self.close()
-        return False
 
 
 class JSONReader:
@@ -2435,6 +2703,59 @@ class JSONWriter:
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """Close the writer, and its file handle."""
         self.close()
+
+
+def _field_from_state(cls: type[Field], state: tuple) -> Field:
+    """Rebuild a pickled field, detached from any record, from the state
+    :meth:`Field._state` gives."""
+    field = cls.__new__(cls)
+    field._parent = None
+    field._index = 0
+    field._version = 0
+    if len(state) == 2:
+        tag, data = state
+        field._data = _NO_DATA if data is None else data
+        field._inner = _Field(tag, " ", " ")
+    else:
+        tag, indicator1, indicator2, subfields = state
+        field._data = None
+        field._inner = _Field(
+            tag,
+            indicator1,
+            indicator2,
+            subfields=[Subfield(code, value) for code, value in subfields],
+        )
+    return field
+
+
+def _record_from_state(
+    cls: type[Record], leader: str, fields: tuple
+) -> Record:
+    """Rebuild a pickled record from its leader characters and the fields
+    :meth:`Record.__reduce__` gives, without the leader rewrite the
+    ``Record`` constructor makes."""
+    record = cls.__new__(cls)
+    record_leader = Leader(leader)
+    record._inner = _Record(record_leader._rust_leader)
+    record_leader._parent_record = weakref.ref(record)
+    record._leader = record_leader
+    inner = record._inner
+    for state in fields:
+        if len(state) == 2:
+            inner.add_control_field(*state)
+        else:
+            tag, indicator1, indicator2, subfields = state
+            inner.add_field(
+                _Field(
+                    tag,
+                    indicator1,
+                    indicator2,
+                    subfields=[
+                        Subfield(code, value) for code, value in subfields
+                    ],
+                )
+            )
+    return record
 
 
 def _wrap_record(rust_record) -> Record:
@@ -2600,6 +2921,43 @@ def xml_to_records(xml_str: str, strict: bool = False) -> list[Record]:
     return [_wrap_record(r) for r in _xml_to_records(xml_str, strict=strict)]
 
 
+def record_to_xml(
+    record: Record | AuthorityRecord | HoldingsRecord,
+    quiet: bool = False,
+    namespace: bool = False,
+) -> bytes:
+    """The record as MARCXML bytes, as pymarc's ``record_to_xml`` returns
+    them.
+
+    A ``<record>`` element with no XML declaration: the leader, then the
+    fields in record order, with characters outside ASCII written as
+    ``&#NNN;`` references. ``namespace=True`` adds the MARCXML namespace
+    and schema location to the element. ``quiet`` has no effect; pymarc
+    uses it when it converts MARC-8 bytes. ``Record.to_xml()`` returns a
+    MARCXML document as a string.
+    """
+    inner = record._inner if isinstance(record, Record) else record
+    return _record_to_xml(inner, quiet, namespace)
+
+
+def record_to_mods(record: Record) -> str:
+    """The record as a MODS 3.8 document, following the Library of
+    Congress MARC 21 to MODS mapping."""
+    return _record_to_mods(record._inner)
+
+
+def record_to_dublin_core(record: Record) -> dict[str, list[str]]:
+    """The record's Dublin Core elements, as :meth:`Record.to_dublin_core`
+    returns them."""
+    return _record_to_dublin_core(record._inner)
+
+
+def record_to_dublin_core_xml(record: Record) -> str:
+    """The record as an OAI Dublin Core XML document, following the Library
+    of Congress MARC to Dublin Core stylesheet."""
+    return _record_to_dublin_core_xml(record._inner)
+
+
 def mods_to_record(mods_str: str) -> Record:
     """Convert a MODS XML string to a Record."""
     return _wrap_record(_mods_to_record(mods_str))
@@ -2622,7 +2980,12 @@ def parse_xml_to_array(
     compatibility).
 
     ``xml_file`` is a file path (str or Path), an open file (text or
-    binary), or MARCXML text. With ``strict=True``, only elements in the
+    binary), or MARCXML text: a string whose first character other than
+    whitespace is ``<``, or bytes. A path to a file that does not exist
+    raises FileNotFoundError. Bytes, and a path or binary file, are
+    decoded as XML says, as pymarc does: by a byte order mark, then by
+    the ``encoding`` in the XML declaration (such as ``ISO-8859-1``), and
+    as UTF-8 when there is neither. With ``strict=True``, only elements in the
     MARCXML namespace (``http://www.loc.gov/MARC21/slim``) are read: a
     document without that namespace holds no records. ``normalize_form``
     (``"NFC"``, ``"NFKC"``, ``"NFD"``, or ``"NFKD"``) applies
@@ -2636,24 +2999,59 @@ def parse_xml_to_array(
         # Raises pymarc's error for a form unicodedata does not know.
         unicodedata.normalize(normalize_form, "")
     if isinstance(xml_file, (bytes, bytearray)):
-        xml_file = bytes(xml_file).decode("utf-8")
-    if isinstance(xml_file, (str, os.PathLike)):
-        path = str(xml_file)
-        if os.path.isfile(path):
-            with open(path, encoding="utf-8") as f:
-                xml_str = f.read()
-        else:
-            xml_str = path
+        xml_str = _decode_xml(bytes(xml_file))
+    elif isinstance(xml_file, str) and xml_file.lstrip(
+        " \t\r\n\ufeff"
+    ).startswith("<"):
+        xml_str = xml_file
+    elif isinstance(xml_file, (str, os.PathLike)):
+        with open(xml_file, "rb") as f:
+            xml_str = _decode_xml(f.read())
     elif hasattr(xml_file, "read"):
-        xml_str = xml_file.read()
+        content = xml_file.read()
+        if isinstance(content, (bytes, bytearray)):
+            xml_str = _decode_xml(bytes(content))
+        else:
+            xml_str = content
     else:
         xml_str = str(xml_file)
-    if isinstance(xml_str, (bytes, bytearray)):
-        xml_str = bytes(xml_str).decode("utf-8")
+    xml_str = xml_str.lstrip(" \t\r\n\ufeff")
     records = _xml_to_records(xml_str, strict=strict)
     if normalize_form is not None:
         records = [_normalized(r, normalize_form) for r in records]
     return [_wrap_record(r) for r in records]
+
+
+_XML_BOMS = (
+    (b"\x00\x00\xfe\xff", "utf-32-be"),
+    (b"\xff\xfe\x00\x00", "utf-32-le"),
+    (b"\xef\xbb\xbf", "utf-8"),
+    (b"\xfe\xff", "utf-16-be"),
+    (b"\xff\xfe", "utf-16-le"),
+)
+
+
+def _decode_xml(data: bytes) -> str:
+    """XML bytes as text, decoded as the XML specification says: by a
+    byte order mark, then by the ``encoding`` in the XML declaration,
+    and as UTF-8 when there is neither. An encoding Python does not know
+    raises LookupError.
+    """
+    import re
+
+    for bom, encoding in _XML_BOMS:
+        if data.startswith(bom):
+            return data[len(bom) :].decode(encoding)
+    if data.startswith(b"<?xml"):
+        end = data.find(b"?>", 0, 1024)
+        declaration = data[: end if end >= 0 else 1024]
+        match = re.search(
+            rb"""\sencoding\s*=\s*["']([A-Za-z][A-Za-z0-9._-]*)["']""",
+            declaration,
+        )
+        if match:
+            return data.decode(match.group(1).decode("ascii"))
+    return data.decode("utf-8")
 
 
 def _normalized(record: _Record, form: _NormalizationForm) -> _Record:

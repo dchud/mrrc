@@ -1141,6 +1141,64 @@ class TestLeaderEditsAreSerialized:
         assert serialized[5] == "c"
         assert serialized[17] == "7"
 
+    @pytest.mark.parametrize("entry_point", sorted(SERIALIZED_LEADER))
+    @pytest.mark.parametrize("origin", sorted(RECORD_ORIGINS))
+    def test_leader_given_to_another_record_stays_with_its_record(
+        self, origin, entry_point
+    ):
+        # pymarc's Record(leader=...) copies the leader it is given.
+        record = RECORD_ORIGINS[origin]()
+        other = Record(leader=record.leader)
+        record.leader.record_status = "d"
+        other.leader.record_status = "p"
+        assert SERIALIZED_LEADER[entry_point](record)[5] == "d"
+        assert SERIALIZED_LEADER[entry_point](other)[5] == "p"
+        assert other.leader is not record.leader
+
+    @pytest.mark.parametrize("entry_point", sorted(SERIALIZED_LEADER))
+    @pytest.mark.parametrize("origin", sorted(RECORD_ORIGINS))
+    def test_leader_assigned_from_another_record_stays_with_its_record(
+        self, origin, entry_point
+    ):
+        record = RECORD_ORIGINS[origin]()
+        other = _constructed_record()
+        other.leader = record.leader
+        record.leader.record_status = "d"
+        assert SERIALIZED_LEADER[entry_point](record)[5] == "d"
+        assert str(other.leader)[5] == SERIALIZED_LEADER[entry_point](other)[5]
+        other.leader.record_status = "p"
+        assert SERIALIZED_LEADER[entry_point](other)[5] == "p"
+        assert SERIALIZED_LEADER[entry_point](record)[5] == "d"
+
+    @pytest.mark.parametrize("entry_point", sorted(SERIALIZED_LEADER))
+    @pytest.mark.parametrize("origin", sorted(RECORD_ORIGINS))
+    def test_replaced_leader_no_longer_changes_the_record(
+        self, origin, entry_point
+    ):
+        record = RECORD_ORIGINS[origin]()
+        old = record.leader
+        record.leader = Leader("00000cam a2200000 a 4500")
+        old.record_status = "x"
+        old[6] = "z"
+        serialized = SERIALIZED_LEADER[entry_point](record)
+        assert serialized[5:7] == "ca"
+        assert str(record.leader)[5:7] == "ca"
+
+    def test_leader_given_to_a_second_constructor_is_not_changed(self):
+        # The constructor's 22/4500 rewrite applies to the copy, not to the
+        # leader of the record it came from.
+        record = _read_record()
+        record.leader[10:12] = "33"
+        before = str(record.leader)
+        other = Record(leader=record.leader)
+        assert str(record.leader) == before
+        assert str(other.leader)[10:12] == "22"
+
+    def test_unattached_leader_given_to_constructor_is_shared(self):
+        leader = Leader()
+        record = Record(leader)
+        assert record.leader is leader
+
     @pytest.mark.parametrize("entry_point", BINARY_ENTRY_POINTS)
     @pytest.mark.parametrize("origin", sorted(RECORD_ORIGINS))
     def test_binary_output_declares_utf8(self, origin, entry_point):
@@ -2217,6 +2275,106 @@ class TestParseXmlToArray:
 
         records = parse_xml_to_array(xml)
         assert isinstance(records, list)
+
+    @pytest.mark.parametrize(
+        "path", ["no-such-file.xml", "records/missing.xml", "not xml at all"]
+    )
+    def test_parse_xml_missing_path_raises(self, path, tmp_path, monkeypatch):
+        """A string that is not XML text is a path, and a missing file
+        raises, as in pymarc; it returned an empty list."""
+        from mrrc import parse_xml_to_array
+
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(FileNotFoundError):
+            parse_xml_to_array(path)
+
+    def test_parse_xml_missing_pathlib_path_raises(self, tmp_path):
+        from mrrc import parse_xml_to_array
+
+        with pytest.raises(FileNotFoundError):
+            parse_xml_to_array(tmp_path / "missing.xml")
+
+    @pytest.mark.parametrize("prefix", ["", "  \n\t", "\ufeff"])
+    def test_parse_xml_text_with_leading_whitespace_or_bom(self, prefix):
+        from mrrc import parse_xml_to_array
+
+        xml = (
+            '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
+            "<leader>00000nam a2200000 a 4500</leader>"
+            '<controlfield tag="001">x</controlfield></record></collection>'
+        )
+        (record,) = parse_xml_to_array(prefix + xml)
+        assert record["001"].data == "x"
+
+    @staticmethod
+    def _declared(encoding: str) -> bytes:
+        return (
+            f'<?xml version="1.0" encoding="{encoding}"?>\n'
+            '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
+            "<leader>00000nam a2200000 a 4500</leader>"
+            '<datafield tag="245" ind1="1" ind2="0">'
+            '<subfield code="a">Caf\u00e9 \u00e0 Paris</subfield>'
+            "</datafield></record></collection>"
+        ).encode(encoding)
+
+    @pytest.mark.parametrize(
+        "encoding", ["ISO-8859-1", "windows-1252", "UTF-16", "UTF-8"]
+    )
+    @pytest.mark.parametrize("source", ["bytes", "BytesIO", "path", "file"])
+    def test_parse_xml_honors_the_declared_encoding(
+        self, encoding, source, tmp_path
+    ):
+        """Bytes, a path, and a binary file are decoded as the XML
+        declaration (or a byte order mark) says, as pymarc does."""
+        import io
+
+        from mrrc import parse_xml_to_array
+
+        data = self._declared(encoding)
+        path = tmp_path / "records.xml"
+        path.write_bytes(data)
+        if source == "file":
+            with open(path, "rb") as fh:
+                (record,) = parse_xml_to_array(fh)
+        else:
+            (record,) = parse_xml_to_array(
+                {"bytes": data, "BytesIO": io.BytesIO(data), "path": path}[
+                    source
+                ]
+            )
+        assert record["245"]["a"] == "Caf\u00e9 \u00e0 Paris"
+
+    def test_parse_xml_declared_encoding_matches_pymarc(self):
+        import io
+
+        pymarc = pytest.importorskip("pymarc")
+        from mrrc import parse_xml_to_array
+
+        data = self._declared("ISO-8859-1")
+        ours = parse_xml_to_array(io.BytesIO(data))
+        theirs = pymarc.parse_xml_to_array(io.BytesIO(data))
+        assert ours[0]["245"]["a"] == theirs[0]["245"]["a"]
+
+    def test_parse_xml_unknown_declared_encoding_raises(self):
+        from mrrc import parse_xml_to_array
+
+        with pytest.raises(LookupError):
+            parse_xml_to_array(
+                self._declared("UTF-8").replace(b"UTF-8", b"x-none")
+            )
+
+    def test_parse_xml_from_path_string(self, tmp_path):
+        from mrrc import parse_xml_to_array
+
+        path = tmp_path / "one.xml"
+        path.write_text(
+            '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
+            "<leader>00000nam a2200000 a 4500</leader>"
+            '<controlfield tag="001">y</controlfield></record></collection>',
+            encoding="utf-8",
+        )
+        (record,) = parse_xml_to_array(str(path))
+        assert record["001"].data == "y"
 
 
 if __name__ == "__main__":

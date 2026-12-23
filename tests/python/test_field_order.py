@@ -17,7 +17,7 @@ import random
 import pytest
 
 import mrrc
-from mrrc import Field, Record, StaleFieldError, Subfield
+from mrrc import Field, Record, Subfield
 
 pymarc = pytest.importorskip("pymarc")
 
@@ -259,15 +259,16 @@ class TestOrderedAndGroupedInsertion:
                 expected
             ), (start, additions)
 
-    def test_insertion_before_the_end_invalidates_handles(self):
+    def test_insertion_before_the_end_keeps_handles(self):
+        """Handles follow their fields past an insertion before them."""
         record = Record(
             fields=[_mrrc_field(t, v) for t, v in _spec(["001", "245", "650"])]
         )
         handle = record["650"]
         record.add_ordered_field(_mrrc_field("100", "Author"))
-        with pytest.raises(StaleFieldError):
-            handle["a"]
-        assert record["650"]["a"] == "650-2"
+        assert handle["a"] == "650-2"
+        handle["a"] = "Changed"
+        assert record["650"]["a"] == "Changed"
 
     def test_insertion_at_the_end_keeps_handles(self):
         record = Record(
