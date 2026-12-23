@@ -95,9 +95,6 @@ struct ParsedRecord {
 // so the reader walks the event stream directly and captures text + CDATA
 // payloads verbatim. Elements are matched by local name, so any namespace
 // prefix is accepted and field text is never rewritten.
-//
-// The write path still uses serde; quick-xml's serializer emits whitespace
-// correctly.
 
 /// Drive the event reader, filling a `ParsedRecord` from the start-tag of
 /// the `<record>` element (inclusive) through its end tag (exclusive of

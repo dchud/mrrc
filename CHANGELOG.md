@@ -312,8 +312,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   record split it, and a truncated last record was dropped without an error.
 - Lenient-mode errors no longer carry the previous field's tag, and a control field's decoding
   error carries its tag and byte offset.
-- The MODS writer writes no element without content, such as an empty `extent` or `note`; the
-  MODS reader drops the indentation around a pretty-printed element's text.
+- The MODS writer writes no element without content, such as an empty `extent` or `note`. The
+  MODS reader drops whitespace at the start or end of an element's text when it holds a line
+  break, as pretty-printing adds, so a value ending in a line break loses it.
 
 ### Performance
 

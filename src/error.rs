@@ -2506,7 +2506,7 @@ mod tests {
             source_name: None,
             record_control_number: None,
             field_tag: Some("245".into()),
-            indicator_position: Some(0),
+            indicator_position: Some(1),
             found: Some(b":".to_vec()),
             expected: Some("digit or space".into()),
             bytes_near: Some(BytesNear {
@@ -2556,7 +2556,7 @@ mod tests {
             source_name: Some("harvest.mrc".into()),
             record_control_number: Some("ocm01234567".into()),
             field_tag: Some("245".into()),
-            indicator_position: Some(0),
+            indicator_position: Some(1),
             found: Some(b":".to_vec()),
             expected: Some("digit or space".into()),
             bytes_near: Some(BytesNear {
@@ -2761,7 +2761,7 @@ mod tests {
                 source_name: Some("a".into()),
                 record_control_number: Some("rec0001".into()),
                 field_tag: Some("245".into()),
-                indicator_position: Some(0),
+                indicator_position: Some(1),
                 found: Some(b":".to_vec()),
                 expected: Some("digit or space".into()),
                 bytes_near: bytes_near.clone(),
