@@ -1,9 +1,9 @@
 //! Parallel MARC record parsing using Rayon.
 //!
 //! This module provides [`parse_batch_parallel`] which leverages Rayon's work-stealing
-//! thread pool to parse multiple MARC records in parallel. Record boundaries are determined
-//! via the record boundary scanner (0x1D record terminators), and each record is parsed
-//! independently.
+//! thread pool to parse multiple MARC records in parallel. Record boundaries come from
+//! the record boundary scanner, which cuts a buffer into records as
+//! [`MarcReader`](crate::MarcReader) does, and each record is parsed independently.
 //!
 //! # Examples
 //!
@@ -27,11 +27,16 @@ use crate::reader::parse_record_from_shared_bytes_with_options;
 use crate::record::Record;
 use std::sync::Arc;
 
-/// Parse a batch of MARC record boundaries in parallel using Rayon.
+/// Parse a batch of MARC record boundaries in parallel using Rayon, with the
+/// default [`ParseOptions`]: strict mode, encoding chosen by leader
+/// position 09.
 ///
 /// Given a buffer and a list of record boundaries (offset, length pairs),
 /// this function parses each record in parallel using Rayon's work-stealing
-/// thread pool. Each record is an independent task.
+/// thread pool. Each record is an independent task. With the boundaries
+/// [`RecordBoundaryScanner::scan`](crate::boundary_scanner::RecordBoundaryScanner::scan)
+/// returns, it gives the records and the first error a strict
+/// [`MarcReader`](crate::MarcReader) gives for the same bytes.
 ///
 /// # Arguments
 ///
@@ -71,6 +76,37 @@ pub fn parse_batch_parallel(
     record_boundaries: &[(usize, usize)],
     buffer: &[u8],
 ) -> Result<Vec<Record>> {
+    parse_batch_parallel_with_options(record_boundaries, buffer, ParseOptions::default())
+}
+
+/// [`parse_batch_parallel`] with the given [`ParseOptions`], such as the
+/// character coding and invalid-UTF-8 handling a
+/// [`MarcReader`](crate::MarcReader) takes.
+///
+/// # Errors
+///
+/// Same as [`parse_batch_parallel`]. Outside strict mode, a record whose
+/// errors were recovered from is returned with them in
+/// [`Record::errors`](crate::Record::errors).
+///
+/// # Example
+///
+/// ```no_run
+/// use mrrc::boundary_scanner::RecordBoundaryScanner;
+/// use mrrc::rayon_parser_pool::parse_batch_parallel_with_options;
+/// use mrrc::{CharacterCoding, ParseOptions};
+///
+/// let buffer = std::fs::read("records.mrc")?;
+/// let boundaries = RecordBoundaryScanner::new().scan(&buffer)?;
+/// let options = ParseOptions::default().with_character_coding(CharacterCoding::Utf8);
+/// let records = parse_batch_parallel_with_options(&boundaries, &buffer, options)?;
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+pub fn parse_batch_parallel_with_options(
+    record_boundaries: &[(usize, usize)],
+    buffer: &[u8],
+    options: ParseOptions,
+) -> Result<Vec<Record>> {
     // Validate all boundaries are within buffer. Use checked_add so an
     // offset near usize::MAX cannot wrap past the bounds check and panic on
     // the slice below; an overflowing sum is treated as out of bounds.
@@ -86,7 +122,7 @@ pub fn parse_batch_parallel(
         }
     }
 
-    parse_records_parallel(record_boundaries, buffer, 1, 0)
+    parse_records_parallel(record_boundaries, buffer, 1, 0, options)
         .into_iter()
         .collect()
 }
@@ -102,6 +138,7 @@ pub(crate) fn parse_records_parallel(
     buffer: &[u8],
     first_index: usize,
     base_offset: usize,
+    options: ParseOptions,
 ) -> Vec<Result<Record>> {
     use rayon::prelude::*;
 
@@ -113,7 +150,7 @@ pub(crate) fn parse_records_parallel(
             let record_bytes = Arc::new(buffer[*offset..offset + length].to_vec());
             parse_record_from_shared_bytes_with_options(
                 &record_bytes,
-                ParseOptions::default(),
+                options,
                 first_index + idx,
                 base_offset + offset,
             )
@@ -166,8 +203,27 @@ pub fn parse_batch_parallel_limited(
     buffer: &[u8],
     limit: usize,
 ) -> Result<Vec<Record>> {
-    let limited: Vec<_> = record_boundaries.iter().take(limit).copied().collect();
-    parse_batch_parallel(&limited, buffer)
+    parse_batch_parallel_limited_with_options(
+        record_boundaries,
+        buffer,
+        limit,
+        ParseOptions::default(),
+    )
+}
+
+/// [`parse_batch_parallel_limited`] with the given [`ParseOptions`].
+///
+/// # Errors
+///
+/// Same as [`parse_batch_parallel_with_options`].
+pub fn parse_batch_parallel_limited_with_options(
+    record_boundaries: &[(usize, usize)],
+    buffer: &[u8],
+    limit: usize,
+    options: ParseOptions,
+) -> Result<Vec<Record>> {
+    let limited = &record_boundaries[..limit.min(record_boundaries.len())];
+    parse_batch_parallel_with_options(limited, buffer, options)
 }
 
 #[cfg(test)]

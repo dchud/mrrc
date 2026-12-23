@@ -15,6 +15,7 @@ import contextlib
 
 import pytest
 
+import mrrc
 from mrrc import MARCReader, RecordBoundaryScanner
 from mrrc.rayon_parser_pool import parse_batch_parallel
 
@@ -237,23 +238,28 @@ class TestRayonParserPoolErrorHandling:
     """Test error propagation in parallel context."""
 
     def test_error_in_parallel_task(self):
-        """Errors in parallel tasks should propagate."""
+        """A record that fails raises MARCReader's exception for it."""
         buffer = b"bad data"
         boundaries = [(0, 8)]  # Valid boundary but bad MARC data
 
-        # Should error since "bad data" is not valid MARC
-        with pytest.raises(ValueError):
+        # "bad data" is too short for a leader.
+        with pytest.raises(mrrc.TruncatedRecord) as info:
             parse_batch_parallel(boundaries, buffer)
+        assert info.value.record_index == 1
 
-    def test_mixed_valid_invalid_records(self):
-        """Multiple records with one invalid should error."""
-        # Create a mixed buffer: valid terminator, then invalid data
-        buffer = b"\x00" * 24 + b"\x1e" + b"invalid"
-        boundaries = [(0, 25), (25, 7)]
+    def test_mixed_valid_invalid_records(self, simple_book_bytes):
+        """The first record that fails raises, with its position."""
+        bad = b"0000X" + simple_book_bytes[5:]
+        buffer = simple_book_bytes + bad
+        boundaries = [
+            (0, len(simple_book_bytes)),
+            (len(simple_book_bytes), len(bad)),
+        ]
 
-        # Should error on invalid record
-        with pytest.raises(ValueError):
+        with pytest.raises(mrrc.RecordLengthInvalid) as info:
             parse_batch_parallel(boundaries, buffer)
+        assert info.value.record_index == 2
+        assert info.value.byte_offset == len(simple_book_bytes)
 
 
 class TestRayonParserPoolPerformance:

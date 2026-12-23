@@ -940,3 +940,128 @@ fn test_mods_record_creation_date_needs_a_value() {
     let mods = record_to_mods_xml(&record).unwrap();
     assert!(!mods.contains("recordCreationDate"), "{mods}");
 }
+
+#[test]
+fn test_mods_reader_rejects_deep_nesting_without_overflowing() {
+    // Each level is an open element inside <mods>; without a depth limit the
+    // element tree this builds overflows the stack when it is dropped.
+    let xml = format!(
+        "<mods xmlns=\"http://www.loc.gov/mods/v3\">{}",
+        "<note>".repeat(500_000)
+    );
+    let err = mods_xml_to_record(&xml).unwrap_err();
+    assert!(err.to_string().contains("nested"), "{err}");
+}
+
+#[test]
+fn test_mods_reader_rejects_truncated_document() {
+    let xml = "<mods xmlns=\"http://www.loc.gov/mods/v3\"><titleInfo><title>Foo";
+    let err = mods_xml_to_record(xml).unwrap_err();
+    assert!(err.to_string().contains("ends inside"), "{err}");
+    assert!(mods_xml_to_records(xml).is_err());
+}
+
+#[test]
+fn test_mods_reader_keeps_008_positions_to_their_width() {
+    let xml = r#"<mods xmlns="http://www.loc.gov/mods/v3">
+        <originInfo>
+            <place><placeTerm type="code" authority="marccountry">pprox)KLMNOPQRSTUVWXYZ</placeTerm></place>
+            <dateIssued encoding="marc">2020-01-01T00:00:00</dateIssued>
+        </originInfo>
+        <language><languageTerm type="code" authority="iso639-2b">engfrager</languageTerm></language>
+        <recordInfo><recordCreationDate encoding="marc">20200101123456</recordCreationDate></recordInfo>
+    </mods>"#;
+    let record = mods_xml_to_record(xml).unwrap();
+    let f008 = record.get_control_field("008").unwrap();
+    assert_eq!(f008.chars().count(), 40, "{f008:?}");
+    assert_eq!(&f008[0..6], "202001", "{f008:?}");
+    assert_eq!(&f008[7..11], "2020", "{f008:?}");
+    assert_eq!(&f008[11..15], "    ", "{f008:?}");
+    assert_eq!(&f008[15..18], "ppr", "{f008:?}");
+    assert_eq!(&f008[35..38], "eng", "{f008:?}");
+}
+
+#[test]
+fn test_mods_writer_refuses_characters_xml_does_not_allow() {
+    let mut record = Record::new(make_test_leader());
+    let mut field = Field::new("245", '1', '0');
+    field.add_subfield('a', "Title\u{1b}".to_string());
+    record.add_field(field);
+    let err = record_to_mods_xml(&record).unwrap_err();
+    assert!(
+        matches!(err, crate::MarcError::WriterError { .. }),
+        "{err:?}"
+    );
+    assert!(err.to_string().contains("U+001B"), "{err}");
+}
+
+#[test]
+fn test_mods_writer_keeps_whitespace_in_attributes() {
+    // An attribute value's tab, newline, and carriage return are written as
+    // character references, which a parser does not turn into spaces.
+    let mut record = Record::new(make_test_leader());
+    let mut field = Field::new("336", ' ', ' ');
+    field.add_subfield('a', "text".to_string());
+    field.add_subfield('2', "rda\tcontent\nterm\r".to_string());
+    record.add_field(field);
+    let xml = record_to_mods_xml(&record).unwrap();
+    assert!(
+        xml.contains(r#"authority="rda&#9;content&#10;term&#13;""#),
+        "{xml}"
+    );
+}
+
+#[test]
+fn test_mods_writer_writes_no_empty_elements() {
+    let mut record = Record::new(make_test_leader());
+    let mut add = |tag: &str, ind1: char, subfields: &[(char, &str)]| {
+        let mut field = Field::new(tag, ind1, ' ');
+        for (code, value) in subfields {
+            field.add_subfield(*code, (*value).to_string());
+        }
+        record.add_field(field);
+    };
+    add("245", '1', &[('a', "Title")]);
+    add("300", ' ', &[('f', "pages")]);
+    add("520", ' ', &[('a', "")]);
+    add("500", ' ', &[('a', "")]);
+    add("020", ' ', &[('a', "")]);
+    add("856", '4', &[('3', "")]);
+    let xml = record_to_mods_xml(&record).unwrap();
+    assert!(!xml.contains("></mods:"), "an empty element in\n{xml}");
+    assert!(!xml.contains("<mods:extent"), "{xml}");
+
+    // An abstract given by reference holds its content in xlink:href.
+    let mut field = Field::new("520", ' ', ' ');
+    field.add_subfield('u', "http://example.org/abstract".to_string());
+    record.add_field(field);
+    let xml = record_to_mods_xml(&record).unwrap();
+    assert!(
+        xml.contains(r#"xlink:href="http://example.org/abstract"></mods:abstract>"#),
+        "{xml}"
+    );
+}
+
+#[test]
+fn test_mods_reader_drops_indentation_from_leaf_text() {
+    let xml = r#"<mods xmlns="http://www.loc.gov/mods/v3">
+  <titleInfo>
+    <nonSort xml:space="preserve">The  </nonSort>
+    <title>
+      Indented title
+    </title>
+  </titleInfo>
+  <note>
+    A note with  two spaces</note>
+  <note>Kept  as written</note>
+</mods>"#;
+    let record = mods_xml_to_record(xml).unwrap();
+    let title = record.get_field("245").unwrap();
+    assert_eq!(title.get_subfield('a'), Some("The Indented title"));
+    assert_eq!(title.indicator2, '4');
+    let notes: Vec<_> = record
+        .get_fields("500")
+        .filter_map(|f| f.get_subfield('a'))
+        .collect();
+    assert_eq!(notes, ["A note with  two spaces", "Kept  as written"]);
+}

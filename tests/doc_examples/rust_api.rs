@@ -138,7 +138,7 @@ fn authority_record() -> mrrc::Result<()> {
 
     let record = AuthorityRecord::builder(Leader::from_bytes(b"00000nz  a2200000n  4500")?)
         .control_field("001", "n12345678")
-        .add_field(
+        .field(
             Field::builder("100", '1', ' ')
                 .subfield_str('a', "Smith, John")
                 .build(),
@@ -155,7 +155,7 @@ fn holdings_record() -> mrrc::Result<()> {
 
     let record = HoldingsRecord::builder(Leader::from_bytes(b"00000nx  a2200000   4500")?)
         .control_field("001", "h12345")
-        .add_field(
+        .field(
             Field::builder("852", ' ', ' ')
                 .subfield_str('a', "Main Library")
                 .build(),
@@ -195,7 +195,7 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     use mrrc::marcxml::{marcxml_to_record, marcxml_to_records, record_to_marcxml};
 
     // MARC-in-JSON conversion (bidirectional)
-    let json = mrrc::json::record_to_json(&record);
+    let json = mrrc::json::record_to_json(&record)?;
     let restored = mrrc::json::json_to_record(&json)?;
 
     // MARCXML conversion (bidirectional)

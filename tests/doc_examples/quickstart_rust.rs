@@ -81,7 +81,7 @@ fn write_record(record: Record) -> mrrc::Result<()> {
 fn convert_formats(record: Record) -> mrrc::Result<()> {
     // --8<-- [start:convert-formats]
     // To MARC-in-JSON
-    let json = mrrc::json::record_to_json(&record);
+    let json = mrrc::json::record_to_json(&record)?;
 
     // To MARCXML
     let xml_str = mrrc::marcxml::record_to_marcxml(&record)?;

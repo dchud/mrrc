@@ -88,8 +88,8 @@ _CODE_TABLE = [
     (mrrc.EncodingError, "E301", "utf8_invalid"),
     (mrrc.Marc8Error, "E302", "marc8_invalid"),
     (mrrc.XmlError, "E401", "marcxml_invalid"),
-    (mrrc.JsonError, "E402", "marcjson_invalid"),
-    (mrrc.WriterError, "E404", "record_too_large_for_iso2709"),
+    (mrrc.JsonError, "E402", "json_invalid"),
+    (mrrc.WriterError, "E404", "not_representable"),
     (mrrc.BadSubfieldCodeWarning, "W001", "bad_subfield_code_warning"),
 ]
 

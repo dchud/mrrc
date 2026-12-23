@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import io
 import itertools
+import warnings
 from pathlib import Path
 
 import pytest
@@ -1617,6 +1618,108 @@ def test_invalid_utf8_matches_pymarc(handling) -> None:
         assert ours is None
     else:
         assert ours["245"]["a"] == theirs["245"]["a"]
+
+
+def _one_field_record(
+    field: bytes, leader_patch: dict[int, int] | None = None
+):
+    """A UTF-8 record holding `field` as its 245, with leader bytes
+    replaced as `leader_patch` gives them."""
+    directory = b"245" + b"%04d%05d" % (len(field), 0) + b"\x1e"
+    base = 24 + len(directory)
+    leader = bytearray(
+        b"%05dnam a22%05d   4500" % (base + len(field) + 1, base)
+    )
+    for position, byte in (leader_patch or {}).items():
+        leader[position] = byte
+    return bytes(leader) + directory + field + b"\x1d"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        b"10\x1f\x1faT\x1e",
+        b"10\x1faT\x1f\x1e",
+        b"10\x1f\x1faT\x1f\x1f\x1e",
+    ],
+)
+def test_empty_subfields_are_skipped_as_in_pymarc(field):
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(field)
+    (ours,) = list(mrrc.MARCReader(data))
+    (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    assert [tuple(s) for s in ours["245"]] == [("a", "T")]
+    assert [tuple(s) for s in theirs["245"]] == [("a", "T")]
+
+
+def test_terminator_inside_a_data_field_stays_in_the_value_as_in_pymarc():
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(b"10\x1faX\x1eY\x1fbZ\x1e")
+    (ours,) = list(mrrc.MARCReader(data))
+    (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    expected = [("a", "X\x1eY"), ("b", "Z")]
+    assert [tuple(s) for s in ours["245"]] == expected
+    assert [tuple(s) for s in theirs["245"]] == expected
+    with pytest.raises(mrrc.InvalidField):
+        list(
+            mrrc.MARCReader(
+                data, validation_level="strict_marc", recovery_mode="strict"
+            )
+        )
+
+
+def test_non_ascii_indicator_fails_the_record_as_in_pymarc():
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(b"\xc3\xa9\x1faX\x1e")
+    reader = pymarc.MARCReader(io.BytesIO(data))
+    assert list(reader) == [None]
+    assert list(mrrc.MARCReader(data, permissive=True)) == [None]
+    with pytest.raises(mrrc.InvalidIndicator):
+        list(mrrc.MARCReader(data, recovery_mode="strict"))
+    # The default recovery keeps the record without the field.
+    (record,) = list(mrrc.MARCReader(data))
+    assert "245" not in record
+    assert [type(e) for e in record.errors] == [mrrc.InvalidIndicator]
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        b"10\x1f\xe9X\x1fbY\x1e",
+        b"10\x1f\xc3\xa9X\x1e",
+        b"10\x1f\xc3\x9fX\x1e",
+        b"10\x1f\xef\xac\x81X\x1e",
+    ],
+    ids=["latin-1", "utf-8", "no-ascii-decomposition", "ligature"],
+)
+def test_non_ascii_subfield_code_reads_as_in_pymarc(field):
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(field)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    (ours,) = list(mrrc.MARCReader(data))
+    assert [tuple(s) for s in ours["245"]] == [tuple(s) for s in theirs["245"]]
+    with pytest.raises(mrrc.BadSubfieldCode):
+        list(
+            mrrc.MARCReader(
+                data, validation_level="strict_marc", recovery_mode="strict"
+            )
+        )
+
+
+@pytest.mark.parametrize("position", [5, 17, 20, 22])
+def test_non_ascii_leader_byte_rejects_the_record_as_in_pymarc(position):
+    pymarc = pytest.importorskip("pymarc")
+    good = _one_field_record(b"10\x1faT\x1e")
+    bad = _one_field_record(b"10\x1faT\x1e", {position: 0xFF})
+    data = good + bad + good
+    ours = list(mrrc.MARCReader(data, permissive=True))
+    theirs = list(pymarc.MARCReader(io.BytesIO(data)))
+    assert [r is None for r in ours] == [False, True, False]
+    assert [r is None for r in theirs] == [False, True, False]
+    with pytest.raises(mrrc.RecordLeaderInvalid):
+        list(mrrc.MARCReader(bad))
 
 
 def _first_valid_record_bytes() -> bytes:

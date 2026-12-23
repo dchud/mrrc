@@ -42,15 +42,11 @@
 //! # }
 //! ```
 
-use crate::encoding::MarcEncoding;
-use crate::error::{MarcError, Result};
+use crate::error::Result;
 use crate::formats::FormatWriter;
-use crate::iso2709::write_fields;
+use crate::iso2709::Iso2709Writer;
 use crate::record::Record;
 use std::io::Write;
-
-const FIELD_TERMINATOR: u8 = 0x1E;
-const RECORD_TERMINATOR: u8 = 0x1D;
 
 /// Writer for ISO 2709 binary MARC format.
 ///
@@ -74,16 +70,7 @@ const RECORD_TERMINATOR: u8 = 0x1D;
 /// ```
 #[derive(Debug)]
 pub struct MarcWriter<W: Write> {
-    writer: W,
-    records_written: usize,
-    finished: bool,
-    /// Reusable scratch buffers, cleared and refilled per record so a bulk
-    /// write does not allocate fresh `Vec`s (and grow them from zero
-    /// capacity) for every record. `data_area` and `directory` accumulate
-    /// the serialized body; `leader_buf` holds the 24 leader bytes.
-    data_area: Vec<u8>,
-    directory: Vec<u8>,
-    leader_buf: Vec<u8>,
+    inner: Iso2709Writer<W>,
 }
 
 impl<W: Write> MarcWriter<W> {
@@ -102,12 +89,7 @@ impl<W: Write> MarcWriter<W> {
     /// ```
     pub fn new(writer: W) -> Self {
         MarcWriter {
-            writer,
-            records_written: 0,
-            finished: false,
-            data_area: Vec::new(),
-            directory: Vec::new(),
-            leader_buf: Vec::with_capacity(24),
+            inner: Iso2709Writer::new(writer),
         }
     }
 
@@ -145,79 +127,7 @@ impl<W: Write> MarcWriter<W> {
     /// - The record structure is invalid
     /// - An I/O error occurs during writing
     pub fn write_record(&mut self, record: &Record) -> Result<()> {
-        if self.finished {
-            return Err(MarcError::WriterError {
-                record_index: None,
-                record_control_number: None,
-                message: "Cannot write to a finished writer".to_string(),
-            });
-        }
-
-        // Snapshot the 1-based output index and the 001 control number up
-        // front for error context. The control number is borrowed, and copied
-        // into an error only when one is raised.
-        let record_index = Some(self.records_written.saturating_add(1));
-        let rcn = crate::RecordHelpers::control_number(record);
-
-        // Reuse the per-writer scratch buffers across records: clear keeps the
-        // backing capacity, so a bulk write does not reallocate (or grow from
-        // zero) for every record.
-        let data_area = &mut self.data_area;
-        let directory = &mut self.directory;
-        data_area.clear();
-        directory.clear();
-        // Serialize each field straight into the shared data area, in
-        // record order.
-        write_fields(record.fields(), directory, data_area, record_index, rcn)?;
-
-        // Finalize directory
-        directory.push(FIELD_TERMINATOR);
-
-        // Calculate addresses and lengths
-        let base_address = 24 + directory.len();
-        let record_length = base_address + data_area.len() + 1; // +1 for record terminator
-
-        crate::iso2709::check_iso2709_size(record_length, base_address, record_index, rcn)?;
-
-        // Update leader with correct values.
-        //
-        // These two `u32::try_from` checks are redundant runtime guards. The
-        // `check_iso2709_size` call above already caps both `record_length` and
-        // `base_address` at `ISO2709_MAX_FIELD` (99_999), far below `u32::MAX`,
-        // so neither conversion can fail today and the error arms are
-        // unreachable from the public API. They are kept deliberately: if a
-        // future refactor ever reaches this leader-population step without first
-        // routing through `check_iso2709_size`, these guards still prevent a
-        // silent `usize`→`u32` truncation on 64-bit hosts.
-        let mut leader = record.leader.clone();
-        leader.record_length =
-            u32::try_from(record_length).map_err(|_| MarcError::WriterError {
-                record_index,
-                record_control_number: rcn.map(String::from),
-                message: format!("Record length exceeds 4GB limit ({record_length} bytes)"),
-            })?;
-        leader.data_base_address =
-            u32::try_from(base_address).map_err(|_| MarcError::WriterError {
-                record_index,
-                record_control_number: rcn.map(String::from),
-                message: format!("Base address exceeds 4GB limit ({base_address} bytes)"),
-            })?;
-        // Field values are written as UTF-8 bytes above, so declare UTF-8
-        // whatever position 09 held in memory.
-        leader.character_coding = MarcEncoding::Utf8.as_leader_char();
-
-        // Serialize the leader into the reused buffer (no per-record Vec) and
-        // write leader, directory, data area, and record terminator.
-        let leader_buf = &mut self.leader_buf;
-        leader_buf.clear();
-        leader.write_into(leader_buf)?;
-        self.writer.write_all(leader_buf)?;
-        self.writer.write_all(directory)?;
-        self.writer.write_all(data_area)?;
-        self.writer.write_all(&[RECORD_TERMINATOR])?;
-
-        self.records_written += 1;
-        Ok(())
+        self.inner.write(&record.leader, record.fields())
     }
 
     /// Flush the writer and mark it as finished.
@@ -228,15 +138,13 @@ impl<W: Write> MarcWriter<W> {
     ///
     /// Returns an error if flushing the underlying writer fails.
     pub fn finish(&mut self) -> Result<()> {
-        self.writer.flush()?;
-        self.finished = true;
-        Ok(())
+        self.inner.finish()
     }
 
     /// Returns the number of records written so far.
     #[must_use]
     pub fn records_written(&self) -> usize {
-        self.records_written
+        self.inner.records_written()
     }
 }
 
@@ -253,13 +161,14 @@ impl<W: Write + std::fmt::Debug> FormatWriter for MarcWriter<W> {
     }
 
     fn records_written(&self) -> Option<usize> {
-        Some(self.records_written)
+        Some(MarcWriter::records_written(self))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::MarcError;
     use crate::leader::Leader;
     use crate::record::Field;
     use std::io::Cursor;

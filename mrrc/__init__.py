@@ -8,6 +8,7 @@ The Python wrapper aims for API compatibility with pymarc.
 """
 
 import copy
+import os
 import weakref
 from collections.abc import Iterator, Sequence
 from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union
@@ -2807,28 +2808,45 @@ class ProducerConsumerPipeline:
     @classmethod
     def from_file(
         cls,
-        path: str,
+        path: str | os.PathLike[str],
         buffer_size: int | None = None,
         channel_capacity: int | None = None,
+        *,
+        character_coding: str | None = None,
+        utf8_handling: str = "strict",
     ) -> "ProducerConsumerPipeline":
         """Start a pipeline reading the MARC file at ``path``.
 
         Args:
-            path: Path to the MARC file.
+            path: Path to the MARC file, a ``str`` or ``pathlib.Path``.
             buffer_size: Bytes read per chunk; the records that end in one
                 chunk are parsed together. Defaults to 512 KB.
             channel_capacity: Parsed chunks held ready for the consumer
                 before the reading thread waits. Defaults to 4.
+            character_coding: How each record's character encoding is
+                chosen, as ``MARCReader`` chooses it: ``"leader"`` (the
+                default) follows leader position 09, ``"utf-8"`` decodes
+                every record as UTF-8, and ``"detect"`` decodes a record as
+                UTF-8 when its field data is valid UTF-8 containing
+                non-ASCII bytes.
+            utf8_handling: What to do with invalid UTF-8, as ``MARCReader``
+                does: ``"strict"`` (the default), ``"replace"``, or
+                ``"ignore"``.
 
         Raises:
             FileNotFoundError: The file does not exist.
             PermissionError: The file cannot be read.
             OSError: The file cannot be opened for another reason.
-            ValueError: ``buffer_size`` is 0.
+            ValueError: ``buffer_size`` is 0, or an encoding setting is not
+                one of its values.
         """
         pipeline = cls.__new__(cls)
         pipeline._inner = _ProducerConsumerPipeline.from_file(
-            path, buffer_size, channel_capacity
+            path,
+            buffer_size,
+            channel_capacity,
+            character_coding=character_coding,
+            utf8_handling=utf8_handling,
         )
         return pipeline
 
@@ -2863,24 +2881,60 @@ class ProducerConsumerPipeline:
 
 
 def parse_batch_parallel(
-    boundaries: list[tuple[int, int]], buffer: bytes | bytearray
+    boundaries: list[tuple[int, int]],
+    buffer: bytes | bytearray,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]:
     """Parse the records at ``boundaries`` in ``buffer`` in parallel.
 
     ``boundaries`` holds ``(offset, length)`` pairs, such as
     ``RecordBoundaryScanner.scan`` returns. Records are parsed in strict
     mode on Rayon's thread pool, with the GIL released, and returned in
-    boundary order.
+    boundary order. With the boundaries ``RecordBoundaryScanner.scan``
+    returns, the records are those ``MARCReader(buffer,
+    recovery_mode="strict")`` reads.
+
+    Args:
+        boundaries: ``(offset, length)`` pairs within ``buffer``.
+        buffer: The bytes the boundaries point into.
+        character_coding: How each record's character encoding is chosen,
+            as ``MARCReader`` chooses it: ``"leader"`` (the default) follows
+            leader position 09, ``"utf-8"`` decodes every record as UTF-8,
+            and ``"detect"`` decodes a record as UTF-8 when its field data
+            is valid UTF-8 containing non-ASCII bytes.
+        utf8_handling: What to do with invalid UTF-8, as ``MARCReader``
+            does: ``"strict"`` (the default), ``"replace"``, or
+            ``"ignore"``.
 
     Raises:
-        ValueError: A boundary lies outside ``buffer``, or a record fails
-            to parse; the message names the first such record.
+        ValueError: A boundary lies outside ``buffer``, or an encoding
+            setting is not one of its values.
+        MrrcException: The first record that fails to parse, in boundary
+            order, raises the exception a strict ``MARCReader`` raises for
+            it, with the same ``record_index`` and ``byte_offset``.
     """
-    return list(map(_wrap_record, _parse_batch_parallel(boundaries, buffer)))
+    return list(
+        map(
+            _wrap_record,
+            _parse_batch_parallel(
+                boundaries,
+                buffer,
+                character_coding=character_coding,
+                utf8_handling=utf8_handling,
+            ),
+        )
+    )
 
 
 def parse_batch_parallel_limited(
-    boundaries: list[tuple[int, int]], buffer: bytes | bytearray, limit: int
+    boundaries: list[tuple[int, int]],
+    buffer: bytes | bytearray,
+    limit: int,
+    *,
+    character_coding: str | None = None,
+    utf8_handling: str = "strict",
 ) -> list[Record]:
     """Parse the first ``limit`` records at ``boundaries`` in parallel.
 
@@ -2889,7 +2943,13 @@ def parse_batch_parallel_limited(
     return list(
         map(
             _wrap_record,
-            _parse_batch_parallel_limited(boundaries, buffer, limit),
+            _parse_batch_parallel_limited(
+                boundaries,
+                buffer,
+                limit,
+                character_coding=character_coding,
+                utf8_handling=utf8_handling,
+            ),
         )
     )
 

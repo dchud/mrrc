@@ -15,7 +15,9 @@ fn main() {
 
     // MARC-in-JSON format
     println!("\n=== MARC-in-JSON Format ===\n");
-    let json = mrrc::json::record_to_json(&record);
+    let Ok(json) = mrrc::json::record_to_json(&record) else {
+        return;
+    };
     println!("{json}");
 
     // MARC-in-JSON roundtrip

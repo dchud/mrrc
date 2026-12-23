@@ -355,3 +355,20 @@ class TestParseXmlToArray:
             _PARSE_CASES["mixed namespaces"], strict=True
         )
         assert record["001"].data == "x"
+
+
+def test_marcxml_reader_keeps_field_text_that_looks_like_markup():
+    record = mrrc.Record()
+    record.add_field(
+        mrrc.Field(
+            "245",
+            indicators=["1", "0"],
+            subfields=[
+                mrrc.Subfield("a", 'see xmlns="http://x" here'),
+                mrrc.Subfield("b", "a <b:c> tag"),
+            ],
+        )
+    )
+    back = mrrc.xml_to_record(record.to_xml())
+    assert back["245"]["a"] == 'see xmlns="http://x" here'
+    assert back["245"]["b"] == "a <b:c> tag"

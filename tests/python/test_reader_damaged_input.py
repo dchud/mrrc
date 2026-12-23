@@ -188,7 +188,7 @@ PARSE_ERRORS = [
         "structural",
         mrrc.RecordDirectoryInvalid,
     ),
-    ("e106_expected_subfield_delimiter.bin", "structural", mrrc.InvalidField),
+    ("e106_expected_subfield_delimiter.bin", "strict_marc", mrrc.InvalidField),
     ("e201_bad_indicator.bin", "strict_marc", mrrc.InvalidIndicator),
 ]
 
@@ -246,7 +246,7 @@ def test_parse_and_read_errors_are_counted_alike(make_source, backend):
         (
             mrrc.AuthorityMARCReader,
             GOOD_AUTHORITY,
-            fixture("e106_authority_field_too_short.bin"),
+            GOOD_AUTHORITY[:27] + b"X" + GOOD_AUTHORITY[28:],
         ),
         (
             mrrc.HoldingsMARCReader,

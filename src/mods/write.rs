@@ -46,7 +46,8 @@ const RECORD_ORIGIN: &str = "Converted from MARC 21 to MODS version 3.8 by mrrc"
 ///
 /// # Errors
 ///
-/// Returns an error if the record cannot be converted.
+/// Returns [`crate::MarcError::WriterError`] for a value holding a character
+/// XML 1.0 does not allow.
 pub fn record_to_mods_xml(record: &Record) -> Result<String> {
     let elements = Writer::new(record).elements();
     let mut xml = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -54,7 +55,7 @@ pub fn record_to_mods_xml(record: &Record) -> Result<String> {
     xml.push_str("xmlns:mods=\"http://www.loc.gov/mods/v3\" ");
     xml.push_str("xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"3.8\">\n");
     for element in &elements {
-        element.write(&mut xml, 1);
+        element.write(&mut xml, 1)?;
     }
     xml.push_str("</mods>\n");
     Ok(xml)

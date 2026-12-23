@@ -111,7 +111,8 @@ such as `"1234"` or `"ab"`, raises `ValueError`; pymarc keeps it.
 checked as the constructor does, and a field from a record writes it through
 to the record. The field keeps its kind, as in pymarc: a data field given a
 tag below `010` stays a data field, and a control field given another tag
-stays a control field.
+stays a control field. ISO 2709 cannot hold either, so `as_marc()` and
+`MARCWriter` raise `WriterError` for such a record, where pymarc writes it.
 
 A subfield code is one character. `Subfield()`, `add_subfield()`,
 `field[code] = value`, and the [query classes](#query-dsl) raise `ValueError`
@@ -376,7 +377,7 @@ mrrc's parameters, keyword-only:
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `recovery_mode` | `str` | `None` | Controls how malformed records are handled (see below). When not given, resolves to `"permissive"` — or `"strict"` if `permissive=True` (the inner reader raises so the outer wrapper can swallow). Cannot be combined explicitly with `permissive=True` unless `"strict"`. |
-| `validation_level` | `str` | `"structural"` | What counts as an error during parsing, orthogonal to `recovery_mode`. `"structural"` fires only ISO 2709 structural errors; `"strict_marc"` adds MARC 21 checks (leader values, indicators, subfield codes, strict MARC-8 decoding). Invalid UTF-8 follows `utf8_handling` instead. See [Validation level vs recovery mode](error-handling.md#validation-level-vs-recovery-mode). |
+| `validation_level` | `str` | `"structural"` | What counts as an error during parsing, orthogonal to `recovery_mode`. `"structural"` fires ISO 2709 structural errors and reads damaged field bytes as pymarc does (an indicator byte that isn't ASCII fires E201); `"strict_marc"` adds MARC 21 checks (leader values, indicators, subfield codes, strict MARC-8 decoding). Invalid UTF-8 follows `utf8_handling` instead. See [Validation level vs recovery mode](error-handling.md#validation-level-vs-recovery-mode). |
 | `max_errors` | `int` | `None` | Cap on accumulated recovered errors in lenient/permissive mode; exceeding it raises `FatalReaderError`. `None` or `0` disables the cap. See [Capping recovered errors](error-handling.md#capping-recovered-errors-with-max_errors). |
 | `character_coding` | `str` | `None` | How each record's character encoding is chosen. `"leader"` (what `None` means unless `force_utf8=True`) follows leader position 09 as pymarc does: `a` is UTF-8, any other value MARC-8. `"utf-8"` decodes every record as UTF-8. `"detect"` decodes a record as UTF-8 when its field data is valid UTF-8 with non-ASCII bytes, and otherwise follows the leader. Combining `force_utf8=True` with `"leader"` or `"detect"` raises `ValueError`. See [Character encoding](encoding.md). |
 
@@ -676,9 +677,18 @@ records = mrrc.parse_batch_parallel(boundaries, data)
 first_100 = mrrc.parse_batch_parallel_limited(boundaries, data, 100)
 ```
 
-Both return a list of `Record` objects, the class `MARCReader` yields. They
-parse in strict mode and raise `ValueError` for the first record that fails to
-parse or the first boundary outside the buffer.
+Both return a list of `Record` objects, the class `MARCReader` yields. The
+scanner cuts the buffer into records as `MARCReader` cuts a file, so the
+records are the ones `MARCReader(data, recovery_mode="strict")` reads. They
+parse in strict mode: the first record that fails to parse raises the
+exception `MARCReader` raises for it, with the same `record_index` and
+`byte_offset`, and a boundary outside the buffer raises `ValueError`. Both
+take `MARCReader`'s `character_coding` and `utf8_handling` keyword arguments,
+as does `ProducerConsumerPipeline.from_file`:
+
+```python
+records = mrrc.parse_batch_parallel(boundaries, data, character_coding="utf-8")
+```
 
 ## Exceptions
 

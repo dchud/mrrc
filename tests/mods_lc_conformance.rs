@@ -637,6 +637,17 @@ fn assert_matches_lc(input: &str, output: &str) -> usize {
     for (index, (record, mut expected)) in records.iter().zip(lc).enumerate() {
         let xml = mods::record_to_mods_xml(record).expect("MODS writes");
         let mut actual = parse_mods(&xml).remove(0);
+        // mrrc writes no element without content, at any level.
+        actual.clone().walk(&mut |node: &mut Node| {
+            for child in &node.children {
+                assert!(
+                    !child.is_empty(),
+                    "{input} record {}: empty <{}> in\n{xml}",
+                    index + 1,
+                    child.name
+                );
+            }
+        });
         adjust_lc(&mut expected, record);
         adjust_mrrc(&mut actual, record);
         adjust_both(&mut expected);

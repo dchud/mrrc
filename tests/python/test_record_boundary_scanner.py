@@ -1,8 +1,9 @@
 """
 Record Boundary Scanner Tests
 
-Tests the RecordBoundaryScanner Rust module for accurate MARC record
-boundary detection using 0x1D (record terminator) delimiters. These tests verify:
+Tests the RecordBoundaryScanner Rust module, which cuts a buffer into
+records as MARCReader cuts a file: by the record length in each leader.
+These tests verify:
 
 - Correct identification of record boundaries
 - Proper length calculation (including terminator)
@@ -14,6 +15,10 @@ boundary detection using 0x1D (record terminator) delimiters. These tests verify
 import pytest
 
 from mrrc import MARCReader, RecordBoundaryScanner
+
+# A 30-byte record: leader, directory terminator, 4 data bytes, record
+# terminator.
+RECORD = b"00030nam a2200025   4500\x1e    \x1d"
 
 
 @pytest.fixture
@@ -39,39 +44,41 @@ class TestBoundaryScannerBasics:
         assert scanner is not None
 
     def test_scan_single_record(self):
-        """Scan a single record with terminator."""
-        data = bytes([1, 2, 3, 0x1D])  # 0x1D = record terminator
+        """Scan a single record."""
         scanner = RecordBoundaryScanner()
-        boundaries = scanner.scan(data)
-
-        assert len(boundaries) == 1
-        assert boundaries[0] == (0, 4)
+        assert scanner.scan(RECORD) == [(0, 30)]
 
     def test_scan_multiple_records(self):
-        """Scan multiple records with distinct boundaries."""
-        data = bytes(
-            [1, 2, 0x1D, 3, 4, 0x1D, 5, 0x1D]
-        )  # 0x1D = record terminator
+        """Records are cut by the length in their leaders."""
         scanner = RecordBoundaryScanner()
-        boundaries = scanner.scan(data)
+        boundaries = scanner.scan(RECORD * 3)
+        assert boundaries == [(0, 30), (30, 30), (60, 30)]
 
-        assert len(boundaries) == 3
-        assert boundaries[0] == (0, 3)
-        assert boundaries[1] == (3, 3)
-        assert boundaries[2] == (6, 2)
+    def test_terminator_inside_a_record_does_not_cut_it(self):
+        """A 0x1D byte inside a record's data is not a boundary."""
+        record = RECORD[:26] + b"\x1d" + RECORD[27:]
+        scanner = RecordBoundaryScanner()
+        assert scanner.scan(record * 2) == [(0, 30), (30, 30)]
+
+    def test_whitespace_between_records_is_skipped(self):
+        """Line breaks between records are skipped, as MARCReader does."""
+        scanner = RecordBoundaryScanner()
+        data = RECORD + b"\r\n" + RECORD + b"\n"
+        assert scanner.scan(data) == [(0, 30), (32, 30)]
 
     def test_scan_empty_buffer(self):
-        """Empty buffer should raise error."""
+        """A buffer with no record raises ValueError."""
         scanner = RecordBoundaryScanner()
         with pytest.raises(ValueError):
             scanner.scan(b"")
-
-    def test_scan_no_terminators(self):
-        """Buffer with no record terminators should raise error."""
-        data = bytes([1, 2, 3, 4])  # No 0x1D terminators
-        scanner = RecordBoundaryScanner()
         with pytest.raises(ValueError):
-            scanner.scan(data)
+            scanner.scan(b"\r\n")
+
+    def test_scan_truncated_tail(self):
+        """Bytes too short for their record still form one record."""
+        scanner = RecordBoundaryScanner()
+        assert scanner.scan(RECORD + RECORD[:20]) == [(0, 30), (30, 20)]
+        assert scanner.scan(b"\x01\x02\x03\x04") == [(0, 4)]
 
 
 class TestBoundaryScannerRealData:
@@ -128,22 +135,14 @@ class TestBoundaryScannerLimiting:
 
     def test_scan_limited(self):
         """Verify scan_limited returns up to limit records."""
-        data = bytes([1, 0x1D, 2, 0x1D, 3, 0x1D])  # 0x1D = record terminator
         scanner = RecordBoundaryScanner()
-        boundaries = scanner.scan_limited(data, 2)
-
-        assert len(boundaries) == 2
-        assert boundaries[0] == (0, 2)
-        assert boundaries[1] == (2, 2)
+        boundaries = scanner.scan_limited(RECORD * 3, 2)
+        assert boundaries == [(0, 30), (30, 30)]
 
     def test_scan_limited_exceeds_available(self):
-        """Verify scan_limited returns fewer records if not enough available."""
-        data = bytes([1, 0x1D, 2, 0x1D])  # 0x1D = record terminator
+        """scan_limited returns fewer records if not enough are available."""
         scanner = RecordBoundaryScanner()
-        boundaries = scanner.scan_limited(data, 10)
-
-        # Should return only 2 even though limit is 10
-        assert len(boundaries) == 2
+        assert len(scanner.scan_limited(RECORD * 2, 10)) == 2
 
     def test_scan_limited_batch_processing(self, multi_records_bytes):
         """Verify scan_limited works for batch processing."""
@@ -169,12 +168,9 @@ class TestBoundaryScannerCounting:
     """Test record counting functionality."""
 
     def test_count_records(self):
-        """Verify count_records returns correct terminator count."""
-        data = bytes([1, 0x1D, 2, 0x1D])  # 0x1D = record terminator
+        """count_records counts the records scan returns."""
         scanner = RecordBoundaryScanner()
-
-        count = scanner.count_records(data)
-        assert count == 2
+        assert scanner.count_records(RECORD * 2) == 2
 
     def test_count_records_empty(self):
         """Count in empty buffer should return 0."""
@@ -182,12 +178,10 @@ class TestBoundaryScannerCounting:
         count = scanner.count_records(b"")
         assert count == 0
 
-    def test_count_records_no_terminators(self):
-        """Count with no terminators should return 0."""
-        data = bytes([1, 2, 3, 4])
+    def test_count_records_whitespace_only(self):
+        """A buffer holding only whitespace has no records."""
         scanner = RecordBoundaryScanner()
-        count = scanner.count_records(data)
-        assert count == 0
+        assert scanner.count_records(b" \r\n") == 0
 
     def test_count_matches_scan(self, multi_records_bytes):
         """Verify count_records matches length of scan results."""
@@ -204,35 +198,20 @@ class TestBoundaryScannerPerformance:
 
     def test_large_buffer_scan(self):
         """Verify scanner handles large buffers efficiently."""
-        # Create a buffer with 1000 records
-        data = bytearray()
-        for i in range(1000):
-            data.append(0x01 if i % 2 == 0 else 0x02)
-            data.append(0x1D)  # 0x1D = record terminator
-
         scanner = RecordBoundaryScanner()
-        boundaries = scanner.scan(bytes(data))
+        boundaries = scanner.scan(RECORD * 1000)
 
         assert len(boundaries) == 1000
         # Spot check first and last
-        assert boundaries[0] == (0, 2)
-        assert boundaries[999] == (1998, 2)
+        assert boundaries[0] == (0, 30)
+        assert boundaries[999] == (29970, 30)
 
     def test_scanner_reuse(self):
         """Verify scanner can be reused without issues."""
         scanner = RecordBoundaryScanner()
-
-        # First scan
-        data1 = bytes([1, 0x1D, 2, 0x1D])  # 0x1D = record terminator
-        boundaries1 = scanner.scan(data1)
-        assert len(boundaries1) == 2
-
-        # Second scan (should clear internal state)
-        data2 = bytes([1, 0x1D])
-        boundaries2 = scanner.scan(data2)
-        assert len(boundaries2) == 1
-        # Verify no cross-contamination
-        assert boundaries2[0] == (0, 2)
+        assert len(scanner.scan(RECORD * 2)) == 2
+        # A second scan holds only its own records.
+        assert scanner.scan(RECORD) == [(0, 30)]
 
     def test_count_vs_scan_performance(self, multi_records_bytes):
         """Verify count_records is efficient for just counting."""

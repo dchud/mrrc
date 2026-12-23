@@ -15,7 +15,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     for record in records {
-        let again = json_to_record(&record_to_json(&record))
+        let again = json_to_record(&record_to_json(&record).unwrap())
             .expect("a record read from MARC-in-JSON reads back from its own output");
         assert_eq!(again.leader, record.leader);
         assert_eq!(again.fields(), record.fields());

@@ -141,3 +141,19 @@ def test_authority_and_holdings_keep_byte_check(leader):
 def test_bibliographic_500_first_indicator_rejected():
     with pytest.raises(mrrc.InvalidIndicator):
         _read_strict_marc(_record_bytes("500", "1", " "))
+
+
+@pytest.mark.parametrize(
+    ("ind1", "ind2", "position"), [("2", " ", 1), ("1", "0", 2)]
+)
+def test_invalid_indicator_error_numbers_indicators_from_one(
+    ind1, ind2, position
+):
+    # 100: first indicator 0, 1, or 3; second indicator blank.
+    data = _record_bytes("100", ind1, ind2)
+    with pytest.raises(mrrc.InvalidIndicator) as excinfo:
+        _read_strict_marc(data)
+    error = excinfo.value
+    assert error.indicator_position == position
+    assert f"ind{position}" in str(error)
+    assert f"indicator {position}:" in error.detailed()

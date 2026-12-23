@@ -7,7 +7,7 @@ fn core_formats(record: Record, collection_xml: String) -> mrrc::Result<()> {
     use mrrc::marcxml::{marcxml_to_record, marcxml_to_records, record_to_marcxml};
 
     // Convert to MARC-in-JSON
-    let json = mrrc::json::record_to_json(&record);
+    let json = mrrc::json::record_to_json(&record)?;
     let restored = mrrc::json::json_to_record(&json)?;
 
     // Convert to MARCXML
@@ -45,7 +45,7 @@ mod batch_conversion {
             if count > 0 {
                 write!(writer, ",")?;
             }
-            write!(writer, "{}", mrrc::json::record_to_json(&record))?;
+            write!(writer, "{}", mrrc::json::record_to_json(&record)?)?;
             count += 1;
         }
         write!(writer, "]")?;
@@ -81,7 +81,7 @@ mod complete_example {
             if count > 0 {
                 write!(json_out, ",")?;
             }
-            write!(json_out, "{}", mrrc::json::record_to_json(&record))?;
+            write!(json_out, "{}", mrrc::json::record_to_json(&record)?)?;
 
             // MARCXML
             let xml = record_to_marcxml(&record)?;

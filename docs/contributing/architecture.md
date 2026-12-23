@@ -64,14 +64,14 @@ Character Decoder (MARC-8 or UTF-8)
 Record Object
 ```
 
-The readers (the streaming readers, the Python `MARCReader` backends, and
-`ProducerConsumerPipeline`) cut their input into records by the same rules,
+The readers (the streaming readers, the Python `MARCReader` backends,
+`ProducerConsumerPipeline`, and `RecordBoundaryScanner`, which cuts a buffer
+for the Rayon parser pool) cut their input into records by the same rules,
 which `iso2709::frame_record` states: skip whitespace where a leader is
 expected, take the record length from the leader, and, when that length
-cannot be used, skip through the next 0x1D record terminator.
-`RecordBoundaryScanner`, used with the Rayon parser pool, finds record
-boundaries by scanning for the 0x1D terminator instead. All of them parse
-each record's bytes with the same function.
+cannot be used, skip through the next 0x1D record terminator. All of them
+parse each record's bytes with the same function, with the same
+`ParseOptions`.
 
 ## Python Wrapper Architecture
 

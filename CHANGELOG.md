@@ -32,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `parse_xml_to_array` takes pymarc's `strict` (read only elements in the MARCXML
   namespace) and `normalize_form` (Unicode normalization of element text), and reads bytes and
   binary files. `xml_to_records` takes `strict`; Rust has `marcxml::marcxml_to_records_strict`.
+- Rust `ParseOptions`, the readers' settings with `with_*` methods, for the parsers outside a
+  reader: `parse_record_from_bytes_with_options` and `parse_batch_parallel_with_options` (and
+  `_limited_with_options`). `PipelineConfig` has `character_coding` and `utf8_handling`.
+- Python `parse_batch_parallel`, `parse_batch_parallel_limited`, and
+  `ProducerConsumerPipeline.from_file` take `character_coding` and `utf8_handling`, as
+  `MARCReader` does. `from_file` accepts a `pathlib.Path`.
+- Rust `AuthorityMarcWriter` and `HoldingsMarcWriter` have `finish()` and `records_written()`,
+  and their errors name the record, as `MarcWriter`'s do.
 - Python: records, fields, and leaders can be pickled; a record keeps its leader and fields
   exactly. The extension's classes name `mrrc._mrrc` as their module.
 - Python: `field.tag` can be assigned, as in pymarc. The tag is normalized and checked as
@@ -129,6 +137,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
+- Writers raise `WriterError` (E404) instead of writing output their format cannot represent.
+  ISO 2709: a delimiter or terminator byte in a tag, indicator, subfield code, or value; a
+  control field tagged 010 or above, or a data field tagged 001-009; a leader character
+  outside ASCII. MARCXML, MODS, and Dublin Core: a character XML 1.0 does not allow. They
+  write tab, line feed, and carriage return in attributes as character references. MARCXML
+  and MARC-in-JSON (`as_json()`, `as_dict()`, `to_xml()`, `record_to_xml`): a leader with a
+  character outside ASCII or a length or count too large for its digits, which their readers
+  reject. MARCXML raised E002 for it and MARC-in-JSON wrote it.
+- Rust `dublin_core_to_xml` and `json::record_to_json` return `Result<String>`.
+- The shared XML escaper changes Dublin Core XML bytes, not content: quotes and apostrophes in
+  element text are written as themselves rather than `&quot;` and `&apos;`, and carriage
+  return as `&#13;`.
+- Rust `encode_string` to MARC-8 decomposes characters MARC-8 lacks into base and combining
+  marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
+  for a character MARC-8 cannot hold, a control character, or a combining mark with no base
+  before it. It wrote `?` for the first three and wrote the others as given. It designates a
+  set only when G0 or G1 holds another one, so accented Latin needs no escape sequence.
+- MARC-8 decoding reads EACC's four codes that start with 0x7F (em dash, right single and
+  double quotes, trademark sign); they were read as spaces or U+FFFD.
+- Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
+  past the second before the first subfield delimiter are ignored, and a field keeps all but
+  its last byte, so a terminator byte inside a data field stays in its value instead of
+  dropping the rest of the field. `strict_marc` raises E106 for them in every reader.
+- As in pymarc, an indicator byte that isn't ASCII raises E201 at the default level (lenient
+  and permissive keep the record without the field), and a subfield code that isn't ASCII
+  loses its diacritics (`é` becomes `e`). They were read as Latin-1 characters the writers
+  refuse. A structure byte inside a control field is still read, as pymarc reads it, and the
+  writers refuse it.
+- Python `parse_batch_parallel` raises the exception `MARCReader` raises for a record that fails
+  to parse, with its position, instead of `ValueError`.
+- Rust `AuthorityRecordBuilder::add_field` and `HoldingsRecordBuilder::add_field` are renamed
+  `field`, as on `RecordBuilder`. `ProducerConsumerPipeline::from_file` takes any path.
+- Error code E402's slug is `json_invalid` (was `marcjson_invalid`), and E404's is
+  `not_representable` (was `record_too_large_for_iso2709`), since every writer refusal raises it.
 - Python: a `Leader` raises `BadLeaderValue` for a character that is not ASCII, from the
   constructor, `record.leader = "..."`, item assignment, and every property setter, since the
   readers reject such leader bytes.
@@ -150,6 +192,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `marc_to_bibframe`, `bibframe_to_marc`, `BibframeConfig`, and `RdfGraph`. To produce BIBFRAME,
   run the Library of Congress converter [marc2bibframe2](https://github.com/lcnetdev/marc2bibframe2)
   on mrrc's MARCXML output.
+- Rust `field_collection` and its field-accessor macros, and the `marcxml` serde structs
+  (`MarcxmlRecord`, `MarcxmlCollection`, and their field types).
 
 ### Fixed
 
@@ -283,6 +327,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `record_to_dublin_core()` and `Record.to_dublin_core()` return their keys in one fixed
   order, the stylesheet's, then contributor and source; the order changed from run to run. Dublin
   Core XML and Rust `DublinCoreRecord::elements()` use the same order.
+- The MODS reader raises an error for a document that nests elements more than 256 deep, which
+  overflowed the stack and crashed Python, or that ends with elements still open. A coded value
+  longer than its 008 position no longer overwrites the positions after it.
+- MARC-8 `ESC ) ! E`, the Library of Congress designation of ANSEL, is read as one: the `E` was
+  read as text and the diacritics after it were lost. Rust `encode_string` writes it in that form
+  when it returns G1 to ANSEL.
+- The MARCXML reader keeps field text that looks like a namespace declaration (`see xmlns="..."
+  here` was read as `see here`) and reads elements with any namespace prefix.
+- Rust `publication_year()`, `publication_date()`, and `language()` return `None` instead of
+  panicking when 008 holds a multi-byte character at those positions.
+- A subfield delimiter followed by another delimiter or by the end of the field starts no subfield,
+  as in pymarc; `\x1f\x1faT` was read as code 0x1F holding `aT`. `strict_marc` raises E202.
+- A leader byte above 0x7F raises `RecordLeaderInvalid` (E002) from the ISO 2709 and MARCXML
+  readers, as pymarc rejects the record; the record was read and then could not be written.
+- Invalid-indicator errors number indicators 1 and 2, as MARC does; `indicator_position` and the
+  message said 0 and 1, so an invalid second indicator was reported as `ind1`.
+- The leader value tables key position 08's blank as a space, not `#`, so
+  `get_leader_is_valid_value(8, " ")` is `True`.
+- `RecordBoundaryScanner` cuts records by leader length, as `MarcReader` does. It scanned for
+  0x1D, so a line break between records made the next record fail to parse, a 0x1D inside a
+  record split it, and a truncated last record was dropped without an error.
+- Lenient-mode errors no longer carry the previous field's tag, and a control field's decoding
+  error carries its tag and byte offset.
+- The MODS writer writes no element without content, such as an empty `extent` or `note`. The
+  MODS reader drops whitespace at the start or end of an element's text when it holds a line
+  break, as pretty-printing adds, so a value ending in a line break loses it.
 
 ### Performance
 

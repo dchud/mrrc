@@ -178,7 +178,7 @@ def marc8_character_sets():
     
     character_sets = [
         ("ASCII (G0)", "ESC ( B", "Basic Latin characters"),
-        ("Extended Latin (ANSEL)", "ESC ) E", "Diacritics and special Latin letters"),
+        ("Extended Latin (ANSEL)", "ESC ) ! E", "Diacritics and special Latin letters"),
         ("Greek", "ESC ( S", "Greek alphabet"),
         ("Arabic", "ESC ( 3", "Arabic script"),
         ("Hebrew", "ESC ( 2", "Hebrew script"),

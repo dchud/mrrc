@@ -59,7 +59,7 @@ auto_trait_impl_removed = "allow"
 constructible_struct_adds_field = "allow"
 function_parameter_count_changed = "allow"
 # Error-API hardening: MarcError (enum + variants) and the grower
-# policy/diagnostic enums (PipelineError, RecoveryMode, ValidationLevel,
+# policy/diagnostic enums (RecoveryMode, ValidationLevel,
 # EncodingAnalysis, IndicatorValidation) are #[non_exhaustive]
 # so future variant and field additions stop being breaking changes. The
 # marking itself is the one-time break these allows cover; downstream

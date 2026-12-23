@@ -294,7 +294,7 @@ fn benchmark_serialization_to_json_1k(c: &mut Criterion) {
             let mut reader = MarcReader::new(cursor);
             let mut count = 0;
             while let Ok(Some(record)) = reader.read_record() {
-                let _ = json::record_to_json(&record);
+                let _ = json::record_to_json(&record).unwrap();
                 count += 1;
             }
             count

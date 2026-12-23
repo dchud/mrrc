@@ -18,6 +18,7 @@
 //! offset [`crate::MarcReader`] reports for it in strict mode. A read error
 //! from the source ends the stream after it is delivered.
 
+use crate::encoding::{CharacterCoding, Utf8Handling};
 use crate::error::{MarcError, Result};
 use crate::iso2709::{Frame, LEADER_LEN, ParseContext, find_record_terminator, frame_record};
 use crate::iso2709_skeleton::ParseOptions;
@@ -28,6 +29,7 @@ use rayon::prelude::*;
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::Read;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
@@ -40,6 +42,14 @@ pub struct PipelineConfig {
     pub buffer_size: usize,
     /// Channel capacity in parsed batches (one batch is one parsed file chunk)
     pub channel_capacity: usize,
+    /// How each record's encoding is chosen, as
+    /// [`MarcReader::with_character_coding`](crate::MarcReader::with_character_coding)
+    /// chooses it.
+    pub character_coding: CharacterCoding,
+    /// What to do with invalid UTF-8, as
+    /// [`MarcReader::with_utf8_handling`](crate::MarcReader::with_utf8_handling)
+    /// does.
+    pub utf8_handling: Utf8Handling,
 }
 
 impl Default for PipelineConfig {
@@ -47,6 +57,8 @@ impl Default for PipelineConfig {
         Self {
             buffer_size: 512 * 1024, // 512 KB
             channel_capacity: 4,     // up to 4 parsed batches buffered
+            character_coding: CharacterCoding::default(),
+            utf8_handling: Utf8Handling::default(),
         }
     }
 }
@@ -166,8 +178,7 @@ impl Framer {
 }
 
 /// Parse the records cut from `buf` in parallel, keeping their order.
-fn parse_slots(buf: &[u8], slots: Vec<Slot>) -> Batch {
-    let options = ParseOptions::default();
+fn parse_slots(buf: &[u8], slots: Vec<Slot>, options: ParseOptions) -> Batch {
     slots
         .into_par_iter()
         .map(|slot| match slot {
@@ -201,6 +212,9 @@ fn parse_slots(buf: &[u8], slots: Vec<Slot>) -> Batch {
 fn producer_task<R: Read>(mut source: R, sender: &Sender<Batch>, config: &PipelineConfig) {
     let mut chunk = vec![0u8; config.buffer_size.max(1)];
     let mut framer = Framer::default();
+    let options = ParseOptions::default()
+        .with_character_coding(config.character_coding)
+        .with_utf8_handling(config.utf8_handling);
 
     loop {
         let mut slots = Vec::new();
@@ -209,7 +223,11 @@ fn producer_task<R: Read>(mut source: R, sender: &Sender<Batch>, config: &Pipeli
         // full = backpressure). One send per chunk instead of one per
         // record; the consumer drains a local buffer. A send fails only
         // when the consumer has been dropped.
-        if !slots.is_empty() && sender.send(parse_slots(&framer.pending, slots)).is_err() {
+        if !slots.is_empty()
+            && sender
+                .send(parse_slots(&framer.pending, slots, options))
+                .is_err()
+        {
             return;
         }
         if !more {
@@ -255,9 +273,10 @@ impl ProducerConsumerPipeline {
     /// # Errors
     ///
     /// Returns [`MarcError::IoError`] if the file cannot be opened.
-    pub fn from_file(path: &str, config: &PipelineConfig) -> Result<Self> {
+    pub fn from_file(path: impl AsRef<Path>, config: &PipelineConfig) -> Result<Self> {
+        let path = path.as_ref();
         let file = File::open(path)
-            .map_err(|e| MarcError::from(e).with_source_name(Some(path.to_string())))?;
+            .map_err(|e| MarcError::from(e).with_source_name(Some(path.display().to_string())))?;
         Ok(Self::from_reader(file, config))
     }
 
@@ -463,6 +482,7 @@ mod tests {
         let config = PipelineConfig {
             buffer_size: 256,
             channel_capacity: 4,
+            ..PipelineConfig::default()
         };
         let pipeline =
             ProducerConsumerPipeline::from_file(tmp.path().to_str().expect("utf8 path"), &config)
@@ -506,6 +526,7 @@ mod tests {
         let config = PipelineConfig {
             buffer_size: 512,
             channel_capacity: 2,
+            ..PipelineConfig::default()
         };
         let pipeline =
             ProducerConsumerPipeline::from_file(tmp.path().to_str().expect("utf8 path"), &config)
@@ -550,6 +571,7 @@ mod tests {
             let config = PipelineConfig {
                 buffer_size,
                 channel_capacity: 2,
+                ..PipelineConfig::default()
             };
             let pipeline =
                 ProducerConsumerPipeline::from_reader(std::io::Cursor::new(data.clone()), &config);
@@ -666,6 +688,7 @@ mod tests {
                 let config = PipelineConfig {
                     buffer_size,
                     channel_capacity: 2,
+                    ..PipelineConfig::default()
                 };
                 let pipeline = ProducerConsumerPipeline::from_reader(
                     std::io::Cursor::new(data.clone()),
@@ -686,6 +709,7 @@ mod tests {
         let config = PipelineConfig {
             buffer_size: 4096,
             channel_capacity: 2,
+            ..PipelineConfig::default()
         };
         let pipeline = ProducerConsumerPipeline::from_reader(std::io::Cursor::new(data), &config);
         let got: Vec<String> = pipeline.into_iter().map(|o| summarize(&o)).collect();

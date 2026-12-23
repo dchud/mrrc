@@ -581,7 +581,7 @@ fn strict_marc_read_authority(
     field.add_subfield_str('a', "value");
     let record = AuthorityRecord::builder(leader)
         .control_field("001", "auth-ind")
-        .add_field(field)
+        .field(field)
         .build();
     let mut bytes = Vec::new();
     AuthorityMarcWriter::new(&mut bytes)
@@ -607,7 +607,7 @@ fn strict_marc_read_holdings(
     field.add_subfield_str('a', "value");
     let record = HoldingsRecord::builder(leader)
         .control_field("001", "hold-ind")
-        .add_field(field)
+        .field(field)
         .build();
     let mut bytes = Vec::new();
     HoldingsMarcWriter::new(&mut bytes)

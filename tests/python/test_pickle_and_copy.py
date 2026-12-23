@@ -59,7 +59,7 @@ def test_record_pickles_exactly(protocol: int) -> None:
     assert str(restored.leader)[10:12] == "33"
     assert restored["FMT"].is_control_field()
     assert not restored["009"].is_control_field()
-    assert restored.as_marc() == record.as_marc()
+    assert restored.as_json() == record.as_json()
 
 
 def test_every_realistic_record_pickles_exactly() -> None:
@@ -85,7 +85,7 @@ def test_unpickled_record_takes_edits() -> None:
     restored.leader.record_status = "c"
     restored["245"]["a"] = "New"
     restored.add_field(mrrc.Field("700", subfields=[mrrc.Subfield("a", "B")]))
-    assert restored.as_marc()[5:6] == b"c"
+    assert restored.as_dict()["leader"][5] == "c"
     assert restored["245"]["a"] == "New"
     assert restored["700"]["a"] == "B"
 
@@ -106,11 +106,12 @@ def test_leader_copy_is_independent() -> None:
     """A copy of a record's leader is detached, as a copy of pymarc's
     leader is."""
     record = _unusual_record()
-    before = record.as_marc()
+    before = record.as_json()
+    status = record.leader.record_status
     leader = copy.copy(record.leader)
     leader.record_status = "d"
-    assert str(record.leader)[5] == before[5:6].decode()
-    assert record.as_marc() == before
+    assert record.leader.record_status == status
+    assert record.as_json() == before
 
 
 def test_record_copy_takes_over_the_leader_of_a_freed_original() -> None:

@@ -119,11 +119,14 @@ pub enum RecoveryMode {
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ValidationLevel {
-    /// Only ISO 2709 structural errors fire (leader, directory, EOR,
-    /// base address, truncation). MARC-8 decoding is lossy (`U+FFFD`
-    /// substitution); indicator and subfield-code byte validation are
-    /// skipped. The default — closest to historical reader behavior and to
-    /// pymarc 5.3.1.
+    /// ISO 2709 structural errors fire (leader, directory, EOR, base
+    /// address, truncation), and damaged field bytes are read as pymarc
+    /// reads them. MARC-8 decoding is lossy (`U+FFFD`
+    /// substitution). Indicator and subfield-code bytes are read as
+    /// pymarc reads them: any ASCII byte is accepted, an indicator byte
+    /// that isn't ASCII raises E201, and a subfield code that isn't ASCII
+    /// loses its diacritics (`é` becomes `e`). The default, and the
+    /// closest to pymarc.
     #[default]
     Structural,
     /// Adds universal byte-level MARC 21 checks: indicator bytes

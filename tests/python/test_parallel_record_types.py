@@ -167,6 +167,102 @@ def test_pipeline_matches_marc_reader(marc_file, data, buffer_size):
     assert expected.count("The Great Gatsby") >= 1
 
 
+@pytest.mark.parametrize(
+    "data", PIPELINE_CASES.values(), ids=PIPELINE_CASES.keys()
+)
+def test_scanned_batch_matches_marc_reader(data):
+    reader = mrrc.MARCReader(data, recovery_mode="strict")
+    expected = outcomes(lambda: next(reader))
+    boundaries = mrrc.RecordBoundaryScanner().scan(data)
+    assert len(boundaries) == len(expected)
+    errors = [item for item in expected if isinstance(item, tuple)]
+    try:
+        records = mrrc.parse_batch_parallel(boundaries, data)
+    except mrrc.MrrcException as exc:
+        assert errors, f"unexpected {exc!r}"
+        assert (type(exc).__name__, exc.record_index, exc.byte_offset) == (
+            errors[0]
+        )
+    else:
+        assert not errors
+        assert [record.title for record in records] == expected
+
+
+def record_with_title(coding: bytes, title: bytes) -> bytes:
+    """A record whose 245 $a is ``title``, with ``coding`` at leader
+    position 09."""
+    field = b"10\x1fa" + title + b"\x1e"
+    directory = b"245%04d00000" % len(field)
+    base = 24 + len(directory) + 1
+    total = base + len(field) + 1
+    leader = b"%05dnam %s22%05d   4500" % (total, coding, base)
+    return leader + directory + b"\x1e" + field + b"\x1d"
+
+
+ENCODING_CASES = [
+    # UTF-8 bytes in a record whose leader says MARC-8.
+    (record_with_title(b" ", "café".encode()), {}),
+    (record_with_title(b" ", "café".encode()), {"character_coding": "utf-8"}),
+    (record_with_title(b" ", "café".encode()), {"character_coding": "detect"}),
+    # Invalid UTF-8 in a record whose leader says UTF-8.
+    (record_with_title(b"a", b"caf\xff"), {"utf8_handling": "replace"}),
+    (record_with_title(b"a", b"caf\xff"), {"utf8_handling": "ignore"}),
+]
+
+
+@pytest.mark.parametrize(("data", "options"), ENCODING_CASES)
+def test_parallel_parsers_take_the_reader_encoding_settings(
+    marc_file, data, options
+):
+    reader = mrrc.MARCReader(data, recovery_mode="strict", **options)
+    expected = next(reader).title
+    boundaries = mrrc.RecordBoundaryScanner().scan(data)
+    for parse in (
+        mrrc.parse_batch_parallel,
+        mrrc.rayon_parser_pool.parse_batch_parallel,
+    ):
+        assert parse(boundaries, data, **options)[0].title == expected
+    for parse in (
+        mrrc.parse_batch_parallel_limited,
+        mrrc.rayon_parser_pool.parse_batch_parallel_limited,
+    ):
+        assert parse(boundaries, data, 1, **options)[0].title == expected
+    pipeline = mrrc.ProducerConsumerPipeline.from_file(
+        marc_file(data), **options
+    )
+    assert next(pipeline).title == expected
+
+
+def test_encoding_settings_change_the_result():
+    data = record_with_title(b" ", "café".encode())
+    boundaries = mrrc.RecordBoundaryScanner().scan(data)
+    leader = mrrc.parse_batch_parallel(boundaries, data)[0].title
+    utf8 = mrrc.parse_batch_parallel(
+        boundaries, data, character_coding="utf-8"
+    )[0].title
+    assert utf8 == "café"
+    assert leader != utf8
+
+
+def test_parallel_parsers_reject_unknown_encoding_settings(marc_file):
+    boundaries = mrrc.RecordBoundaryScanner().scan(GOOD)
+    with pytest.raises(ValueError):
+        mrrc.parse_batch_parallel(boundaries, GOOD, character_coding="latin-1")
+    with pytest.raises(ValueError):
+        mrrc.parse_batch_parallel(boundaries, GOOD, utf8_handling="loose")
+    with pytest.raises(ValueError):
+        mrrc.ProducerConsumerPipeline.from_file(
+            marc_file(GOOD), character_coding="latin-1"
+        )
+
+
+def test_pipeline_accepts_a_path(marc_file):
+    pipeline = mrrc.ProducerConsumerPipeline.from_file(
+        Path(marc_file(GOOD * 2))
+    )
+    assert len(list(pipeline)) == 2
+
+
 def test_pipeline_trailing_bytes(marc_file):
     assert (
         len(

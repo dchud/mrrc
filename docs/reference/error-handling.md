@@ -170,7 +170,7 @@ except mrrc.MrrcException as e:
 ```text
 InvalidIndicator at record 847, field 245
   001:             ocm01234567
-  indicator 0:     found b':', expected ASCII digit (0-9) or space
+  indicator 1:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 ```
@@ -271,7 +271,7 @@ when the information is available; absent values stay `None`.
 | `record_index` | `int \| None` | 1-based position of the record in the input stream. |
 | `record_control_number` | `str \| None` | Value of the 001 control field for the record being parsed. `None` for errors raised before 001 is decoded (invalid leader, invalid directory, pre-001 truncation). |
 | `field_tag` | `str \| None` | Tag of the field being parsed (e.g., `"245"`). |
-| `indicator_position` | `int \| None` | Indicator position (`0` or `1`), populated for `InvalidIndicator`. |
+| `indicator_position` | `int \| None` | Indicator position, `1` or `2` as MARC numbers indicators, populated for `InvalidIndicator`. |
 | `subfield_code` | `int \| None` | Offending subfield code byte, populated for `BadSubfieldCode`. |
 | `found` | `bytes \| None` | The bad bytes that triggered the error, capped at 32 bytes. |
 | `expected` | `str \| None` | Human-readable description of what was expected. |
@@ -360,9 +360,10 @@ Concretely:
 | | `validation_level="structural"` (default) | `validation_level="strict_marc"` |
 |---|---|---|
 | ISO 2709 structural errors (E001–E007, E101, E106) | fire | fire |
-| Indicator byte validation (E201, byte-level) | skipped | fires |
+| Damaged field bytes (E106): a data field without two indicator bytes before its first subfield delimiter or holding a terminator byte before its end, a control field holding a delimiter or terminator byte | read as pymarc reads them | fire |
+| Indicator byte validation (E201, byte-level) | any ASCII byte accepted, as in pymarc; a byte that isn't ASCII fires | fires |
 | Per-tag MARC 21 indicator semantics (E201, e.g. 245 ind1 ∈ {0,1}) | skipped | fires for bibliographic records; authority and holdings records get the byte-level check only |
-| Subfield-code byte validation (E202) | skipped | fires |
+| Subfield-code byte validation (E202) | any ASCII byte accepted; a code that isn't ASCII loses its diacritics, as in pymarc (fires only when none is left) | fires |
 | MARC 21 leader semantics (E002, e.g. record_status ∈ {a,c,d,n,p}) | skipped | fires |
 | MARC-8 strictness (E302) | lossy decode (`U+FFFD` substitution) across bibliographic + authority + holdings | strict decode raises across all three readers |
 
@@ -568,7 +569,7 @@ Sample output:
   "record_index": 847,
   "record_control_number": "ocm01234567",
   "field_tag": "245",
-  "indicator_position": 0,
+  "indicator_position": 1,
   "subfield_code": None,
   "found_hex": "3a",
   "found": None,
@@ -612,7 +613,7 @@ caret pointing at the offending byte:
 ```text
 InvalidIndicator at record 847, field 245
   001:             ocm01234567
-  indicator 0:     found b':', expected ASCII digit (0-9) or space
+  indicator 1:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 

@@ -51,7 +51,7 @@ MRRC supports all standard MARC-8 character sets:
 | Character Set | Code | Description |
 |---------------|------|-------------|
 | Basic Latin | 42 (B) | ASCII characters |
-| Extended Latin (ANSEL) | 45 (E) | Diacritics and extended Latin |
+| Extended Latin (ANSEL) | 21 45 (!E) | Diacritics and extended Latin |
 | Basic Hebrew | 32 (2) | Hebrew alphabet |
 | Basic Arabic | 33 (3) | Arabic script |
 | Extended Arabic | 34 (4) | Extended Arabic variants |
@@ -73,6 +73,7 @@ ESC + intermediate chars + final char → Switch character set
 
 For example:
 - `ESC ( B` → Switch G0 to Basic Latin
+- `ESC ) ! E` → Switch G1 to ANSEL (the short `ESC ) E` is also read)
 - `ESC $ 1` → Switch G0 to EACC (East Asian)
 
 **You don't need to handle escape sequences manually** - MRRC decodes them automatically.
@@ -152,7 +153,9 @@ A MARC-8 character with no mapping in the active character set, or an escape
 sequence cut off by the end of a value, becomes `U+FFFD` under the default
 `validation_level="structural"` (pymarc substitutes a space). Under
 `validation_level="strict_marc"` it raises
-[E302 `marc8_invalid`](error-codes.md#E302) instead. Invalid UTF-8 is handled
+[E302 `marc8_invalid`](error-codes.md#E302) instead. `ESC ) ! E`, the Library of
+Congress designation of ANSEL, is read as one, as the MARC-8 specification says;
+pymarc reads the `E` as text. Invalid UTF-8 is handled
 separately, by `utf8_handling` (pymarc's option), whose default `"strict"`
 raises [E301](error-codes.md#E301) at every validation level.
 

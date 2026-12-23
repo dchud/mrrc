@@ -32,8 +32,8 @@ use crate::encoding::{CharacterCoding, Utf8Handling};
 use crate::error::{MarcError, Result};
 use crate::iso2709::{
     self, DataFieldParseConfig, FIELD_TERMINATOR, LEADER_LEN, LeaderRead, ParseContext,
-    decode_field_value, is_control_field_tag, parse_4digits, parse_5digits, parse_data_field,
-    read_leader_bytes, read_record_data,
+    SubfieldStructureMode, decode_field_value, is_control_field_tag, parse_4digits, parse_5digits,
+    parse_data_field, read_leader_bytes, read_record_data,
 };
 use crate::leader::Leader;
 use crate::record::Field;
@@ -41,8 +41,23 @@ use crate::recovery::{RecoveryCap, RecoveryMode, ValidationLevel};
 use crate::tag::Tag;
 use std::io::Read;
 
-/// A reader's parse settings, passed through the skeleton to the decode
-/// sites. The defaults are the Rust readers' defaults.
+/// The settings for parsing an ISO 2709 record: the settings
+/// [`MarcReader`](crate::MarcReader) takes through its `with_*` methods, for
+/// the functions that parse records outside a reader
+/// ([`parse_record_from_bytes_with_options`](crate::parse_record_from_bytes_with_options),
+/// [`parse_batch_parallel_with_options`](crate::rayon_parser_pool::parse_batch_parallel_with_options)).
+/// The defaults are the readers' defaults.
+///
+/// # Examples
+///
+/// ```
+/// use mrrc::{CharacterCoding, ParseOptions, Utf8Handling};
+///
+/// let options = ParseOptions::default()
+///     .with_character_coding(CharacterCoding::Utf8)
+///     .with_utf8_handling(Utf8Handling::Replace);
+/// assert_eq!(options.character_coding, CharacterCoding::Utf8);
+/// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ParseOptions {
     /// What to do when an error fires.
@@ -53,6 +68,40 @@ pub struct ParseOptions {
     pub character_coding: CharacterCoding,
     /// What to do with invalid UTF-8.
     pub utf8_handling: Utf8Handling,
+}
+
+impl ParseOptions {
+    /// Set what to do when an error fires, as
+    /// [`MarcReader::with_recovery_mode`](crate::MarcReader::with_recovery_mode) does.
+    #[must_use]
+    pub const fn with_recovery_mode(mut self, mode: RecoveryMode) -> Self {
+        self.recovery_mode = mode;
+        self
+    }
+
+    /// Set what counts as an error, as
+    /// [`MarcReader::with_validation_level`](crate::MarcReader::with_validation_level) does.
+    #[must_use]
+    pub const fn with_validation_level(mut self, level: ValidationLevel) -> Self {
+        self.validation_level = level;
+        self
+    }
+
+    /// Set how each record's encoding is chosen, as
+    /// [`MarcReader::with_character_coding`](crate::MarcReader::with_character_coding) does.
+    #[must_use]
+    pub const fn with_character_coding(mut self, coding: CharacterCoding) -> Self {
+        self.character_coding = coding;
+        self
+    }
+
+    /// Set what to do with invalid UTF-8, as
+    /// [`MarcReader::with_utf8_handling`](crate::MarcReader::with_utf8_handling) does.
+    #[must_use]
+    pub const fn with_utf8_handling(mut self, handling: Utf8Handling) -> Self {
+        self.utf8_handling = handling;
+        self
+    }
 }
 
 /// Per-type policy + per-record builder for the shared ISO 2709 parse
@@ -115,54 +164,6 @@ pub trait Iso2709Builder: Sized {
 
     /// Append a parsed data field (non-00X tag) to the in-progress output.
     fn add_data_field(&mut self, field: Field);
-
-    /// Decode a control field's bytes into its string value with
-    /// [`iso2709::decode_field_value`] under `config` (the record's encoding,
-    /// the reader's UTF-8 handling, and the MARC-8 strictness its validation
-    /// level selects). The default strips the trailing `FIELD_TERMINATOR`
-    /// byte. Authority overrides to also strip a trailing
-    /// `SUBFIELD_DELIMITER`; holdings overrides for its stricter byte-count
-    /// guard but decodes the same way.
-    ///
-    /// # Errors
-    ///
-    /// The error [`iso2709::decode_field_value`] returns for bytes that don't
-    /// decode.
-    #[inline]
-    fn decode_control_field_value(
-        field_bytes: &[u8],
-        tag: &str,
-        ctx: &ParseContext,
-        config: DataFieldParseConfig,
-    ) -> Result<String> {
-        let raw = &field_bytes[..field_bytes.len().saturating_sub(1)];
-        decode_field_value(raw, config, ctx, || format!("control field {tag}"))
-    }
-
-    /// Per-reader minimum data-field byte count guard. Returning `Err`
-    /// signals "field too short to parse"; the skeleton handles the
-    /// strict-Err / lenient-skip dispatch (with cap accounting) in the
-    /// usual way. Default: any non-zero length is fine.
-    ///
-    /// Authority returns `Err` when `field_bytes.len() < 2` (can't read
-    /// indicators); holdings returns `Err` when `< 3`.
-    ///
-    /// The skeleton invokes this guard only for **data fields**. Control
-    /// fields (001-009) decode on a separate path
-    /// ([`Iso2709Builder::decode_control_field_value`]) and never reach
-    /// it — a control field carries no indicators, so the "too short for
-    /// indicators" minimum does not apply. A too-short control field is
-    /// not an error here; it decodes to a (possibly empty) value.
-    ///
-    /// # Errors
-    ///
-    /// Returns `MarcError::InvalidField` when the byte count is below
-    /// the implementing reader's minimum.
-    #[inline]
-    fn validate_data_field_bytes(field_bytes: &[u8], tag: &str, ctx: &ParseContext) -> Result<()> {
-        let _ = (field_bytes, tag, ctx);
-        Ok(())
-    }
 
     /// Error shape for non-digit directory length/start bytes while
     /// walking a truncated record's directory in lenient/permissive
@@ -581,6 +582,9 @@ fn parse_record_body<B: Iso2709Builder>(
         // errors raised below carry a precise byte_offset and the bytes_near
         // hex-dump caret lands at the actual offending byte.
         ctx.stream_byte_offset = record_data_offset + pos;
+        // No field is being read yet: an error in this entry names no tag
+        // unless the code below sets it.
+        ctx.current_field_tag = None;
         if directory[pos] == FIELD_TERMINATOR {
             break;
         }
@@ -696,18 +700,16 @@ fn parse_record_body<B: Iso2709Builder>(
                 let field_data = &data[start_position..available_end];
                 if tag != "LDR" {
                     if is_control_field_tag(tag_str) {
-                        if let Ok(value) = B::decode_control_field_value(
-                            field_data,
-                            tag_str,
-                            ctx,
-                            data_field_config,
-                        ) {
+                        ctx.stream_byte_offset = record_data_offset + data_start + start_position;
+                        if let Ok(value) =
+                            decode_control_field_value(field_data, tag_str, ctx, data_field_config)
+                        {
                             if tag == "001" {
                                 ctx.record_control_number = Some(value.clone());
                             }
                             builder.add_control_field(tag, value);
                         }
-                    } else if B::validate_data_field_bytes(field_data, tag_str, ctx).is_ok() {
+                    } else {
                         ctx.current_field_tag = Some(*tag_bytes);
                         ctx.stream_byte_offset = record_data_offset + data_start + start_position;
                         if let Ok(field) = parse_data_field(field_data, tag, data_field_config, ctx)
@@ -718,6 +720,7 @@ fn parse_record_body<B: Iso2709Builder>(
                     }
                 }
             }
+            ctx.current_field_tag = None;
             continue;
         }
 
@@ -727,19 +730,25 @@ fn parse_record_body<B: Iso2709Builder>(
             continue;
         }
 
+        // Point errors at the field's data-area position and name its tag,
+        // as for data fields below.
+        ctx.current_field_tag = Some(*tag_bytes);
+        ctx.stream_byte_offset = record_data_offset + data_start + start_position;
+
         if is_control_field_tag(tag_str) {
-            let value =
-                match B::decode_control_field_value(field_data, tag_str, ctx, data_field_config) {
-                    Ok(v) => v,
-                    Err(e) => {
-                        if recovery_mode == RecoveryMode::Strict {
-                            return Err(e);
-                        }
-                        errors.push(e);
-                        cap.note(ctx)?;
-                        continue;
-                    },
-                };
+            let decoded = decode_control_field_value(field_data, tag_str, ctx, data_field_config);
+            ctx.current_field_tag = None;
+            let value = match decoded {
+                Ok(v) => v,
+                Err(e) => {
+                    if recovery_mode == RecoveryMode::Strict {
+                        return Err(e);
+                    }
+                    errors.push(e);
+                    cap.note(ctx)?;
+                    continue;
+                },
+            };
             if tag == "001" {
                 ctx.record_control_number = Some(value.clone());
             }
@@ -747,27 +756,13 @@ fn parse_record_body<B: Iso2709Builder>(
             continue;
         }
 
-        // Point stream_byte_offset at the field's absolute start and record
-        // the field's tag before the per-reader guard runs, so any error the
-        // guard raises carries a precise byte_offset (the field's data-area
-        // position, not the directory entry) and the correct field_tag. The
-        // same state also feeds parse_data_field below for hex-dump caret
-        // alignment.
+        // stream_byte_offset points at the field's absolute start and the
+        // field's tag is set (above) before the per-reader guard runs, so any
+        // error the guard raises carries a precise byte_offset (the field's
+        // data-area position, not the directory entry) and the correct
+        // field_tag. The same state also feeds parse_data_field below for
+        // hex-dump caret alignment.
         ctx.current_field_tag = Some(*tag_bytes);
-        ctx.stream_byte_offset = record_data_offset + data_start + start_position;
-
-        // Per-reader minimum-bytes guard (authority's `< 2`, holdings' `< 3`).
-        if let Err(e) = B::validate_data_field_bytes(field_data, tag_str, ctx) {
-            // Clear field context so it doesn't leak into the next iteration
-            // on the lenient skip-continue path (mirrors the reset below).
-            ctx.current_field_tag = None;
-            if recovery_mode == RecoveryMode::Strict {
-                return Err(e);
-            }
-            errors.push(e);
-            cap.note(ctx)?;
-            continue;
-        }
 
         // Data field.
         let parsed = parse_data_field(field_data, tag, data_field_config, ctx);
@@ -790,6 +785,36 @@ fn parse_record_body<B: Iso2709Builder>(
     // equals bytes consumed from the stream.
     ctx.stream_byte_offset = record_data_offset + record_length.saturating_sub(LEADER_LEN);
     Ok(Some(builder.finalize()))
+}
+
+/// Decode a control field's bytes into its string value with
+/// [`iso2709::decode_field_value`] under `config` (the record's encoding, the
+/// reader's UTF-8 handling, and the MARC-8 strictness its validation level
+/// selects). As in pymarc, the field's last byte, where its terminator
+/// belongs, is dropped and every other byte is kept.
+///
+/// # Errors
+///
+/// Returns [`MarcError::InvalidField`] under
+/// [`SubfieldStructureMode::Strict`] when the value holds a delimiter or
+/// terminator byte, and otherwise the error
+/// [`iso2709::decode_field_value`] returns for bytes that don't decode.
+#[inline]
+fn decode_control_field_value(
+    field_bytes: &[u8],
+    tag: &str,
+    ctx: &ParseContext,
+    config: DataFieldParseConfig,
+) -> Result<String> {
+    let raw = &field_bytes[..field_bytes.len().saturating_sub(1)];
+    if config.structure == SubfieldStructureMode::Strict
+        && raw.iter().any(|&b| matches!(b, 0x1D..=0x1F))
+    {
+        return Err(ctx.err_invalid_field(format!(
+            "Control field {tag} contains a delimiter or terminator byte"
+        )));
+    }
+    decode_field_value(raw, config, ctx, || format!("control field {tag}"))
 }
 
 // Re-export a couple of names callers commonly want alongside the trait

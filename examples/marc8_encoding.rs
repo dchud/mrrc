@@ -62,7 +62,7 @@ fn character_sets_example() {
         (
             "ANSEL Extended Latin",
             "Default (G1)",
-            "ESC ) E",
+            "ESC ) ! E",
             "0xA0-0xFE (diacritics)",
         ),
         ("Basic Hebrew", "0x32", "ESC ) 2", "Hebrew alphabet"),
@@ -127,7 +127,7 @@ fn multilingual_example() {
     println!("   Key points for MARC-8:");
     println!("   • Escape sequences can occur anywhere (within words, fields, subfields)");
     println!("   • Combining characters appear BEFORE the base character");
-    println!("   • Must reset to ASCII (ESC s) or ANSEL (ESC ) E) before field terminator");
+    println!("   • Must reset to ASCII (ESC s) or ANSEL (ESC ) ! E) before field terminator");
     println!("   • Unicode normalization (NFC) is applied to normalize combining chars\n");
 
     println!("   Example: Hebrew with diacritics");

@@ -29,7 +29,7 @@
 use crate::encoding::{CharacterCoding, Utf8Handling};
 use crate::error::Result;
 use crate::holdings_record::HoldingsRecord;
-use crate::iso2709::{DataFieldParseConfig, ParseContext, decode_field_value};
+use crate::iso2709::{DataFieldParseConfig, ParseContext};
 use crate::iso2709_skeleton::{Iso2709Builder, ParseOptions, parse_iso2709_record};
 use crate::leader::Leader;
 use crate::record::Field;
@@ -233,30 +233,6 @@ impl Iso2709Builder for HoldingsBuilder {
         }
     }
 
-    /// Decodes under `config` like the trait default.
-    fn decode_control_field_value(
-        field_bytes: &[u8],
-        tag: &str,
-        ctx: &ParseContext,
-        config: DataFieldParseConfig,
-    ) -> Result<String> {
-        let raw = field_bytes
-            .get(..field_bytes.len().saturating_sub(1))
-            .unwrap_or(&[]);
-        decode_field_value(raw, config, ctx, || format!("control field {tag}"))
-    }
-
-    /// Holdings rejects data fields shorter than 3 bytes (must hold both
-    /// indicators and at least one byte of subfield data); strict-Err /
-    /// lenient-skip dispatched by the skeleton.
-    fn validate_data_field_bytes(field_bytes: &[u8], _tag: &str, ctx: &ParseContext) -> Result<()> {
-        if field_bytes.len() < 3 {
-            Err(ctx.err_invalid_field("Data field too short for indicators"))
-        } else {
-            Ok(())
-        }
-    }
-
     fn add_control_field(&mut self, tag: Tag, value: String) {
         self.record.add_control_field(tag, value);
     }
@@ -457,16 +433,20 @@ mod tests {
 
     #[test]
     fn test_holdings_data_field_too_short_strict_errors() {
-        // Directory entry: data field tag with length=1 (less than 3 → too short
-        // for indicators+terminator). One byte of data: 'A'.
+        // Directory entry: data field tag with length=1, too short for both
+        // indicators under strict_marc. One byte of data: 'A'.
         let mut directory = Vec::new();
         directory.extend_from_slice(b"852000100000");
         directory.push(FIELD_TERMINATOR);
         let data = b"A";
-        let bytes = build_holdings_record_with(&directory, data);
+        let mut bytes = build_holdings_record_with(&directory, data);
+        // Leader values the holdings format allows, for strict_marc.
+        bytes[7] = b' ';
+        bytes[18] = b'n';
 
         let mut reader = HoldingsMarcReader::new(std::io::Cursor::new(bytes))
-            .with_recovery_mode(RecoveryMode::Strict);
+            .with_recovery_mode(RecoveryMode::Strict)
+            .with_validation_level(crate::ValidationLevel::StrictMarc);
         let err = reader.read_record().expect_err("strict should error");
         assert!(
             matches!(err, MarcError::InvalidField { ref message, .. } if message.contains("too short")),

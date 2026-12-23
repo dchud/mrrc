@@ -167,3 +167,10 @@ def test_escape_sequence_right_after_esc_s_is_recognised():
     # ESC of an escape sequence that follows immediately and emitting ")E".
     value = b"\x1b(NmIR\x1bs\x1b)E" + CAFE_MARC8
     assert title(value) == "Мир" + CAFE
+
+
+@pytest.mark.parametrize("designation", [b"\x1b)!E", b"\x1b)E"])
+def test_lc_ansel_designation_is_read(designation):
+    # LC's MARC-8 specification designates ANSEL as G1 with ESC ) ! E;
+    # pymarc 5.4.1 reads the E as text. The short ESC ) E is read too.
+    assert title(b"Caf" + designation + b"\xe2e") == CAFE

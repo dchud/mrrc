@@ -20,7 +20,7 @@
 # or conditions), each fire site gets its own manifest case — even
 # when the variant slug is shared. E404 `WriterError` is the canonical
 # example: three cases (size cap, non-3-ASCII tag, finished-writer
-# reuse) share the slug `record_too_large_for_iso2709` but each
+# reuse) share the slug `not_representable` but each
 # exercises a distinct path. The harness's `exercise_writer` /
 # `exercise_accessor` dispatches case-id-branch to the right driver.
 # Adding a new fire site for an existing variant requires both a new
@@ -539,9 +539,8 @@ recovery_modes = ["strict"]
 wired = true
 
 # E106: byte after data-field indicators is not the subfield delimiter.
-# Bibliographic reader (SubfieldStructureMode::Strict) fires this in
-# parse_subfields; authority and holdings tolerate the same byte under
-# SubfieldStructureMode::Permissive.
+# Every reader fires this under strict_marc; at structural, as in pymarc,
+# bytes after the first two indicators are ignored.
 [[case]]
 id = "e106_expected_subfield_delimiter"
 code = "E106"
@@ -552,16 +551,13 @@ trigger_fixture = "tests/data/error_fixtures/e106_expected_subfield_delimiter.bi
 description = "Byte 63 (first subfield delimiter 0x1F of the 100 field) replaced with 'X'."
 expected_context = ["record_index", "byte_offset", "record_byte_offset", "field_tag"]
 recovery_modes = ["strict"]
+validation_level = "strict_marc"
 wired = true
 
-# E106 authority field-too-short: the documented per-reader minimum
-# guard ("authority returns Err when field_bytes.len() < 2") fires
-# from AuthorityMarcReader when a *data* field is below the 2-byte
-# indicator minimum. The guard runs only on data fields — control
-# fields (001-009) decode on a separate path and are exempt — so the
-# fixture mutates the 100 heading field's directory length to '0001'.
-# An earlier trial that mutated the 005 control field could never trip
-# it, which is what the data-field-only gating predicts.
+# E106 authority field-too-short: under strict_marc, a data field needs
+# both indicator bytes before its first subfield delimiter (at structural,
+# as in pymarc, a missing indicator is a blank). The fixture mutates the
+# 100 heading field's directory length to '0001'.
 [[case]]
 id = "e106_authority_field_too_short"
 code = "E106"
@@ -569,9 +565,10 @@ variant = "InvalidField"
 slug = "invalid_field"
 trigger_kind = "parse_authority"
 trigger_fixture = "tests/data/error_fixtures/e106_authority_field_too_short.bin"
-description = "Authority record's 100 data-field directory length set to '0001' (1 byte; below the 2-byte indicator minimum)."
+description = "Authority record's 100 data-field directory length set to '0001' (1 byte; below the 2-byte indicator minimum), with leader positions 07 and 18 blank so the leader passes strict_marc."
 expected_context = ["record_index", "byte_offset", "field_tag"]
 recovery_modes = ["strict"]
+validation_level = "strict_marc"
 wired = true
 
 # E106 salvage path: when the bibliographic reader walks a truncated
@@ -800,7 +797,7 @@ wired = true
 id = "e402_json_truncated"
 code = "E402"
 variant = "JsonError"
-slug = "marcjson_invalid"
+slug = "json_invalid"
 trigger_kind = "parse_json"
 trigger_fixture = "tests/data/error_fixtures/e402_malformed_json.json"
 description = "JSON document is truncated mid-string in a subfield value."
@@ -817,7 +814,7 @@ wired = true
 id = "e404_record_too_large_for_iso2709"
 code = "E404"
 variant = "WriterError"
-slug = "record_too_large_for_iso2709"
+slug = "not_representable"
 trigger_kind = "writer"
 description = "Construct a record whose total length or base address exceeds 99999 and attempt to serialize it."
 expected_context = ["record_index"]
@@ -832,7 +829,7 @@ wired = true
 id = "e404_writer_non_ascii_tag"
 code = "E404"
 variant = "WriterError"
-slug = "record_too_large_for_iso2709"
+slug = "not_representable"
 trigger_kind = "writer"
 description = "Construct a record with a field whose tag is not 3 ASCII bytes and attempt to serialize it."
 expected_context = ["record_index"]
@@ -847,7 +844,7 @@ wired = true
 id = "e404_writer_finished_writer_reuse"
 code = "E404"
 variant = "WriterError"
-slug = "record_too_large_for_iso2709"
+slug = "not_representable"
 trigger_kind = "writer"
 description = "Call MarcWriter::finish(), then attempt another write_record on the same writer."
 expected_context = []
@@ -864,7 +861,7 @@ wired = true
 id = "e404_check_iso2709_size_base_address_overflow_programmatic"
 code = "E404"
 variant = "WriterError"
-slug = "record_too_large_for_iso2709"
+slug = "not_representable"
 trigger_kind = "programmatic_writer_check"
 description = "Call iso2709::check_iso2709_size(record_length=1, base_address=100_000) directly to exercise the base_address > 99999 defensive branch."
 expected_context = ["record_index"]
