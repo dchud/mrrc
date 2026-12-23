@@ -32,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `parse_xml_to_array` takes pymarc's `strict` (read only elements in the MARCXML
   namespace) and `normalize_form` (Unicode normalization of element text), and reads bytes and
   binary files. `xml_to_records` takes `strict`; Rust has `marcxml::marcxml_to_records_strict`.
+- Python: records, fields, and leaders can be pickled; a record keeps its leader and fields
+  exactly. The extension's classes name `mrrc._mrrc` as their module.
+- Python: `field.tag` can be assigned, as in pymarc. The tag is normalized and checked as
+  `Field()` does, a field from a record writes it through, and the field keeps its kind.
 
 ### Changed
 
@@ -124,6 +128,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   MARC-in-JSON, through the same code as `json::record_to_json` and `json_to_record`. A field,
   control field, or subfield is its MARC-in-JSON object (`{"001":"12345"}`, `{"a":"Title"}`),
   and a `Leader` its 24-character string.
+- Python: a `Leader` raises `BadLeaderValue` for a character that is not ASCII, from the
+  constructor, `record.leader = "..."`, item assignment, and every property setter, since the
+  readers reject such leader bytes.
 
 ### Removed
 
@@ -231,6 +238,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `StopIteration`.
 - Python stubs: the `record_to_*` functions accept the `mrrc.Record` that readers return, and
   `Field(indicators=...)` accepts a tuple or `Indicators`; type checkers rejected both.
+- Python: `parse_xml_to_array` decodes bytes, paths, and binary files by the encoding in the XML
+  declaration, such as ISO-8859-1, as pymarc does; it read them as UTF-8.
+- Python: `code in field` finds a subfield in a field of an `AuthorityRecord` or
+  `HoldingsRecord`; it was always False.
+- Python: `copy.deepcopy` of a `ControlField` returns a `ControlField`.
 - Python: `Record(leader="...")` takes a 24-character string, and the constructor sets leader
   positions 10-11 to `22` and 20-23 to `4500` for a string or a `Leader`, as pymarc does.
 - Python: `leader[position] = value` replaces as many characters as `value` has, a slice starts

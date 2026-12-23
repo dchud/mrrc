@@ -2306,6 +2306,63 @@ class TestParseXmlToArray:
         (record,) = parse_xml_to_array(prefix + xml)
         assert record["001"].data == "x"
 
+    @staticmethod
+    def _declared(encoding: str) -> bytes:
+        return (
+            f'<?xml version="1.0" encoding="{encoding}"?>\n'
+            '<collection xmlns="http://www.loc.gov/MARC21/slim"><record>'
+            "<leader>00000nam a2200000 a 4500</leader>"
+            '<datafield tag="245" ind1="1" ind2="0">'
+            '<subfield code="a">Caf\u00e9 \u00e0 Paris</subfield>'
+            "</datafield></record></collection>"
+        ).encode(encoding)
+
+    @pytest.mark.parametrize(
+        "encoding", ["ISO-8859-1", "windows-1252", "UTF-16", "UTF-8"]
+    )
+    @pytest.mark.parametrize("source", ["bytes", "BytesIO", "path", "file"])
+    def test_parse_xml_honors_the_declared_encoding(
+        self, encoding, source, tmp_path
+    ):
+        """Bytes, a path, and a binary file are decoded as the XML
+        declaration (or a byte order mark) says, as pymarc does."""
+        import io
+
+        from mrrc import parse_xml_to_array
+
+        data = self._declared(encoding)
+        path = tmp_path / "records.xml"
+        path.write_bytes(data)
+        if source == "file":
+            with open(path, "rb") as fh:
+                (record,) = parse_xml_to_array(fh)
+        else:
+            (record,) = parse_xml_to_array(
+                {"bytes": data, "BytesIO": io.BytesIO(data), "path": path}[
+                    source
+                ]
+            )
+        assert record["245"]["a"] == "Caf\u00e9 \u00e0 Paris"
+
+    def test_parse_xml_declared_encoding_matches_pymarc(self):
+        import io
+
+        pymarc = pytest.importorskip("pymarc")
+        from mrrc import parse_xml_to_array
+
+        data = self._declared("ISO-8859-1")
+        ours = parse_xml_to_array(io.BytesIO(data))
+        theirs = pymarc.parse_xml_to_array(io.BytesIO(data))
+        assert ours[0]["245"]["a"] == theirs[0]["245"]["a"]
+
+    def test_parse_xml_unknown_declared_encoding_raises(self):
+        from mrrc import parse_xml_to_array
+
+        with pytest.raises(LookupError):
+            parse_xml_to_array(
+                self._declared("UTF-8").replace(b"UTF-8", b"x-none")
+            )
+
     def test_parse_xml_from_path_string(self, tmp_path):
         from mrrc import parse_xml_to_array
 

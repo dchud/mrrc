@@ -84,6 +84,13 @@ Query results (`fields_matching`, `fields_by_indicator`,
 `fields_in_range`, and related) are snapshots, not handles — edits to
 them do not write back.
 
+**Pickling and copying:** `pickle.dumps(record)` and `copy.deepcopy(record)`
+keep the leader's 24 characters and every field exactly, in record order,
+each field the same kind whatever its tag; `record.errors` is not pickled.
+Fields and leaders pickle as well, and unpickle detached from any record.
+`copy.copy` is shallow: the copy shares the record's fields, and a copied
+field handle still writes through to its record.
+
 ### Field
 
 A MARC field — both control fields and data fields use this class. As in
@@ -96,6 +103,12 @@ characters long, or a tag that is not a string, into a three-digit tag:
 `Field("1")`, `Field("0001")`, and `Field(1)` all have tag `"001"`, and
 `Field(245)` has tag `"245"`. A tag that is still not three characters long,
 such as `"1234"` or `"ab"`, raises `ValueError`; pymarc keeps it.
+
+`field.tag` can be assigned, as in pymarc. The new tag is normalized and
+checked as the constructor does, and a field from a record writes it through
+to the record. The field keeps its kind, as in pymarc: a data field given a
+tag below `010` stays a data field, and a control field given another tag
+stays a control field.
 
 A subfield code is one character. `Subfield()`, `add_subfield()`,
 `field[code] = value`, and the [query classes](#query-dsl) raise `ValueError`
@@ -209,8 +222,12 @@ leader.character_coding = "a"      # UTF-8
 | `multipart_level` | 19 | Multipart resource record level |
 | `reserved` | 20-23 | Entry map (usually "4500") |
 
-Every property is a string, as in pymarc, and each setter takes a string of
-its position's width: one character, or four for `reserved`. A string of
+Every property is a string, as in pymarc, and each setter takes an ASCII
+string of its position's width: one character, or four for `reserved`. A
+leader is 24 ASCII bytes, and the readers reject any other byte, so a
+character that is not ASCII raises `mrrc.BadLeaderValue` from every setter,
+from `Leader("...")`, `record.leader = "..."`, and `leader[position] = ...`,
+where pymarc stores it. A string of
 another length raises `mrrc.BadLeaderValue`, as in pymarc; it is also a
 `ValueError`. A value that is not a string, such as an `int`, raises
 `TypeError`. The four numeric positions (`record_length`, `indicator_count`,
@@ -597,6 +614,7 @@ count = mrrc.write(records, "output.mrc")  # returns the number written
 
 # pymarc-compatible convenience functions
 records = mrrc.parse_xml_to_array(xml_str)  # also a path or file object
+# bytes, paths, and binary files are decoded as the XML declaration says
 # pymarc's options: only MARCXML-namespace elements, Unicode normalization
 records = mrrc.parse_xml_to_array(xml_str, strict=True, normalize_form="NFC")
 # MARC-in-JSON: a path, file object, or JSON text holding

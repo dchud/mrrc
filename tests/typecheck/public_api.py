@@ -56,3 +56,20 @@ def readers_and_writers_close() -> None:
     with mrrc.MARCReader(b"") as context_reader:
         for _ in context_reader:
             pass
+
+
+def fields_take_a_new_tag() -> None:
+    field = mrrc.Field("245")
+    field.tag = "246"
+    record = mrrc.Record(fields=[field])
+    record["246"].tag = "247"
+    has_a: bool = "a" in record["247"]
+    print(has_a)
+
+
+def records_pickle() -> None:
+    import pickle
+
+    record = mrrc.Record()
+    restored: mrrc.Record = pickle.loads(pickle.dumps(record))
+    print(restored.leader)

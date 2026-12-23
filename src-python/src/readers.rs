@@ -46,7 +46,7 @@ use pyo3::prelude::*;
 ///   releases the GIL once for the whole batch, not once per record.
 /// - Multiple input types: file paths and bytes parse without touching the
 ///   GIL; Python file objects read in chunks under a single GIL hold per batch.
-#[pyclass(name = "MARCReader")]
+#[pyclass(module = "mrrc._mrrc", name = "MARCReader")]
 #[derive(Debug)]
 pub struct PyMARCReader {
     /// Batched reader over the unified record-byte backend. `None` once the

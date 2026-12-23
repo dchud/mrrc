@@ -394,13 +394,17 @@ class Field:
         if inner.removed_at > self._version:
             self._follow(inner)
         if self._data is not None:
-            value = parent._inner.control_field_value_at(self._index)
+            value = inner.control_field_value_at(self._index)
             if value is None:
                 raise StaleFieldError(
                     f"control field handle for tag {self._inner.tag!r} no longer "
                     "resolves - re-fetch the field from the record"
                 )
             object.__setattr__(self, "_data", value)
+            tag = inner.tag_at(self._index)
+            if tag is not None and tag != self._inner.tag:
+                # Another handle to this field changed its tag.
+                object.__setattr__(self, "_inner", _Field(tag, " ", " "))
         else:
             fresh = parent._inner.field_at(self._index)
             if fresh is None:
@@ -450,6 +454,35 @@ class Field:
             self._refresh()
         return getattr(self._inner, name)
 
+    def __copy__(self) -> "Field":
+        """A shallow copy: a handle stays a live handle to the same field,
+        and a detached field shares its data."""
+        new = type(self).__new__(type(self))
+        new.__dict__.update(self.__dict__)
+        return new
+
+    def __reduce__(self) -> tuple:
+        """Pickle the field's tag, indicators, subfields, or data. A field
+        from a record unpickles as a field detached from any record."""
+        if self._parent is not None:
+            self._refresh()
+        return (_field_from_state, (type(self), self._state()))
+
+    def _state(self) -> tuple:
+        """The field's content: ``(tag, data)`` for a control field, with
+        None for one built without data, and ``(tag, indicator1,
+        indicator2, ((code, value), ...))`` for a data field."""
+        inner = self._inner
+        data = self._data
+        if data is not None:
+            return (inner.tag, None if data is _NO_DATA else str(data))
+        return (
+            inner.tag,
+            inner.indicator1,
+            inner.indicator2,
+            tuple((sf.code, sf.value) for sf in inner.subfields()),
+        )
+
     def __deepcopy__(self, memo: dict) -> "Field":
         """Return an independent, detached copy of this field.
 
@@ -460,7 +493,7 @@ class Field:
         """
         if self._parent is not None:
             self._refresh()
-        new = Field.__new__(Field)
+        new = type(self).__new__(type(self))
         new._data = self._data
         new._parent = None
         new._index = 0
@@ -734,7 +767,38 @@ class Field:
     @property
     def tag(self) -> str:
         """Field tag."""
+        parent = self._parent
+        if parent is not None and parent._inner.version != self._version:
+            # Another handle to this field may have changed its tag.
+            self._refresh()
         return self._inner.tag
+
+    @tag.setter
+    def tag(self, value: str) -> None:
+        """Change the field's tag; live handles write through to the record.
+
+        The tag is normalized and checked as ``Field()`` does: ``1`` and
+        ``'1'`` become ``'001'``, and a tag that is still not three
+        characters raises ValueError. As in pymarc, the field keeps its
+        kind: a data field given a tag below ``010`` stays a data field,
+        and a control field given another tag stays a control field.
+        """
+        tag = _pymarc_tag(value)
+        self._refresh()
+        if self._data is None:
+            self._inner.tag = tag
+            self._writeback()
+            return
+        inner = _Field(tag, " ", " ")
+        parent = self._parent
+        if parent is not None:
+            if not parent._inner.set_tag_at(self._index, tag):
+                raise StaleFieldError(
+                    f"field handle for tag {self._inner.tag!r} no longer "
+                    "resolves - re-fetch the field from the record"
+                )
+            object.__setattr__(self, "_version", parent._inner.version)
+        object.__setattr__(self, "_inner", inner)
 
     @property
     def indicator1(self) -> str:
@@ -1122,6 +1186,18 @@ class Leader:
             self._rust_leader, Leader._PYMARC_ALIASES.get(name, name)
         )
 
+    def __copy__(self) -> "Leader":
+        """A shallow copy, sharing this leader's data and its record."""
+        new: Leader = Leader.__new__(Leader)
+        new._rust_leader = self._rust_leader
+        new._parent_record = self._parent_record
+        return new
+
+    def __reduce__(self) -> tuple:
+        """Pickle the leader's 24 characters; it unpickles detached from
+        any record."""
+        return (Leader, (self._get_leader_as_string(),))
+
     def __deepcopy__(self, memo: dict) -> "Leader":
         """Return an independent copy of this leader, detached from any record."""
         new: Leader = Leader.__new__(Leader)
@@ -1239,10 +1315,19 @@ class Leader:
         return str(self._rust_leader)
 
     def _update_leader_from_string(self, leader_str: str) -> None:
-        """Update leader properties from a 24-character string."""
+        """Update leader properties from a 24-character string.
+
+        Raises BadLeaderValue, changing nothing, for a string that is not
+        ASCII: a leader is 24 ASCII bytes, and the readers reject any
+        other byte.
+        """
         if len(leader_str) != 24:
             raise ValueError(
                 f"Leader string must be exactly 24 characters, got {len(leader_str)}"
+            )
+        if not leader_str.isascii():
+            raise BadLeaderValue(
+                f"Leader must be ASCII characters, got '{leader_str}'"
             )
 
         # Parse MARC21 leader format (positions as per standard)
@@ -1340,6 +1425,39 @@ class Record:
             raise AttributeError(name)
         return getattr(self._inner, name)
 
+    def __copy__(self) -> "Record":
+        """A shallow copy: the new wrapper shares this record's fields and
+        leader."""
+        new = type(self).__new__(type(self))
+        new.__dict__.update(self.__dict__)
+        return new
+
+    def __reduce__(self) -> tuple:
+        """Pickle the record's leader and fields, in record order.
+
+        The record unpickles with the same leader characters and fields,
+        control and data fields kept as they are whatever their tags.
+        ``record.errors``, the diagnostics a lenient reader attaches, is
+        not pickled.
+        """
+        fields: list[tuple] = []
+        for tag, _, item in self._inner.field_entries():
+            if isinstance(item, str):
+                fields.append((tag, item))
+            else:
+                fields.append(
+                    (
+                        tag,
+                        item.indicator1,
+                        item.indicator2,
+                        tuple((sf.code, sf.value) for sf in item.subfields()),
+                    )
+                )
+        return (
+            _record_from_state,
+            (type(self), str(self._inner.leader), tuple(fields)),
+        )
+
     def __deepcopy__(self, memo: dict) -> "Record":
         """Return a fully independent copy of this record.
 
@@ -1347,7 +1465,7 @@ class Record:
         ``copy.deepcopy`` clones the underlying Rust record so the two
         records share no state, matching pymarc.
         """
-        new = Record.__new__(Record)
+        new = type(self).__new__(type(self))
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
         return new
@@ -2558,6 +2676,59 @@ class JSONWriter:
         self.close()
 
 
+def _field_from_state(cls: type[Field], state: tuple) -> Field:
+    """Rebuild a pickled field, detached from any record, from the state
+    :meth:`Field._state` gives."""
+    field = cls.__new__(cls)
+    field._parent = None
+    field._index = 0
+    field._version = 0
+    if len(state) == 2:
+        tag, data = state
+        field._data = _NO_DATA if data is None else data
+        field._inner = _Field(tag, " ", " ")
+    else:
+        tag, indicator1, indicator2, subfields = state
+        field._data = None
+        field._inner = _Field(
+            tag,
+            indicator1,
+            indicator2,
+            subfields=[Subfield(code, value) for code, value in subfields],
+        )
+    return field
+
+
+def _record_from_state(
+    cls: type[Record], leader: str, fields: tuple
+) -> Record:
+    """Rebuild a pickled record from its leader characters and the fields
+    :meth:`Record.__reduce__` gives, without the leader rewrite the
+    ``Record`` constructor makes."""
+    record = cls.__new__(cls)
+    record_leader = Leader(leader)
+    record._inner = _Record(record_leader._rust_leader)
+    record_leader._parent_record = weakref.ref(record)
+    record._leader = record_leader
+    inner = record._inner
+    for state in fields:
+        if len(state) == 2:
+            inner.add_control_field(*state)
+        else:
+            tag, indicator1, indicator2, subfields = state
+            inner.add_field(
+                _Field(
+                    tag,
+                    indicator1,
+                    indicator2,
+                    subfields=[
+                        Subfield(code, value) for code, value in subfields
+                    ],
+                )
+            )
+    return record
+
+
 def _wrap_record(rust_record) -> Record:
     """Wrap a raw Rust PyRecord in the Python Record wrapper.
 
@@ -2782,7 +2953,10 @@ def parse_xml_to_array(
     ``xml_file`` is a file path (str or Path), an open file (text or
     binary), or MARCXML text: a string whose first character other than
     whitespace is ``<``, or bytes. A path to a file that does not exist
-    raises FileNotFoundError. With ``strict=True``, only elements in the
+    raises FileNotFoundError. Bytes, and a path or binary file, are
+    decoded as XML says, as pymarc does: by a byte order mark, then by
+    the ``encoding`` in the XML declaration (such as ``ISO-8859-1``), and
+    as UTF-8 when there is neither. With ``strict=True``, only elements in the
     MARCXML namespace (``http://www.loc.gov/MARC21/slim``) are read: a
     document without that namespace holds no records. ``normalize_form``
     (``"NFC"``, ``"NFKC"``, ``"NFD"``, or ``"NFKD"``) applies
@@ -2796,25 +2970,59 @@ def parse_xml_to_array(
         # Raises pymarc's error for a form unicodedata does not know.
         unicodedata.normalize(normalize_form, "")
     if isinstance(xml_file, (bytes, bytearray)):
-        xml_str = bytes(xml_file).decode("utf-8")
+        xml_str = _decode_xml(bytes(xml_file))
     elif isinstance(xml_file, str) and xml_file.lstrip(
         " \t\r\n\ufeff"
     ).startswith("<"):
         xml_str = xml_file
     elif isinstance(xml_file, (str, os.PathLike)):
-        with open(xml_file, encoding="utf-8") as f:
-            xml_str = f.read()
+        with open(xml_file, "rb") as f:
+            xml_str = _decode_xml(f.read())
     elif hasattr(xml_file, "read"):
-        xml_str = xml_file.read()
+        content = xml_file.read()
+        if isinstance(content, (bytes, bytearray)):
+            xml_str = _decode_xml(bytes(content))
+        else:
+            xml_str = content
     else:
         xml_str = str(xml_file)
-    if isinstance(xml_str, (bytes, bytearray)):
-        xml_str = bytes(xml_str).decode("utf-8")
     xml_str = xml_str.lstrip(" \t\r\n\ufeff")
     records = _xml_to_records(xml_str, strict=strict)
     if normalize_form is not None:
         records = [_normalized(r, normalize_form) for r in records]
     return [_wrap_record(r) for r in records]
+
+
+_XML_BOMS = (
+    (b"\x00\x00\xfe\xff", "utf-32-be"),
+    (b"\xff\xfe\x00\x00", "utf-32-le"),
+    (b"\xef\xbb\xbf", "utf-8"),
+    (b"\xfe\xff", "utf-16-be"),
+    (b"\xff\xfe", "utf-16-le"),
+)
+
+
+def _decode_xml(data: bytes) -> str:
+    """XML bytes as text, decoded as the XML specification says: by a
+    byte order mark, then by the ``encoding`` in the XML declaration,
+    and as UTF-8 when there is neither. An encoding Python does not know
+    raises LookupError.
+    """
+    import re
+
+    for bom, encoding in _XML_BOMS:
+        if data.startswith(bom):
+            return data[len(bom) :].decode(encoding)
+    if data.startswith(b"<?xml"):
+        end = data.find(b"?>", 0, 1024)
+        declaration = data[: end if end >= 0 else 1024]
+        match = re.search(
+            rb"""\sencoding\s*=\s*["']([A-Za-z][A-Za-z0-9._-]*)["']""",
+            declaration,
+        )
+        if match:
+            return data.decode(match.group(1).decode("ascii"))
+    return data.decode("utf-8")
 
 
 def _normalized(record: _Record, form: _NormalizationForm) -> _Record:

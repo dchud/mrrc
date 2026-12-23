@@ -166,10 +166,15 @@ fn leader_digits<T: std::str::FromStr>(
 
 /// Read a value assigned to one of the leader's one-character positions.
 /// A string that is not exactly one character raises `BadLeaderValue`, as
-/// in pymarc.
+/// in pymarc, and so does a character that is not ASCII: a leader is 24
+/// ASCII bytes, and the readers reject any other byte.
 fn leader_char(py: Python<'_>, value: &str, name: &str) -> PyResult<char> {
-    single_char(value)
-        .ok_or_else(|| bad_leader_value(py, format!("{name} must be 1 character, got '{value}'")))
+    single_char(value).filter(char::is_ascii).ok_or_else(|| {
+        bad_leader_value(
+            py,
+            format!("{name} must be 1 ASCII character, got '{value}'"),
+        )
+    })
 }
 
 /// A `mrrc.BadLeaderValue` exception carrying `message`, or a `ValueError`
@@ -208,7 +213,7 @@ fn single_char(text: &str) -> Option<char> {
 /// leader.record_type = 'a'  # Language material
 /// leader.bibliographic_level = 'm'  # Monograph
 /// ```
-#[pyclass(name = "Leader", from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Leader", from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PyLeader {
     pub inner: Leader,
@@ -376,10 +381,10 @@ impl PyLeader {
 
     #[setter]
     pub fn set_reserved(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
-        if value.chars().count() != 4 {
+        if value.len() != 4 || !value.is_ascii() {
             return Err(bad_leader_value(
                 py,
-                format!("reserved must be 4 characters, got '{value}'"),
+                format!("reserved must be 4 ASCII characters, got '{value}'"),
             ));
         }
         self.inner.reserved = value.to_string();
@@ -531,7 +536,7 @@ impl Default for PyLeader {
 /// print(f"Code: {sf.code}, Value: {sf.value}")
 /// code, value = sf
 /// ```
-#[pyclass(name = "Subfield", frozen, from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Subfield", frozen, from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PySubfield {
     pub inner: Subfield,
@@ -678,7 +683,7 @@ pub(crate) fn stored_subfield_code(code: &str) -> PyResult<char> {
 /// field.add_subfield('a', 'The Great Gatsby')
 /// field.add_subfield('c', 'F. Scott Fitzgerald')
 /// ```
-#[pyclass(name = "Field", from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Field", from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PyField {
     pub inner: Field,
@@ -754,6 +759,24 @@ impl PyField {
     #[getter]
     pub fn tag(&self) -> &str {
         &self.inner.tag
+    }
+
+    /// Change the tag. The field stays a data field, as in pymarc. Raises
+    /// `ValueError` for a tag that is not 3 characters.
+    #[setter]
+    pub fn set_tag(&mut self, tag: &str) -> PyResult<()> {
+        self.inner.tag = Tag::from(stored_tag(tag)?);
+        Ok(())
+    }
+
+    /// Whether the field has a subfield with `code`, as `mrrc.Field` and
+    /// pymarc's `Field` answer `code in field`. False for a code that is
+    /// not exactly one character, or not a string.
+    fn __contains__(&self, code: &Bound<'_, PyAny>) -> bool {
+        code.cast::<PyString>()
+            .ok()
+            .and_then(|code| code.to_str().ok().and_then(subfield_code))
+            .is_some_and(|code| self.inner.get_subfield(code).is_some())
     }
 
     /// First indicator
@@ -997,7 +1020,7 @@ static NOTE_TAGS: TagSet = TagSet::new(&[
 ///
 /// print(f"Title: {record.title()}")
 /// ```
-#[pyclass(name = "Record")]
+#[pyclass(module = "mrrc._mrrc", name = "Record")]
 #[derive(Debug)]
 pub struct PyRecord {
     pub inner: Record,
@@ -1165,12 +1188,17 @@ fn field_item(py: Python<'_>, field: &VariableField) -> PyResult<Py<PyAny>> {
 /// A control field from Python arguments, rejecting tags that are not 3
 /// characters.
 fn control_field_from(tag: &str, value: &str) -> PyResult<ControlField> {
+    Ok(ControlField::new(stored_tag(tag)?, value))
+}
+
+/// A tag to store: one of 3 bytes, or a `ValueError`.
+fn stored_tag(tag: &str) -> PyResult<&str> {
     if tag.len() != 3 {
         return Err(pyo3::exceptions::PyValueError::new_err(
             "Tag must be exactly 3 characters",
         ));
     }
-    Ok(ControlField::new(tag, value))
+    Ok(tag)
 }
 
 /// pymarc's title text for a 245 or 222 field: `$a`, followed by a space
@@ -1602,6 +1630,32 @@ impl PyRecord {
             },
             None => false,
         }
+    }
+
+    /// The tag of the field at `index`, control or data. `None` if `index`
+    /// is out of range.
+    pub fn tag_at(&self, index: usize) -> Option<String> {
+        self.inner
+            .fields()
+            .get(index)
+            .map(|field| field.tag().as_str().to_owned())
+    }
+
+    /// Change the tag of the field at `index`, keeping its kind: a control
+    /// field stays a control field and a data field a data field, as in
+    /// pymarc. Returns `false` if `index` is out of range. Raises
+    /// `ValueError` for a tag that is not 3 characters. Bumps `version`.
+    pub fn set_tag_at(&mut self, index: usize, tag: &str) -> PyResult<bool> {
+        let tag = Tag::from(stored_tag(tag)?);
+        let Some(field) = self.inner.fields_mut().get_mut(index) else {
+            return Ok(false);
+        };
+        match field {
+            VariableField::Control(control) => control.tag = tag,
+            VariableField::Data(data) => data.tag = tag,
+        }
+        self.mark_edited();
+        Ok(true)
     }
 
     /// Get the value of the control field at `index`. `None` if `index` is
@@ -2107,7 +2161,7 @@ fn extract_leader(obj: &Bound<'_, PyAny>) -> PyResult<Py<PyLeader>> {
 /// Authority records are used to maintain authorized access points (names, subjects, etc.)
 /// They use the same ISO 2709 binary format as bibliographic records but are organized
 /// by functional role (heading, tracings, notes, etc.).
-#[pyclass(name = "AuthorityRecord")]
+#[pyclass(module = "mrrc._mrrc", name = "AuthorityRecord")]
 #[derive(Debug)]
 pub struct PyAuthorityRecord {
     pub inner: AuthorityRecord,
@@ -2321,7 +2375,7 @@ impl PyAuthorityRecord {
 /// Holdings records are used to maintain inventory and location information.
 /// They use the same ISO 2709 binary format as bibliographic records but organize
 /// fields by functional role (locations, enumeration, notes, etc.).
-#[pyclass(name = "HoldingsRecord")]
+#[pyclass(module = "mrrc._mrrc", name = "HoldingsRecord")]
 #[derive(Debug)]
 pub struct PyHoldingsRecord {
     pub inner: HoldingsRecord,

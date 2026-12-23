@@ -16,7 +16,7 @@ use pyo3::prelude::*;
 /// - File paths → `RustFile`
 /// - Bytes/bytearray → `CursorBackend`
 /// - Python file objects → `PythonFile` (reads through `.read()`, GIL held)
-#[pyclass(name = "HoldingsMARCReader")]
+#[pyclass(module = "mrrc._mrrc", name = "HoldingsMARCReader")]
 // wraps a boxed `Read` source, which does not implement Debug
 #[allow(missing_debug_implementations)]
 pub struct PyHoldingsMARCReader {

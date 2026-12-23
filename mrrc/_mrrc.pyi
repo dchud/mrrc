@@ -95,13 +95,14 @@ class Leader:
     The MARC leader contains metadata about the record structure and content.
     All MARC records must begin with exactly 24 bytes of leader information.
 
-    Each property setter takes a string of its position's width: one
+    Each property setter takes an ASCII string of its position's width: one
     character, five digits for ``record_length`` and ``data_base_address``,
     one digit for ``indicator_count`` and ``subfield_code_count``, and four
     characters for ``reserved``. Any other string raises
     ``mrrc.BadLeaderValue`` (a ``ValueError``), as pymarc's setters do for
     a value of the wrong length; a value that is not a string raises
-    TypeError.
+    TypeError. A leader is 24 ASCII bytes, and the readers reject any
+    other byte.
     """
     @property
     def record_length(self) -> str:
@@ -204,6 +205,15 @@ class Field:
 
     @property
     def tag(self) -> str: ...
+    @tag.setter
+    def tag(self, value: str) -> None:
+        """Change the tag; the field stays a data field, as in pymarc.
+        Raises ValueError if ``value`` is not 3 characters."""
+        ...
+    def __contains__(self, code: object, /) -> bool:
+        """Whether the field has a subfield with ``code``; False for a code
+        that is not a one-character string."""
+        ...
     @property
     def indicator1(self) -> str: ...
     @indicator1.setter
@@ -546,6 +556,18 @@ class Record:
     def replace_field_at(self, index: int, field: Field) -> bool:
         """Replace the data field at ``index``. Returns False if ``index``
         is out of range or holds a control field."""
+        ...
+    def tag_at(self, index: int) -> str | None:
+        """The tag of the field at ``index``, control or data. None if
+        ``index`` is out of range."""
+        ...
+    def set_tag_at(self, index: int, tag: str) -> bool:
+        """Change the tag of the field at ``index``, keeping its kind, as
+        pymarc does. Returns False if ``index`` is out of range.
+
+        Raises:
+            ValueError: If tag is not 3 characters
+        """
         ...
     def control_field_value_at(self, index: int) -> str | None:
         """Get the value of the control field at ``index``. None if

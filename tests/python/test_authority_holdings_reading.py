@@ -218,6 +218,15 @@ class TestAuthoritySyntheticAccessors:
         )
         return read_authority(data)
 
+    def test_subfield_code_in_field(self, record):
+        """``code in field`` answers as ``mrrc.Field`` and pymarc do."""
+        heading = record.get_fields("100")[0]
+        assert "a" in heading
+        assert "d" in heading
+        assert "z" not in heading
+        assert "ad" not in heading
+        assert 1 not in heading
+
     def test_heading_with_multiple_subfields(self, record):
         heading = record.heading()
         assert heading is not None
@@ -393,6 +402,12 @@ class TestHoldingsSyntheticAccessors:
             ],
         )
         return read_holdings(data)
+
+    def test_subfield_code_in_field(self, record):
+        """``code in field`` answers as ``mrrc.Field`` and pymarc do."""
+        location = record.get_fields("852")[0]
+        assert "b" in location
+        assert "z" not in location
 
     def test_control_field(self, record):
         assert record.get_control_field("001") == "ocm00098765"

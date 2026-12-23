@@ -1361,6 +1361,39 @@ def test_leader_setters_reject_wrong_length_like_pymarc() -> None:
         assert str(ours) == str(theirs) == _LEADER, name
 
 
+_NON_ASCII = "\u00e9"
+
+
+def test_leader_rejects_non_ascii() -> None:
+    """A leader is 24 ASCII bytes, and the readers reject any other byte,
+    so every way of building or changing a leader raises BadLeaderValue
+    for a character that is not ASCII, and changes nothing."""
+    text = _LEADER[:5] + _NON_ASCII + _LEADER[6:]
+    with pytest.raises(mrrc.BadLeaderValue):
+        mrrc.Leader(text)
+    with pytest.raises(mrrc.BadLeaderValue):
+        mrrc.Record(leader=text)
+    record = mrrc.Record(leader=_LEADER)
+    with pytest.raises(mrrc.BadLeaderValue):
+        record.leader = text
+    leader = record.leader
+    for position in (5, 9, 17, 23):
+        with pytest.raises(mrrc.BadLeaderValue):
+            leader[position] = _NON_ASCII
+    with pytest.raises(mrrc.BadLeaderValue):
+        leader[20:24] = "45" + _NON_ASCII + "0"
+    for name in _leader_property_names(mrrc.Leader):
+        width = len(getattr(leader, name))
+        with pytest.raises(mrrc.BadLeaderValue):
+            setattr(leader, name, _NON_ASCII * width)
+    for name in ("record_status", "character_coding", "reserved"):
+        width = len(getattr(leader._rust_leader, name))
+        with pytest.raises(mrrc.BadLeaderValue):
+            setattr(leader._rust_leader, name, _NON_ASCII * width)
+    assert str(record.leader) == _LEADER
+    assert record.as_marc()[5:12] == _LEADER[5:12].encode()
+
+
 def test_record_leader_setter_rejects_wrong_length() -> None:
     """A rejected value leaves the record's leader, as written, unchanged."""
     record = mrrc.Record(leader=_LEADER)
