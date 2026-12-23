@@ -279,7 +279,7 @@ for record in pipeline:
 Throughput depends on hardware and workload; see
 [Benchmark Results](../benchmarks/results.md) for how to measure it. Parsing
 happens outside the GIL, but each record is handed back to Python with it
-held, so a reader per thread gains about 1.6-1.7x with the GIL (see
+held, so a reader per thread gains about 1.7x with the GIL (see
 [Parallel throughput](benchmarking.md#parallel-throughput-wall-clock)); the
 Rayon batch parsers parse across all cores.
 

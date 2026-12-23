@@ -15,7 +15,7 @@ Learn to process MARC records in parallel using Python.
 MRRC releases Python's GIL while it parses records, so threads can parse at
 the same time. How far that goes depends on the approach. Threads that each run
 their own reader hand every record back to Python with the GIL held, so on a
-10-core laptop they reach about 1.7x at two threads and stay near 1.6x beyond
+10-core laptop they reach about 1.8x at two threads and stay near 1.7x beyond
 that (see the [thread-scaling
 measurement](../../contributing/benchmarking.md#parallel-throughput-wall-clock)).
 `parse_batch_parallel` parses whole batches across cores in Rust and reads a
@@ -163,7 +163,7 @@ if __name__ == "__main__":
 | ThreadPoolExecutor | Multiple files |
 | ProducerConsumerPipeline | One large file |
 
-With the GIL, separate readers on threads gain about 1.6-1.7x; the batch
+With the GIL, separate readers on threads gain about 1.7x; the batch
 parsers gain more. Measure on your own files — see the [performance
 guide](../../guides/performance-tuning.md).
 
