@@ -288,7 +288,7 @@ fn parse_escape(bytes: &[u8]) -> Escape {
 ///
 /// Follows pymarc's `MARC8ToUnicode.translate`: ISO 2022 escape sequences
 /// switch the G0 and G1 character sets; bytes 0x21-0x7E (or 3-byte groups
-/// while G0 is EACC) are read from G0 and bytes 0xA1-0xFE from G1; control
+/// starting 0x21-0x7F while G0 is EACC) are read from G0 and bytes 0xA1-0xFE from G1; control
 /// bytes are dropped; and combining marks, which MARC-8 stores before their
 /// base character, are emitted after it. Three differences from pymarc: a
 /// character with no mapping becomes U+FFFD rather than a space and is counted
@@ -335,7 +335,9 @@ pub(crate) fn decode_marc8_lossy(bytes: &[u8]) -> Marc8Decoded {
             continue;
         }
 
-        if g0 == Some(CharacterSetId::EACC) && (0x21..=0x7E).contains(&byte) {
+        // EACC's three-byte codes start with 0x21-0x7E, or 0x7F for four
+        // punctuation marks (U+2014, U+2019, U+201D, U+2122).
+        if g0 == Some(CharacterSetId::EACC) && (0x21..=0x7F).contains(&byte) {
             let Some(group) = bytes.get(i..i + 3) else {
                 out.push(None);
                 break;
@@ -360,55 +362,109 @@ pub(crate) fn decode_marc8_lossy(bytes: &[u8]) -> Marc8Decoded {
     out.finish()
 }
 
-/// Encode a string as MARC-8, designating each character set as needed and
-/// returning G0 to ASCII at the end. A precomposed character MARC-8 does not
-/// hold is written as its canonical decomposition, and combining marks are
-/// written before their base character, as MARC-8 stores them.
+/// Encode a string as MARC-8.
+///
+/// G0 starts as ASCII and G1 as ANSEL, the sets every MARC-8 value starts
+/// with. A set is designated only when the half it is read from holds
+/// another set, and G0 is returned to ASCII at the end. G1 is not returned
+/// to ANSEL at the end: readers start every value with ANSEL as G1, and
+/// pymarc reads LC's designation of ANSEL, ESC ) ! E, as text. A
+/// precomposed character MARC-8 does not hold is written as its canonical
+/// decomposition, and a character MARC-8 treats as a combining mark is
+/// written before its base character, as MARC-8 stores it.
+///
+/// # Errors
+///
+/// Returns an encoding error for a control character, a character MARC-8
+/// cannot hold, or a combining mark with no base character before it.
 fn encode_marc8(s: &str) -> Result<Vec<u8>> {
     use unicode_normalization::UnicodeNormalization;
-    use unicode_normalization::char::is_combining_mark;
 
     let mut encoder = Marc8Encoder::default();
     // A base character and the combining marks that follow it in Unicode;
     // MARC-8 writes the marks first.
-    let mut base: Option<char> = None;
-    let mut marks: Vec<char> = Vec::new();
+    let mut base: Option<Marc8Char> = None;
+    let mut marks: Vec<Marc8Char> = Vec::new();
+    let mut parts: Vec<char> = Vec::new();
     for c in s.chars() {
-        if base.is_some() && is_combining_mark(c) {
-            marks.push(c);
-            continue;
-        }
-        if let Some(previous) = base.take() {
-            encoder.cluster(previous, &marks)?;
-            marks.clear();
-        }
+        parts.clear();
         if crate::marc8_tables::marc8_code_for(u32::from(c)).is_some() {
-            base = Some(c);
+            parts.push(c);
         } else {
             // A precomposed character MARC-8 does not hold: write its
             // canonical decomposition, a base character and its marks.
-            let mut parts = std::iter::once(c).nfd();
-            base = parts.next();
-            marks.extend(parts);
+            parts.extend(std::iter::once(c).nfd());
+        }
+        for &part in &parts {
+            let ch = Marc8Char::of(part)?;
+            if ch.combining {
+                if base.is_none() {
+                    return Err(MarcError::encoding_msg(format!(
+                        "MARC-8 cannot write the combining mark {part:?} (U+{:04X}) \
+                         without a base character before it",
+                        u32::from(part)
+                    )));
+                }
+                marks.push(ch);
+                continue;
+            }
+            if let Some(previous) = base.replace(ch) {
+                encoder.cluster(previous, &marks);
+                marks.clear();
+            }
         }
     }
     if let Some(previous) = base {
-        encoder.cluster(previous, &marks)?;
+        encoder.cluster(previous, &marks);
     }
     Ok(encoder.finish())
 }
 
-/// MARC-8 output with the character set currently designated for writing.
+/// A character's MARC-8 set and code, and whether MARC-8 treats it as a
+/// combining mark.
+#[derive(Clone, Copy)]
+struct Marc8Char {
+    charset: CharacterSetId,
+    code: u32,
+    combining: bool,
+}
+
+impl Marc8Char {
+    fn of(c: char) -> Result<Self> {
+        let cp = u32::from(c);
+        // The decoder drops control bytes, so a control character would not
+        // read back; ESC and the record structure bytes would also change
+        // how the rest of the value or record is read.
+        if c.is_ascii_control() {
+            return Err(MarcError::encoding_msg(format!(
+                "MARC-8 cannot represent the control character U+{cp:04X}"
+            )));
+        }
+        let (charset, code, combining) =
+            crate::marc8_tables::marc8_code_for(cp).ok_or_else(|| {
+                MarcError::encoding_msg(format!("MARC-8 cannot represent {c:?} (U+{cp:04X})"))
+            })?;
+        Ok(Self {
+            charset,
+            code,
+            combining,
+        })
+    }
+}
+
+/// MARC-8 output with the sets currently designated as G0 and G1.
 struct Marc8Encoder {
     bytes: Vec<u8>,
-    current: CharacterSetId,
+    g0: CharacterSetId,
+    g1: CharacterSetId,
 }
 
 impl Default for Marc8Encoder {
     fn default() -> Self {
         Self {
             bytes: Vec::new(),
-            current: CharacterSetId::BasicLatin,
+            g0: CharacterSetId::BasicLatin,
+            g1: CharacterSetId::AnselExtendedLatin,
         }
     }
 }
@@ -416,82 +472,73 @@ impl Default for Marc8Encoder {
 impl Marc8Encoder {
     /// Write a base character after its combining marks, as MARC-8 stores
     /// them.
-    fn cluster(&mut self, base: char, marks: &[char]) -> Result<()> {
+    fn cluster(&mut self, base: Marc8Char, marks: &[Marc8Char]) {
         for &mark in marks {
-            self.mark(mark)?;
+            self.character(mark);
         }
-        self.character(base)
+        self.character(base);
     }
 
-    /// Write a combining mark, or the marks it decomposes into.
-    fn mark(&mut self, mark: char) -> Result<()> {
-        use unicode_normalization::UnicodeNormalization;
-        if crate::marc8_tables::marc8_code_for(u32::from(mark)).is_some() {
-            return self.character(mark);
-        }
-        let parts: Vec<char> = std::iter::once(mark).nfd().collect();
-        if parts == [mark] {
-            return self.character(mark);
-        }
-        for part in parts {
-            self.character(part)?;
-        }
-        Ok(())
-    }
-
-    fn character(&mut self, c: char) -> Result<()> {
-        let (charset, code) =
-            crate::marc8_tables::marc8_code_for(u32::from(c)).ok_or_else(|| {
-                MarcError::encoding_msg(format!(
-                    "MARC-8 cannot represent {c:?} (U+{:04X})",
-                    u32::from(c)
-                ))
-            })?;
-        if charset != self.current {
-            self.designate(charset);
-            self.current = charset;
-        }
-        let [_, high, middle, low] = code.to_be_bytes();
-        if charset == CharacterSetId::EACC {
+    /// Write one character, designating its set first if the half it is
+    /// read from holds another set. EACC is a G0 set; a single-byte set's
+    /// codes 0x21-0x7E are read from G0 and 0xA1-0xFE (and ANSEL's 0x88-0x8E)
+    /// from G1.
+    fn character(&mut self, c: Marc8Char) {
+        let [_, high, middle, low] = c.code.to_be_bytes();
+        if c.charset == CharacterSetId::EACC {
+            self.designate_g0(c.charset);
             self.bytes.extend_from_slice(&[high, middle, low]);
+        } else if low >= 0x80 {
+            self.designate_g1(c.charset);
+            self.bytes.push(low);
         } else {
+            self.designate_g0(c.charset);
             self.bytes.push(low);
         }
-        Ok(())
     }
 
-    /// Write the escape sequence that designates `charset` for the bytes
-    /// that follow, as the MARC-8 specification gives them.
-    fn designate(&mut self, charset: CharacterSetId) {
-        let escape: &[u8] = match charset {
-            // ESC s: G0 back to ASCII.
-            CharacterSetId::BasicLatin => &[0x1B, 0x73],
-            // ESC ) ! E: G1 to ANSEL.
-            CharacterSetId::AnselExtendedLatin => &[0x1B, 0x29, 0x21, 0x45],
-            // ESC b, ESC p, ESC g: G0 to subscripts, superscripts, Greek
-            // symbols.
-            CharacterSetId::Subscript => &[0x1B, 0x62],
-            CharacterSetId::Superscript => &[0x1B, 0x70],
-            CharacterSetId::GreekSymbols => &[0x1B, 0x67],
-            // ESC ( F: G0 to a basic set.
-            CharacterSetId::BasicHebrew => &[0x1B, 0x28, 0x32],
-            CharacterSetId::BasicArabic => &[0x1B, 0x28, 0x33],
-            CharacterSetId::BasicCyrillic => &[0x1B, 0x28, 0x4E],
-            CharacterSetId::BasicGreek => &[0x1B, 0x28, 0x53],
-            // ESC ) F: G1 to an extended set.
-            CharacterSetId::ExtendedArabic => &[0x1B, 0x29, 0x34],
-            CharacterSetId::ExtendedCyrillic => &[0x1B, 0x29, 0x51],
-            // ESC $ 1: G0 to EACC.
-            CharacterSetId::EACC => &[0x1B, 0x24, 0x31],
-        };
-        self.bytes.extend_from_slice(escape);
-    }
-
-    /// The bytes written, with G0 returned to ASCII at the end.
-    fn finish(mut self) -> Vec<u8> {
-        if self.current != CharacterSetId::BasicLatin {
-            self.designate(CharacterSetId::BasicLatin);
+    /// Designate `charset` as G0 unless it already is, with the escape
+    /// sequence the MARC-8 specification gives.
+    fn designate_g0(&mut self, charset: CharacterSetId) {
+        if self.g0 == charset {
+            return;
         }
+        self.g0 = charset;
+        match charset {
+            // ESC s: G0 back to ASCII.
+            CharacterSetId::BasicLatin => self.bytes.extend_from_slice(&[ESC, b's']),
+            // ESC b, ESC p, ESC g: subscripts, superscripts, Greek symbols.
+            CharacterSetId::Subscript
+            | CharacterSetId::Superscript
+            | CharacterSetId::GreekSymbols => {
+                self.bytes.extend_from_slice(&[ESC, charset as u8]);
+            },
+            // ESC $ 1: EACC, a multibyte set.
+            CharacterSetId::EACC => self.bytes.extend_from_slice(&[ESC, b'$', charset as u8]),
+            // ESC ( F: a single-byte set.
+            _ => self.bytes.extend_from_slice(&[ESC, b'(', charset as u8]),
+        }
+    }
+
+    /// Designate `charset` as G1 unless it already is.
+    fn designate_g1(&mut self, charset: CharacterSetId) {
+        if self.g1 == charset {
+            return;
+        }
+        self.g1 = charset;
+        match charset {
+            // ESC ) ! E: ANSEL, as LC's specification gives its final.
+            CharacterSetId::AnselExtendedLatin => {
+                self.bytes.extend_from_slice(&[ESC, b')', b'!', b'E']);
+            },
+            // ESC ) F: a single-byte set.
+            _ => self.bytes.extend_from_slice(&[ESC, b')', charset as u8]),
+        }
+    }
+
+    /// The bytes written, with G0 returned to ASCII.
+    fn finish(mut self) -> Vec<u8> {
+        self.designate_g0(CharacterSetId::BasicLatin);
         self.bytes
     }
 }
@@ -784,16 +831,110 @@ mod tests {
     }
 
     #[test]
-    fn test_marc8_encoder_writes_lc_ansel_designation() {
-        // U+0141 (L with stroke) is ANSEL 0xA1.
-        let encoded = encode_string("\u{141}odz", MarcEncoding::Marc8).unwrap();
-        assert!(
-            encoded.windows(4).any(|w| w == [0x1B, 0x29, 0x21, 0x45]),
-            "{encoded:?}"
-        );
+    fn test_marc8_encoder_designates_g1_only_when_it_changes() {
+        // ANSEL is the default G1: U+0141 is 0xA1 and the acute 0xE2, with no
+        // escape sequence.
+        let encoded = encode_string("\u{141}\u{f3}d\u{17a}", MarcEncoding::Marc8).unwrap();
+        assert_eq!(encoded, b"\xa1\xe2od\xe2z");
+        // Extended Cyrillic (U+0491 is 0xC0) takes G1, and ANSEL comes back
+        // with LC's ESC ) ! E when an ANSEL character needs it. G1 is not
+        // returned to ANSEL at the end.
+        let encoded = encode_string("\u{491}\u{141}\u{491}", MarcEncoding::Marc8).unwrap();
+        assert_eq!(encoded, b"\x1b)Q\xc0\x1b)!E\xa1\x1b)Q\xc0");
         assert_eq!(
             decode_bytes(&encoded, MarcEncoding::Marc8).unwrap(),
-            "\u{141}odz"
+            "\u{491}\u{141}\u{491}"
+        );
+        // G0 sets switch with their own escapes and return to ASCII at the
+        // end; G1 is left alone.
+        let encoded = encode_string("a\u{3b1}b", MarcEncoding::Marc8).unwrap();
+        assert_eq!(encoded, b"a\x1b(Sa\x1bsb");
+    }
+
+    #[test]
+    fn test_marc8_encoder_refuses_control_characters() {
+        for original in [
+            "a\u{1b}b", "a\u{1d}b", "a\u{1e}b", "a\u{1f}b", "a\u{0}b", "a\u{7f}b",
+        ] {
+            let err = encode_string(original, MarcEncoding::Marc8).unwrap_err();
+            assert!(
+                err.to_string().contains("control character"),
+                "{original:?}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_marc8_encoder_refuses_a_mark_with_no_base() {
+        // A combining mark at the start, and U+0344, which decomposes to two
+        // marks, at the start.
+        for original in ["\u{301}abc", "\u{344}abc"] {
+            let err = encode_string(original, MarcEncoding::Marc8).unwrap_err();
+            assert!(
+                err.to_string().contains("without a base character"),
+                "{original:?}: {err}"
+            );
+        }
+        // After a base character, U+0344's two marks keep their order.
+        let encoded = encode_string("\u{3b9}\u{344}", MarcEncoding::Marc8).unwrap();
+        let expected: String =
+            unicode_normalization::UnicodeNormalization::nfc("\u{3b9}\u{308}\u{301}").collect();
+        assert_eq!(
+            decode_bytes(&encoded, MarcEncoding::Marc8).unwrap(),
+            expected
+        );
+    }
+
+    #[test]
+    fn test_marc8_eacc_codes_starting_0x7f() {
+        // EACC holds four punctuation marks under a first byte of 0x7F.
+        for (original, bytes) in [
+            ("\u{2014}", &b"\x1b$1\x7f\x20\x14\x1bs"[..]),
+            ("\u{2019}", &b"\x1b$1\x7f\x20\x19\x1bs"[..]),
+            ("\u{2122}", &b"\x1b$1\x7f\x21\x22\x1bs"[..]),
+        ] {
+            assert_eq!(encode_string(original, MarcEncoding::Marc8).unwrap(), bytes);
+            assert_eq!(decode_bytes(bytes, MarcEncoding::Marc8).unwrap(), original);
+        }
+    }
+
+    /// Every character the encoder writes reads back: for each code point
+    /// below U+30000, alone and after `a`, either encoding fails or decoding
+    /// the bytes gives the input in NFC with nothing unmapped. The decoder
+    /// drops control bytes, as pymarc does, so ANSEL's non-sort markers
+    /// (U+0098, U+009C) and joiners (U+200C, U+200D), which MARC-8 stores
+    /// at 0x88, 0x89, 0x8E and 0x8D, are written but not read back.
+    #[test]
+    fn test_marc8_every_encodable_character_round_trips() {
+        use unicode_normalization::UnicodeNormalization;
+        let dropped = ['\u{98}', '\u{9c}', '\u{200c}', '\u{200d}'];
+        let mut written = 0;
+        let mut failures = Vec::new();
+        for cp in 0..0x30000u32 {
+            let Some(c) = char::from_u32(cp) else {
+                continue;
+            };
+            if dropped.contains(&c) {
+                continue;
+            }
+            for original in [c.to_string(), format!("a{c}")] {
+                let Ok(bytes) = encode_marc8(&original) else {
+                    continue;
+                };
+                written += 1;
+                let decoded = decode_marc8_lossy(&bytes);
+                let expected: String = original.nfc().collect();
+                if decoded.text != expected || decoded.unmapped != 0 {
+                    failures.push((original, bytes, decoded.text));
+                }
+            }
+        }
+        assert!(written > 30_000, "{written}");
+        assert!(
+            failures.is_empty(),
+            "{} failures, first: {:?}",
+            failures.len(),
+            &failures[..failures.len().min(5)]
         );
     }
 
@@ -829,8 +970,9 @@ mod tests {
     #[test]
     fn test_marc8_encoder_decomposes_precomposed_characters() {
         // é: combining acute (ANSEL 0xE2) before the base letter.
+        // ANSEL is the default G1, so no escape sequence is needed.
         let encoded = encode_string("café", MarcEncoding::Marc8).unwrap();
-        assert_eq!(encoded, b"caf\x1b)!E\xe2\x1bse");
+        assert_eq!(encoded, b"caf\xe2e");
         assert_eq!(decode_bytes(&encoded, MarcEncoding::Marc8).unwrap(), "café");
     }
 

@@ -132,7 +132,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Rust `dublin_core_to_xml` returns `Result<String>`.
 - Rust `encode_string` to MARC-8 decomposes characters MARC-8 lacks into base and combining
   marks, writes marks before their base, writes EACC (CJK) characters, and returns an error
-  for a character MARC-8 cannot hold. It wrote `?` for each of these.
+  for a character MARC-8 cannot hold, a control character, or a combining mark with no base
+  before it. It wrote `?` for the first three and wrote the others as given. It designates a
+  set only when G0 or G1 holds another one, so accented Latin needs no escape sequence.
+- MARC-8 decoding reads EACC's four codes that start with 0x7F (em dash, right single and
+  double quote, trademark sign); they were read as spaces or U+FFFD.
 - Every reader reads damaged field bytes as pymarc does: missing indicators are blank, bytes
   past the second before the first subfield delimiter are ignored, and a field keeps all but
   its last byte, so a terminator byte inside a data field stays in its value instead of
@@ -283,7 +287,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   overflowed the stack and crashed Python, or that ends with elements still open. A coded value
   longer than its 008 position no longer overwrites the positions after it.
 - MARC-8 `ESC ) ! E`, the Library of Congress designation of ANSEL, is read as one: the `E` was
-  read as text and the diacritics after it were lost. Rust `encode_string` writes it in that form.
+  read as text and the diacritics after it were lost. Rust `encode_string` writes it in that form
+  when it returns G1 to ANSEL.
 - The MARCXML reader keeps field text that looks like a namespace declaration (`see xmlns="..."
   here` was read as `see here`) and reads elements with any namespace prefix.
 - Rust `publication_year()`, `publication_date()`, and `language()` return `None` instead of
