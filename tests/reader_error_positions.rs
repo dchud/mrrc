@@ -492,3 +492,70 @@ fn every_error_carries_its_position() {
     }
     assert!(errors_seen > 1000, "{errors_seen}");
 }
+
+/// Each record's outcome from a reader: `Ok(())` for a record, the error
+/// code otherwise.
+fn outcomes<T>(mut next: impl FnMut() -> mrrc::Result<Option<T>>) -> Vec<Result<(), String>> {
+    let mut out = Vec::new();
+    loop {
+        assert!(out.len() < 10, "reader did not reach the end of its input");
+        match next() {
+            Ok(Some(_)) => out.push(Ok(())),
+            Ok(None) => return out,
+            Err(e) => out.push(Err(e.code().to_string())),
+        }
+    }
+}
+
+#[test]
+#[allow(clippy::result_large_err)] // the closures return the readers' own Result
+fn non_ascii_leader_byte_is_an_invalid_leader_in_every_reader() {
+    let expected = vec![Ok(()), Err("E002".to_string()), Ok(())];
+    for position in [5, 9, 17, 19, 22] {
+        let patch = |good: &[u8]| {
+            let mut bad = good.to_vec();
+            bad[position] = 0xE9;
+            concat(&[good, &bad, good])
+        };
+
+        let book = fixture("simple_book.mrc");
+        let data = patch(&book);
+        let mut reader = MarcReader::new(Cursor::new(data.clone()));
+        assert_eq!(
+            outcomes(|| reader.read_record()),
+            expected,
+            "bib {position}"
+        );
+
+        let authority = fixture("simple_authority.mrc");
+        let mut reader = AuthorityMarcReader::new(Cursor::new(patch(&authority)));
+        assert_eq!(
+            outcomes(|| reader.read_record()),
+            expected,
+            "auth {position}"
+        );
+
+        let holdings = fixture("simple_holdings.mrc");
+        let mut reader = HoldingsMarcReader::new(Cursor::new(patch(&holdings)));
+        assert_eq!(
+            outcomes(|| reader.read_record()),
+            expected,
+            "hold {position}"
+        );
+
+        let config = mrrc::producer_consumer_pipeline::PipelineConfig::default();
+        let pipeline = mrrc::producer_consumer_pipeline::ProducerConsumerPipeline::from_reader(
+            Cursor::new(data.clone()),
+            &config,
+        );
+        assert_eq!(
+            outcomes(|| pipeline.next()),
+            expected,
+            "pipeline {position}"
+        );
+
+        let boundaries = [(book.len(), book.len())];
+        let err = parse_batch_parallel(&boundaries, &data).expect_err("non-ASCII leader");
+        assert_eq!(err.code(), "E002", "batch {position}");
+    }
+}

@@ -170,7 +170,7 @@ except mrrc.MrrcException as e:
 ```text
 InvalidIndicator at record 847, field 245
   001:             ocm01234567
-  indicator 0:     found b':', expected ASCII digit (0-9) or space
+  indicator 1:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 ```
@@ -271,7 +271,7 @@ when the information is available; absent values stay `None`.
 | `record_index` | `int \| None` | 1-based position of the record in the input stream. |
 | `record_control_number` | `str \| None` | Value of the 001 control field for the record being parsed. `None` for errors raised before 001 is decoded (invalid leader, invalid directory, pre-001 truncation). |
 | `field_tag` | `str \| None` | Tag of the field being parsed (e.g., `"245"`). |
-| `indicator_position` | `int \| None` | Indicator position (`0` or `1`), populated for `InvalidIndicator`. |
+| `indicator_position` | `int \| None` | Indicator position, `1` or `2` as MARC numbers indicators, populated for `InvalidIndicator`. |
 | `subfield_code` | `int \| None` | Offending subfield code byte, populated for `BadSubfieldCode`. |
 | `found` | `bytes \| None` | The bad bytes that triggered the error, capped at 32 bytes. |
 | `expected` | `str \| None` | Human-readable description of what was expected. |
@@ -568,7 +568,7 @@ Sample output:
   "record_index": 847,
   "record_control_number": "ocm01234567",
   "field_tag": "245",
-  "indicator_position": 0,
+  "indicator_position": 1,
   "subfield_code": None,
   "found_hex": "3a",
   "found": None,
@@ -612,7 +612,7 @@ caret pointing at the offending byte:
 ```text
 InvalidIndicator at record 847, field 245
   001:             ocm01234567
-  indicator 0:     found b':', expected ASCII digit (0-9) or space
+  indicator 1:     found b':', expected ASCII digit (0-9) or space
   byte offset:     0x1C31 (7217) in stream
   record-relative: byte 42
 

@@ -96,7 +96,7 @@ pub struct ParseContext {
     pub current_field_tag: Option<[u8; 3]>,
     /// Subfield code currently being parsed, when known.
     pub current_subfield_code: Option<u8>,
-    /// Indicator position currently being parsed (0 or 1), when known.
+    /// Indicator position currently being parsed (1 or 2), when known.
     pub current_indicator_position: Option<u8>,
     /// Most recently captured parse buffer, used to populate `bytes_near`
     /// on errors. Shared via `Arc` so the context has no lifetime
@@ -276,9 +276,10 @@ impl ParseContext {
     }
 
     /// Construct an [`MarcError::InvalidIndicator`] inheriting the current
-    /// stream/record positional state. The indicator position is taken from
-    /// the explicit argument (the context's
-    /// `current_indicator_position` may not yet be set when this is called).
+    /// stream/record positional state. The indicator position, 1 or 2 as
+    /// MARC numbers indicators, is taken from the explicit argument (the
+    /// context's `current_indicator_position` may not yet be set when this
+    /// is called).
     #[must_use]
     pub fn err_invalid_indicator(
         &self,
@@ -1288,10 +1289,10 @@ pub fn parse_data_field(
     // `IndicatorMode::Lossy` the byte is accepted as-is.
     if config.indicator != IndicatorMode::Lossy {
         if !is_valid_indicator(i1) {
-            return Err(ctx.err_invalid_indicator(0, &[i1], "ASCII digit (0-9) or space"));
+            return Err(ctx.err_invalid_indicator(1, &[i1], "ASCII digit (0-9) or space"));
         }
         if !is_valid_indicator(i2) {
-            return Err(ctx.err_invalid_indicator(1, &[i2], "ASCII digit (0-9) or space"));
+            return Err(ctx.err_invalid_indicator(2, &[i2], "ASCII digit (0-9) or space"));
         }
         // Per-tag MARC 21 Bibliographic indicator semantics (e.g., 245 ind1
         // must be 0/1). Tags without rules are accepted as-is.
@@ -1299,10 +1300,10 @@ pub fn parse_data_field(
             && let Some(rules) = marc21_indicator_validator().get_rules(&tag)
         {
             if !rules.indicator1.is_valid(i1 as char) {
-                return Err(ctx.err_invalid_indicator(0, &[i1], rules.indicator1.expected_human()));
+                return Err(ctx.err_invalid_indicator(1, &[i1], rules.indicator1.expected_human()));
             }
             if !rules.indicator2.is_valid(i2 as char) {
-                return Err(ctx.err_invalid_indicator(1, &[i2], rules.indicator2.expected_human()));
+                return Err(ctx.err_invalid_indicator(2, &[i2], rules.indicator2.expected_human()));
             }
         }
     }
@@ -1319,6 +1320,10 @@ fn is_valid_indicator(b: u8) -> bool {
 
 /// Walk the subfield bytes of a data field (everything after the two
 /// indicator bytes) and produce a vector of [`Subfield`]s.
+///
+/// A delimiter followed by another delimiter or by the end of the field is
+/// skipped, as pymarc skips empty subfields, except under
+/// [`SubfieldCodeMode::Strict`], where it raises E202.
 ///
 /// Behavior on unrecognized bytes between subfields is controlled by
 /// `config.structure`; subfield values are decoded by
@@ -1369,6 +1374,14 @@ pub fn parse_subfields(
         if config.subfield_code == SubfieldCodeMode::Strict && !code_byte.is_ascii_graphic() {
             return Err(ctx.err_bad_subfield_code(code_byte));
         }
+        // A delimiter followed by another delimiter or by the end of the
+        // field starts no subfield; pymarc skips these empty subfields too.
+        if code_byte == SUBFIELD_DELIMITER {
+            continue;
+        }
+        if code_byte == FIELD_TERMINATOR {
+            break;
+        }
         let code = code_byte as char;
         pos += 1;
         let mut end = pos;
@@ -1390,6 +1403,61 @@ pub fn parse_subfields(
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    #[test]
+    fn empty_subfields_are_skipped_as_pymarc_skips_them() {
+        let ctx = ParseContext::new();
+        let level = crate::ValidationLevel::Structural;
+        for config in [
+            DataFieldParseConfig::bibliographic(level),
+            DataFieldParseConfig::authority(level),
+            DataFieldParseConfig::holdings(level),
+        ] {
+            for bytes in [
+                &b"10\x1f\x1faT\x1e"[..],
+                &b"10\x1faT\x1f\x1e"[..],
+                &b"10\x1faT\x1f"[..],
+                &b"10\x1f\x1faT\x1f\x1f\x1e"[..],
+            ] {
+                let field = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap();
+                let subfields: Vec<(char, &str)> = field
+                    .subfields
+                    .iter()
+                    .map(|s| (s.code, s.value.as_str()))
+                    .collect();
+                assert_eq!(subfields, [('a', "T")], "{bytes:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn invalid_indicator_errors_number_indicators_from_one() {
+        let ctx = ParseContext::new();
+        let config = DataFieldParseConfig::bibliographic(crate::ValidationLevel::StrictMarc);
+        for (bytes, position) in [(&b":0\x1faT"[..], 1), (&b"1:\x1faT"[..], 2)] {
+            let err = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap_err();
+            assert_eq!(err.metadata().indicator_position, Some(position), "{err}");
+            assert!(err.to_string().contains(&format!("ind{position}")), "{err}");
+            assert!(
+                err.detailed().contains(&format!("indicator {position}:")),
+                "{}",
+                err.detailed()
+            );
+        }
+        // A valid first indicator and an invalid second one under 100's rules.
+        let err = parse_data_field(b"10\x1faT", Tag::from("100"), config, &ctx).unwrap_err();
+        assert_eq!(err.metadata().indicator_position, Some(2), "{err}");
+    }
+
+    #[test]
+    fn empty_subfields_are_errors_under_strict_marc() {
+        let ctx = ParseContext::new();
+        let config = DataFieldParseConfig::bibliographic(crate::ValidationLevel::StrictMarc);
+        for bytes in [&b"10\x1f\x1faT\x1e"[..], &b"10\x1faT\x1f\x1e"[..]] {
+            let err = parse_data_field(bytes, Tag::from("245"), config, &ctx).unwrap_err();
+            assert!(matches!(err, MarcError::BadSubfieldCode { .. }), "{err:?}");
+        }
+    }
 
     #[test]
     fn set_parse_buffer_shares_the_allocation() {

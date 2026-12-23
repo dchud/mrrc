@@ -130,21 +130,9 @@ pub trait RecordHelpers: MarcRecord {
                     .and_then(|f| f.get_subfield('c'))
             })
             .or_else(|| {
-                self.get_control_field("008").and_then(|field_008| {
-                    if field_008.len() >= 11 {
-                        let year = &field_008[7..11];
-                        if year != "    "
-                            && year != "0000"
-                            && year.chars().all(|c| c.is_ascii_digit())
-                        {
-                            Some(year)
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                })
+                self.get_control_field("008")
+                    .and_then(|field_008| field_008.get(7..11))
+                    .filter(|year| *year != "0000" && year.chars().all(|c| c.is_ascii_digit()))
             })
     }
 
@@ -188,14 +176,9 @@ pub trait RecordHelpers: MarcRecord {
     /// Returns a 3-character language code (e.g., "eng" for English).
     #[must_use]
     fn language(&self) -> Option<&str> {
-        self.get_control_field("008").and_then(|field_008| {
-            if field_008.len() >= 38 {
-                let lang = &field_008[35..38];
-                if lang == "   " { None } else { Some(lang) }
-            } else {
-                None
-            }
-        })
+        self.get_control_field("008")
+            .and_then(|field_008| field_008.get(35..38))
+            .filter(|lang| *lang != "   ")
     }
 
     /// Get the control number (system number) from field 001
@@ -298,21 +281,10 @@ pub trait RecordHelpers: MarcRecord {
         }
 
         // Fall back to field 008
-        self.get_control_field("008").and_then(|field_008| {
-            if field_008.len() >= 11 {
-                let year_str = &field_008[7..11];
-                if year_str != "    "
-                    && year_str != "0000"
-                    && year_str.chars().all(|c| c.is_ascii_digit())
-                {
-                    year_str.parse().ok()
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
-        })
+        self.get_control_field("008")
+            .and_then(|field_008| field_008.get(7..11))
+            .filter(|year| *year != "0000" && year.chars().all(|c| c.is_ascii_digit()))
+            .and_then(|year| year.parse().ok())
     }
 
     /// Get the place of publication from field 260 or 264 (RDA), subfield 'a'
@@ -434,6 +406,23 @@ mod tests {
         record.add_field(title_field);
 
         record
+    }
+
+    #[test]
+    fn test_008_values_with_a_multibyte_character_are_not_read() {
+        // A two-byte character at 008/06 straddles the start of 07-10, and one
+        // at 008/34 the start of 35-37. The value is not read; nothing panics.
+        let mut record = Record::new(Leader::default());
+        record.add_control_field("008", "850101\u{e9}1999    xxu         000 0 \u{e9}ng d");
+        assert_eq!(record.publication_year(), None);
+        assert_eq!(record.publication_date(), None);
+        assert_eq!(record.language(), None);
+
+        let mut record = Record::new(Leader::default());
+        record.add_control_field("008", "850101s1999    xxu           000 0 eng d");
+        assert_eq!(record.publication_year(), Some(1999));
+        assert_eq!(record.publication_date(), Some("1999"));
+        assert_eq!(record.language(), Some("eng"));
     }
 
     #[test]

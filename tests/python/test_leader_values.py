@@ -5,6 +5,7 @@ Tests MARC 21 spec-compliant leader position value mappings and descriptions.
 Ensures API parity with pymarc while providing enhanced functionality.
 """
 
+import mrrc
 from mrrc import Leader
 
 
@@ -109,20 +110,27 @@ class TestLeaderValidValuesPosition8:
         """Test retrieving valid values for type of control position."""
         values = Leader.get_valid_values(8)
 
-        assert "#" in values
+        assert " " in values
         assert "a" in values
+        assert "#" not in values
 
     def test_type_of_control_values_mapped_correctly(self):
         """Test that type of control values map to correct descriptions."""
         values = Leader.get_valid_values(8)
 
-        assert values["#"] == "No specified type"
+        assert values[" "] == "No specified type"
         assert values["a"] == "Archival"
 
     def test_describe_value_position_8(self):
         """Test describing type of control values."""
-        assert Leader.describe_value(8, "#") == "No specified type"
+        assert Leader.describe_value(8, " ") == "No specified type"
         assert Leader.describe_value(8, "a") == "Archival"
+
+    def test_blank_is_valid_at_position_8(self):
+        """Blank, the usual value, is valid; '#' is how the MARC
+        documentation prints a blank, not a value."""
+        assert mrrc.get_leader_is_valid_value(8, " ")
+        assert not mrrc.get_leader_is_valid_value(8, "#")
 
 
 class TestLeaderValidValuesPosition9:

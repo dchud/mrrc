@@ -29,7 +29,8 @@ use super::{
 ///
 /// # Errors
 ///
-/// Returns an error if the XML is malformed or has no `<mods>` element.
+/// Returns an error if the XML is malformed or truncated, nests elements more
+/// than 256 deep, or has no `<mods>` element.
 pub fn mods_xml_to_record(xml: &str) -> Result<Record> {
     parse_mods_elements(xml)?
         .first()
@@ -44,7 +45,8 @@ pub fn mods_xml_to_record(xml: &str) -> Result<Record> {
 ///
 /// # Errors
 ///
-/// Returns an error if the XML is malformed or has no `<mods>` element.
+/// Returns an error if the XML is malformed or truncated, nests elements more
+/// than 256 deep, or has no `<mods>` element.
 pub fn mods_xml_to_records(xml: &str) -> Result<Vec<Record>> {
     let elements = parse_mods_elements(xml)?;
     if elements.is_empty() {
@@ -258,12 +260,14 @@ impl Builder {
         self.f008.get_or_insert_with(|| vec![' '; 40])
     }
 
-    fn set_008(&mut self, start: usize, value: &str) {
+    /// Write `value` into the `width` positions of 008 starting at `start`,
+    /// padded with blanks or cut to fit, so a long value cannot overwrite
+    /// the positions after it.
+    fn set_008(&mut self, start: usize, width: usize, value: &str) {
         let f008 = self.f008();
-        for (i, c) in value.chars().enumerate() {
-            if let Some(slot) = f008.get_mut(start + i) {
-                *slot = c;
-            }
+        let mut chars = value.chars();
+        for slot in f008.iter_mut().skip(start).take(width) {
+            *slot = chars.next().unwrap_or(' ');
         }
     }
 
@@ -490,8 +494,7 @@ impl Builder {
                         match (term.get("type"), term.get("authority")) {
                             (Some("code"), Some("marccountry")) => {
                                 if self.f008.as_ref().is_none_or(|f| f[15] == ' ') {
-                                    let code = format!("{:<3}", term.text.trim());
-                                    self.set_008(15, &code);
+                                    self.set_008(15, 3, term.text.trim());
                                 }
                             },
                             (Some("code"), Some("iso3166")) => add(&mut f044, 'c', &term.text),
@@ -543,7 +546,7 @@ impl Builder {
                         .iter()
                         .find(|(_, t)| *t == child.text.trim())
                     {
-                        self.set_008(18, &code.0.to_string());
+                        self.set_008(18, 1, &code.0.to_string());
                     }
                 },
                 "frequency" => out.push(field("310", ' ', ' ', &[('a', &child.text)])),
@@ -599,9 +602,9 @@ impl Builder {
                 kind = 'q';
             }
         }
-        self.set_008(6, &kind.to_string());
-        self.set_008(7, &format!("{date1:<4}"));
-        self.set_008(11, &format!("{date2:<4}"));
+        self.set_008(6, 1, &kind.to_string());
+        self.set_008(7, 4, date1);
+        self.set_008(11, 4, date2);
     }
 
     // -----------------------------------------------------------------------
@@ -672,7 +675,7 @@ impl Builder {
                 "specialized" => 'f',
                 _ => return Vec::new(),
             };
-            self.set_008(22, &code.to_string());
+            self.set_008(22, 1, &code.to_string());
             return Vec::new();
         }
         let ind1 = e
@@ -772,7 +775,7 @@ impl Builder {
                     self.control.push(("005", value.replacen('T', "", 1)));
                 },
                 "recordCreationDate" if child.get("encoding") == Some("marc") => {
-                    self.set_008(0, &format!("{value:<6}"));
+                    self.set_008(0, 6, value);
                 },
                 "recordContentSource" => add(&mut f040, 'a', value),
                 "languageOfCataloging" => add(&mut f040, 'b', text(child, "languageTerm")),
@@ -806,7 +809,7 @@ impl Builder {
             "microfilm" => 'a',
             _ => return,
         };
-        self.set_008(position, &code.to_string());
+        self.set_008(position, 1, &code.to_string());
     }
 
     // -----------------------------------------------------------------------
@@ -862,8 +865,8 @@ impl Builder {
             if has_008
                 && let Some((_, code, _)) = self.languages.iter().filter(iso).find(|l| l.0 == 'a')
             {
-                let code = format!("{code:<3}");
-                self.set_008(35, &code);
+                let code = code.clone();
+                self.set_008(35, 3, &code);
             }
             let only_008 = has_008
                 && self.languages.len() == 1

@@ -1584,3 +1584,49 @@ def test_invalid_utf8_matches_pymarc(handling) -> None:
         assert ours is None
     else:
         assert ours["245"]["a"] == theirs["245"]["a"]
+
+
+def _one_field_record(
+    field: bytes, leader_patch: dict[int, int] | None = None
+):
+    """A UTF-8 record holding `field` as its 245, with leader bytes
+    replaced as `leader_patch` gives them."""
+    directory = b"245" + b"%04d%05d" % (len(field), 0) + b"\x1e"
+    base = 24 + len(directory)
+    leader = bytearray(
+        b"%05dnam a22%05d   4500" % (base + len(field) + 1, base)
+    )
+    for position, byte in (leader_patch or {}).items():
+        leader[position] = byte
+    return bytes(leader) + directory + field + b"\x1d"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        b"10\x1f\x1faT\x1e",
+        b"10\x1faT\x1f\x1e",
+        b"10\x1f\x1faT\x1f\x1f\x1e",
+    ],
+)
+def test_empty_subfields_are_skipped_as_in_pymarc(field):
+    pymarc = pytest.importorskip("pymarc")
+    data = _one_field_record(field)
+    (ours,) = list(mrrc.MARCReader(data))
+    (theirs,) = list(pymarc.MARCReader(io.BytesIO(data)))
+    assert [tuple(s) for s in ours["245"]] == [("a", "T")]
+    assert [tuple(s) for s in theirs["245"]] == [("a", "T")]
+
+
+@pytest.mark.parametrize("position", [5, 17, 20, 22])
+def test_non_ascii_leader_byte_rejects_the_record_as_in_pymarc(position):
+    pymarc = pytest.importorskip("pymarc")
+    good = _one_field_record(b"10\x1faT\x1e")
+    bad = _one_field_record(b"10\x1faT\x1e", {position: 0xFF})
+    data = good + bad + good
+    ours = list(mrrc.MARCReader(data, permissive=True))
+    theirs = list(pymarc.MARCReader(io.BytesIO(data)))
+    assert [r is None for r in ours] == [False, True, False]
+    assert [r is None for r in theirs] == [False, True, False]
+    with pytest.raises(mrrc.RecordLeaderInvalid):
+        list(mrrc.MARCReader(bad))

@@ -172,8 +172,17 @@ fn start_element(e: &BytesStart<'_>) -> Result<Element> {
     Ok(element)
 }
 
+/// The deepest element nesting the reader accepts. MODS nests a few levels
+/// (`subject`, `hierarchicalGeographic`, `country`), and wrappers such as an
+/// OAI-PMH response add a few more. The limit keeps a hostile document from
+/// building a tree deep enough to overflow the stack.
+const MAX_DEPTH: usize = 256;
+
 /// Parse an XML document and return its `mods` elements that are not
 /// inside another `mods` element, in document order.
+///
+/// A document whose elements nest more than [`MAX_DEPTH`] deep, or that ends
+/// with elements still open, is an error.
 pub(super) fn parse_mods_elements(xml: &str) -> Result<Vec<Element>> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
@@ -182,7 +191,14 @@ pub(super) fn parse_mods_elements(xml: &str) -> Result<Vec<Element>> {
 
     loop {
         match reader.read_event().map_err(xml_error)? {
-            Event::Start(e) => stack.push(start_element(&e)?),
+            Event::Start(e) => {
+                if stack.len() >= MAX_DEPTH {
+                    return Err(xml_error(format!(
+                        "elements nested more than {MAX_DEPTH} deep"
+                    )));
+                }
+                stack.push(start_element(&e)?);
+            },
             Event::Empty(e) => {
                 let element = start_element(&e)?;
                 close(element, &mut stack, &mut found);
@@ -226,8 +242,8 @@ pub(super) fn parse_mods_elements(xml: &str) -> Result<Vec<Element>> {
             _ => {},
         }
     }
-    while let Some(element) = stack.pop() {
-        close(element, &mut stack, &mut found);
+    if let Some(open) = stack.last() {
+        return Err(xml_error(format!("document ends inside <{}>", open.name)));
     }
     Ok(found)
 }

@@ -107,7 +107,8 @@ pub struct ErrorMetadata<'a> {
     /// Variant-specific human-readable message, when the variant exposes one
     /// (`InvalidField`, `EncodingError`, `Marc8Error`, `WriterError`).
     pub message: Option<&'a str>,
-    /// Indicator position (0 or 1); `InvalidIndicator` only.
+    /// Indicator position, 1 or 2 as MARC numbers indicators;
+    /// `InvalidIndicator` only.
     pub indicator_position: Option<u8>,
     /// Offending subfield code byte; `BadSubfieldCode` only.
     pub subfield_code: Option<u8>,
@@ -308,7 +309,7 @@ pub enum MarcError {
         record_control_number: Option<String>,
         /// Field tag containing the bad indicator.
         field_tag: Option<String>,
-        /// Indicator position (0 or 1).
+        /// Indicator position, 1 or 2 as MARC numbers indicators.
         indicator_position: Option<u8>,
         /// The bytes that triggered the error, capped at [`FOUND_BYTES_CAP`].
         found: Option<Vec<u8>>,
@@ -1624,10 +1625,10 @@ impl MarcError {
             // Label carries the indicator number + colon; value is just the
             // found/expected so column alignment in detailed() matches the
             // Python side byte-for-byte.
-            let label = if pos == 0 {
-                "indicator 0:"
-            } else {
+            let label = if pos == 1 {
                 "indicator 1:"
+            } else {
+                "indicator 2:"
             };
             lines.push((label, format!("found {found_repr}, expected {exp}")));
         }

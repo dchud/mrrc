@@ -36,9 +36,7 @@ use quick_xml::events::Event;
 use quick_xml::name::{Namespace, ResolveResult};
 use quick_xml::reader::NsReader;
 use quick_xml::se::to_string as xml_to_string;
-use regex::Regex;
 use serde::{Deserialize, Serialize};
-use std::sync::LazyLock;
 
 /// The MARCXML namespace URI.
 const MARCXML_NS: &str = "http://www.loc.gov/MARC21/slim";
@@ -120,29 +118,6 @@ pub struct MarcxmlCollection {
 }
 
 // ---------------------------------------------------------------------------
-// Namespace stripping
-// ---------------------------------------------------------------------------
-
-/// `xmlns="..."` / `xmlns:prefix="..."` namespace declarations.
-static RE_XMLNS_DECL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"\s+xmlns(?::\w+)?="[^"]*""#).unwrap());
-
-/// A namespace prefix on an element name, e.g. `<marc:record>` /
-/// `</marc:record>`.
-static RE_NS_PREFIX: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<(/?)(\w+):").unwrap());
-
-/// Strip XML namespace prefixes and declarations from MARCXML input.
-///
-/// Handles both `marc:record` → `record` (prefixed namespace) and
-/// `xmlns="..."` / `xmlns:marc="..."` (namespace declarations). The two
-/// patterns are compiled once: this runs per record on the MARCXML
-/// deserialization path.
-fn strip_marcxml_ns(xml: &str) -> String {
-    let stripped = RE_XMLNS_DECL.replace_all(xml, "");
-    RE_NS_PREFIX.replace_all(&stripped, "<$1").to_string()
-}
-
-// ---------------------------------------------------------------------------
 // Event-driven MARCXML reader
 // ---------------------------------------------------------------------------
 //
@@ -151,7 +126,8 @@ fn strip_marcxml_ns(xml: &str) -> String {
 // raises "missing field `$value`". MARC values are often padded with
 // meaningful whitespace (an all-spaces 008 is common on minimal records),
 // so the reader walks the event stream directly and captures text + CDATA
-// payloads verbatim.
+// payloads verbatim. Elements are matched by local name, so any namespace
+// prefix is accepted and field text is never rewritten.
 //
 // The write path still uses serde; quick-xml's serializer emits whitespace
 // correctly.
@@ -177,7 +153,7 @@ fn read_marcxml_record<B: std::io::BufRead>(
             .map_err(|e| ctx.err_xml(e))?
         {
             Event::Start(ref e) => {
-                let name = e.name().into_inner();
+                let name = e.local_name().into_inner();
                 match name {
                     "leader" => {
                         record.leader = read_leaf_text(reader, name, ctx)?;
@@ -208,7 +184,7 @@ fn read_marcxml_record<B: std::io::BufRead>(
                 }
             },
             Event::End(ref e) => {
-                let name = e.name().into_inner();
+                let name = e.local_name().into_inner();
                 if name == "datafield" {
                     if let Some(df) = current_df.take() {
                         record.fields.push(ParsedField::Data(df));
@@ -220,7 +196,7 @@ fn read_marcxml_record<B: std::io::BufRead>(
             Event::Empty(ref e) => {
                 // Self-closing element: <controlfield tag="001"/> etc. Treat
                 // as empty string value so callers see the field at all.
-                let name = e.name().into_inner();
+                let name = e.local_name().into_inner();
                 match name {
                     "controlfield" => {
                         record
@@ -308,7 +284,7 @@ fn read_leaf_text<B: std::io::BufRead>(
                     out.push(ch);
                 }
             },
-            Event::End(ref e) if e.name().into_inner() == name => return Ok(out),
+            Event::End(ref e) if e.local_name().into_inner() == name => return Ok(out),
             Event::Eof => {
                 return Err(ctx.err_xml(quick_xml::DeError::Custom(format!(
                     "unexpected EOF inside <{name}>"
@@ -455,8 +431,7 @@ pub fn record_to_marcxml(record: &Record) -> Result<String> {
 /// Returns an error if the XML is invalid or missing required elements.
 pub fn marcxml_to_record(xml: &str) -> Result<Record> {
     let mut ctx = ParseContext::new();
-    let cleaned = strip_marcxml_ns(xml);
-    let mut reader = quick_xml::reader::Reader::from_str(&cleaned);
+    let mut reader = quick_xml::reader::Reader::from_str(xml);
 
     // Walk to the first <record> Start event.
     let mut buf = Vec::new();
@@ -466,7 +441,7 @@ pub fn marcxml_to_record(xml: &str) -> Result<Record> {
             .read_event_into(&mut buf)
             .map_err(|e| ctx.err_xml(e))?
         {
-            Event::Start(ref e) if e.name().into_inner() == "record" => break,
+            Event::Start(ref e) if e.local_name().into_inner() == "record" => break,
             Event::Eof => {
                 return Err(ctx.err_xml(quick_xml::DeError::Custom(
                     "no <record> element found".to_string(),
@@ -499,8 +474,7 @@ pub fn marcxml_to_record(xml: &str) -> Result<Record> {
 /// Returns an error if the XML is invalid or cannot be parsed.
 pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
     let mut ctx = ParseContext::new();
-    let cleaned = strip_marcxml_ns(xml);
-    let mut reader = quick_xml::reader::Reader::from_str(&cleaned);
+    let mut reader = quick_xml::reader::Reader::from_str(xml);
 
     let mut records = Vec::new();
     let mut buf = Vec::new();
@@ -510,7 +484,7 @@ pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
             .read_event_into(&mut buf)
             .map_err(|e| ctx.err_xml(e))?
         {
-            Event::Start(ref e) if e.name().into_inner() == "record" => {
+            Event::Start(ref e) if e.local_name().into_inner() == "record" => {
                 ctx.begin_record();
                 let xml_record = read_marcxml_record(&mut reader, &ctx)?;
                 records
@@ -959,6 +933,78 @@ mod tests {
                 <controlfield tag="001">ok-{seq:03}</controlfield>
             </record>"#
         )
+    }
+
+    #[test]
+    fn marcxml_reader_keeps_field_text_that_looks_like_markup() {
+        let mut record = Record::new(Leader::default());
+        let mut field = crate::record::Field::new("245", '1', '0');
+        field.add_subfield('a', r#"see xmlns="http://x" here"#.to_string());
+        field.add_subfield('b', "a <b:c> tag".to_string());
+        record.add_field(field);
+        let xml = record_to_marcxml(&record).unwrap();
+        let back = marcxml_to_record(&xml).unwrap();
+        let f = back.get_fields("245").next().unwrap();
+        assert_eq!(f.get_subfield('a'), Some(r#"see xmlns="http://x" here"#));
+        assert_eq!(f.get_subfield('b'), Some("a <b:c> tag"));
+
+        let cdata = r#"<record><leader>00000nam a2200000   4500</leader>
+            <datafield tag="500" ind1=" " ind2=" "><subfield code="a"><![CDATA[x <b:c> xmlns:q="u" y]]></subfield></datafield>
+            </record>"#;
+        let back = marcxml_to_record(cdata).unwrap();
+        assert_eq!(
+            back.get_fields("500").next().unwrap().get_subfield('a'),
+            Some(r#"x <b:c> xmlns:q="u" y"#)
+        );
+    }
+
+    #[test]
+    fn non_ascii_leader_is_an_invalid_leader_in_marcxml_and_json() {
+        for leader in [
+            "00000nam a2200000   45\u{e9}",
+            "00000n\u{e9}m a2200000   4500",
+        ] {
+            let xml = format!("<record><leader>{leader}</leader></record>");
+            let err = marcxml_to_record(&xml).unwrap_err();
+            assert_eq!(err.code(), "E002", "{leader}: {err}");
+            let json = format!(r#"{{"leader":"{leader}","fields":[]}}"#);
+            let err = crate::json::json_to_record(&json).unwrap_err();
+            assert_eq!(err.code(), "E002", "{leader}: {err}");
+        }
+    }
+
+    #[test]
+    fn marcxml_reader_accepts_any_element_prefix() {
+        for prefix in ["marc:", "m-x:", "m.x:", ""] {
+            let xml = format!(
+                r#"<{prefix}collection xmlns="http://www.loc.gov/MARC21/slim" xmlns:m-x="http://www.loc.gov/MARC21/slim" xmlns:m.x="http://www.loc.gov/MARC21/slim" xmlns:marc="http://www.loc.gov/MARC21/slim">
+                  <{prefix}record><{prefix}leader>00000nam a2200000   4500</{prefix}leader>
+                    <{prefix}controlfield tag="001">id-1</{prefix}controlfield>
+                    <{prefix}datafield tag="245" ind1="1" ind2="0"><{prefix}subfield code="a">T</{prefix}subfield></{prefix}datafield>
+                  </{prefix}record></{prefix}collection>"#
+            );
+            let records = marcxml_to_records(&xml).unwrap();
+            assert_eq!(records.len(), 1, "{prefix}");
+            assert_eq!(
+                records[0].get_control_field("001"),
+                Some("id-1"),
+                "{prefix}"
+            );
+            assert_eq!(
+                records[0]
+                    .get_fields("245")
+                    .next()
+                    .unwrap()
+                    .get_subfield('a'),
+                Some("T"),
+                "{prefix}"
+            );
+            assert_eq!(
+                marcxml_to_records_strict(&xml).unwrap().len(),
+                1,
+                "{prefix}"
+            );
+        }
     }
 
     #[test]

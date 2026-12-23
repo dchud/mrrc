@@ -113,7 +113,7 @@ impl Leader {
                 ("m", "Monograph/Item"),
                 ("s", "Serial"),
             ]),
-            8 => Some(vec![("#", "No specified type"), ("a", "Archival")]),
+            8 => Some(vec![(" ", "No specified type"), ("a", "Archival")]),
             9 => Some(vec![(" ", "MARC-8"), ("a", "UCS/Unicode")]),
             17 => Some(vec![
                 (" ", "Full level"),
@@ -201,7 +201,8 @@ impl Leader {
     /// [`MarcError::RecordLengthInvalid`] when bytes 0-4 are not five ASCII
     /// digits, [`MarcError::BaseAddressInvalid`] when bytes 12-16 are not five
     /// ASCII digits, and [`MarcError::InvalidLeader`] for other malformations
-    /// (length too short, non-digit indicator/subfield-code count).
+    /// (length too short, non-digit indicator/subfield-code count, a byte
+    /// above 0x7F in any position).
     pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         if bytes.len() < 24 {
             return Err(MarcError::leader_msg(format!(
@@ -254,6 +255,15 @@ impl Leader {
                 expected: Some("5 ASCII digits".to_string()),
                 bytes_near: None,
             })?;
+        // The numeric positions are digits by now. A byte above 0x7F in any
+        // other position has no single character to stand for, and the
+        // record could not be written back; pymarc rejects it too.
+        if let Some(position) = bytes[..24].iter().position(|b| !b.is_ascii()) {
+            return Err(MarcError::leader_msg(format!(
+                "Leader position {position:02} is not ASCII: 0x{:02X}",
+                bytes[position]
+            )));
+        }
         let encoding_level = bytes[17] as char;
         let cataloging_form = bytes[18] as char;
         let multipart_level = bytes[19] as char;
@@ -581,6 +591,27 @@ mod tests {
             leader.multipart_level,
             leader.reserved,
         )
+    }
+
+    #[test]
+    fn blank_values_are_keyed_by_a_space() {
+        // MARC documentation prints a blank as '#'; the tables hold the byte.
+        for position in [5, 6, 7, 8, 9, 17, 18, 19] {
+            let values = Leader::valid_values_at_position(position).unwrap();
+            assert!(values.iter().all(|(v, _)| *v != "#"), "{position}");
+        }
+        assert!(Leader::is_valid_value(8, " "));
+        assert!(!Leader::is_valid_value(8, "#"));
+    }
+
+    #[test]
+    fn non_ascii_leader_bytes_are_an_invalid_leader() {
+        for position in [5, 9, 17, 22] {
+            let mut bytes = *b"00100nam a2200049   4500";
+            bytes[position] = 0xFF;
+            let err = Leader::from_bytes(&bytes).unwrap_err();
+            assert_eq!(err.code(), "E002", "{position}: {err}");
+        }
     }
 
     #[test]

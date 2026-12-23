@@ -250,6 +250,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python `record_to_dublin_core()` and `Record.to_dublin_core()` return their keys in one fixed
   order, the stylesheet's, then contributor and source; the order changed from run to run. Dublin
   Core XML and Rust `DublinCoreRecord::elements()` use the same order.
+- The MODS reader raises an error for a document that nests elements more than 256 deep, which
+  overflowed the stack and crashed Python, or that ends with elements still open. A coded value
+  longer than its 008 position no longer overwrites the positions after it.
+- MARC-8 `ESC ) ! E`, the Library of Congress designation of ANSEL, is read as one: the `E` was
+  read as text and the diacritics after it were lost. Rust `encode_string` writes it in that form.
+- The MARCXML reader keeps field text that looks like a namespace declaration (`see xmlns="..."
+  here` was read as `see here`) and reads elements with any namespace prefix.
+- Rust `publication_year()`, `publication_date()`, and `language()` return `None` instead of
+  panicking when 008 holds a multi-byte character at those positions.
+- A subfield delimiter followed by another delimiter or by the end of the field starts no subfield,
+  as in pymarc; `\x1f\x1faT` was read as code 0x1F holding `aT`. `strict_marc` raises E202.
+- A leader byte above 0x7F raises `RecordLeaderInvalid` (E002) from the ISO 2709 and MARCXML
+  readers, as pymarc rejects the record; the record was read and then could not be written.
+- Invalid-indicator errors number indicators 1 and 2, as MARC does; `indicator_position` and the
+  message said 0 and 1, so an invalid second indicator was reported as `ind1`.
+- The leader value tables key position 08's blank as a space, not `#`, so
+  `get_leader_is_valid_value(8, " ")` is `True`.
 
 ### Performance
 

@@ -940,3 +940,43 @@ fn test_mods_record_creation_date_needs_a_value() {
     let mods = record_to_mods_xml(&record).unwrap();
     assert!(!mods.contains("recordCreationDate"), "{mods}");
 }
+
+#[test]
+fn test_mods_reader_rejects_deep_nesting_without_overflowing() {
+    // Each level is an open element inside <mods>; without a depth limit the
+    // element tree this builds overflows the stack when it is dropped.
+    let xml = format!(
+        "<mods xmlns=\"http://www.loc.gov/mods/v3\">{}",
+        "<note>".repeat(500_000)
+    );
+    let err = mods_xml_to_record(&xml).unwrap_err();
+    assert!(err.to_string().contains("nested"), "{err}");
+}
+
+#[test]
+fn test_mods_reader_rejects_truncated_document() {
+    let xml = "<mods xmlns=\"http://www.loc.gov/mods/v3\"><titleInfo><title>Foo";
+    let err = mods_xml_to_record(xml).unwrap_err();
+    assert!(err.to_string().contains("ends inside"), "{err}");
+    assert!(mods_xml_to_records(xml).is_err());
+}
+
+#[test]
+fn test_mods_reader_keeps_008_positions_to_their_width() {
+    let xml = r#"<mods xmlns="http://www.loc.gov/mods/v3">
+        <originInfo>
+            <place><placeTerm type="code" authority="marccountry">pprox)KLMNOPQRSTUVWXYZ</placeTerm></place>
+            <dateIssued encoding="marc">2020-01-01T00:00:00</dateIssued>
+        </originInfo>
+        <language><languageTerm type="code" authority="iso639-2b">engfrager</languageTerm></language>
+        <recordInfo><recordCreationDate encoding="marc">20200101123456</recordCreationDate></recordInfo>
+    </mods>"#;
+    let record = mods_xml_to_record(xml).unwrap();
+    let f008 = record.get_control_field("008").unwrap();
+    assert_eq!(f008.chars().count(), 40, "{f008:?}");
+    assert_eq!(&f008[0..6], "202001", "{f008:?}");
+    assert_eq!(&f008[7..11], "2020", "{f008:?}");
+    assert_eq!(&f008[11..15], "    ", "{f008:?}");
+    assert_eq!(&f008[15..18], "ppr", "{f008:?}");
+    assert_eq!(&f008[35..38], "eng", "{f008:?}");
+}

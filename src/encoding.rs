@@ -251,11 +251,18 @@ fn parse_escape(bytes: &[u8]) -> Escape {
         Some(&f) => Escape::Designates(set, f, len),
         None => Escape::Truncated,
     };
+    // ESC ( F and ESC , F designate G0; ESC ) F and ESC - F designate G1.
+    // LC's specification gives ANSEL the final `! E`, the `!` being a second
+    // intermediate byte, so ESC ) ! E designates ANSEL as G1. The short
+    // ESC ) E, which other converters write, designates it too.
+    let one_byte = |set| match bytes.get(2) {
+        Some(b'!') => designation(set, 3, 4),
+        _ => designation(set, 2, 3),
+    };
     match bytes.get(1).copied() {
         None => Escape::Truncated,
-        // ESC ( F and ESC , F designate G0; ESC ) F and ESC - F designate G1.
-        Some(b'(' | b',') => designation(Designation::G0, 2, 3),
-        Some(b')' | b'-') => designation(Designation::G1, 2, 3),
+        Some(b'(' | b',') => one_byte(Designation::G0),
+        Some(b')' | b'-') => one_byte(Designation::G1),
         // ESC $ F and ESC $ , F designate a multibyte G0; ESC $ ) F and
         // ESC $ - F a multibyte G1.
         Some(b'$') => match bytes.get(2).copied() {
@@ -279,10 +286,11 @@ fn parse_escape(bytes: &[u8]) -> Escape {
 /// switch the G0 and G1 character sets; bytes 0x21-0x7E (or 3-byte groups
 /// while G0 is EACC) are read from G0 and bytes 0xA1-0xFE from G1; control
 /// bytes are dropped; and combining marks, which MARC-8 stores before their
-/// base character, are emitted after it. Two differences from pymarc: a
+/// base character, are emitted after it. Three differences from pymarc: a
 /// character with no mapping becomes U+FFFD rather than a space and is counted
-/// in [`Marc8Decoded::unmapped`], and a set designated into the half it is not
-/// normally used in is still read correctly.
+/// in [`Marc8Decoded::unmapped`], a set designated into the half it is not
+/// normally used in is still read correctly, and ESC ) ! E, LC's designation
+/// of ANSEL, is read as one (pymarc reads the `E` as text).
 pub(crate) fn decode_marc8_lossy(bytes: &[u8]) -> Marc8Decoded {
     // Printable ASCII with no escape sequences decodes to itself, and makes up
     // most MARC-8 field values.
@@ -372,10 +380,8 @@ fn encode_marc8(s: &str) -> Result<Vec<u8>> {
                         bytes.push(0x73);
                     },
                     CharacterSetId::AnselExtendedLatin => {
-                        // ESC ) E - Switch G1 to ANSEL
-                        bytes.push(0x1B);
-                        bytes.push(0x29);
-                        bytes.push(0x45);
+                        // ESC ) ! E - Switch G1 to ANSEL, as LC specifies
+                        bytes.extend_from_slice(&[0x1B, 0x29, 0x21, 0x45]);
                     },
                     CharacterSetId::Subscript => {
                         // ESC b - Switch to Subscript
@@ -727,6 +733,36 @@ mod tests {
         let bytes = b"\x1B)EText";
         let decoded = decode_bytes(bytes, MarcEncoding::Marc8).unwrap();
         assert_eq!(decoded, "Text");
+    }
+
+    #[test]
+    fn test_marc8_lc_ansel_designation() {
+        // LC's designation of ANSEL as G1 is ESC ) ! E; the short ESC ) E
+        // means the same. Both leave the acute (0xE2) to combine with `e`.
+        for bytes in [&b"caf\x1B)!E\xE2e"[..], &b"caf\x1B)E\xE2e"[..]] {
+            let decoded = decode_bytes(bytes, MarcEncoding::Marc8).unwrap();
+            assert_eq!(decoded, "caf\u{e9}", "{bytes:?}");
+        }
+        // After Cyrillic in G1, ESC ) ! E returns G1 to ANSEL.
+        let decoded = decode_bytes(b"\x1B)Q\xE2\x1B)!E\xE2e", MarcEncoding::Marc8).unwrap();
+        assert!(decoded.ends_with('\u{e9}'), "{decoded:?}");
+        // A designation cut off after the `!` decodes what came before it.
+        let decoded = decode_bytes(b"ab\x1B)!", MarcEncoding::Marc8).unwrap_or_default();
+        assert!(!decoded.contains('E'), "{decoded:?}");
+    }
+
+    #[test]
+    fn test_marc8_encoder_writes_lc_ansel_designation() {
+        // U+0141 (L with stroke) is ANSEL 0xA1.
+        let encoded = encode_string("\u{141}odz", MarcEncoding::Marc8).unwrap();
+        assert!(
+            encoded.windows(4).any(|w| w == [0x1B, 0x29, 0x21, 0x45]),
+            "{encoded:?}"
+        );
+        assert_eq!(
+            decode_bytes(&encoded, MarcEncoding::Marc8).unwrap(),
+            "\u{141}odz"
+        );
     }
 
     #[test]
