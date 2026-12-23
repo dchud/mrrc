@@ -19,7 +19,7 @@ their own reader hand every record back to Python with the GIL held, so on a
 that (see the [thread-scaling
 measurement](../../contributing/benchmarking.md#parallel-throughput-wall-clock)).
 `parse_batch_parallel` parses whole batches across cores in Rust and reads a
-realistic corpus about 3.6x as fast as one reader (see [Benchmark
+realistic corpus about 3.5x as fast as one reader (see [Benchmark
 Results](../../benchmarks/results.md)). Parallelism is opt-in: the default
 reader stays single-threaded.
 

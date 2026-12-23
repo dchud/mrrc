@@ -12,14 +12,14 @@ All three are measured over the same records by
 repetitions. They come from a single host — an Apple M4 laptop, a working
 development machine rather than a dedicated benchmark rig — so read them as
 *relative* throughput, not absolute maxima. Across the three runs each cell
-varied by up to about 10%, `read` the most.
+varied by up to about 11%, native `read` the most.
 
 | Operation | pymarc (rec/s) | mrrc Python (rec/s) | mrrc Rust (rec/s) | Python vs pymarc | Rust vs pymarc |
 |-----------|---------------:|--------------------:|------------------:|-----------------:|---------------:|
-| `read` | ~30k | ~487k | ~440k | **~16×** | **~15×** |
-| `read_bulk` | ~30k | ~1.76M | ~2.30M | **~59×** | **~77×** |
-| `extract` | ~26k | ~114k | ~443k | **~4.4×** | **~17×** |
-| `roundtrip` | ~20k | ~311k | ~356k | **~16×** | **~18×** |
+| `read` | ~31k | ~499k | ~429k | **~16×** | **~14×** |
+| `read_bulk` | ~31k | ~1.77M | ~2.34M | **~58×** | **~77×** |
+| `extract` | ~26k | ~115k | ~470k | **~4.4×** | **~18×** |
+| `roundtrip` | ~21k | ~304k | ~384k | **~15×** | **~19×** |
 
 - `read` — per-record iteration (`for r in reader`), no field access.
 - `read_bulk` — mrrc's parallel `parse_batch_parallel` against pymarc's
@@ -36,17 +36,17 @@ cost of the Python binding: crossing the PyO3 boundary and materializing
 `Record`/`Field` objects, not extra parsing work.
 
 `read` runs the other way: the wrapper is faster than the native column (`~16×`
-against `~15×`), because the two read records differently. The wrapper's
+against `~14×`), because the two read records differently. The wrapper's
 `MARCReader` reads records in batches of up to 200 and parses each one from a
 complete in-memory buffer, releasing the GIL once per batch; the native column
 uses `MarcReader::read_record`, which parses each record directly from the
 file stream.
 
-For `read_bulk` and `roundtrip` the wrapper reaches 77–87% of the native
+For `read_bulk` and `roundtrip` the wrapper reaches 76–79% of the native
 throughput, because field handles are lazy and the bulk path is a thin shim
 over the same parallel Rust parse, so a Python user gives up little. `extract`
 is the exception: touching every field's value crosses the boundary per field,
-so the wrapper reaches `~4.4×` against `~17×` native — pure Rust pulls about 4×
+so the wrapper reaches `~4.4×` against `~18×` native — pure Rust pulls about 4×
 ahead. If per-field access dominates your workload and you need the most
 speed, that is the case for reaching for the Rust crate directly.
 
@@ -56,7 +56,7 @@ object construction, not a verdict on pymarc — for many Python codebases the
 wrapper's drop-in compatibility with it is the whole point.
 
 Context: Apple M4 (10 cores, 24 GiB), macOS 26.7.3, Python 3.14.6, rustc 1.95, a
-**release** build of mrrc 0.10.0 (measured 2026-12-22), pymarc 5.4.1, over a
+**release** build of mrrc 0.10.0 (measured 2026-12-23), pymarc 5.4.1, over a
 2,000-record realistic fixture (`tests/data/fixtures/realistic.mrc`,
 ~1.1 KB/record). The build profile
 matters — a debug build is several times slower, so a release build

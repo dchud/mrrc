@@ -373,7 +373,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Performance
 
 - On a realistic corpus the Python wrapper now reads about 16x as fast as pymarc per record (about
-  8x in 0.9), 59x through the parallel batch path (35x), and 4.4x when reading every field's
+  8x in 0.9), 58x through the parallel batch path (35x), and 4.4x when reading every field's
   value (1.7x); see the benchmark results page.
 - Python: records are freed as soon as nothing refers to them. A record and its leader referred
   to each other, so records, including every record a reader returned, stayed in memory until
