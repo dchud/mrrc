@@ -96,13 +96,14 @@ class Leader:
     The MARC leader contains metadata about the record structure and content.
     All MARC records must begin with exactly 24 bytes of leader information.
 
-    Each property setter takes a string of its position's width: one
+    Each property setter takes an ASCII string of its position's width: one
     character, five digits for ``record_length`` and ``data_base_address``,
     one digit for ``indicator_count`` and ``subfield_code_count``, and four
     characters for ``reserved``. Any other string raises
     ``mrrc.BadLeaderValue`` (a ``ValueError``), as pymarc's setters do for
     a value of the wrong length; a value that is not a string raises
-    TypeError.
+    TypeError. A leader is 24 ASCII bytes, and the readers reject any
+    other byte.
     """
     @property
     def record_length(self) -> str:
@@ -205,6 +206,15 @@ class Field:
 
     @property
     def tag(self) -> str: ...
+    @tag.setter
+    def tag(self, value: str) -> None:
+        """Change the tag; the field stays a data field, as in pymarc.
+        Raises ValueError if ``value`` is not 3 characters."""
+        ...
+    def __contains__(self, code: object, /) -> bool:
+        """Whether the field has a subfield with ``code``; False for a code
+        that is not a one-character string."""
+        ...
     @property
     def indicator1(self) -> str: ...
     @indicator1.setter
@@ -365,15 +375,16 @@ class Record:
         """The record leader (attribute, matching pymarc's record.leader)."""
         ...
     def set_leader(self, leader: Leader) -> None: ...
-    def add_field(self, field: Field) -> None:
-        """Add a data field at the end of the record."""
+    def add_field(self, field: Field) -> int:
+        """Add a data field at the end of the record. Returns the index it
+        was added at."""
         ...
     def add_ordered_field(self, field: Field) -> int:
         """Insert a data field before the first field whose tag sorts after
         it, as pymarc's ``add_ordered_field`` does. Returns the index the
         field was inserted at.
 
-        An insertion before the end invalidates outstanding field handles.
+        Handles to fields after it follow them to their new positions.
         """
         ...
     def add_grouped_field(self, field: Field) -> int:
@@ -381,7 +392,7 @@ class Record:
         digit sorts after it, as pymarc's ``add_grouped_field`` does.
         Returns the index the field was inserted at.
 
-        An insertion before the end invalidates outstanding field handles.
+        Handles to fields after it follow them to their new positions.
         """
         ...
     def add_ordered_control_field(self, tag: str, value: str) -> int:
@@ -400,8 +411,9 @@ class Record:
             ValueError: If tag is not 3 characters
         """
         ...
-    def add_control_field(self, tag: str, value: str) -> None:
-        """Add a control field (000-009) at the end of the record.
+    def add_control_field(self, tag: str, value: str) -> int:
+        """Add a control field (000-009) at the end of the record. Returns
+        the index it was added at.
 
         Args:
             tag: 3-character field tag
@@ -473,7 +485,8 @@ class Record:
     def remove_field(self, tag: str) -> list[Field]:
         """Remove all data fields with a given tag, returning them.
 
-        Invalidates outstanding field handles when anything was removed.
+        Handles to the removed fields go stale; handles to other fields
+        follow them to their new positions.
         """
         ...
     def remove_field_at(self, tag: str, occurrence: int) -> Field | None:
@@ -481,28 +494,32 @@ class Record:
         occurrence is the zero-based index among data fields with that tag.
 
         Returns the removed field, or None if no field exists at that
-        position. Invalidates outstanding field handles on removal.
+        position. A handle to the removed field goes stale; handles to
+        other fields follow them to their new positions.
         """
         ...
     def remove_control_field(self, tag: str) -> list[str]:
         """Remove all values for a control field tag, returning them.
 
-        Invalidates outstanding field handles when anything was removed.
+        Handles to the removed fields go stale; handles to other fields
+        follow them to their new positions.
         """
         ...
     def remove_control_field_at(self, tag: str, occurrence: int) -> str | None:
         """Remove the control field value at (tag, occurrence).
 
         Returns the removed value, or None if no value exists at that
-        position. Invalidates outstanding field handles on removal.
+        position. A handle to the removed field goes stale; handles to
+        other fields follow them to their new positions.
         """
         ...
     def remove_at(self, index: int) -> str | Field | None:
         """Remove the field at ``index``, the field's position in the record.
 
         Returns its value for a control field, a ``Field`` for a data
-        field, or None if ``index`` is out of range. Invalidates
-        outstanding field handles on removal.
+        field, or None if ``index`` is out of range. A handle to the
+        removed field goes stale; handles to other fields follow them to
+        their new positions.
         """
         ...
     @property
@@ -518,8 +535,18 @@ class Record:
         """The ``version`` of the most recent change that shifted field
         positions: a removal, or an insertion before the end.
 
-        Field handles that last read or wrote their field before it raise
-        ``mrrc.StaleFieldError``.
+        Field handles that last read or wrote their field before it find
+        its current position with ``resolve_index``.
+        """
+        ...
+    def resolve_index(self, index: int, since: int) -> int | None:
+        """The current index of the field that was at ``index`` when the
+        record's ``version`` was ``since``, following every removal and
+        insertion made since. None if that field was removed.
+
+        Raises:
+            LookupError: If the record no longer remembers the changes made
+                since ``since`` (thousands of removals and insertions).
         """
         ...
     def field_at(self, index: int) -> Field | None:
@@ -530,6 +557,18 @@ class Record:
     def replace_field_at(self, index: int, field: Field) -> bool:
         """Replace the data field at ``index``. Returns False if ``index``
         is out of range or holds a control field."""
+        ...
+    def tag_at(self, index: int) -> str | None:
+        """The tag of the field at ``index``, control or data. None if
+        ``index`` is out of range."""
+        ...
+    def set_tag_at(self, index: int, tag: str) -> bool:
+        """Change the tag of the field at ``index``, keeping its kind, as
+        pymarc does. Returns False if ``index`` is out of range.
+
+        Raises:
+            ValueError: If tag is not 3 characters
+        """
         ...
     def control_field_value_at(self, index: int) -> str | None:
         """Get the value of the control field at ``index``. None if
@@ -976,7 +1015,12 @@ class MARCReader:
             mrrc.MrrcException: If the record is malformed (the subclass
                 for its error code, such as ``RecordLeaderInvalid``)
             IOError: If an I/O error occurs
+            ValueError: If the reader is closed
         """
+        ...
+    def close(self) -> None:
+        """Close the reader, and a file it opened from a path. Reading
+        afterwards raises ValueError."""
         ...
     @property
     def backend_type(self) -> str:

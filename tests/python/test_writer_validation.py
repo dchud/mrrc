@@ -47,12 +47,15 @@ LEADER_WRITERS = {
 @pytest.mark.parametrize(
     "write", LEADER_WRITERS.values(), ids=LEADER_WRITERS.keys()
 )
-def test_writers_refuse_a_non_ascii_leader(write):
+def test_a_non_ascii_leader_never_reaches_the_writers(write):
+    """Python's Leader refuses a character that isn't ASCII, so the
+    writers' own refusal of such a leader is reached only from Rust."""
     rec = record()
     leader = str(rec.leader)
-    rec.leader = leader[:7] + "é" + leader[8:]
-    with pytest.raises(mrrc.WriterError, match="Leader position 07"):
-        write(rec)
+    with pytest.raises(mrrc.BadLeaderValue):
+        rec.leader = leader[:7] + "é" + leader[8:]
+    assert str(rec.leader) == leader
+    write(rec)
 
 
 XML_WRITERS = {

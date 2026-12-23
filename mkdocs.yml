@@ -56,6 +56,10 @@ plugins:
         python:
           paths: [mrrc]
           options:
+            # Document the extension from its stubs (_mrrc.pyi), the
+            # canonical Python API, as the CI docs job does: it builds the
+            # site without compiling the extension.
+            allow_inspection: false
             show_root_heading: false
             show_root_toc_entry: false
             show_source: false

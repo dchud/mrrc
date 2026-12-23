@@ -30,7 +30,7 @@ use pyo3::prelude::*;
 ///     record_bytes = data[offset:offset+length]
 ///     # Process record_bytes...
 /// ```
-#[pyclass(name = "RecordBoundaryScanner")]
+#[pyclass(module = "mrrc._mrrc", name = "RecordBoundaryScanner")]
 #[derive(Debug)]
 pub struct PyRecordBoundaryScanner {
     inner: RustBoundaryScanner,

@@ -108,10 +108,10 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Check formatting
-        run: uvx ruff format --check mrrc/ tests/python/
+        run: uvx ruff format --check mrrc/ tests/python/ tests/typecheck/
 
       - name: Run ruff
-        run: uvx ruff check mrrc/ tests/python/
+        run: uvx ruff check mrrc/ tests/python/ tests/typecheck/
 
   stubtest:
     name: Stubtest (.pyi vs compiled extension)
@@ -174,13 +174,14 @@ jobs:
       - name: Build extension
         run: uv run maturin develop
 
-      # Same commands as check.sh: both checkers gate the wrapper package
-      # in CI exactly as they do locally.
-      - name: Run mypy on mrrc/
-        run: uv run mypy mrrc/
+      # Same commands as check.sh: both checkers gate the wrapper package,
+      # and the typed calls to the public API in tests/typecheck/, in CI
+      # exactly as they do locally.
+      - name: Run mypy on mrrc/ and tests/typecheck/
+        run: uv run mypy mrrc/ tests/typecheck/
 
-      - name: Run pyright on mrrc/
-        run: uv run pyright mrrc/
+      - name: Run pyright on mrrc/ and tests/typecheck/
+        run: uv run pyright mrrc/ tests/typecheck/
 
   msrv:
     name: MSRV check

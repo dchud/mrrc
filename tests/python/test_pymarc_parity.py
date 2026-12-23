@@ -1362,6 +1362,39 @@ def test_leader_setters_reject_wrong_length_like_pymarc() -> None:
         assert str(ours) == str(theirs) == _LEADER, name
 
 
+_NON_ASCII = "\u00e9"
+
+
+def test_leader_rejects_non_ascii() -> None:
+    """A leader is 24 ASCII bytes, and the readers reject any other byte,
+    so every way of building or changing a leader raises BadLeaderValue
+    for a character that is not ASCII, and changes nothing."""
+    text = _LEADER[:5] + _NON_ASCII + _LEADER[6:]
+    with pytest.raises(mrrc.BadLeaderValue):
+        mrrc.Leader(text)
+    with pytest.raises(mrrc.BadLeaderValue):
+        mrrc.Record(leader=text)
+    record = mrrc.Record(leader=_LEADER)
+    with pytest.raises(mrrc.BadLeaderValue):
+        record.leader = text
+    leader = record.leader
+    for position in (5, 9, 17, 23):
+        with pytest.raises(mrrc.BadLeaderValue):
+            leader[position] = _NON_ASCII
+    with pytest.raises(mrrc.BadLeaderValue):
+        leader[20:24] = "45" + _NON_ASCII + "0"
+    for name in _leader_property_names(mrrc.Leader):
+        width = len(getattr(leader, name))
+        with pytest.raises(mrrc.BadLeaderValue):
+            setattr(leader, name, _NON_ASCII * width)
+    for name in ("record_status", "character_coding", "reserved"):
+        width = len(getattr(leader._rust_leader, name))
+        with pytest.raises(mrrc.BadLeaderValue):
+            setattr(leader._rust_leader, name, _NON_ASCII * width)
+    assert str(record.leader) == _LEADER
+    assert record.as_marc()[5:12] == _LEADER[5:12].encode()
+
+
 def test_record_leader_setter_rejects_wrong_length() -> None:
     """A rejected value leaves the record's leader, as written, unchanged."""
     record = mrrc.Record(leader=_LEADER)
@@ -1687,3 +1720,81 @@ def test_non_ascii_leader_byte_rejects_the_record_as_in_pymarc(position):
     assert [r is None for r in theirs] == [False, True, False]
     with pytest.raises(mrrc.RecordLeaderInvalid):
         list(mrrc.MARCReader(bad))
+
+
+def _first_valid_record_bytes() -> bytes:
+    return _VALID.read_bytes()
+
+
+@pytest.mark.parametrize("close_fh", [None, True, False])
+def test_marcwriter_close_matches_pymarc(close_fh) -> None:
+    """``MARCWriter.close()`` closes the file object it writes to unless
+    ``close_fh=False``, as pymarc's does."""
+    pymarc = pytest.importorskip("pymarc")
+    data = _first_valid_record_bytes()
+    closed = {}
+    for name, lib in (("mrrc", mrrc), ("pymarc", pymarc)):
+        buffer = io.BytesIO()
+        writer = lib.MARCWriter(buffer)
+        writer.write(next(iter(lib.MARCReader(io.BytesIO(data)))))
+        if close_fh is None:
+            writer.close()
+        else:
+            writer.close(close_fh=close_fh)
+        closed[name] = buffer.closed
+        if not buffer.closed:
+            assert buffer.getvalue() == data
+    assert closed["mrrc"] == closed["pymarc"] == (close_fh is not False)
+
+
+def test_marcwriter_close_twice_and_context_manager(tmp_path) -> None:
+    """Closing twice is harmless; leaving a ``with`` block closes the file
+    object; a path the writer opened itself is closed either way."""
+    data = _first_valid_record_bytes()
+    record = next(iter(mrrc.MARCReader(data)))
+    with open(tmp_path / "a.mrc", "wb") as fh:
+        with mrrc.MARCWriter(fh) as writer:
+            writer.write(record)
+        assert fh.closed
+        writer.close()
+    path = tmp_path / "b.mrc"
+    writer = mrrc.MARCWriter(str(path))
+    writer.write(record)
+    writer.close(close_fh=False)
+    assert path.read_bytes() == data
+
+
+def test_marcreader_close_matches_pymarc() -> None:
+    """``MARCReader.close()`` closes the file object it reads, as pymarc's
+    does, and reading afterwards raises ValueError."""
+    pymarc = pytest.importorskip("pymarc")
+    data = _first_valid_record_bytes()
+    for lib in (mrrc, pymarc):
+        source = io.BytesIO(data + data)
+        reader = lib.MARCReader(source)
+        assert next(reader) is not None
+        reader.close()
+        assert source.closed
+        with pytest.raises(ValueError):
+            next(reader)
+
+
+@pytest.mark.parametrize("kind", ["path", "bytes", "file"])
+def test_marcreader_close_and_context_manager(kind, tmp_path) -> None:
+    data = _first_valid_record_bytes()
+    path = tmp_path / "records.mrc"
+    path.write_bytes(data + data)
+    source = {
+        "path": str(path),
+        "bytes": data + data,
+        "file": open(path, "rb"),  # noqa: SIM115 - closed by the reader
+    }[kind]
+    with mrrc.MARCReader(source) as reader:
+        assert next(reader) is not None
+    with pytest.raises(ValueError):
+        next(reader)
+    with pytest.raises(ValueError):
+        reader.read_record()
+    if kind == "file":
+        assert source.closed
+    reader.close()

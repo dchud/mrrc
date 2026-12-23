@@ -30,7 +30,7 @@ def _record_bytes(
     output = io.BytesIO()
     writer = mrrc.MARCWriter(output)
     writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 

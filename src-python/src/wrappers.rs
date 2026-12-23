@@ -169,10 +169,15 @@ fn leader_digits<T: std::str::FromStr>(
 
 /// Read a value assigned to one of the leader's one-character positions.
 /// A string that is not exactly one character raises `BadLeaderValue`, as
-/// in pymarc.
+/// in pymarc, and so does a character that is not ASCII: a leader is 24
+/// ASCII bytes, and the readers reject any other byte.
 fn leader_char(py: Python<'_>, value: &str, name: &str) -> PyResult<char> {
-    single_char(value)
-        .ok_or_else(|| bad_leader_value(py, format!("{name} must be 1 character, got '{value}'")))
+    single_char(value).filter(char::is_ascii).ok_or_else(|| {
+        bad_leader_value(
+            py,
+            format!("{name} must be 1 ASCII character, got '{value}'"),
+        )
+    })
 }
 
 /// A `mrrc.BadLeaderValue` exception carrying `message`, or a `ValueError`
@@ -211,7 +216,7 @@ fn single_char(text: &str) -> Option<char> {
 /// leader.record_type = 'a'  # Language material
 /// leader.bibliographic_level = 'm'  # Monograph
 /// ```
-#[pyclass(name = "Leader", from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Leader", from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PyLeader {
     pub inner: Leader,
@@ -379,10 +384,10 @@ impl PyLeader {
 
     #[setter]
     pub fn set_reserved(&mut self, py: Python<'_>, value: &str) -> PyResult<()> {
-        if value.chars().count() != 4 {
+        if value.len() != 4 || !value.is_ascii() {
             return Err(bad_leader_value(
                 py,
-                format!("reserved must be 4 characters, got '{value}'"),
+                format!("reserved must be 4 ASCII characters, got '{value}'"),
             ));
         }
         self.inner.reserved = value.to_string();
@@ -534,7 +539,7 @@ impl Default for PyLeader {
 /// print(f"Code: {sf.code}, Value: {sf.value}")
 /// code, value = sf
 /// ```
-#[pyclass(name = "Subfield", frozen, from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Subfield", frozen, from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PySubfield {
     pub inner: Subfield,
@@ -681,7 +686,7 @@ pub(crate) fn stored_subfield_code(code: &str) -> PyResult<char> {
 /// field.add_subfield('a', 'The Great Gatsby')
 /// field.add_subfield('c', 'F. Scott Fitzgerald')
 /// ```
-#[pyclass(name = "Field", from_py_object)]
+#[pyclass(module = "mrrc._mrrc", name = "Field", from_py_object)]
 #[derive(Clone, Debug)]
 pub struct PyField {
     pub inner: Field,
@@ -757,6 +762,24 @@ impl PyField {
     #[getter]
     pub fn tag(&self) -> &str {
         &self.inner.tag
+    }
+
+    /// Change the tag. The field stays a data field, as in pymarc. Raises
+    /// `ValueError` for a tag that is not 3 characters.
+    #[setter]
+    pub fn set_tag(&mut self, tag: &str) -> PyResult<()> {
+        self.inner.tag = Tag::from(stored_tag(tag)?);
+        Ok(())
+    }
+
+    /// Whether the field has a subfield with `code`, as `mrrc.Field` and
+    /// pymarc's `Field` answer `code in field`. False for a code that is
+    /// not exactly one character, or not a string.
+    fn __contains__(&self, code: &Bound<'_, PyAny>) -> bool {
+        code.cast::<PyString>()
+            .ok()
+            .and_then(|code| code.to_str().ok().and_then(subfield_code))
+            .is_some_and(|code| self.inner.get_subfield(code).is_some())
     }
 
     /// First indicator
@@ -1000,7 +1023,7 @@ static NOTE_TAGS: TagSet = TagSet::new(&[
 ///
 /// print(f"Title: {record.title()}")
 /// ```
-#[pyclass(name = "Record")]
+#[pyclass(module = "mrrc._mrrc", name = "Record")]
 #[derive(Debug)]
 pub struct PyRecord {
     pub inner: Record,
@@ -1011,10 +1034,34 @@ pub struct PyRecord {
     pub version: u64,
     /// The `version` of the most recent change that shifted field indices:
     /// a removal, or an insertion before the end. A handle that last synced
-    /// before it refuses to operate and can never silently read or write a
-    /// field other than the one it was obtained for.
+    /// before it follows the changes in `shifts` to its field's current
+    /// position, through `resolve_index`.
     pub removed_at: u64,
+    /// The changes that shifted field indices, oldest first, each tagged
+    /// with the `version` it produced. Holds the changes after
+    /// `shifts_since`: older ones are dropped once the log is full.
+    shifts: Vec<Shift>,
+    /// Handles that last synced before this version cannot follow their
+    /// field: the changes since then are no longer in `shifts`.
+    shifts_since: u64,
 }
+
+/// A change that shifted field indices: a field removed from `index`, or
+/// a field inserted at `index`.
+#[derive(Debug, Clone, Copy)]
+struct Shift {
+    version: u64,
+    index: usize,
+    inserted: bool,
+}
+
+/// The most index-shifting changes a record remembers. When the log is
+/// full the older half is dropped, so a handle always finds its field
+/// after up to `MAX_SHIFTS / 2` insertions and removals: more than the
+/// fields an ISO 2709 record can hold (its 99999 bytes fit at most 8331
+/// directory entries). A handle held across more raises
+/// `StaleFieldError`.
+const MAX_SHIFTS: usize = 16384;
 
 impl From<Record> for PyRecord {
     fn from(inner: Record) -> Self {
@@ -1022,17 +1069,43 @@ impl From<Record> for PyRecord {
             inner,
             version: 0,
             removed_at: 0,
+            shifts: Vec::new(),
+            shifts_since: 0,
         }
     }
 }
 
 impl PyRecord {
-    /// Record a change that shifted field indices (a removal, or an
-    /// insertion before the end): every outstanding field handle is
-    /// invalidated.
-    fn invalidate_handles(&mut self) {
+    /// Start a change that shifts field indices (removals, or an insertion
+    /// before the end). Record each removal or insertion it makes with
+    /// `log_shift`.
+    fn begin_shift(&mut self) {
         self.mark_edited();
         self.removed_at = self.version;
+    }
+
+    /// Record that the change begun by `begin_shift` removed the field at
+    /// `index` (`inserted` false) or inserted one there (`inserted` true).
+    /// Several shifts of one change are logged in the order they were made.
+    fn log_shift(&mut self, index: usize, inserted: bool) {
+        if self.shifts.len() >= MAX_SHIFTS {
+            let dropped = MAX_SHIFTS / 2;
+            self.shifts_since = self.shifts[dropped - 1].version;
+            self.shifts.drain(..dropped);
+        }
+        self.shifts.push(Shift {
+            version: self.version,
+            index,
+            inserted,
+        });
+    }
+
+    /// Remove the field at `index`, as one index-shifting change.
+    fn remove_index(&mut self, index: usize) -> VariableField {
+        let removed = self.inner.remove_field(index);
+        self.begin_shift();
+        self.log_shift(index, false);
+        removed
     }
 
     /// Record a change to the record's fields that leaves outstanding
@@ -1076,8 +1149,8 @@ impl PyRecord {
 
     /// Place `field` with `place`, which returns the index it inserted at,
     /// and update the handle counters: an insertion before the end shifts
-    /// the indices of later fields and invalidates outstanding handles; an
-    /// append leaves them valid.
+    /// the indices of later fields and is logged for `resolve_index`; an
+    /// append shifts nothing.
     fn insert_placed(
         &mut self,
         field: VariableField,
@@ -1086,7 +1159,8 @@ impl PyRecord {
         let len = self.inner.fields().len();
         let index = place(&mut self.inner, field);
         if index < len {
-            self.invalidate_handles();
+            self.begin_shift();
+            self.log_shift(index, true);
         } else {
             self.mark_edited();
         }
@@ -1117,12 +1191,17 @@ fn field_item(py: Python<'_>, field: &VariableField) -> PyResult<Py<PyAny>> {
 /// A control field from Python arguments, rejecting tags that are not 3
 /// characters.
 fn control_field_from(tag: &str, value: &str) -> PyResult<ControlField> {
+    Ok(ControlField::new(stored_tag(tag)?, value))
+}
+
+/// A tag to store: one of 3 bytes, or a `ValueError`.
+fn stored_tag(tag: &str) -> PyResult<&str> {
     if tag.len() != 3 {
         return Err(pyo3::exceptions::PyValueError::new_err(
             "Tag must be exactly 3 characters",
         ));
     }
-    Ok(ControlField::new(tag, value))
+    Ok(tag)
 }
 
 /// pymarc's title text for a 245 or 222 field: `$a`, followed by a space
@@ -1184,12 +1263,13 @@ impl PyRecord {
             .collect()
     }
 
-    /// Add a control field (000-009) at the end of the record
-    pub fn add_control_field(&mut self, tag: &str, value: &str) -> PyResult<()> {
+    /// Add a control field (000-009) at the end of the record. Returns the
+    /// index it was added at.
+    pub fn add_control_field(&mut self, tag: &str, value: &str) -> PyResult<usize> {
         let field = control_field_from(tag, value)?;
         self.inner.add_control_field(field.tag, field.value);
         self.mark_edited();
-        Ok(())
+        Ok(self.inner.fields().len() - 1)
     }
 
     /// Get a control field value
@@ -1199,10 +1279,12 @@ impl PyRecord {
             .map(std::string::ToString::to_string)
     }
 
-    /// Add a data field at the end of the record
-    pub fn add_field(&mut self, field: &PyField) {
+    /// Add a data field at the end of the record. Returns the index it was
+    /// added at.
+    pub fn add_field(&mut self, field: &PyField) -> usize {
         self.inner.add_field(field.inner.clone());
         self.mark_edited();
+        self.inner.fields().len() - 1
     }
 
     /// Insert a data field before the first field whose tag sorts after
@@ -1397,17 +1479,33 @@ impl PyRecord {
 
     /// Remove all data fields with a given tag
     ///
-    /// Returns the removed fields. Invalidates outstanding Python field
-    /// handles when anything was removed.
+    /// Returns the removed fields, in record order. Outstanding handles to
+    /// them go stale; handles to other fields follow them.
     pub fn remove_field(&mut self, tag: &str) -> Vec<PyField> {
+        let tag = Tag::from(tag);
+        let indices: Vec<usize> = self
+            .inner
+            .fields()
+            .iter()
+            .enumerate()
+            .filter(|(_, field)| field.as_data().is_some_and(|data| data.tag == tag))
+            .map(|(index, _)| index)
+            .collect();
+        if indices.is_empty() {
+            return Vec::new();
+        }
         let removed: Vec<PyField> = self
             .inner
             .remove_fields_where(|field| field.tag == tag)
             .into_iter()
             .map(|f| PyField { inner: f })
             .collect();
-        if !removed.is_empty() {
-            self.invalidate_handles();
+        self.begin_shift();
+        // Logged from the end first, each removal is at the index it had
+        // when the fields after it were already gone, which is how
+        // `resolve_index` replays them.
+        for &index in indices.iter().rev() {
+            self.log_shift(index, false);
         }
         removed
     }
@@ -1416,28 +1514,28 @@ impl PyRecord {
     /// occurrence is the zero-based index among data fields with that tag.
     ///
     /// Returns the removed field, or `None` if no field exists at that
-    /// position. Invalidates outstanding Python field handles on removal:
-    /// the indices of later fields shift.
+    /// position. A handle to the removed field goes stale; handles to other
+    /// fields follow them.
     pub fn remove_field_at(&mut self, tag: &str, occurrence: usize) -> Option<PyField> {
         let index = self.index_of(tag, occurrence, false)?;
-        let removed = self.inner.remove_field(index).into_data()?;
-        self.invalidate_handles();
+        let removed = self.remove_index(index).into_data()?;
         Some(PyField { inner: removed })
     }
 
     /// Remove all values for a control field tag
     ///
-    /// Returns the removed values. Invalidates outstanding Python field
-    /// handles when anything was removed.
+    /// Returns the removed values. Handles to the removed fields go stale;
+    /// handles to other fields follow them.
     pub fn remove_control_field(&mut self, tag: &str) -> Vec<String> {
         let mut removed = Vec::new();
         while let Some(index) = self.index_of(tag, 0, true) {
+            if removed.is_empty() {
+                self.begin_shift();
+            }
             if let Some(field) = self.inner.remove_field(index).into_control() {
                 removed.push(field.value);
             }
-        }
-        if !removed.is_empty() {
-            self.invalidate_handles();
+            self.log_shift(index, false);
         }
         removed
     }
@@ -1446,24 +1544,23 @@ impl PyRecord {
     /// occurrence is the zero-based index among values with that tag.
     ///
     /// Returns the removed value, or `None` if no value exists at that
-    /// position. Invalidates outstanding Python field handles on removal.
+    /// position. A handle to the removed field goes stale; handles to other
+    /// fields follow them.
     pub fn remove_control_field_at(&mut self, tag: &str, occurrence: usize) -> Option<String> {
         let index = self.index_of(tag, occurrence, true)?;
-        let removed = self.inner.remove_field(index).into_control()?;
-        self.invalidate_handles();
+        let removed = self.remove_index(index).into_control()?;
         Some(removed.value)
     }
 
     /// Remove the field at `index`, the field's position in the record.
     /// Returns its value for a control field, a `Field` for a data field,
-    /// or `None` if `index` is out of range. Invalidates outstanding
-    /// Python field handles on removal.
+    /// or `None` if `index` is out of range. A handle to the removed field
+    /// goes stale; handles to other fields follow them.
     pub fn remove_at(&mut self, py: Python<'_>, index: usize) -> PyResult<Option<Py<PyAny>>> {
         if index >= self.inner.fields().len() {
             return Ok(None);
         }
-        let removed = self.inner.remove_field(index);
-        self.invalidate_handles();
+        let removed = self.remove_index(index);
         field_item(py, &removed).map(Some)
     }
 
@@ -1476,10 +1573,36 @@ impl PyRecord {
 
     /// The `version` of the most recent change that shifted field indices:
     /// a removal or an insertion before the end. Python-side field handles
-    /// that last synced before it raise `StaleFieldError`.
+    /// that last synced before it find their field with `resolve_index`.
     #[getter]
     pub fn removed_at(&self) -> u64 {
         self.removed_at
+    }
+
+    /// The current index of the field that was at `index` when the record's
+    /// `version` was `since`, following every removal and insertion made
+    /// since. `None` if that field was removed. Raises `LookupError` if the
+    /// record no longer remembers the changes made since `since`.
+    pub fn resolve_index(&self, index: usize, since: u64) -> PyResult<Option<usize>> {
+        if since < self.shifts_since {
+            return Err(pyo3::exceptions::PyLookupError::new_err(
+                "too many fields were added or removed since the field was read",
+            ));
+        }
+        let start = self.shifts.partition_point(|shift| shift.version <= since);
+        let mut index = index;
+        for shift in &self.shifts[start..] {
+            if shift.inserted {
+                if index >= shift.index {
+                    index += 1;
+                }
+            } else if index == shift.index {
+                return Ok(None);
+            } else if index > shift.index {
+                index -= 1;
+            }
+        }
+        Ok(Some(index))
     }
 
     /// Get a fresh copy of the data field at `index`, the field's position
@@ -1510,6 +1633,32 @@ impl PyRecord {
             },
             None => false,
         }
+    }
+
+    /// The tag of the field at `index`, control or data. `None` if `index`
+    /// is out of range.
+    pub fn tag_at(&self, index: usize) -> Option<String> {
+        self.inner
+            .fields()
+            .get(index)
+            .map(|field| field.tag().as_str().to_owned())
+    }
+
+    /// Change the tag of the field at `index`, keeping its kind: a control
+    /// field stays a control field and a data field a data field, as in
+    /// pymarc. Returns `false` if `index` is out of range. Raises
+    /// `ValueError` for a tag that is not 3 characters. Bumps `version`.
+    pub fn set_tag_at(&mut self, index: usize, tag: &str) -> PyResult<bool> {
+        let tag = Tag::from(stored_tag(tag)?);
+        let Some(field) = self.inner.fields_mut().get_mut(index) else {
+            return Ok(false);
+        };
+        match field {
+            VariableField::Control(control) => control.tag = tag,
+            VariableField::Data(data) => data.tag = tag,
+        }
+        self.mark_edited();
+        Ok(true)
     }
 
     /// Get the value of the control field at `index`. `None` if `index` is
@@ -2015,7 +2164,7 @@ fn extract_leader(obj: &Bound<'_, PyAny>) -> PyResult<Py<PyLeader>> {
 /// Authority records are used to maintain authorized access points (names, subjects, etc.)
 /// They use the same ISO 2709 binary format as bibliographic records but are organized
 /// by functional role (heading, tracings, notes, etc.).
-#[pyclass(name = "AuthorityRecord")]
+#[pyclass(module = "mrrc._mrrc", name = "AuthorityRecord")]
 #[derive(Debug)]
 pub struct PyAuthorityRecord {
     pub inner: AuthorityRecord,
@@ -2229,7 +2378,7 @@ impl PyAuthorityRecord {
 /// Holdings records are used to maintain inventory and location information.
 /// They use the same ISO 2709 binary format as bibliographic records but organize
 /// fields by functional role (locations, enumeration, notes, etc.).
-#[pyclass(name = "HoldingsRecord")]
+#[pyclass(module = "mrrc._mrrc", name = "HoldingsRecord")]
 #[derive(Debug)]
 pub struct PyHoldingsRecord {
     pub inner: HoldingsRecord,

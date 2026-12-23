@@ -37,7 +37,7 @@ class TestWriteGILRelease:
         writer = MARCWriter(output)
         for record in records:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Verify something was written
         output.seek(0)
@@ -57,7 +57,7 @@ class TestWriteGILRelease:
         writer = MARCWriter(output)
         for record in records:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Verify data was written
         output.seek(0)
@@ -81,7 +81,7 @@ class TestWriteGILRelease:
         writer = MARCWriter(output)
         for record in all_records:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         output.seek(0)
         sequential_data = output.read()
@@ -109,7 +109,7 @@ class TestWriteGILRelease:
             writer = MARCWriter(output)
             for record in records_copy:
                 writer.write_record(record)
-            writer.close()
+            writer.close(close_fh=False)
             output.seek(0)
             return output.read()
 
@@ -148,7 +148,7 @@ class TestWriteGILRelease:
             writer = MARCWriter(output)
             for record in records_copy:
                 writer.write_record(record)
-            writer.close()
+            writer.close(close_fh=False)
             output.seek(0)
             return output.read()
 
@@ -179,7 +179,7 @@ class TestRoundTrip:
         writer = MARCWriter(output)
         for record in records_original:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Read them back
         output.seek(0)
@@ -205,7 +205,7 @@ class TestRoundTrip:
         writer = MARCWriter(output)
         for record in records_original:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         output.seek(0)
         reader2 = MARCReader(output)
@@ -258,7 +258,7 @@ class TestRoundTrip:
         writer = MARCWriter(output)
         for record in records_original:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Read them back
         output.seek(0)
@@ -303,7 +303,7 @@ class TestRoundTrip:
         writer = MARCWriter(output)
         for record in records_original:
             writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Read back
         output.seek(0)
@@ -328,26 +328,26 @@ class TestWriteEdgeCases:
         output = io.BytesIO()
         writer = MARCWriter(output)
         # Write nothing
-        writer.close()
+        writer.close(close_fh=False)
 
         output.seek(0)
         data = output.read()
         # Should be empty or have minimal structure
         assert len(data) >= 0
 
-    def test_write_context_manager(self, fixture_1k):
-        """Write using context manager."""
+    def test_write_context_manager(self, fixture_1k, tmp_path):
+        """Leaving the ``with`` block writes every record and closes the
+        file object, as pymarc's writer does."""
         reader = MARCReader(io.BytesIO(fixture_1k))
         records = list(reader)
 
-        output = io.BytesIO()
-        with MARCWriter(output) as writer:
+        path = tmp_path / "out.mrc"
+        with open(path, "wb") as output, MARCWriter(output) as writer:
             for record in records:
                 writer.write_record(record)
-
-        output.seek(0)
-        data = output.read()
-        assert len(data) > 0
+            assert not output.closed
+        assert output.closed
+        assert len(list(MARCReader(str(path)))) == len(records)
 
     def test_write_after_close_raises_error(self, fixture_1k):
         """Writing after close raises error."""

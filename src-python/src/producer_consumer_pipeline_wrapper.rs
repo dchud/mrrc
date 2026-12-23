@@ -23,7 +23,7 @@ use pyo3::prelude::*;
 /// the consumer reaches it, in input order, and the next call continues with
 /// the record after it. An error reading the file raises `OSError` and ends
 /// the stream.
-#[pyclass(name = "ProducerConsumerPipeline")]
+#[pyclass(module = "mrrc._mrrc", name = "ProducerConsumerPipeline")]
 #[derive(Debug)]
 pub struct PyProducerConsumerPipeline {
     inner: ProducerConsumerPipeline,

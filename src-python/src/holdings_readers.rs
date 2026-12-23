@@ -16,7 +16,7 @@ use pyo3::prelude::*;
 /// - File paths → `RustFile`
 /// - Bytes/bytearray → `CursorBackend`
 /// - Python file objects → `PythonFile` (reads through `.read()`, GIL held)
-#[pyclass(name = "HoldingsMARCReader")]
+#[pyclass(module = "mrrc._mrrc", name = "HoldingsMARCReader")]
 // wraps a boxed `Read` source, which does not implement Debug
 #[allow(missing_debug_implementations)]
 pub struct PyHoldingsMARCReader {
@@ -80,14 +80,13 @@ impl PyHoldingsMARCReader {
         })
     }
 
-    /// Read the next Holdings record. Returns `None` at the end of the input.
+    /// Read the next Holdings record. Returns `None` at the end of the input,
+    /// on every call after it, and once the reader is closed.
     /// A record that cannot be read raises its error, and the next call
     /// reads the record after it.
     pub fn read_record(&mut self) -> PyResult<Option<PyHoldingsRecord>> {
         let Some(reader) = self.reader.as_mut() else {
-            return Err(pyo3::exceptions::PyStopIteration::new_err(
-                "Reader is exhausted",
-            ));
+            return Ok(None);
         };
         match reader.read_record() {
             Ok(Some(record)) => Ok(Some(PyHoldingsRecord::from(record))),

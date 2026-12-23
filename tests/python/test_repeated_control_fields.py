@@ -55,7 +55,7 @@ def _build_record_with_two_007s_mrrc() -> bytes:
     output = io.BytesIO()
     writer = mrrc.MARCWriter(output)
     writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 
@@ -77,7 +77,7 @@ def _build_record_with_repeated_006_007_mrrc() -> bytes:
     output = io.BytesIO()
     writer = mrrc.MARCWriter(output)
     writer.write_record(record)
-    writer.close()
+    writer.close(close_fh=False)
     return output.getvalue()
 
 
@@ -196,7 +196,7 @@ class TestMrrcRepeatedControlFieldRoundTrip:
         output = io.BytesIO()
         writer = mrrc.MARCWriter(output)
         writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         # Re-parse
         reader2 = mrrc.MARCReader(io.BytesIO(output.getvalue()))
@@ -218,7 +218,7 @@ class TestMrrcRepeatedControlFieldRoundTrip:
         output = io.BytesIO()
         writer = mrrc.MARCWriter(output)
         writer.write_record(record)
-        writer.close()
+        writer.close(close_fh=False)
 
         roundtrip_bytes = output.getvalue()
         roundtrip_length = int(roundtrip_bytes[:5].decode("ascii"))
