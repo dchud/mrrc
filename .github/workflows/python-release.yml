@@ -81,6 +81,26 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - name: Diagnose name resolution (temporary)
+        if: matrix.target == 'i686-unknown-linux-gnu' && matrix.python-version == '3.12'
+        run: |
+          echo "--- host resolv.conf"; cat /etc/resolv.conf || true
+          for h in vault.centos.org vault.almalinux.org repo.almalinux.org crates.io; do
+            echo "--- host getent $h: $(getent hosts $h | head -1 || true)"
+          done
+          for r in "" @1.1.1.1 @8.8.8.8 @168.63.129.16; do
+            echo "--- dig vault.centos.org $r: $(dig +short +time=5 +tries=1 vault.centos.org $r 2>&1 | tr '\n' ' ')"
+          done
+          echo "--- dig status: $(dig +time=5 +tries=1 vault.centos.org 2>&1 | grep -o 'status: [A-Z]*')"
+          echo "--- DoH: $(curl -sS --max-time 15 -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=vault.centos.org&type=A' 2>&1 | head -c 300)"
+          echo "--- curl by name: $(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 https://vault.centos.org/altarch/7/os/i386/repodata/repomd.xml 2>&1)"
+          ip=$(curl -sS --max-time 15 -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=d2u7cq0am74dzo.cloudfront.net&type=A' | python3 -c 'import json,sys; print([a["data"] for a in json.load(sys.stdin).get("Answer",[]) if a["type"]==1][0])' 2>/dev/null)
+          echo "--- curl via DoH IP $ip: $(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --resolve vault.centos.org:443:$ip https://vault.centos.org/altarch/7/os/i386/repodata/repomd.xml 2>&1)"
+          echo "--- container getent (default dns): $(docker run --rm quay.io/pypa/manylinux2014_i686 getent hosts vault.centos.org 2>&1 | head -1)"
+          echo "--- container getent (--dns 1.1.1.1): $(docker run --rm --dns 1.1.1.1 quay.io/pypa/manylinux2014_i686 getent hosts vault.centos.org 2>&1 | head -1)"
+          echo "--- container getent crates.io: $(docker run --rm quay.io/pypa/manylinux2014_i686 getent hosts crates.io 2>&1 | head -1)"
+          echo "--- container resolv.conf:"; docker run --rm quay.io/pypa/manylinux2014_i686 cat /etc/resolv.conf 2>&1 | grep -v '^#'
+
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           target: ${{ matrix.target }}
