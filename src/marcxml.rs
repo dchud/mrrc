@@ -450,7 +450,7 @@ pub fn marcxml_to_record(xml: &str) -> Result<Record> {
 
     ctx.begin_record();
     let xml_record = read_marcxml_record(&mut reader, &ctx)?;
-    marcxml_record_to_record(xml_record).map_err(|e| e.with_position(&ctx))
+    marcxml_record_to_record(xml_record, &ctx).map_err(|e| e.with_position(&ctx))
 }
 
 /// Convert a MARCXML `<collection>` string to multiple MARC records.
@@ -484,8 +484,10 @@ pub fn marcxml_to_records(xml: &str) -> Result<Vec<Record>> {
             Event::Start(ref e) if e.local_name().into_inner() == "record" => {
                 ctx.begin_record();
                 let xml_record = read_marcxml_record(&mut reader, &ctx)?;
-                records
-                    .push(marcxml_record_to_record(xml_record).map_err(|e| e.with_position(&ctx))?);
+                records.push(
+                    marcxml_record_to_record(xml_record, &ctx)
+                        .map_err(|e| e.with_position(&ctx))?,
+                );
             },
             Event::Eof => return Ok(records),
             _ => {},
@@ -583,7 +585,12 @@ fn push_start_tag(out: &mut String, start: &quick_xml::events::BytesStart, close
 
 /// Internal helper: convert a parsed MARCXML record into a `Record`, keeping
 /// its fields in document order.
-fn marcxml_record_to_record(xml_record: ParsedRecord) -> Result<Record> {
+///
+/// An indicator or subfield code is one character. An empty or missing
+/// indicator is read as a blank; a longer indicator, and a subfield code
+/// that is not exactly one character, is an error, so no part of either is
+/// dropped.
+fn marcxml_record_to_record(xml_record: ParsedRecord, ctx: &ParseContext) -> Result<Record> {
     let leader = Leader::from_text(&xml_record.leader)?;
     let mut record = Record::with_capacity(leader, xml_record.fields.len());
 
@@ -591,14 +598,14 @@ fn marcxml_record_to_record(xml_record: ParsedRecord) -> Result<Record> {
         match xml_field {
             ParsedField::Control(cf) => record.add_control_field(cf.tag, cf.value),
             ParsedField::Data(df) => {
-                let ind1 = df.ind1.chars().next().unwrap_or(' ');
-                let ind2 = df.ind2.chars().next().unwrap_or(' ');
+                let ind1 = indicator(&df.ind1, "ind1", &df.tag, ctx)?;
+                let ind2 = indicator(&df.ind2, "ind2", &df.tag, ctx)?;
 
                 let mut field = Field::new(df.tag, ind1, ind2);
 
                 for sf in df.subfield {
-                    let code = sf.code.chars().next().ok_or_else(|| {
-                        MarcError::invalid_field_msg("Missing subfield code".to_string())
+                    let code = single_char(&sf.code).ok_or_else(|| {
+                        not_one_character("subfield code", &sf.code, field.tag.as_str(), ctx)
                     })?;
                     field.add_subfield(code, sf.value);
                 }
@@ -609,6 +616,32 @@ fn marcxml_record_to_record(xml_record: ParsedRecord) -> Result<Record> {
     }
 
     Ok(record)
+}
+
+/// The value's only character, if it has exactly one.
+fn single_char(value: &str) -> Option<char> {
+    let mut chars = value.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) => Some(c),
+        _ => None,
+    }
+}
+
+/// An indicator attribute's character: a blank when the attribute is empty
+/// or missing.
+fn indicator(value: &str, name: &str, tag: &str, ctx: &ParseContext) -> Result<char> {
+    if value.is_empty() {
+        return Ok(' ');
+    }
+    single_char(value).ok_or_else(|| not_one_character(name, value, tag, ctx))
+}
+
+/// The E401 error for an indicator or subfield code attribute that is not
+/// one character.
+fn not_one_character(what: &str, value: &str, tag: &str, ctx: &ParseContext) -> MarcError {
+    ctx.err_xml(quick_xml::DeError::Custom(format!(
+        "datafield {tag}: {what} {value:?} is not one character"
+    )))
 }
 
 #[cfg(test)]
@@ -1094,6 +1127,105 @@ mod tests {
                 assert_eq!(record_index, Some(3));
             },
             other => panic!("expected InvalidLeader, got {other:?}"),
+        }
+    }
+
+    fn record_with_datafield(datafield: &str) -> String {
+        format!("<record><leader>00000nam a2200000   4500</leader>{datafield}</record>")
+    }
+
+    /// The E401 message and record index for a record that fails to read.
+    fn xml_error(xml: &str) -> (String, Option<usize>) {
+        match marcxml_to_record(xml).unwrap_err() {
+            MarcError::XmlError {
+                cause,
+                record_index,
+                ..
+            } => (cause.to_string(), record_index),
+            other => panic!("expected XmlError, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn marcxml_indicator_longer_than_one_character_is_an_error() {
+        let ind1 = record_with_datafield(
+            r#"<datafield tag="245" ind1="10" ind2="0"><subfield code="a">T</subfield></datafield>"#,
+        );
+        let (message, record_index) = xml_error(&ind1);
+        assert!(
+            message.contains(r#"datafield 245: ind1 "10" is not one character"#),
+            "{message}"
+        );
+        assert_eq!(record_index, Some(1));
+
+        let ind2 = record_with_datafield(r#"<datafield tag="650" ind1=" " ind2="07"/>"#);
+        let (message, _) = xml_error(&ind2);
+        assert!(
+            message.contains(r#"datafield 650: ind2 "07" is not one character"#),
+            "{message}"
+        );
+    }
+
+    #[test]
+    fn marcxml_subfield_code_not_one_character_is_an_error() {
+        let long = record_with_datafield(
+            r#"<datafield tag="245" ind1="1" ind2="0"><subfield code="ab">T</subfield></datafield>"#,
+        );
+        let (message, _) = xml_error(&long);
+        assert!(
+            message.contains(r#"datafield 245: subfield code "ab" is not one character"#),
+            "{message}"
+        );
+
+        for subfield in [
+            r#"<subfield code="">T</subfield>"#,
+            "<subfield>T</subfield>",
+            r#"<subfield code=""/>"#,
+        ] {
+            let xml = record_with_datafield(&format!(
+                r#"<datafield tag="245" ind1="1" ind2="0">{subfield}</datafield>"#
+            ));
+            let (message, _) = xml_error(&xml);
+            assert!(
+                message.contains(r#"datafield 245: subfield code "" is not one character"#),
+                "{subfield}: {message}"
+            );
+        }
+    }
+
+    #[test]
+    fn marcxml_empty_or_missing_indicator_reads_as_blank() {
+        let xml = record_with_datafield(
+            r#"<datafield tag="245" ind1=""><subfield code="a">T</subfield></datafield>"#,
+        );
+        let record = marcxml_to_record(&xml).unwrap();
+        let field = record.get_field("245").unwrap();
+        assert_eq!((field.indicator1, field.indicator2), (' ', ' '));
+        assert_eq!(field.get_subfield('a'), Some("T"));
+    }
+
+    #[test]
+    fn marcxml_to_records_code_error_identifies_failing_record() {
+        let bad = record_with_datafield(
+            r#"<datafield tag="245" ind1="1" ind2="0"><subfield code="ab">T</subfield></datafield>"#,
+        );
+        let xml = format!(
+            "<collection>{}{}{bad}</collection>",
+            xml_record_ok(1),
+            xml_record_ok(2)
+        );
+        match marcxml_to_records(&xml).unwrap_err() {
+            MarcError::XmlError { record_index, .. } => assert_eq!(record_index, Some(3)),
+            other => panic!("expected XmlError, got {other:?}"),
+        }
+        match marcxml_to_records_strict(&xml.replace(
+            "<collection>",
+            r#"<collection xmlns="http://www.loc.gov/MARC21/slim">"#,
+        ))
+        .unwrap_err()
+        {
+            MarcError::XmlError { record_index, .. } => assert_eq!(record_index, Some(3)),
+            other => panic!("expected XmlError, got {other:?}"),
         }
     }
 

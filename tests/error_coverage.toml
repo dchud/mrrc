@@ -792,6 +792,34 @@ expected_context = []
 recovery_modes = ["strict"]
 wired = true
 
+# E401: an indicator attribute longer than one character. Triggers
+# marcxml.rs's indicator check in marcxml_record_to_record.
+[[case]]
+id = "e401_multichar_indicator"
+code = "E401"
+variant = "XmlError"
+slug = "marcxml_invalid"
+trigger_kind = "parse_marcxml"
+trigger_fixture = "tests/data/error_fixtures/e401_multichar_indicator.xml"
+description = "Datafield 245 has ind1=\"10\"."
+expected_context = []
+recovery_modes = ["strict"]
+wired = true
+
+# E401: a subfield code attribute that is not one character. Triggers
+# marcxml.rs's subfield-code check in marcxml_record_to_record.
+[[case]]
+id = "e401_multichar_subfield_code"
+code = "E401"
+variant = "XmlError"
+slug = "marcxml_invalid"
+trigger_kind = "parse_marcxml"
+trigger_fixture = "tests/data/error_fixtures/e401_multichar_subfield_code.xml"
+description = "Datafield 245 has a subfield with code=\"ab\"."
+expected_context = []
+recovery_modes = ["strict"]
+wired = true
+
 # E402: malformed MARC-in-JSON (truncated JSON).
 [[case]]
 id = "e402_json_truncated"
