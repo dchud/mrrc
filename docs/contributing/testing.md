@@ -284,10 +284,24 @@ Tests run automatically on:
 
 CI workflows:
 - `test.yml` - Cargo tests on Linux, macOS, and Windows
-- `python-build.yml` - Python build and tests (skipped for changes that only
-  touch documentation)
+- `python-build.yml` - Python wheel builds and tests (skipped for changes that
+  only touch documentation). Pull requests build four wheels: Python 3.11 and
+  3.15 on Linux, and 3.12 on macOS and Windows. Pushes to `main` build Python
+  3.11 to 3.15 on Linux and Windows, and 3.15 on macOS. The release workflow
+  builds all five versions on every platform.
 - `lint.yml` - Format and lint checks, type checks, stubtest, and MSRV
 - `docs-check.yml` - Documentation Rust example lint and `mkdocs build --strict`
+
+GitHub's macOS runners are the scarcest, and a job that waits too long for one
+is cancelled ("The job was not acquired by Runner"). To need fewer of them, each
+macOS wheel is built and tested in one job, where the other platforms build in
+one job and test in another. A pull request runs two macOS jobs (the Test
+Suite and one wheel), as does a push to `main`. Rerun a cancelled macOS job
+with `gh run rerun <run-id> --failed`.
+
+Only runs on `main` save build caches (Rust build directories, the compiler
+cache used by wheel builds); pull requests restore `main`'s and save nothing,
+so the repository stays under GitHub's 10 GB cache limit.
 
 Scheduled workflows run ASAN (`memory-safety.yml`), fuzzing (`fuzz.yml`), Miri
 (`miri.yml`), and coverage (`coverage.yml`).

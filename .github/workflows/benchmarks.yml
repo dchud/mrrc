@@ -53,6 +53,8 @@ jobs:
         with:
           channel: stable
           cache-target: release
+          # Only main saves a cache; pull requests restore main's.
+          cache-base: ^main$
           bins: cargo-codspeed
 
       - name: Build benchmarks

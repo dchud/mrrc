@@ -4,11 +4,12 @@ on:
   push:
     tags:
       - 'v*'
-  # Dry run: builds and tests every artifact (wheels, sdist) without
-  # publishing to PyPI — the PyPI publish and GitHub Release steps are
-  # gated on tag refs. Selecting publish-target=testpypi additionally
-  # rehearses the publish against TestPyPI (requires a TestPyPI trusted
-  # publisher configured for this repository and workflow).
+  # Dry run: builds and tests every artifact (wheels, sdist) and skips
+  # the publish and GitHub Release jobs, so it finishes without waiting
+  # for approval. Selecting publish-target=testpypi also runs the publish
+  # job against TestPyPI (requires a TestPyPI trusted publisher
+  # configured for this repository and workflow). Only a tag push
+  # publishes to PyPI.
   workflow_dispatch:
     inputs:
       publish-target:
@@ -30,7 +31,7 @@ env:
 
 jobs:
   build-release-wheels:
-    name: Build release wheels on ${{ matrix.os }}
+    name: ${{ matrix.os == 'macos-latest' && 'Build and test' || 'Build' }} release wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -52,8 +53,7 @@ jobs:
           manylinux: auto
           # macOS builds universal2 (arm64 + x86_64 in one wheel) so Intel
           # Macs are covered; GitHub no longer offers Intel macOS runners,
-          # and the arm64 slice still gets natively import-tested by the
-          # test-release-wheels job.
+          # and the arm64 slice is tested natively by the steps below.
           target: ${{ matrix.os == 'macos-latest' && 'universal2-apple-darwin' || '' }}
           args: --release --out dist -i python${{ matrix.python-version }}
 
@@ -62,6 +62,35 @@ jobs:
         with:
           name: release-wheels-${{ matrix.os }}-${{ matrix.python-version }}
           path: dist
+
+      # The macOS wheels are tested in the job that builds them, so each
+      # takes one macOS runner instead of two; GitHub's macOS runners are
+      # the scarcest. The other native wheels are tested in
+      # test-release-wheels, with the same steps.
+      - name: Install uv (macOS)
+        if: runner.os == 'macOS'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+
+      - name: Install wheel and test dependencies (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          WHEEL=$(ls dist/mrrc-*.whl | head -1)
+          uv pip install --system "${WHEEL}[dev]" pytest-rerunfailures
+
+      - name: Run pytest (macOS, core tests, excludes benchmarks)
+        if: runner.os == 'macOS'
+        shell: bash
+        # Per-test reruns absorb intermittent macOS runner flakiness.
+        run: pytest tests/python/ -m "not benchmark" -v --reruns 2 --reruns-delay 5
+
+      - name: Run type checking (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mypy tests/python/ --strict || true
+          pyright tests/python/ || true
 
   build-cross-linux-wheels:
     name: Build cross-compiled ${{ matrix.target }} wheel (Python ${{ matrix.python-version }})
@@ -263,6 +292,7 @@ jobs:
             quay.io/pypa/manylinux2014_i686 \
             linux32 sh -c '/opt/python/cp312-cp312/bin/pip install --no-cache-dir dist/*.whl && /opt/python/cp312-cp312/bin/python -I smoke.py'
 
+  # The macOS wheels are tested in build-release-wheels.
   test-release-wheels:
     name: Test release wheels on ${{ matrix.os }}
     needs: build-release-wheels
@@ -270,7 +300,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2025]
+        os: [ubuntu-latest, windows-2025]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
       fail-fast: false
     steps:
@@ -303,11 +333,7 @@ jobs:
 
       - name: Run pytest (core tests, excludes benchmarks)
         shell: bash
-        env:
-          # Per-test reruns absorb intermittent macOS runner flakiness
-          # with per-test signal instead of rerunning the whole suite.
-          RERUN_FLAGS: ${{ runner.os == 'macOS' && '--reruns 2 --reruns-delay 5' || '' }}
-        run: pytest tests/python/ -m "not benchmark" -v $RERUN_FLAGS
+        run: pytest tests/python/ -m "not benchmark" -v
 
       - name: Run type checking
         run: |
@@ -319,6 +345,11 @@ jobs:
     needs: [test-release-wheels, validate-cross-wheels, smoke-test-cross-wheels, test-sdist]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Runs for a tag push and for a TestPyPI rehearsal; a dispatched dry
+    # run with publish-target=none skips it.
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+      || (github.event_name == 'workflow_dispatch' && inputs.publish-target == 'testpypi')
     # Publishing waits on a reviewer approving the `publish-to-pypi`
     # environment. The gate applies to real (tag-push) publishes and to
     # TestPyPI rehearsals alike, since it sits at the job level. The
@@ -342,10 +373,11 @@ jobs:
         run: ls -l dist/
 
       - name: Publish to PyPI
-        # Skipped on workflow_dispatch runs; only tag pushes publish.
-        # skip-existing makes re-runs after a partial failure upload only
-        # the missing files instead of dying on "file already exists".
-        if: startsWith(github.ref, 'refs/tags/')
+        # Skipped on workflow_dispatch runs, even one started on a tag;
+        # only tag pushes publish. skip-existing makes re-runs after a
+        # partial failure upload only the missing files instead of dying
+        # on "file already exists".
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           skip-existing: true
@@ -362,7 +394,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     needs: publish-pypi
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

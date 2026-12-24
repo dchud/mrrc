@@ -20,7 +20,7 @@ export VERSION="0.5.0"
 **Terminology**:
 
 - **"Prepare"** (Sections 1–6, 7.0–7.2): version and changelog updates committed on a `release/vX.Y.Z` branch, with the release PR opened and its required checks green
-- **"Publish"** (Sections 7.3–8): merge the release PR, tag the merged commit, and push the tag to trigger publication (registry steps automated via GitHub Actions)
+- **"Publish"** (Sections 7.3–8): merge the release PR, dry-run the release workflow on the merged commit, tag it, and push the tag to trigger publication (registry steps automated via GitHub Actions)
 - **"Post-Release"** (Sections 9-10): Cleanup and next cycle setup
 
 ## Definition of Done: "Prepare Release X.Y.Z"
@@ -735,7 +735,7 @@ rm -f CHANGELOG.md.bak
 
 ## Git Operations
 
-`main` is protected by a branch ruleset with required status checks, so the release commit **cannot be pushed to `main` directly** — it lands through a pull request, and the tag is created on `main` only **after** that PR merges. (Tag pushes to `refs/tags/*` are not gated.) Split of responsibility: an agent preparing the release runs Sections 1–7.2, ending with the release PR open and its checks green; the maintainer runs 7.3 (merge, tag, push tag), which triggers publication.
+`main` is protected by a branch ruleset with required status checks, so the release commit **cannot be pushed to `main` directly** — it lands through a pull request, and the tag is created on `main` only **after** that PR merges. (Tag pushes to `refs/tags/*` are not gated.) Split of responsibility: an agent preparing the release runs Sections 1–7.2, ending with the release PR open and its checks green; the maintainer runs 7.3 (merge, dry run, tag, push tag), which triggers publication.
 
 ### 7.0 Create the Release Branch
 
@@ -821,9 +821,11 @@ gh pr checks --watch
 - [ ] PR opened against `main`, titled `Release v$VERSION`
 - [ ] All required status checks pass on the PR
 
-### 7.3 Merge, Tag, and Push the Tag (maintainer)
+### 7.3 Merge, Dry-Run, Tag, and Push the Tag (maintainer)
 
-After review, the maintainer merges the release PR and creates the tag on the merged commit. **Tagging triggers publication**, so it happens only once the bump is on `main`.
+After review, the maintainer merges the release PR, dry-runs the release workflow on the merged commit, and creates the tag on that commit. **Tagging triggers publication**, so it happens only once the bump is on `main` and the dry run has passed.
+
+The dry run builds and tests every release artifact, including the cross-compiled Linux wheels that pull-request and `main` CI never build, and skips the publish and GitHub Release jobs. A failure found here is fixed in a PR before any tag exists; found after tagging, it means moving a public tag.
 
 ```bash
 # Merge the release PR (squash) and update local main
@@ -833,6 +835,16 @@ git pull --ff-only
 
 # Confirm the release commit is on main
 git log --oneline -1            # expect: chore(release): v$VERSION
+
+# Dry-run the release workflow on main and wait for every job to pass.
+# Rerun jobs GitHub cancelled for lack of a runner with
+# `gh run rerun "$RUN_ID" --failed`, then watch again.
+gh workflow run python-release.yml --ref main -f publish-target=none
+sleep 15
+RUN_ID=$(gh run list --workflow python-release.yml --event workflow_dispatch \
+  --branch main --limit 1 --json databaseId --jq '.[0].databaseId')
+gh run view "$RUN_ID" --json headSha --jq .headSha   # expect: git rev-parse HEAD
+gh run watch "$RUN_ID" --exit-status
 
 # Create the annotated tag on main's release commit. The `v` prefix is required
 # for GitHub Actions to trigger; tag pushes are not gated by the ruleset.
@@ -847,6 +859,7 @@ git ls-remote origin | grep "refs/tags/v$VERSION"
 **Checklist**:
 
 - [ ] Release PR merged; local `main` fast-forwarded to include `chore(release): v$VERSION`
+- [ ] Dry run of `python-release.yml` on that commit passed, with the publish jobs skipped
 - [ ] Tag created on `main`'s release commit with the `v` prefix
 - [ ] Tag pushed to origin
 - [ ] Tag is visible in GitHub: https://github.com/dchud/mrrc/tags
@@ -879,12 +892,13 @@ Look for the "Python Release to PyPI" workflow:
 
 **Wait for**:
 1. **build-release-wheels** job - Builds native wheels for Python 3.11-3.15 on macOS/Ubuntu/Windows (15
-   wheels; the macOS wheels are universal2, covering arm64 and Intel)
+   wheels; the macOS wheels are universal2, covering arm64 and Intel). Each macOS job also tests
+   its wheel, so it needs one macOS runner instead of two
 2. **build-cross-linux-wheels** job - Cross-compiles aarch64 and i686 Linux wheels for Python 3.11-3.15 (10 wheels)
 3. **build-sdist** / **test-sdist** jobs - Build the source distribution and prove it compiles and
    imports in a clean environment (the fallback for platforms outside the wheel matrix)
 4. **test-release-wheels** / **validate-cross-wheels** / **smoke-test-cross-wheels** jobs - Test
-   native wheels; validate cross-compiled wheel tags; install and import one representative
+   the Linux and Windows native wheels; validate cross-compiled wheel tags; install and import one representative
    cross-compiled wheel per target (aarch64 under QEMU, i686 in a 32-bit container)
 5. **publish-pypi** job - Waits for a required reviewer to approve the `publish-to-pypi`
    environment, then publishes all wheels plus the sdist to PyPI (`skip-existing`, so a re-run
@@ -1295,7 +1309,7 @@ twine upload dist/mrrc-*.whl
 
 ### Test Failures During Release
 
-**Problem**: One of the `test-release-wheels` jobs fails
+**Problem**: One of the `test-release-wheels` jobs, or a macOS `build-release-wheels` job (which also tests its wheel), fails
 
 **Steps**:
 1. Check the job logs for the specific failure
@@ -1394,7 +1408,7 @@ twine upload dist/mrrc-*.whl
 
 | Workflow | Trigger | Purpose |
 |----------|---------|---------|
-| `python-release.yml` | Tag push `v*`; manual dispatch | Builds wheels, tests, publishes to PyPI; dispatch is a dry run, or a TestPyPI rehearsal with `publish-target=testpypi` |
+| `python-release.yml` | Tag push `v*`; manual dispatch | Builds wheels, tests, publishes to PyPI; dispatch is a dry run that skips the publish jobs, or a TestPyPI rehearsal with `publish-target=testpypi` |
 | `lint.yml` | Push/PR | Rustfmt, clippy, rustdoc, ruff, stubtest, mypy and pyright, MSRV, zizmor |
 | `test.yml` | Push/PR | Cargo tests |
 | `python-build.yml` | Push/PR | Python wheel build and tests |

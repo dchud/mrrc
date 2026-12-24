@@ -54,6 +54,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # Only main writes compiler-cache entries; pull requests read them.
+          SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
         with:
           # Compiler cache backed by the GitHub Actions cache: wheel builds
           # otherwise compile cold on every run.
@@ -112,11 +115,12 @@ jobs:
           pytest tests/python/ -m "not benchmark" -v
 
   # Slim matrix on pull requests: oldest + newest Python on Linux, plus a
-  # single sanity build on each alternate OS. 4 build + 4 test = 8 jobs.
+  # single sanity build on each alternate OS. 4 builds and 3 test jobs: the
+  # macOS wheel is tested in its build job.
   # Skipped for Dependabot PRs; the smoke jobs above provide the gate there.
   build-wheels-pr:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
-    name: Build wheels (PR) on ${{ matrix.os }} py${{ matrix.python-version }}
+    name: ${{ matrix.os == 'macos-latest' && 'Build and test' || 'Build' }} wheels (PR) on ${{ matrix.os }} py${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -145,6 +149,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # Only main writes compiler-cache entries; pull requests read them.
+          SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
         with:
           # Compiler cache backed by the GitHub Actions cache: wheel builds
           # otherwise compile cold on every run.
@@ -157,6 +164,32 @@ jobs:
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.python-version }}
           path: dist
+
+      # The macOS wheel is tested in the job that builds it, so it takes
+      # one macOS runner instead of two; GitHub's macOS runners are the
+      # scarcest. The other wheels are tested in test-wheels-pr.
+      - name: Install uv (macOS)
+        if: runner.os == 'macOS'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install wheel and test dependencies (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          WHEEL=$(ls dist/*.whl | head -1)
+          uv pip install --system "${WHEEL}[test,oracle]" pytest-rerunfailures
+
+      - name: Verify the pymarc oracle is installed (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python -c "import pymarc, importlib.metadata as m; print('pymarc', m.version('pymarc'))"
+
+      - name: Run pytest (macOS, core tests, excludes benchmarks)
+        if: runner.os == 'macOS'
+        shell: bash
+        # Per-test reruns absorb intermittent macOS runner flakiness.
+        run: pytest tests/python/ -m "not benchmark" -v --reruns 2 --reruns-delay 5
 
   test-wheels-pr:
     if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
@@ -171,8 +204,6 @@ jobs:
             python-version: "3.11"
           - os: ubuntu-latest
             python-version: "3.15"
-          - os: macos-latest
-            python-version: "3.12"
           - os: windows-2025
             python-version: "3.12"
       fail-fast: false
@@ -212,23 +243,24 @@ jobs:
 
       - name: Run pytest (core tests, excludes benchmarks)
         shell: bash
-        env:
-          # Per-test reruns absorb intermittent macOS runner flakiness
-          # with per-test signal instead of rerunning the whole suite.
-          RERUN_FLAGS: ${{ runner.os == 'macOS' && '--reruns 2 --reruns-delay 5' || '' }}
-        run: pytest tests/python/ -m "not benchmark" -v $RERUN_FLAGS
+        run: pytest tests/python/ -m "not benchmark" -v
 
-  # Full matrix on push to main: os {ubuntu, macos, windows} x
-  # python {3.11..3.15}. 15 build + 15 test = 30 jobs.
+  # Full matrix on push to main: os {ubuntu, windows} x python
+  # {3.11..3.15}, plus macOS on the newest Python (pull requests build
+  # macOS on 3.12, and the release workflow builds all five). 11 builds
+  # and 10 test jobs: the macOS wheel is tested in its build job.
   build-wheels-main:
     if: github.event_name == 'push'
-    name: Build wheels on ${{ matrix.os }}
+    name: ${{ matrix.os == 'macos-latest' && 'Build and test' || 'Build' }} wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2025]
+        os: [ubuntu-latest, windows-2025]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: macos-latest
+            python-version: "3.15"
       fail-fast: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -244,6 +276,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # Only main writes compiler-cache entries; pull requests read them.
+          SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
         with:
           # Compiler cache backed by the GitHub Actions cache: wheel builds
           # otherwise compile cold on every run.
@@ -257,6 +292,32 @@ jobs:
           name: wheels-${{ matrix.os }}-${{ matrix.python-version }}
           path: dist
 
+      # The macOS wheel is tested in the job that builds it, so it takes
+      # one macOS runner instead of two; GitHub's macOS runners are the
+      # scarcest. The other wheels are tested in test-wheels-main.
+      - name: Install uv (macOS)
+        if: runner.os == 'macOS'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install wheel and test dependencies (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          WHEEL=$(ls dist/*.whl | head -1)
+          uv pip install --system "${WHEEL}[test,oracle]" pytest-rerunfailures
+
+      - name: Verify the pymarc oracle is installed (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          python -c "import pymarc, importlib.metadata as m; print('pymarc', m.version('pymarc'))"
+
+      - name: Run pytest (macOS, core tests, excludes benchmarks)
+        if: runner.os == 'macOS'
+        shell: bash
+        # Per-test reruns absorb intermittent macOS runner flakiness.
+        run: pytest tests/python/ -m "not benchmark" -v --reruns 2 --reruns-delay 5
+
   test-wheels-main:
     if: github.event_name == 'push'
     name: Test wheels on ${{ matrix.os }}
@@ -265,7 +326,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2025]
+        os: [ubuntu-latest, windows-2025]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
       fail-fast: false
     steps:
@@ -304,8 +365,4 @@ jobs:
 
       - name: Run pytest (core tests, excludes benchmarks)
         shell: bash
-        env:
-          # Per-test reruns absorb intermittent macOS runner flakiness
-          # with per-test signal instead of rerunning the whole suite.
-          RERUN_FLAGS: ${{ runner.os == 'macOS' && '--reruns 2 --reruns-delay 5' || '' }}
-        run: pytest tests/python/ -m "not benchmark" -v $RERUN_FLAGS
+        run: pytest tests/python/ -m "not benchmark" -v
