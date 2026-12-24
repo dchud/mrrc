@@ -70,12 +70,15 @@ uv sync --all-extras                 # installs pymarc (the 'oracle' extra)
 uv run maturin develop --release     # release build is essential
 # regenerate the realistic fixture if needed:
 uv run python scripts/generate_realistic_fixture.py
-# run on as quiet a machine as you can manage:
+# prepare the machine first (see the benchmarking guide):
 .venv/bin/python scripts/benchmark_comparison.py \
     tests/data/fixtures/realistic.mrc --repeat 9 --output tmp/comparison-results.md
 ```
 
-The figures above are the median of three such runs, cell by cell.
+The figures above are the median of three such runs, cell by cell, on a
+machine prepared as the
+[benchmarking guide](../contributing/benchmarking.md#preparing-the-machine)
+describes.
 
 The harness builds and runs `examples/benchmark_native` (via `cargo run
 --release`) for the native column; pass `--no-native` to drop it where a Rust

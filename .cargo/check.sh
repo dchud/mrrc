@@ -76,11 +76,11 @@ cargo clippy --package mrrc-python --all-targets -- -D warnings
 
 echo ""
 echo "=== Python format (ruff format --check) ==="
-uv run ruff format --check mrrc/ tests/python/ tests/typecheck/
+uv run ruff format --check mrrc/ tests/python/ tests/typecheck/ examples/
 
 echo ""
 echo "=== Python lint (ruff) ==="
-uv run ruff check mrrc/ tests/python/ tests/typecheck/
+uv run ruff check mrrc/ tests/python/ tests/typecheck/ examples/
 
 echo ""
 echo "=== Rust library + integration tests ==="

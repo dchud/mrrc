@@ -23,7 +23,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
     from mrrc import (
-        Record, Field, Leader, JSONReader, JSONWriter, json_to_record,
+        Field,
+        JSONReader,
+        JSONWriter,
+        Leader,
+        Record,
+        json_to_record,
     )
 except ImportError:
     print("Error: mrrc not installed")
@@ -34,70 +39,70 @@ except ImportError:
 def create_sample_record():
     """Create a sample record for format conversion demonstrations."""
     leader = Leader()
-    leader.record_type = 'a'
-    leader.bibliographic_level = 'm'
-    leader.character_coding = 'a'  # UTF-8
-    
+    leader.record_type = "a"
+    leader.bibliographic_level = "m"
+    leader.character_coding = "a"  # UTF-8
+
     record = Record(leader)
-    
+
     # Control fields
-    record.add_control_field('001', 'ocm12345678')
-    record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
-    
+    record.add_control_field("001", "ocm12345678")
+    record.add_control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
+
     # Title
-    title = Field('245', '1', '0')
-    title.add_subfield('a', 'Rust systems programming /')
-    title.add_subfield('c', 'Jane Smith and Bob Jones.')
+    title = Field("245", "1", "0")
+    title.add_subfield("a", "Rust systems programming /")
+    title.add_subfield("c", "Jane Smith and Bob Jones.")
     record.add_field(title)
-    
+
     # Author
-    author = Field('100', '1', ' ')
-    author.add_subfield('a', 'Smith, Jane,')
-    author.add_subfield('d', '1975-')
-    author.add_subfield('e', 'author.')
+    author = Field("100", "1", " ")
+    author.add_subfield("a", "Smith, Jane,")
+    author.add_subfield("d", "1975-")
+    author.add_subfield("e", "author.")
     record.add_field(author)
-    
+
     # Additional author
-    contributor = Field('700', '1', ' ')
-    contributor.add_subfield('a', 'Jones, Bob,')
-    contributor.add_subfield('d', '1980-')
-    contributor.add_subfield('e', 'author.')
+    contributor = Field("700", "1", " ")
+    contributor.add_subfield("a", "Jones, Bob,")
+    contributor.add_subfield("d", "1980-")
+    contributor.add_subfield("e", "author.")
     record.add_field(contributor)
-    
+
     # Publication
-    pub = Field('260', ' ', ' ')
-    pub.add_subfield('a', 'San Francisco :')
-    pub.add_subfield('b', 'O\'Reilly Media,')
-    pub.add_subfield('c', '2020.')
+    pub = Field("260", " ", " ")
+    pub.add_subfield("a", "San Francisco :")
+    pub.add_subfield("b", "O'Reilly Media,")
+    pub.add_subfield("c", "2020.")
     record.add_field(pub)
-    
+
     # Physical description
-    phys = Field('300', ' ', ' ')
-    phys.add_subfield('a', 'xv, 450 pages ;')
-    phys.add_subfield('c', '24 cm.')
+    phys = Field("300", " ", " ")
+    phys.add_subfield("a", "xv, 450 pages ;")
+    phys.add_subfield("c", "24 cm.")
     record.add_field(phys)
-    
+
     # ISBN
-    isbn = Field('020', ' ', ' ')
-    isbn.add_subfield('a', '9781491927285')
+    isbn = Field("020", " ", " ")
+    isbn.add_subfield("a", "9781491927285")
     record.add_field(isbn)
-    
+
     # Subjects
     for subject_text in [
-        'Rust (Computer program language)',
-        'Systems programming (Computer science)',
-        'C (Computer program language)',
+        "Rust (Computer program language)",
+        "Systems programming (Computer science)",
+        "C (Computer program language)",
     ]:
-        subject = Field('650', ' ', '0')
-        subject.add_subfield('a', subject_text)
+        subject = Field("650", " ", "0")
+        subject.add_subfield("a", subject_text)
         record.add_field(subject)
-    
+
     # Genre/form
-    genre = Field('655', ' ', '7')
-    genre.add_subfield('a', 'Handbooks and manuals.')
-    genre.add_subfield('2', 'lcgft')
+    genre = Field("655", " ", "7")
+    genre.add_subfield("a", "Handbooks and manuals.")
+    genre.add_subfield("2", "lcgft")
     record.add_field(genre)
-    
+
     return record
 
 
@@ -106,17 +111,23 @@ def demonstrate_record_structure(record):
     print("\n" + "=" * 70)
     print("ORIGINAL RECORD")
     print("=" * 70 + "\n")
-    
+
     print(f"Title:           {record.title}")
     print(f"Author:          {record.author}")
-    print(f"All Authors:     {', '.join(f['a'] for f in record.get_fields('100', '700') if 'a' in f)}")
-    print(f"ISBN:            {', '.join(f['a'] for f in record.get_fields('020') if 'a' in f)}")
-    print(f"Subjects:        {', '.join(f.format_field() for f in record.subjects[:2])}... ({len(record.subjects)} total)")
+    print(
+        f"All Authors:     {', '.join(f['a'] for f in record.get_fields('100', '700') if 'a' in f)}"
+    )
+    print(
+        f"ISBN:            {', '.join(f['a'] for f in record.get_fields('020') if 'a' in f)}"
+    )
+    print(
+        f"Subjects:        {', '.join(f.format_field() for f in record.subjects[:2])}... ({len(record.subjects)} total)"
+    )
 
-    pub = record.get_field('260')
+    pub = record.get_field("260")
     if pub:
         print(f"Published:       {pub['c']} by {pub['b']} in {pub['a']}")
-    
+
     print()
 
 
@@ -143,10 +154,12 @@ def convert_to_json(record):
         json_str = record.as_json()
         record_dict = record.as_dict()
 
-        leader_str = record_dict['leader']
+        leader_str = record_dict["leader"]
         print("Structure:")
-        print(f"  Leader: record_type={leader_str[6]}, "
-              f"bibliographic_level={leader_str[7]}")
+        print(
+            f"  Leader: record_type={leader_str[6]}, "
+            f"bibliographic_level={leader_str[7]}"
+        )
         print(f"  Fields: {len(record_dict['fields'])} fields")
         print()
 
@@ -155,16 +168,16 @@ def convert_to_json(record):
         print()
 
         print("One data field, indented:")
-        title = next(f for f in record_dict['fields'] if '245' in f)
+        title = next(f for f in record_dict["fields"] if "245" in f)
         for line in json.dumps(title, indent=2).splitlines():
             print(f"  {line}")
         print()
 
         # Count field types: a control field maps its tag to a string
         field_types = {}
-        for field in record_dict['fields']:
+        for field in record_dict["fields"]:
             value = next(iter(field.values()))
-            field_type = 'control' if isinstance(value, str) else 'data'
+            field_type = "control" if isinstance(value, str) else "data"
             field_types[field_type] = field_types.get(field_type, 0) + 1
 
         print("Field breakdown:")
@@ -191,10 +204,10 @@ def write_and_read_json_file(record):
 
     try:
         second = Record(record.leader)
-        second.add_control_field('001', 'test002')
-        title2 = Field('245', '1', '0')
-        title2.add_subfield('a', 'Python systems programming /')
-        title2.add_subfield('c', 'Alice Brown.')
+        second.add_control_field("001", "test002")
+        title2 = Field("245", "1", "0")
+        title2.add_subfield("a", "Python systems programming /")
+        title2.add_subfield("c", "Alice Brown.")
         second.add_field(title2)
 
         # A file opened in text mode; io.StringIO stands in for one here
@@ -232,81 +245,88 @@ def convert_to_xml(record):
     print("=" * 70)
     print("3. MARCXML FORMAT")
     print("=" * 70 + "\n")
-    
+
     try:
         xml_str = record.to_xml()
-        
+
         print("Structure (first 500 chars):")
         print(f"  {xml_str[:500]}...")
         print()
-        
+
         # Count elements
         import xml.etree.ElementTree as ET
+
         root = ET.fromstring(xml_str)
-        
+
         # Count different element types
         element_counts = {}
         for elem in root.iter():
-            tag = elem.tag.split('}')[-1]  # Remove namespace
+            tag = elem.tag.split("}")[-1]  # Remove namespace
             element_counts[tag] = element_counts.get(tag, 0) + 1
-        
+
         print("MARCXML structure breakdown:")
         for tag in sorted(element_counts.keys()):
             print(f"  <{tag}>: {element_counts[tag]} element(s)")
-        
+
         print()
         print("Use cases:")
         print("  - XML processing pipelines (XSLT, XPath)")
         print("  - Document management systems")
         print("  - Data warehousing")
         print("  - LOC tools and services")
-        
+
     except Exception as e:
         print(f"Error: {e}")
-    
+
     print()
 
 
 def round_trip_conversion(record):
     """
     Demonstrate round-trip conversion (JSON → Record → JSON).
-    
+
     Shows that conversions preserve data fidelity.
     """
     print("=" * 70)
     print("4. ROUND-TRIP CONVERSION (Fidelity Check)")
     print("=" * 70 + "\n")
-    
+
     try:
         # Convert to JSON
         json1 = record.as_json()
-        
+
         # Convert back to a Record
         record2 = json_to_record(json1)
-        
+
         # Convert again to compare
         json2 = record2.as_json()
-        
+
         # Compare
         match = json1 == json2
-        print(f"Original JSON → Record → JSON: {'✓ Match' if match else '✗ Differs'}")
+        print(
+            f"Original JSON → Record → JSON: {'✓ Match' if match else '✗ Differs'}"
+        )
         print(f"  Original size: {len(json1)} chars")
         print(f"  Round-trip size: {len(json2)} chars")
-        print(f"  ISO 2709 bytes match: {record.as_marc() == record2.as_marc()}")
+        print(
+            f"  ISO 2709 bytes match: {record.as_marc() == record2.as_marc()}"
+        )
         print()
-        
+
         # Verify field counts
         original_title = record.title
         restored_title = record2.title
-        
-        print(f"Fidelity verification:")
+
+        print("Fidelity verification:")
         print(f"  Title match: {original_title == restored_title}")
         print(f"  Author match: {record.author == record2.author}")
-        print(f"  Subject count: {len(record.subjects)} → {len(record2.subjects)}")
-        
+        print(
+            f"  Subject count: {len(record.subjects)} → {len(record2.subjects)}"
+        )
+
     except Exception as e:
         print(f"Round-trip conversion failed: {e}")
-    
+
     print()
 
 
@@ -315,7 +335,7 @@ def comparison_table():
     print("=" * 70)
     print("FORMAT COMPARISON")
     print("=" * 70 + "\n")
-    
+
     print("""
 FORMAT       | NATIVE | SIZE    | USE CASE
 ─────────────┼────────┼─────────┼──────────────────────────────────
@@ -329,7 +349,7 @@ MARC-in-JSON:
         repeated subfield codes; read and written by pymarc, ruby-marc,
         marc4j, and MARC::File::MiJ
   Cons: Larger than binary
-  
+
 MARCXML:
   Pros: Standard format, XSLT support, widely supported
   Cons: Larger file size, slower parsing
@@ -343,24 +363,24 @@ ISO 2709:
 
 def main():
     """Main example runner."""
-    
+
     print("\n" + "=" * 70)
     print("MRRC: Format Conversion Examples (Python/pymarc-compatible)")
     print("=" * 70)
-    
+
     # Create sample record
     record = create_sample_record()
-    
+
     # Show original
     demonstrate_record_structure(record)
-    
+
     # Show all conversions
     convert_to_json(record)
     write_and_read_json_file(record)
     convert_to_xml(record)
     round_trip_conversion(record)
     comparison_table()
-    
+
     print("=" * 70)
     print("RECOMMENDATIONS")
     print("=" * 70)
@@ -384,5 +404,5 @@ def main():
     print()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

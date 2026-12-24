@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 try:
-    from mrrc import MARCReader, MARCWriter, Record, Field, Leader, Subfield
+    from mrrc import Field, Leader, MARCReader, MARCWriter, Record, Subfield
 except ImportError:
     print("Error: mrrc not installed")
     print("Install with: pip install mrrc")
@@ -28,7 +28,7 @@ except ImportError:
 def simple_record():
     """
     Create a simple bibliographic record.
-    
+
     Demonstrates basic record creation with:
     - Control fields (001, 008)
     - Title field (245)
@@ -38,49 +38,63 @@ def simple_record():
     print("\n" + "=" * 70)
     print("1. SIMPLE BIBLIOGRAPHIC RECORD")
     print("=" * 70 + "\n")
-    
+
     # Create a leader for a bibliographic record
     leader = Leader()
-    leader.record_type = 'a'           # 'a' = language material
-    leader.bibliographic_level = 'm'   # 'm' = monograph
-    leader.character_coding = ' '      # ' ' = MARC-8, 'a' = UTF-8
+    leader.record_type = "a"  # 'a' = language material
+    leader.bibliographic_level = "m"  # 'm' = monograph
+    leader.character_coding = " "  # ' ' = MARC-8, 'a' = UTF-8
 
     # Build record with inline fields using subfields= and indicators= kwargs
-    record = Record(leader, fields=[
-        Field('245', indicators=['1', '0'], subfields=[
-            Subfield('a', 'To Kill a Mockingbird /'),
-            Subfield('c', 'Harper Lee.'),
-        ]),
-        Field('100', '1', ' ', subfields=[
-            Subfield('a', 'Lee, Harper,'),
-            Subfield('d', '1926-2016,'),
-            Subfield('e', 'author.'),
-        ]),
-    ])
+    record = Record(
+        leader,
+        fields=[
+            Field(
+                "245",
+                indicators=["1", "0"],
+                subfields=[
+                    Subfield("a", "To Kill a Mockingbird /"),
+                    Subfield("c", "Harper Lee."),
+                ],
+            ),
+            Field(
+                "100",
+                "1",
+                " ",
+                subfields=[
+                    Subfield("a", "Lee, Harper,"),
+                    Subfield("d", "1926-2016,"),
+                    Subfield("e", "author."),
+                ],
+            ),
+        ],
+    )
 
     # Add control fields
-    record.add_control_field('001', '9780061120084')
-    record.add_control_field('008', '051029s2005    xxu|||||||||||||||||eng||')
+    record.add_control_field("001", "9780061120084")
+    record.add_control_field("008", "051029s2005    xxu|||||||||||||||||eng||")
 
     # Subject headings via loop (a natural use of add_subfield)
-    for subject in ['Psychological fiction.', 'Legal stories.']:
-        subject_field = Field('650', ' ', '0')
-        subject_field.add_subfield('a', subject)
+    for subject in ["Psychological fiction.", "Legal stories."]:
+        subject_field = Field("650", " ", "0")
+        subject_field.add_subfield("a", subject)
         record.add_field(subject_field)
-    
+
     # Display results
     print(f"Record Type:    {record.leader.record_type}")
     print(f"Control Number: {record.control_field('001')}")
     print(f"Title:          {record.title}")
     print(f"Author:         {record.author}")
-    print(f"Subjects:       {', '.join(f.format_field() for f in record.subjects)}")
+    print(
+        f"Subjects:       {', '.join(f.format_field() for f in record.subjects)}"
+    )
     print()
 
 
 def record_with_complex_fields():
     """
     Create a record with more complex field structures.
-    
+
     Demonstrates:
     - Multiple subfields in one field
     - Subdivisions in subject fields (x, y, z)
@@ -91,75 +105,77 @@ def record_with_complex_fields():
     print("\n" + "=" * 70)
     print("2. RECORD WITH COMPLEX FIELD STRUCTURES")
     print("=" * 70 + "\n")
-    
+
     leader = Leader()
-    leader.record_type = 'a'
-    leader.bibliographic_level = 'm'
-    leader.character_coding = 'a'  # UTF-8
-    
+    leader.record_type = "a"
+    leader.bibliographic_level = "m"
+    leader.character_coding = "a"  # UTF-8
+
     record = Record(leader)
-    
+
     # Control fields
-    record.add_control_field('001', '12345678')
-    record.add_control_field('005', '20051229123456.0')
-    record.add_control_field('008', '051229s2005    xxu|||||||||||||||||eng||')
-    
+    record.add_control_field("001", "12345678")
+    record.add_control_field("005", "20051229123456.0")
+    record.add_control_field("008", "051229s2005    xxu|||||||||||||||||eng||")
+
     # ISBN
-    isbn = Field('020', ' ', ' ')
-    isbn.add_subfield('a', '9780596004957')
+    isbn = Field("020", " ", " ")
+    isbn.add_subfield("a", "9780596004957")
     record.add_field(isbn)
-    
+
     # Title
-    title = Field('245', '1', '0')
-    title.add_subfield('a', 'Introduction to quantum mechanics /')
-    title.add_subfield('c', 'David J. Griffiths.')
+    title = Field("245", "1", "0")
+    title.add_subfield("a", "Introduction to quantum mechanics /")
+    title.add_subfield("c", "David J. Griffiths.")
     record.add_field(title)
-    
+
     # Author
-    author = Field('100', '1', ' ')
-    author.add_subfield('a', 'Griffiths, David J.,')
-    author.add_subfield('d', '1942-')
-    author.add_subfield('e', 'author.')
+    author = Field("100", "1", " ")
+    author.add_subfield("a", "Griffiths, David J.,")
+    author.add_subfield("d", "1942-")
+    author.add_subfield("e", "author.")
     record.add_field(author)
-    
+
     # Publication information
-    publication = Field('260', ' ', ' ')
-    publication.add_subfield('a', 'Boston :')
-    publication.add_subfield('b', 'Pearson,')
-    publication.add_subfield('c', '2005.')
+    publication = Field("260", " ", " ")
+    publication.add_subfield("a", "Boston :")
+    publication.add_subfield("b", "Pearson,")
+    publication.add_subfield("c", "2005.")
     record.add_field(publication)
-    
+
     # Physical description
-    physical = Field('300', ' ', ' ')
-    physical.add_subfield('a', 'xvii, 468 pages :')
-    physical.add_subfield('b', 'color illustrations ;')
-    physical.add_subfield('c', '26 cm')
+    physical = Field("300", " ", " ")
+    physical.add_subfield("a", "xvii, 468 pages :")
+    physical.add_subfield("b", "color illustrations ;")
+    physical.add_subfield("c", "26 cm")
     record.add_field(physical)
-    
+
     # Subjects with subdivisions
-    subject1 = Field('650', ' ', '0')
-    subject1.add_subfield('a', 'Quantum mechanics')
-    subject1.add_subfield('v', 'Textbooks.')
+    subject1 = Field("650", " ", "0")
+    subject1.add_subfield("a", "Quantum mechanics")
+    subject1.add_subfield("v", "Textbooks.")
     record.add_field(subject1)
-    
-    subject2 = Field('650', ' ', '0')
-    subject2.add_subfield('a', 'Physics')
-    subject2.add_subfield('x', 'Study and teaching (Higher)')
-    subject2.add_subfield('z', 'United States.')
+
+    subject2 = Field("650", " ", "0")
+    subject2.add_subfield("a", "Physics")
+    subject2.add_subfield("x", "Study and teaching (Higher)")
+    subject2.add_subfield("z", "United States.")
     record.add_field(subject2)
-    
+
     # Display results
     print(f"Title:        {record.title}")
     print(f"Author:       {record.author}")
-    print(f"ISBN:         {', '.join(f['a'] for f in record.get_fields('020') if 'a' in f)}")
+    print(
+        f"ISBN:         {', '.join(f['a'] for f in record.get_fields('020') if 'a' in f)}"
+    )
 
-    pub = record.get_field('260')
+    pub = record.get_field("260")
     if pub:
         print(f"Published:    {pub['c']} in {pub['a']}")
-        if 'b' in pub:
+        if "b" in pub:
             print(f"Publisher:    {pub['b']}")
-    
-    print(f"\nSubjects:")
+
+    print("\nSubjects:")
     for subject in record.subjects:
         print(f"  - {subject.format_field()}")
     print()
@@ -168,7 +184,7 @@ def record_with_complex_fields():
 def record_with_multiple_entries():
     """
     Create a record with multiple authors/contributors and subject fields.
-    
+
     Demonstrates:
     - Main entry (100)
     - Added entries (700)
@@ -178,80 +194,80 @@ def record_with_multiple_entries():
     print("\n" + "=" * 70)
     print("3. RECORD WITH MULTIPLE ENTRIES AND CONTRIBUTORS")
     print("=" * 70 + "\n")
-    
+
     leader = Leader()
-    leader.record_type = 'a'
-    leader.bibliographic_level = 'm'
-    
+    leader.record_type = "a"
+    leader.bibliographic_level = "m"
+
     record = Record(leader)
-    
+
     # Control fields
-    record.add_control_field('001', 'ocm00123456')
-    record.add_control_field('008', '051229s2005    xxu|||||||||||||||||eng||')
-    
+    record.add_control_field("001", "ocm00123456")
+    record.add_control_field("008", "051229s2005    xxu|||||||||||||||||eng||")
+
     # Main author
-    main_author = Field('100', '1', ' ')
-    main_author.add_subfield('a', 'Doe, John,')
-    main_author.add_subfield('d', '1950-')
-    main_author.add_subfield('e', 'author.')
+    main_author = Field("100", "1", " ")
+    main_author.add_subfield("a", "Doe, John,")
+    main_author.add_subfield("d", "1950-")
+    main_author.add_subfield("e", "author.")
     record.add_field(main_author)
-    
+
     # Title
-    title = Field('245', '1', '4')
-    title.add_subfield('a', 'The guide to advanced Rust programming /')
-    title.add_subfield('c', 'John Doe.')
+    title = Field("245", "1", "4")
+    title.add_subfield("a", "The guide to advanced Rust programming /")
+    title.add_subfield("c", "John Doe.")
     record.add_field(title)
-    
+
     # Added entry - editor
-    editor = Field('700', '1', ' ')
-    editor.add_subfield('a', 'Smith, Jane,')
-    editor.add_subfield('d', '1960-')
-    editor.add_subfield('e', 'editor.')
+    editor = Field("700", "1", " ")
+    editor.add_subfield("a", "Smith, Jane,")
+    editor.add_subfield("d", "1960-")
+    editor.add_subfield("e", "editor.")
     record.add_field(editor)
-    
+
     # Added entry - contributor
-    contributor = Field('700', '1', ' ')
-    contributor.add_subfield('a', 'Jones, Bob,')
-    contributor.add_subfield('d', '1970-')
-    contributor.add_subfield('e', 'contributor.')
+    contributor = Field("700", "1", " ")
+    contributor.add_subfield("a", "Jones, Bob,")
+    contributor.add_subfield("d", "1970-")
+    contributor.add_subfield("e", "contributor.")
     record.add_field(contributor)
-    
+
     # Subject headings from different sources
-    subject1 = Field('650', ' ', '0')  # LCSH
-    subject1.add_subfield('a', 'Rust (Computer program language)')
+    subject1 = Field("650", " ", "0")  # LCSH
+    subject1.add_subfield("a", "Rust (Computer program language)")
     record.add_field(subject1)
-    
-    subject2 = Field('650', ' ', '0')  # LCSH
-    subject2.add_subfield('a', 'Systems programming')
+
+    subject2 = Field("650", " ", "0")  # LCSH
+    subject2.add_subfield("a", "Systems programming")
     record.add_field(subject2)
-    
-    subject3 = Field('650', ' ', '7')  # Other source
-    subject3.add_subfield('a', 'Performance optimization')
-    subject3.add_subfield('2', 'local')
+
+    subject3 = Field("650", " ", "7")  # Other source
+    subject3.add_subfield("a", "Performance optimization")
+    subject3.add_subfield("2", "local")
     record.add_field(subject3)
-    
+
     # Genre/form
-    genre = Field('655', ' ', '7')
-    genre.add_subfield('a', 'Handbooks and manuals.')
-    genre.add_subfield('2', 'lcgft')
+    genre = Field("655", " ", "7")
+    genre.add_subfield("a", "Handbooks and manuals.")
+    genre.add_subfield("2", "lcgft")
     record.add_field(genre)
-    
+
     # Display results
     print(f"Main Author:     {record.author}")
-    
-    print(f"\nAll Authors and Contributors:")
-    all_authors = [f['a'] for f in record.get_fields('100', '700') if 'a' in f]
+
+    print("\nAll Authors and Contributors:")
+    all_authors = [f["a"] for f in record.get_fields("100", "700") if "a" in f]
     for author in all_authors:
         print(f"  - {author}")
-    
-    print(f"\nSubjects:")
+
+    print("\nSubjects:")
     for subject in record.subjects:
         print(f"  - {subject.format_field()}")
 
-    print(f"\nGenre/Form:")
-    if '655' in record:
-        for field in record.get_fields('655'):
-            if 'a' in field:
+    print("\nGenre/Form:")
+    if "655" in record:
+        for field in record.get_fields("655"):
+            if "a" in field:
                 print(f"  - {field['a']}")
     print()
 
@@ -259,7 +275,7 @@ def record_with_multiple_entries():
 def writing_records():
     """
     Demonstrate writing records to a MARC file.
-    
+
     Shows how to:
     - Create multiple records
     - Write them to a file
@@ -268,35 +284,37 @@ def writing_records():
     print("\n" + "=" * 70)
     print("4. WRITING RECORDS TO FILE")
     print("=" * 70 + "\n")
-    
+
     # Create sample records
     records = []
-    
+
     for i in range(3):
         leader = Leader()
-        leader.record_type = 'a'
-        leader.bibliographic_level = 'm'
+        leader.record_type = "a"
+        leader.bibliographic_level = "m"
         record = Record(leader)
-        
-        record.add_control_field('001', f'test{i:05d}')
-        record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
-        
-        title = Field('245', '1', '0')
-        title.add_subfield('a', f'Sample Record {i + 1} /')
-        title.add_subfield('c', f'Author {i + 1}.')
+
+        record.add_control_field("001", f"test{i:05d}")
+        record.add_control_field(
+            "008", "200101s2020    xxu|||||||||||||||||eng||"
+        )
+
+        title = Field("245", "1", "0")
+        title.add_subfield("a", f"Sample Record {i + 1} /")
+        title.add_subfield("c", f"Author {i + 1}.")
         record.add_field(title)
-        
-        author = Field('100', '1', ' ')
-        author.add_subfield('a', f'Author {i + 1},')
+
+        author = Field("100", "1", " ")
+        author.add_subfield("a", f"Author {i + 1},")
         record.add_field(author)
-        
+
         records.append(record)
-    
+
     # Write to a temporary file
-    import tempfile
     import os
-    
-    fd, temp_file = tempfile.mkstemp(suffix='.mrc')
+    import tempfile
+
+    fd, temp_file = tempfile.mkstemp(suffix=".mrc")
     os.close(fd)
 
     # Pass a path string so Rust writes the file
@@ -315,53 +333,55 @@ def writing_records():
         for record in reader:
             print(f"  {read_count + 1}. {record.title}")
             read_count += 1
-        
-        print(f"\nVerification: {read_count}/{len(records)} records successfully round-tripped")
-        
+
+        print(
+            f"\nVerification: {read_count}/{len(records)} records successfully round-tripped"
+        )
+
     finally:
         # Clean up
         os.unlink(temp_file)
-    
+
     print()
 
 
 def format_conversions():
     """
     Demonstrate format conversion when creating records.
-    
+
     Shows how to convert a newly created record to various formats.
     """
     print("\n" + "=" * 70)
     print("5. FORMAT CONVERSIONS")
     print("=" * 70 + "\n")
-    
+
     leader = Leader()
-    leader.record_type = 'a'
-    leader.bibliographic_level = 'm'
+    leader.record_type = "a"
+    leader.bibliographic_level = "m"
     record = Record(leader)
 
-    record.add_control_field('001', 'test123')
-    record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
-    
-    title = Field('245', '1', '0')
-    title.add_subfield('a', 'Test Record /')
-    title.add_subfield('c', 'Test Author.')
+    record.add_control_field("001", "test123")
+    record.add_control_field("008", "200101s2020    xxu|||||||||||||||||eng||")
+
+    title = Field("245", "1", "0")
+    title.add_subfield("a", "Test Record /")
+    title.add_subfield("c", "Test Author.")
     record.add_field(title)
-    
-    author = Field('100', '1', ' ')
-    author.add_subfield('a', 'Author, Test')
+
+    author = Field("100", "1", " ")
+    author.add_subfield("a", "Author, Test")
     record.add_field(author)
-    
-    subject = Field('650', ' ', '0')
-    subject.add_subfield('a', 'Test subject')
+
+    subject = Field("650", " ", "0")
+    subject.add_subfield("a", "Test subject")
     record.add_field(subject)
-    
+
     # Convert to various formats
     print("Original record:")
     print(f"  Title: {record.title}")
     print(f"  Author: {record.author}")
     print()
-    
+
     # MARC-in-JSON, as pymarc's as_json() writes it
     try:
         json_str = record.as_json()
@@ -369,9 +389,9 @@ def format_conversions():
         print(f"  {json_str[:150]}...")
     except Exception as e:
         print(f"JSON conversion failed: {e}")
-    
+
     print()
-    
+
     # MARCXML
     try:
         xml_str = record.to_xml()
@@ -379,23 +399,23 @@ def format_conversions():
         print(f"  {xml_str[:150]}...")
     except Exception as e:
         print(f"MARCXML conversion failed: {e}")
-    
+
     print()
 
 
 def main():
     """Main example runner."""
-    
+
     print("\n" + "=" * 70)
     print("MRRC: Creating MARC Records (Python/pymarc-compatible)")
     print("=" * 70)
-    
+
     simple_record()
     record_with_complex_fields()
     record_with_multiple_entries()
     writing_records()
     format_conversions()
-    
+
     print("=" * 70)
     print("TIPS FOR CREATING RECORDS")
     print("=" * 70)
@@ -446,5 +466,5 @@ def main():
     print()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
