@@ -187,9 +187,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python: a `Leader` raises `BadLeaderValue` for a character that is not ASCII, from the
   constructor, `record.leader = "..."`, item assignment, and every property setter, since the
   readers reject such leader bytes.
-- Linux i686 wheels need glibc 2.28 or later (they needed 2.12): they are built on AlmaLinux 8,
-  since CentOS 7, which the manylinux2014 build image uses, reached end of life. The x86_64
-  and aarch64 wheels still need glibc 2.17.
 
 ### Removed
 

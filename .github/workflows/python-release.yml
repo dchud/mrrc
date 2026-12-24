@@ -84,12 +84,12 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           target: ${{ matrix.target }}
-          # i686 builds in the manylinux_2_28 image (AlmaLinux 8): the
-          # manylinux2014 image is CentOS 7, which reached end of life in
-          # 2024, and its yum install of libatomic depends on the
-          # vault.centos.org archive. aarch64 keeps manylinux2014's cross
-          # image, which installs nothing with yum.
-          manylinux: ${{ matrix.target == 'i686-unknown-linux-gnu' && '2_28' || 'auto' }}
+          manylinux: auto
+          # The i686 image (CentOS 7) installs libatomic with yum from
+          # vault.centos.org, which GitHub's runners have failed to resolve
+          # while public resolvers answered; use public resolvers in that
+          # container.
+          docker-options: ${{ matrix.target == 'i686-unknown-linux-gnu' && '--dns 1.1.1.1 --dns 8.8.8.8' || '' }}
           args: --release --out dist -i python${{ matrix.python-version }}
 
       - name: Upload wheels
@@ -260,7 +260,7 @@ jobs:
           # i686 binaries run natively on the x86_64 runner kernel; linux32
           # sets the uname personality so pip accepts the i686 wheel tag.
           docker run --rm --platform linux/386 -v "$PWD":/work -w /work \
-            quay.io/pypa/manylinux_2_28_i686 \
+            quay.io/pypa/manylinux2014_i686 \
             linux32 sh -c '/opt/python/cp312-cp312/bin/pip install --no-cache-dir dist/*.whl && /opt/python/cp312-cp312/bin/python -I smoke.py'
 
   test-release-wheels:
