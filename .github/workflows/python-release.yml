@@ -85,6 +85,11 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: auto
+          # On the ubuntu-26.04 runners (Docker 29), the default seccomp
+          # profile stops 32-bit containers from resolving host names, so
+          # the i686 image's yum install of libatomic fails. 64-bit
+          # containers are unaffected.
+          docker-options: ${{ matrix.target == 'i686-unknown-linux-gnu' && '--security-opt seccomp=unconfined' || '' }}
           args: --release --out dist -i python${{ matrix.python-version }}
 
       - name: Upload wheels
