@@ -31,6 +31,9 @@ Pre-built wheels are available for:
 | macOS | x86_64 (Intel), arm64 (Apple Silicon) |
 | Windows | x64 |
 
+The Linux wheels need glibc 2.17 or later, except i686, which needs glibc 2.28 or later. On
+other systems pip builds mrrc from the source distribution, which needs a Rust toolchain.
+
 ## Rust
 
 **Requirements**: Rust 1.88+ (the crate's declared MSRV, `rust-version` in `Cargo.toml`)
