@@ -81,28 +81,15 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Diagnose name resolution (temporary)
-        if: matrix.target == 'i686-unknown-linux-gnu' && matrix.python-version == '3.12'
-        run: |
-          echo "=== kernel: $(uname -r)  docker: $(docker version --format '{{.Server.Version}}')  image: $ImageOS $ImageVersion"
-          for img in manylinux2014_i686 manylinux2014_x86_64 manylinux_2_28_i686; do
-            docker pull -q quay.io/pypa/$img >/dev/null 2>&1
-            for opt in "" "--security-opt seccomp=unconfined" "--network host"; do
-              out=$(docker run --rm $opt quay.io/pypa/$img sh -c 'for h in vault.centos.org crates.io; do getent hosts $h >/dev/null && echo "$h ok" || echo "$h FAIL"; done; curl -sS -o /dev/null -w "curl %{http_code}" --max-time 15 https://crates.io/ 2>&1' 2>&1 | tr '\n' ' ')
-              echo "=== $img [${opt:-default}]: $out"
-            done
-          done
-          echo "=== i686 strace-free probe: $(docker run --rm quay.io/pypa/manylinux2014_i686 sh -c 'python3 -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); print(\"udp socket ok\")" 2>&1; getent ahostsv4 vault.centos.org | head -1 || echo v4 FAIL' 2>&1 | tr '\n' ' ')"
-
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           target: ${{ matrix.target }}
           manylinux: auto
-          # The i686 image (CentOS 7) installs libatomic with yum from
-          # vault.centos.org, which GitHub's runners have failed to resolve
-          # while public resolvers answered; use public resolvers in that
-          # container.
-          docker-options: ${{ matrix.target == 'i686-unknown-linux-gnu' && '--dns 1.1.1.1 --dns 8.8.8.8' || '' }}
+          # On the ubuntu-26.04 runners (Docker 29), the default seccomp
+          # profile stops 32-bit containers from resolving host names, so
+          # the i686 image's yum install of libatomic fails. 64-bit
+          # containers are unaffected.
+          docker-options: ${{ matrix.target == 'i686-unknown-linux-gnu' && '--security-opt seccomp=unconfined' || '' }}
           args: --release --out dist -i python${{ matrix.python-version }}
 
       - name: Upload wheels
