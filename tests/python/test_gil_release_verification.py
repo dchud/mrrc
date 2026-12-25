@@ -125,6 +125,10 @@ def test_free_threaded_import_enables_gil():
     result = subprocess.run(
         [
             sys.executable,
+            # Keeps the working directory off sys.path, so that run from a
+            # checkout with mrrc installed from a wheel, the import finds
+            # the wheel and not the source directory.
+            "-P",
             "-W",
             "ignore::RuntimeWarning",
             "-c",
