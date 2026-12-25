@@ -517,7 +517,9 @@ vendor-specific character set.
 
 ### E401 — `marcxml_invalid` { #E401 }
 
-A MARCXML document failed to parse.
+A MARCXML document failed to parse, or a `datafield` in it has an indicator
+longer than one character or a subfield code that is not exactly one
+character. An empty or missing indicator is read as a blank.
 
 **Context:** Parse-side (XML parser layer).
 **Applies to:** Rust `mrrc::marcxml::marcxml_to_record` /
@@ -529,7 +531,9 @@ parser's diagnostic. **Never populates:** `byte_offset` (the parser
 error carries no byte position).
 
 **Common causes.** Malformed XML (unclosed tags, invalid characters);
-namespace-prefix mismatch; non-MARCXML XML where MARCXML was expected.
+namespace-prefix mismatch; non-MARCXML XML where MARCXML was expected; a
+`datafield` written with a two-character indicator or a subfield with a
+missing or two-character `code`.
 
 **How to recover.** Read the parser's specific error from `source()` in
 Rust or `e.message` in Python (the Python exception has no `__cause__`).

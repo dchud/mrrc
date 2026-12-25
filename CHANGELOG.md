@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The MARCXML reader raises `XmlError` (E401) for an indicator longer than one character and a
+  subfield code that is not one character, where it kept only the first character. An empty
+  indicator still reads as a blank.
+
 ### Performance
 
 ### Documentation

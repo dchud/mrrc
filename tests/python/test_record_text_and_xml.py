@@ -400,3 +400,63 @@ def test_marcxml_reader_keeps_field_text_that_looks_like_markup():
     back = mrrc.xml_to_record(record.to_xml())
     assert back["245"]["a"] == 'see xmlns="http://x" here'
     assert back["245"]["b"] == "a <b:c> tag"
+
+
+_XML_LEADER = "<leader>00000nam a2200000   4500</leader>"
+
+
+def _marcxml(datafield):
+    return (
+        '<collection xmlns="http://www.loc.gov/MARC21/slim">'
+        f"<record>{_XML_LEADER}{datafield}</record></collection>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("datafield", "message"),
+    [
+        (
+            '<datafield tag="245" ind1="10" ind2="0">'
+            '<subfield code="a">T</subfield></datafield>',
+            'datafield 245: ind1 "10" is not one character',
+        ),
+        (
+            '<datafield tag="245" ind1="1" ind2="07">'
+            '<subfield code="a">T</subfield></datafield>',
+            'datafield 245: ind2 "07" is not one character',
+        ),
+        (
+            '<datafield tag="245" ind1="1" ind2="0">'
+            '<subfield code="ab">T</subfield></datafield>',
+            'datafield 245: subfield code "ab" is not one character',
+        ),
+        (
+            '<datafield tag="245" ind1="1" ind2="0">'
+            '<subfield code="">T</subfield></datafield>',
+            'datafield 245: subfield code "" is not one character',
+        ),
+    ],
+)
+def test_marcxml_reader_rejects_codes_and_indicators_not_one_character(
+    datafield, message
+):
+    xml = _marcxml(datafield)
+    for read in (
+        mrrc.xml_to_record,
+        mrrc.xml_to_records,
+        mrrc.parse_xml_to_array,
+        functools.partial(mrrc.parse_xml_to_array, strict=True),
+    ):
+        with pytest.raises(mrrc.XmlError) as excinfo:
+            read(xml)
+        assert message in str(excinfo.value)
+        assert excinfo.value.record_index == 1
+
+
+def test_marcxml_reader_reads_an_empty_indicator_as_blank():
+    xml = _marcxml(
+        '<datafield tag="245" ind1="" ind2="0">'
+        '<subfield code="a">T</subfield></datafield>'
+    )
+    (record,) = mrrc.parse_xml_to_array(xml)
+    assert record["245"].indicators == (" ", "0")
