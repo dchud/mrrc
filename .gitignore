@@ -62,6 +62,8 @@ BooksAll*.gz
 venv/
 .venv
 .venv/
+# Extra environments, such as a free-threaded one (docs/contributing/testing.md)
+.venv-*/
 env/
 .env
 
