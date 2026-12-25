@@ -2165,44 +2165,61 @@ fn extract_leader(obj: &Bound<'_, PyAny>) -> PyResult<Py<PyLeader>> {
 /// They use the same ISO 2709 binary format as bibliographic records but are organized
 /// by functional role (heading, tracings, notes, etc.).
 #[pyclass(module = "mrrc._mrrc", name = "AuthorityRecord")]
-#[derive(Debug)]
 pub struct PyAuthorityRecord {
     pub inner: AuthorityRecord,
     /// The `Leader` object the `leader` attribute returns, created on first
     /// access and returned every time after, so edits made through it stay
     /// on the record. Once it exists it is the record's leader; until then
-    /// `inner.leader` is.
-    leader: Option<Py<PyLeader>>,
+    /// `inner.leader` is. Threads reading `leader` at the same time get the
+    /// same object, and reading it needs no mutable borrow of the record.
+    leader: PyOnceLock<Py<PyLeader>>,
+}
+
+impl std::fmt::Debug for PyAuthorityRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PyAuthorityRecord")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
 }
 
 impl From<AuthorityRecord> for PyAuthorityRecord {
     fn from(inner: AuthorityRecord) -> Self {
         PyAuthorityRecord {
             inner,
-            leader: None,
+            leader: PyOnceLock::new(),
         }
     }
 }
 
 impl PyAuthorityRecord {
-    /// Read the record's current leader value.
-    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
-        match &self.leader {
-            Some(leader) => f(&leader.borrow(py).inner),
-            None => f(&self.inner.leader),
+    /// Read the record's current leader value. Raises `RuntimeError` if
+    /// another thread is changing the `Leader` object at the same time.
+    pub(crate) fn with_leader<R>(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(&Leader) -> R,
+    ) -> PyResult<R> {
+        match self.leader.get(py) {
+            Some(leader) => Ok(f(&leader.try_borrow(py)?.inner)),
+            None => Ok(f(&self.inner.leader)),
         }
     }
 
     /// The record with its current leader: `inner`, or a copy of it
-    /// holding the leader the `leader` attribute returns.
-    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, AuthorityRecord> {
-        match &self.leader {
+    /// holding the leader the `leader` attribute returns. Raises
+    /// `RuntimeError` as `with_leader` does.
+    pub(crate) fn current(
+        &self,
+        py: Python<'_>,
+    ) -> PyResult<std::borrow::Cow<'_, AuthorityRecord>> {
+        match self.leader.get(py) {
             Some(leader) => {
                 let mut record = self.inner.clone();
-                record.leader = leader.borrow(py).inner.clone();
-                std::borrow::Cow::Owned(record)
+                record.leader = leader.try_borrow(py)?.inner.clone();
+                Ok(std::borrow::Cow::Owned(record))
             },
-            None => std::borrow::Cow::Borrowed(&self.inner),
+            None => Ok(std::borrow::Cow::Borrowed(&self.inner)),
         }
     }
 }
@@ -2212,25 +2229,27 @@ impl PyAuthorityRecord {
     /// The record leader. The same object is returned on every access, so
     /// edits made through it stay on the record.
     #[getter]
-    pub fn leader(&mut self, py: Python<'_>) -> PyResult<Py<PyLeader>> {
-        if let Some(leader) = &self.leader {
-            return Ok(leader.clone_ref(py));
-        }
-        let leader = Py::new(
-            py,
-            PyLeader {
-                inner: self.inner.leader.clone(),
-            },
-        )?;
-        self.leader = Some(leader.clone_ref(py));
-        Ok(leader)
+    pub fn leader(&self, py: Python<'_>) -> PyResult<Py<PyLeader>> {
+        self.leader
+            .get_or_try_init(py, || {
+                Py::new(
+                    py,
+                    PyLeader {
+                        inner: self.inner.leader.clone(),
+                    },
+                )
+            })
+            .map(|leader| leader.clone_ref(py))
     }
 
     /// Replace the leader with a `Leader`, which becomes the object the
     /// `leader` attribute returns.
     #[setter]
     pub fn set_leader(&mut self, leader: &Bound<'_, PyAny>) -> PyResult<()> {
-        self.leader = Some(extract_leader(leader)?);
+        let replacement = PyOnceLock::new();
+        // A new lock is empty, so `set` stores the value.
+        let _ = replacement.set(leader.py(), extract_leader(leader)?);
+        self.leader = replacement;
         Ok(())
     }
 
@@ -2247,7 +2266,7 @@ impl PyAuthorityRecord {
     }
 
     /// Get record type (single character)
-    pub fn record_type(&self, py: Python<'_>) -> String {
+    pub fn record_type(&self, py: Python<'_>) -> PyResult<String> {
         self.with_leader(py, |leader| leader.record_type.to_string())
     }
 
@@ -2350,25 +2369,25 @@ impl PyAuthorityRecord {
     /// returns it. `json_to_record()` reads it as a `Record`.
     #[pyo3(signature = (**kwargs))]
     pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
-        record_as_json(py, self.current(py).as_ref(), kwargs)
+        record_as_json(py, self.current(py)?.as_ref(), kwargs)
     }
 
     /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
     pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        record_as_dict(py, self.current(py).as_ref())
+        record_as_dict(py, self.current(py)?.as_ref())
     }
 
-    fn __repr__(&self, py: Python<'_>) -> String {
-        format!(
+    fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
+        Ok(format!(
             "<AuthorityRecord type={} heading={}>",
-            self.with_leader(py, |leader| leader.record_type),
+            self.with_leader(py, |leader| leader.record_type)?,
             self.heading_text().unwrap_or_else(|| "Unknown".to_string())
-        )
+        ))
     }
 
     /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
     /// the leader, then one line per field (`=008  ...`, `=100  1\$a...`).
-    fn __str__(&self, py: Python<'_>) -> String {
+    fn __str__(&self, py: Python<'_>) -> PyResult<String> {
         self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }
@@ -2379,44 +2398,58 @@ impl PyAuthorityRecord {
 /// They use the same ISO 2709 binary format as bibliographic records but organize
 /// fields by functional role (locations, enumeration, notes, etc.).
 #[pyclass(module = "mrrc._mrrc", name = "HoldingsRecord")]
-#[derive(Debug)]
 pub struct PyHoldingsRecord {
     pub inner: HoldingsRecord,
     /// The `Leader` object the `leader` attribute returns, created on first
     /// access and returned every time after, so edits made through it stay
     /// on the record. Once it exists it is the record's leader; until then
-    /// `inner.leader` is.
-    leader: Option<Py<PyLeader>>,
+    /// `inner.leader` is. Threads reading `leader` at the same time get the
+    /// same object, and reading it needs no mutable borrow of the record.
+    leader: PyOnceLock<Py<PyLeader>>,
+}
+
+impl std::fmt::Debug for PyHoldingsRecord {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PyHoldingsRecord")
+            .field("inner", &self.inner)
+            .finish_non_exhaustive()
+    }
 }
 
 impl From<HoldingsRecord> for PyHoldingsRecord {
     fn from(inner: HoldingsRecord) -> Self {
         PyHoldingsRecord {
             inner,
-            leader: None,
+            leader: PyOnceLock::new(),
         }
     }
 }
 
 impl PyHoldingsRecord {
-    /// Read the record's current leader value.
-    pub(crate) fn with_leader<R>(&self, py: Python<'_>, f: impl FnOnce(&Leader) -> R) -> R {
-        match &self.leader {
-            Some(leader) => f(&leader.borrow(py).inner),
-            None => f(&self.inner.leader),
+    /// Read the record's current leader value. Raises `RuntimeError` if
+    /// another thread is changing the `Leader` object at the same time.
+    pub(crate) fn with_leader<R>(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(&Leader) -> R,
+    ) -> PyResult<R> {
+        match self.leader.get(py) {
+            Some(leader) => Ok(f(&leader.try_borrow(py)?.inner)),
+            None => Ok(f(&self.inner.leader)),
         }
     }
 
     /// The record with its current leader: `inner`, or a copy of it
-    /// holding the leader the `leader` attribute returns.
-    pub(crate) fn current(&self, py: Python<'_>) -> std::borrow::Cow<'_, HoldingsRecord> {
-        match &self.leader {
+    /// holding the leader the `leader` attribute returns. Raises
+    /// `RuntimeError` as `with_leader` does.
+    pub(crate) fn current(&self, py: Python<'_>) -> PyResult<std::borrow::Cow<'_, HoldingsRecord>> {
+        match self.leader.get(py) {
             Some(leader) => {
                 let mut record = self.inner.clone();
-                record.leader = leader.borrow(py).inner.clone();
-                std::borrow::Cow::Owned(record)
+                record.leader = leader.try_borrow(py)?.inner.clone();
+                Ok(std::borrow::Cow::Owned(record))
             },
-            None => std::borrow::Cow::Borrowed(&self.inner),
+            None => Ok(std::borrow::Cow::Borrowed(&self.inner)),
         }
     }
 }
@@ -2426,25 +2459,27 @@ impl PyHoldingsRecord {
     /// The record leader. The same object is returned on every access, so
     /// edits made through it stay on the record.
     #[getter]
-    pub fn leader(&mut self, py: Python<'_>) -> PyResult<Py<PyLeader>> {
-        if let Some(leader) = &self.leader {
-            return Ok(leader.clone_ref(py));
-        }
-        let leader = Py::new(
-            py,
-            PyLeader {
-                inner: self.inner.leader.clone(),
-            },
-        )?;
-        self.leader = Some(leader.clone_ref(py));
-        Ok(leader)
+    pub fn leader(&self, py: Python<'_>) -> PyResult<Py<PyLeader>> {
+        self.leader
+            .get_or_try_init(py, || {
+                Py::new(
+                    py,
+                    PyLeader {
+                        inner: self.inner.leader.clone(),
+                    },
+                )
+            })
+            .map(|leader| leader.clone_ref(py))
     }
 
     /// Replace the leader with a `Leader`, which becomes the object the
     /// `leader` attribute returns.
     #[setter]
     pub fn set_leader(&mut self, leader: &Bound<'_, PyAny>) -> PyResult<()> {
-        self.leader = Some(extract_leader(leader)?);
+        let replacement = PyOnceLock::new();
+        // A new lock is empty, so `set` stores the value.
+        let _ = replacement.set(leader.py(), extract_leader(leader)?);
+        self.leader = replacement;
         Ok(())
     }
 
@@ -2461,7 +2496,7 @@ impl PyHoldingsRecord {
     }
 
     /// Get record type (single character: x, y, v, or u)
-    pub fn record_type(&self, py: Python<'_>) -> String {
+    pub fn record_type(&self, py: Python<'_>) -> PyResult<String> {
         self.with_leader(py, |leader| leader.record_type.to_string())
     }
 
@@ -2599,25 +2634,25 @@ impl PyHoldingsRecord {
     /// returns it. `json_to_record()` reads it as a `Record`.
     #[pyo3(signature = (**kwargs))]
     pub fn as_json(&self, py: Python<'_>, kwargs: Option<&Bound<'_, PyDict>>) -> PyResult<String> {
-        record_as_json(py, self.current(py).as_ref(), kwargs)
+        record_as_json(py, self.current(py)?.as_ref(), kwargs)
     }
 
     /// The record as a MARC-in-JSON dict, as `Record.as_dict()` returns it.
     pub fn as_dict(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        record_as_dict(py, self.current(py).as_ref())
+        record_as_dict(py, self.current(py)?.as_ref())
     }
 
-    fn __repr__(&self, py: Python<'_>) -> String {
-        format!(
+    fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
+        Ok(format!(
             "<HoldingsRecord type={} locations={}>",
-            self.with_leader(py, |leader| leader.record_type),
+            self.with_leader(py, |leader| leader.record_type)?,
             self.locations().len()
-        )
+        ))
     }
 
     /// The record as pymarc's `Record.__str__` writes it: `=LDR  ` and
     /// the leader, then one line per field (`=008  ...`, `=852  0\$a...`).
-    fn __str__(&self, py: Python<'_>) -> String {
+    fn __str__(&self, py: Python<'_>) -> PyResult<String> {
         self.with_leader(py, |leader| record_text(leader, self.inner.fields()))
     }
 }

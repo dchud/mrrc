@@ -17,17 +17,20 @@ use pyo3::types::PyDict;
 
 /// Extract a Rust `Record` from either a raw `PyRecord` or a wrapped Python `Record`
 /// (which stores the inner `PyRecord` as `self._inner`).
+///
+/// The type is checked before the record is borrowed, so a record another
+/// thread is changing raises `RuntimeError` rather than `TypeError`.
 fn extract_record(record: &pyo3::Bound<'_, pyo3::PyAny>) -> PyResult<Record> {
     // Try to extract as PyRecord directly
-    if let Ok(py_record) = record.extract::<pyo3::PyRef<'_, PyRecord>>() {
-        return Ok(py_record.inner.clone());
+    if let Ok(py_record) = record.cast::<PyRecord>() {
+        return Ok(py_record.try_borrow()?.inner.clone());
     }
 
     // Otherwise, try to get the _inner attribute (wrapped Record)
     if let Ok(inner) = record.getattr("_inner")
-        && let Ok(py_record) = inner.extract::<pyo3::PyRef<'_, PyRecord>>()
+        && let Ok(py_record) = inner.cast::<PyRecord>()
     {
-        return Ok(py_record.inner.clone());
+        return Ok(py_record.try_borrow()?.inner.clone());
     }
 
     Err(PyTypeError::new_err(
@@ -124,23 +127,30 @@ fn check_xml_chars(leader: &Leader, fields: &[VariableField]) -> Result<(), Box<
 
 /// Call `f` with the leader and fields of a `Record` (raw or wrapped),
 /// `AuthorityRecord`, or `HoldingsRecord`, without copying the record.
+///
+/// The type is checked before the record is borrowed, so a record another
+/// thread is changing raises `RuntimeError` rather than `TypeError`.
 fn with_record_parts<T>(
     record: &Bound<'_, PyAny>,
     f: impl FnOnce(&Leader, &[VariableField]) -> T,
 ) -> PyResult<T> {
     let py = record.py();
-    if let Ok(bib) = record.extract::<PyRef<'_, PyRecord>>() {
+    if let Ok(bib) = record.cast::<PyRecord>() {
+        let bib = bib.try_borrow()?;
         return Ok(f(&bib.inner.leader, bib.inner.fields()));
     }
-    if let Ok(authority) = record.extract::<PyRef<'_, PyAuthorityRecord>>() {
-        return Ok(authority.with_leader(py, |leader| f(leader, authority.inner.fields())));
+    if let Ok(authority) = record.cast::<PyAuthorityRecord>() {
+        let authority = authority.try_borrow()?;
+        return authority.with_leader(py, |leader| f(leader, authority.inner.fields()));
     }
-    if let Ok(holdings) = record.extract::<PyRef<'_, PyHoldingsRecord>>() {
-        return Ok(holdings.with_leader(py, |leader| f(leader, holdings.inner.fields())));
+    if let Ok(holdings) = record.cast::<PyHoldingsRecord>() {
+        let holdings = holdings.try_borrow()?;
+        return holdings.with_leader(py, |leader| f(leader, holdings.inner.fields()));
     }
     if let Ok(inner) = record.getattr("_inner")
-        && let Ok(bib) = inner.extract::<PyRef<'_, PyRecord>>()
+        && let Ok(bib) = inner.cast::<PyRecord>()
     {
+        let bib = bib.try_borrow()?;
         return Ok(f(&bib.inner.leader, bib.inner.fields()));
     }
     Err(PyTypeError::new_err(

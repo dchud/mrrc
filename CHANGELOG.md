@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The MARCXML reader raises `XmlError` (E401) for an indicator longer than one character and a
   subfield code that is not one character, where it kept only the first character. An empty
   indicator still reads as a blank.
+- Python: threads reading `leader` on one record at the same time get the same `Leader` object;
+  for `AuthorityRecord` and `HoldingsRecord` they could raise `RuntimeError`. A field handle read
+  from several threads no longer reads another field. Writing or converting a record that
+  another thread is changing raises `RuntimeError`, not `TypeError` or `PanicException`.
 
 ### Performance
 
