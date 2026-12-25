@@ -63,6 +63,9 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run clippy (mrrc core)
         run: cargo clippy --package mrrc --all-targets -- -D warnings
@@ -89,6 +92,9 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Check documentation
         run: cargo doc --all --no-deps --document-private-items
@@ -132,6 +138,11 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # stubtest and typecheck build the same extension the same way.
+          shared-key: python-extension
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -164,6 +175,11 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # stubtest and typecheck build the same extension the same way.
+          shared-key: python-extension
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -208,6 +224,9 @@ jobs:
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only main saves a cache; pull requests restore main's.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # RUSTUP_TOOLCHAIN overrides the rust-toolchain.toml pin, which would
       # otherwise route cargo back to the pinned (newer) toolchain.
