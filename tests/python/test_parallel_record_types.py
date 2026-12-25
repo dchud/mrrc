@@ -9,6 +9,7 @@ record.
 """
 
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -31,7 +32,9 @@ def marc_file(tmp_path):
     """Return ``write(data)``: the path of a file holding ``data``."""
 
     def write(data: bytes) -> str:
-        path = tmp_path / "input.mrc"
+        # A new name for each file: under pytest-run-parallel, the threads
+        # running one test share its tmp_path.
+        path = tmp_path / f"input-{uuid.uuid4().hex}.mrc"
         path.write_bytes(data)
         return str(path)
 

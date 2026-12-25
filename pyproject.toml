@@ -44,6 +44,11 @@ Issues = "https://github.com/dchud/mrrc/issues"
 test = [
     "pytest>=7.0",
     "pytest-benchmark>=4.0",
+    # Run each test on several threads at once (--parallel-threads), for
+    # the free-threaded CI job; inactive unless that option is given.
+    "pytest-run-parallel>=0.10",
+    # --timeout turns a deadlock in a threaded test into a failure.
+    "pytest-timeout>=2.4",
     "syrupy>=4.0",
 ]
 # Developer tooling (linters, type checkers) on top of the test deps.
@@ -135,6 +140,9 @@ python_functions = ["test_*"]
 markers = [
     "benchmark: mark test as a benchmark (deselect with '-m \"not benchmark\"')",
     "slow: mark test as slow running (deselect with '-m \"not slow\"')",
+    # Also registered by pytest-run-parallel; listed here for environments
+    # without it, such as the benchmark extra.
+    "thread_unsafe: run on one thread under pytest-run-parallel",
 ]
 # Note: benchmark addopts moved to explicit --benchmark-* flags when running benchmarks
 # Default runs skip benchmarks for fast feedback

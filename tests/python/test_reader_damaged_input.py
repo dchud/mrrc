@@ -16,6 +16,7 @@ same records from the same bytes:
 """
 
 import io
+import uuid
 from pathlib import Path
 
 import pytest
@@ -51,7 +52,9 @@ def make_source(tmp_path):
 
     def make(data: bytes, backend: str):
         if backend == "path":
-            path = tmp_path / "input.mrc"
+            # A new name for each file: under pytest-run-parallel, the
+            # threads running one test share its tmp_path.
+            path = tmp_path / f"input-{uuid.uuid4().hex}.mrc"
             path.write_bytes(data)
             return str(path)
         if backend == "bytes":
