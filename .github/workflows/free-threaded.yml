@@ -85,8 +85,10 @@ jobs:
         shell: bash
         env:
           PYTHON: ${{ steps.python.outputs.python-path }}
+        # -P keeps the checkout's mrrc/ source directory off sys.path, so
+        # the import finds the installed wheel.
         run: |
-          "$PYTHON" -c "import sys, mrrc; print(sys.version); assert not sys._is_gil_enabled(), 'GIL is enabled'"
+          "$PYTHON" -P -c "import sys, mrrc; print(sys.version); assert not sys._is_gil_enabled(), 'GIL is enabled'"
 
       - name: Run pytest
         run: pytest tests/python/ -m "not benchmark" -q --timeout=600
