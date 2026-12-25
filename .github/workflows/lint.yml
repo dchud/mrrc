@@ -114,10 +114,10 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Check formatting
-        run: uvx ruff format --check mrrc/ tests/python/ tests/typecheck/
+        run: uvx ruff format --check mrrc/ tests/python/ tests/typecheck/ examples/
 
       - name: Run ruff
-        run: uvx ruff check mrrc/ tests/python/ tests/typecheck/
+        run: uvx ruff check mrrc/ tests/python/ tests/typecheck/ examples/
 
   stubtest:
     name: Stubtest (.pyi vs compiled extension)

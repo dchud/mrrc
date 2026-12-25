@@ -33,14 +33,14 @@ except ImportError:
 def process_file(filename: str) -> dict:
     """
     Process a single MARC file (runs in a thread).
-    
+
     IMPORTANT: Each thread creates its own MARCReader instance.
     A reader shared across threads raises RuntimeError ("Already
     borrowed") when two threads call it at once.
-    
+
     Args:
         filename: Path to MARC file
-        
+
     Returns:
         Dictionary with processing results
     """
@@ -48,7 +48,7 @@ def process_file(filename: str) -> dict:
     title_count = 0
     author_count = 0
     errors = 0
-    
+
     try:
         # Create a NEW reader for this thread — pass a path string
         # so Rust reads the file
@@ -62,95 +62,94 @@ def process_file(filename: str) -> dict:
                 title_count += 1
             if record.author:
                 author_count += 1
-                    
+
     except Exception as e:
         errors = 1
         print(f"Error processing {filename}: {e}")
-    
+
     return {
-        'filename': filename,
-        'records': record_count,
-        'with_title': title_count,
-        'with_author': author_count,
-        'errors': errors,
+        "filename": filename,
+        "records": record_count,
+        "with_title": title_count,
+        "with_author": author_count,
+        "errors": errors,
     }
 
 
 def main():
     """Main example: sequential vs parallel processing."""
-    
+
     # Create sample MARC files (if test fixtures exist)
-    test_dir = Path(__file__).parent.parent / 'tests' / 'data' / 'fixtures'
-    
+    test_dir = Path(__file__).parent.parent / "tests" / "data" / "fixtures"
+
     if not test_dir.exists():
         print(f"Test fixtures not found in {test_dir}")
         print("Skipping example (requires MARC test files)")
         return
-    
-    marc_files = list(test_dir.glob('*.mrc'))[:4]  # Use up to 4 files
-    
+
+    marc_files = list(test_dir.glob("*.mrc"))[:4]  # Use up to 4 files
+
     if not marc_files:
         print(f"No .mrc files found in {test_dir}")
         print("Skipping example")
         return
-    
+
     print("=" * 70)
     print("MRRC Concurrent Reading Example")
     print("=" * 70)
     print(f"Processing {len(marc_files)} MARC files")
     print()
-    
+
     # --- Sequential Processing (Baseline) ---
     print("1. SEQUENTIAL PROCESSING (Baseline)")
     print("-" * 70)
-    
+
     start = time.time()
     sequential_results = []
     for filename in marc_files:
         result = process_file(str(filename))
         sequential_results.append(result)
     seq_time = time.time() - start
-    
-    total_records_seq = sum(r['records'] for r in sequential_results)
+
+    total_records_seq = sum(r["records"] for r in sequential_results)
     print(f"Time:         {seq_time:.3f}s")
     print(f"Records:      {total_records_seq}")
     print(f"Throughput:   {total_records_seq / seq_time:.0f} rec/s")
     print()
-    
+
     # --- Parallel Processing (ThreadPoolExecutor) ---
     print("2. PARALLEL PROCESSING (ThreadPoolExecutor)")
     print("-" * 70)
-    
+
     # Optimal: use CPU core count - 1
     optimal_workers = max(1, os.cpu_count() - 1 if os.cpu_count() else 2)
-    
+
     start = time.time()
     parallel_results = []
-    
+
     # Submit all files to thread pool
     with ThreadPoolExecutor(max_workers=optimal_workers) as executor:
         # Submit all tasks
         futures = {
-            executor.submit(process_file, str(f)): f 
-            for f in marc_files
+            executor.submit(process_file, str(f)): f for f in marc_files
         }
-        
+
         # Collect results as they complete
         for future in as_completed(futures):
             result = future.result()
             parallel_results.append(result)
-    
+
     par_time = time.time() - start
-    
-    total_records_par = sum(r['records'] for r in parallel_results)
+
+    total_records_par = sum(r["records"] for r in parallel_results)
     speedup = seq_time / par_time
-    
+
     print(f"Workers:      {optimal_workers}")
     print(f"Time:         {par_time:.3f}s")
     print(f"Records:      {total_records_par}")
     print(f"Throughput:   {total_records_par / par_time:.0f} rec/s")
     print()
-    
+
     # --- Comparison ---
     print("3. COMPARISON")
     print("-" * 70)
@@ -158,7 +157,7 @@ def main():
     print(f"Parallel time:   {par_time:.3f}s")
     print(f"Speedup:         {speedup:.2f}x")
     print()
-    
+
     if speedup < 1.5:
         print("⚠️  Speedup less than expected. Possible causes:")
         print("   - File size too small (overhead dominates)")
@@ -168,7 +167,7 @@ def main():
         print("✓ Good speedup achieved!")
     else:
         print("~ Decent speedup, but could be better (check system load)")
-    
+
     print()
     print("=" * 70)
     print("THREAD SAFETY NOTES")
@@ -187,10 +186,10 @@ RECOMMENDED PATTERN:
 
 DO NOT DO:
     reader = MARCReader(f)
-    futures = [executor.submit(process_record, reader, record) 
+    futures = [executor.submit(process_record, reader, record)
                for record in reader]  # WRONG: shares reader!
     """)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

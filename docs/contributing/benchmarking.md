@@ -78,6 +78,31 @@ prints first), the number of live allocations behind it, and the allocation
 calls made while reading it. For a given build the table is the same on every
 run, so any difference between two builds is real.
 
+## Preparing the machine
+
+Wall-clock figures from a laptop depend on what else the machine is doing
+while they run; background work such as Spotlight indexing on macOS can skew
+them by more than the change being measured. Before a local run whose
+figures will be published or compared:
+
+- Run on mains power, with heavy applications (browsers, editors, chat
+  clients, other builds) closed.
+- Check the load average and the busiest processes, and wait until nothing
+  else is using a core:
+
+  ```bash
+  uptime
+  ps -Ao pcpu,comm -r | head    # Linux: ps -eo pcpu,comm --sort=-pcpu | head
+  ```
+
+- Install a release build right before running:
+  `uv run maturin develop --release`.
+- Run three times and report the median of each figure. If one run sits far
+  from the other two, check the load again and rerun.
+
+The figures on the [results page](../benchmarks/results.md) were taken this
+way.
+
 ## Comparing before and after a change
 
 For a change to a hot path (record storage, the ISO 2709 codec, a

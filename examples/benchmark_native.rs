@@ -27,7 +27,7 @@ use std::time::Instant;
 
 use mrrc::boundary_scanner::RecordBoundaryScanner;
 use mrrc::rayon_parser_pool::parse_batch_parallel;
-use mrrc::{MarcReader, MarcWriter, RecordHelpers};
+use mrrc::{MarcReader, MarcWriter};
 
 /// Each op does one full pass over the file and returns
 /// (`record_count`, `elapsed_seconds`), matching its Python counterpart.
@@ -55,6 +55,23 @@ fn op_read_bulk(path: &Path) -> (usize, f64) {
     (records.len(), start.elapsed().as_secs_f64())
 }
 
+/// The Python wrapper's `record.title`, as pymarc builds it: 245 `$a`,
+/// followed by a space and `$b` when both are non-empty, as a new string.
+/// (The Rust `title()` helper returns 245 `$a` alone.)
+fn pymarc_title(field: &mrrc::Field) -> Option<String> {
+    let title = field.get_subfield('a')?;
+    match field.get_subfield('b') {
+        Some(rest) if !title.is_empty() && !rest.is_empty() => {
+            let mut text = String::with_capacity(title.len() + 1 + rest.len());
+            text.push_str(title);
+            text.push(' ');
+            text.push_str(rest);
+            Some(text)
+        },
+        _ => Some(title.to_string()),
+    }
+}
+
 /// `extract` — parse, then touch fields the way the Python `extract` op does:
 /// `record.title` plus `field.value()` for every field (control and data).
 fn op_extract(path: &Path) -> (usize, f64) {
@@ -64,7 +81,7 @@ fn op_extract(path: &Path) -> (usize, f64) {
     let mut acc = 0usize;
     while let Some(record) = reader.read_record().expect("read record") {
         count += 1;
-        if let Some(title) = record.title() {
+        if let Some(title) = record.get_field("245").and_then(pymarc_title) {
             acc += title.len();
         }
         // Control fields: their value is the data string itself (the wrapper's

@@ -28,17 +28,17 @@ except ImportError:
 def create_sample_record_from_binary():
     """
     Read a sample MARC record from test data.
-    
+
     Returns the first record from a test file if available.
     """
-    test_dir = Path(__file__).parent.parent / 'tests' / 'data' / 'fixtures'
-    
+    test_dir = Path(__file__).parent.parent / "tests" / "data" / "fixtures"
+
     if test_dir.exists():
-        marc_files = list(test_dir.glob('*.mrc'))
+        marc_files = list(test_dir.glob("*.mrc"))
         if marc_files:
             reader = MARCReader(str(marc_files[0]))
             return reader.read_record()
-    
+
     # If no test file available, return None
     return None
 
@@ -48,45 +48,45 @@ def basic_field_access(record):
     Demonstrate basic field access using pymarc-compatible API.
     """
     print("=== Basic Field Access (Dictionary-Style) ===\n")
-    
+
     # Get title (245 field, subfield 'a')
-    if '245' in record:
-        title_field = record['245']
-        if 'a' in title_field:
+    if "245" in record:
+        title_field = record["245"]
+        if "a" in title_field:
             print(f"Title: {title_field['a']}")
-    
+
     # Get author (100 field, subfield 'a')
-    if '100' in record:
-        author_field = record['100']
-        if 'a' in author_field:
+    if "100" in record:
+        author_field = record["100"]
+        if "a" in author_field:
             print(f"Author: {author_field['a']}")
-    
+
     # Get all subject headings (650 fields)
-    if '650' in record:
-        subjects = record.get_fields('650')
+    if "650" in record:
+        subjects = record.get_fields("650")
         print(f"\nSubject headings ({len(subjects)} found):")
         for field in subjects:
-            subfield_a = field.get('a')
+            subfield_a = field.get("a")
             if subfield_a:
                 print(f"  - {subfield_a}")
-    
+
     # Get control number (001 field)
-    if '001' in record:
-        control_num = record['001'].data
+    if "001" in record:
+        control_num = record["001"].data
         print(f"\nControl number: {control_num}")
-    
+
     print()
 
 
 def convenience_methods(record):
     """
     Demonstrate convenience methods for common fields.
-    
+
     These methods are more ergonomic than dictionary access
     and work with both Rust-based mrrc and Python-based pymarc.
     """
     print("=== Using Convenience Methods ===\n")
-    
+
     # Title convenience property
     if record.title:
         print(f"Title (via property): {record.title}")
@@ -103,40 +103,46 @@ def convenience_methods(record):
             print(f"  - {subject.format_field()}")
 
     # All personal names (100 and 700 fields) via get_fields()
-    authors = [f['a'] for f in record.get_fields('100', '700') if 'a' in f]
+    authors = [f["a"] for f in record.get_fields("100", "700") if "a" in f]
     if authors:
         print(f"\nAll authors (via method, {len(authors)} found):")
         for author in authors:
             print(f"  - {author}")
-    
+
     print()
 
 
 def working_with_indicators(record):
     """
     Demonstrate working with indicators (MARC field attributes).
-    
+
     Indicators provide additional context for field interpretation.
     """
     print("=== Working with Indicators ===\n")
-    
+
     # Title field indicators
-    if '245' in record:
-        title_field = record['245']
+    if "245" in record:
+        title_field = record["245"]
         ind1 = title_field.indicators[0]
         ind2 = title_field.indicators[1]
         print(f"245 field indicators: '{ind1}' '{ind2}'")
-        print(f"  Indicator 1 (='{ind1}'): {'Title added entry' if ind1 == '1' else 'No title added entry'}")
-        print(f"  Indicator 2 (='{ind2}'): {ind2} characters to skip for filing")
-    
+        print(
+            f"  Indicator 1 (='{ind1}'): {'Title added entry' if ind1 == '1' else 'No title added entry'}"
+        )
+        print(
+            f"  Indicator 2 (='{ind2}'): {ind2} characters to skip for filing"
+        )
+
     # Subject field indicators
     print("\nSubject field (650) indicators:")
-    if '650' in record:
-        for i, field in enumerate(record.get_fields('650')[:2]):  # Show first 2
+    if "650" in record:
+        for i, field in enumerate(
+            record.get_fields("650")[:2]
+        ):  # Show first 2
             ind2 = field.indicators[1]
-            source = 'LCSH' if ind2 == '0' else 'Other'
+            source = "LCSH" if ind2 == "0" else "Other"
             print(f"  Field {i}: source='{source}'")
-    
+
     print()
 
 
@@ -145,30 +151,30 @@ def working_with_subfields(record):
     Demonstrate working with subfields and complex field structures.
     """
     print("=== Working with Subfields ===\n")
-    
+
     # Get all subfields from a field
-    if '245' in record:
+    if "245" in record:
         print("Title field (245) subfields:")
-        title_field = record['245']
+        title_field = record["245"]
         for subfield in title_field.subfields():
             print(f"  ${subfield.code}: {subfield.value}")
-    
+
     # Get multiple subfields from same field
     print("\nSubjects with subdivisions:")
-    if '650' in record:
-        for field in record.get_fields('650'):
-            main = field.get('a')
+    if "650" in record:
+        for field in record.get_fields("650"):
+            main = field.get("a")
             if main:
                 print(f"  {main}")
-                
+
                 # Check for subdivisions
-                if 'x' in field:
+                if "x" in field:
                     print(f"    -- {field['x']} (topical)")
-                if 'y' in field:
+                if "y" in field:
                     print(f"    -- {field['y']} (chronological)")
-                if 'z' in field:
+                if "z" in field:
                     print(f"    -- {field['z']} (geographic)")
-    
+
     print()
 
 
@@ -177,17 +183,17 @@ def advanced_queries(record):
     Demonstrate advanced field queries and filtering.
     """
     print("=== Advanced Queries ===\n")
-    
+
     # Count fields by tag
     print("Field count summary:")
     field_counts = {}
     for field in record.fields():
         field_counts[field.tag] = field_counts.get(field.tag, 0) + 1
-    
+
     for tag in sorted(field_counts.keys())[:10]:  # Show first 10 tags
         count = field_counts[tag]
         print(f"  {tag}: {count} field(s)")
-    
+
     # Get fields in a range (access points: 100-799)
     print("\nAccess points (1XX, 6XX, 7XX fields):")
     access_points = []
@@ -195,28 +201,30 @@ def advanced_queries(record):
         tag_num = int(field.tag)
         if (100 <= tag_num < 200) or (600 <= tag_num < 800):
             access_points.append(field)
-    
+
     print(f"  Found {len(access_points)} access point fields")
     for field in access_points[:5]:  # Show first 5
-        print(f"    {field.tag}: indicator1='{field.indicators[0]}' (has {len(field.subfields())} subfields)")
-    
+        print(
+            f"    {field.tag}: indicator1='{field.indicators[0]}' (has {len(field.subfields())} subfields)"
+        )
+
     # Find fields containing a specific subfield
     print("\nFields with subfield 'e' (relator term):")
     for field in record.fields():
-        if 'e' in field:
+        if "e" in field:
             print(f"  {field.tag}: {field.get('a')} -- {field['e']}")
-    
+
     print()
 
 
 def format_conversions(record):
     """
     Demonstrate format conversions available in mrrc.
-    
+
     Records can be converted to MARC-in-JSON and MARCXML.
     """
     print("=== Format Conversions ===\n")
-    
+
     # Convert to MARC-in-JSON (as pymarc's as_json() writes it)
     try:
         json_str = record.as_json()
@@ -224,7 +232,7 @@ def format_conversions(record):
         print(f"  {json_str[:100]}...")
     except Exception as e:
         print(f"JSON conversion: {e}")
-    
+
     # Convert to MARCXML
     try:
         xml_str = record.to_xml()
@@ -232,58 +240,60 @@ def format_conversions(record):
         print(f"  {xml_str[:100]}...")
     except Exception as e:
         print(f"MARCXML conversion: {e}")
-    
+
     print()
 
 
 def main():
     """Main example runner."""
-    
+
     print("\n" + "=" * 70)
     print("MRRC: Reading and Querying MARC Records (Python/pymarc-compatible)")
     print("=" * 70 + "\n")
-    
+
     # Try to load a real record from test data
     record = create_sample_record_from_binary()
-    
+
     if not record:
         print("No test MARC files found. Creating synthetic example...")
         print()
-        
+
         # If no test file, create a simple record to demonstrate
-        from mrrc import Record, Field, Leader
-        
+        from mrrc import Field, Leader, Record
+
         leader = Leader()
-        leader.record_type = 'a'
-        leader.bibliographic_level = 'm'
-        leader.character_coding = ' '
-        
+        leader.record_type = "a"
+        leader.bibliographic_level = "m"
+        leader.character_coding = " "
+
         record = Record(leader)
-        record.add_control_field('001', 'ocm12345678')
-        record.add_control_field('008', '200101s2020    xxu|||||||||||||||||eng||')
-        
+        record.add_control_field("001", "ocm12345678")
+        record.add_control_field(
+            "008", "200101s2020    xxu|||||||||||||||||eng||"
+        )
+
         # Add title
-        title_field = Field('245', '1', '0')
-        title_field.add_subfield('a', 'Advanced Rust patterns /')
-        title_field.add_subfield('c', 'Jane Smith.')
+        title_field = Field("245", "1", "0")
+        title_field.add_subfield("a", "Advanced Rust patterns /")
+        title_field.add_subfield("c", "Jane Smith.")
         record.add_field(title_field)
-        
+
         # Add author
-        author_field = Field('100', '1', ' ')
-        author_field.add_subfield('a', 'Smith, Jane,')
-        author_field.add_subfield('d', '1975-')
+        author_field = Field("100", "1", " ")
+        author_field.add_subfield("a", "Smith, Jane,")
+        author_field.add_subfield("d", "1975-")
         record.add_field(author_field)
-        
+
         # Add subjects
         for subject in [
-            'Rust (Computer program language)',
-            'Programming languages',
-            'Software engineering',
+            "Rust (Computer program language)",
+            "Programming languages",
+            "Software engineering",
         ]:
-            subject_field = Field('650', ' ', '0')
-            subject_field.add_subfield('a', subject)
+            subject_field = Field("650", " ", "0")
+            subject_field.add_subfield("a", subject)
             record.add_field(subject_field)
-    
+
     # Run demonstrations
     basic_field_access(record)
     convenience_methods(record)
@@ -291,7 +301,7 @@ def main():
     working_with_subfields(record)
     advanced_queries(record)
     format_conversions(record)
-    
+
     print("=" * 70)
     print("PYMARC COMPATIBILITY NOTES")
     print("=" * 70)
@@ -316,5 +326,5 @@ PERFORMANCE:
     print()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
