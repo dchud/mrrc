@@ -244,14 +244,8 @@ impl PyMARCReader {
     /// - Multi-backend support: file paths and bytes parse with zero GIL
     ///   overhead; Python files read in chunks under a single GIL hold.
     fn __next__(mut slf: PyRefMut<'_, Self>) -> PyResult<PyRecord> {
-        // Obtain a Python handle while the GIL is held by PyRefMut. The
-        // batched reader releases the GIL internally (py.detach) to parse a
-        // batch, so an unbound handle is required.
-        // SAFETY: PyRefMut guarantees the GIL is held for the duration of
-        // this call, so the attachment assumption holds. This is the
-        // idiomatic way to obtain an unbound handle without re-acquiring,
-        // which would panic when the GIL is already held.
-        let py = unsafe { Python::assume_attached() };
+        // The batched reader detaches (py.detach) to parse a batch.
+        let py = slf.py();
         slf.check_open()?;
 
         let outcome = {

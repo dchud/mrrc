@@ -11,7 +11,7 @@ import copy
 import os
 import weakref
 from collections.abc import Iterator, Sequence
-from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union
+from typing import Any, ClassVar, Literal, NamedTuple, Optional, Union, cast
 
 from . import _mrrc
 from ._mrrc import (
@@ -143,10 +143,9 @@ def _wrap_field(
     wrapper._data = None
     wrapper._inner = rust_field
     wrapper._parent = parent
-    wrapper._index = index
     if version is None:
         version = parent._inner.version if parent is not None else 0
-    wrapper._version = version
+    wrapper._pos = (index, version)
     return wrapper
 
 
@@ -161,8 +160,7 @@ def _wrap_control_field(
     wrapper._data = value
     wrapper._inner = _Field(tag, " ", " ")
     wrapper._parent = parent
-    wrapper._index = index
-    wrapper._version = parent._inner.version
+    wrapper._pos = (index, parent._inner.version)
     return wrapper
 
 
@@ -313,8 +311,11 @@ class Field:
                 field built without it has ``data`` of None until set.
         """
         self._parent: Record | None = None
-        self._index = 0
-        self._version = 0
+        # A live handle's field position in its record, and the record's
+        # version when the handle last read or wrote the field. One tuple,
+        # read once and replaced in one assignment, so a thread never sees
+        # a position paired with the version of another state.
+        self._pos: tuple[int, int] = (0, 0)
         # A three-character string tag takes this path with no extra
         # check. Any other tag fails the set lookup (unhashable) or the
         # native constructor (not a string, or not three characters),
@@ -354,28 +355,29 @@ class Field:
             data=data,
         )
 
-    def _follow(self, inner: _Record) -> None:
-        """Move a live handle to its field's current position after fields
-        before it were inserted or removed.
+    def _follow(self, inner: _Record, index: int, version: int) -> int:
+        """The current position of the field that was at ``index`` when
+        the record's version was ``version``, after fields before it were
+        inserted or removed.
 
         Raises StaleFieldError if the handle's own field was removed, or if
         the record no longer remembers the changes made since the handle
         last read or wrote its field.
         """
         try:
-            index = inner.resolve_index(self._index, self._version)
+            resolved = inner.resolve_index(index, version)
         except LookupError:
             raise StaleFieldError(
                 f"field handle for tag {self._inner.tag!r} was held across "
                 "too many changes to the record - re-fetch the field from "
                 "the record"
             ) from None
-        if index is None:
+        if resolved is None:
             raise StaleFieldError(
                 f"field handle for tag {self._inner.tag!r}: its field was "
                 "removed from the record - re-fetch the field from the record"
             )
-        object.__setattr__(self, "_index", index)
+        return resolved
 
     def _refresh(self) -> None:
         """Re-sync a live handle from its record; no-op when detached.
@@ -391,31 +393,34 @@ class Field:
             return
         inner = parent._inner
         version = inner.version
-        if version == self._version:
+        index, seen = self._pos
+        if version == seen:
             return
-        if inner.removed_at > self._version:
-            self._follow(inner)
+        if inner.removed_at > seen:
+            index = self._follow(inner, index, seen)
         if self._data is not None:
-            value = inner.control_field_value_at(self._index)
+            value = inner.control_field_value_at(index)
             if value is None:
                 raise StaleFieldError(
                     f"control field handle for tag {self._inner.tag!r} no longer "
                     "resolves - re-fetch the field from the record"
                 )
             object.__setattr__(self, "_data", value)
-            tag = inner.tag_at(self._index)
+            tag = inner.tag_at(index)
             if tag is not None and tag != self._inner.tag:
                 # Another handle to this field changed its tag.
                 object.__setattr__(self, "_inner", _Field(tag, " ", " "))
         else:
-            fresh = parent._inner.field_at(self._index)
+            fresh = inner.field_at(index)
             if fresh is None:
                 raise StaleFieldError(
                     f"field handle for tag {self._inner.tag!r} no longer "
                     "resolves - re-fetch the field from the record"
                 )
             object.__setattr__(self, "_inner", fresh)
-        object.__setattr__(self, "_version", version)
+        # Last, so a thread that sees the new position also sees the field
+        # content read from it.
+        object.__setattr__(self, "_pos", (index, version))
 
     def _writeback(self) -> None:
         """Push a live handle's state back to its record; no-op when detached.
@@ -427,20 +432,20 @@ class Field:
         parent = self._parent
         if parent is None:
             return
-        if parent._inner.removed_at > self._version:
-            self._follow(parent._inner)
+        inner = parent._inner
+        index, seen = self._pos
+        if inner.removed_at > seen:
+            index = self._follow(inner, index, seen)
         if self._data is not None:
-            ok = parent._inner.set_control_field_value_at(
-                self._index, self._data
-            )
+            ok = inner.set_control_field_value_at(index, self._data)
         else:
-            ok = parent._inner.replace_field_at(self._index, self._inner)
+            ok = inner.replace_field_at(index, self._inner)
         if not ok:
             raise StaleFieldError(
                 f"field handle for tag {self._inner.tag!r} no longer "
                 "resolves - re-fetch the field from the record"
             )
-        object.__setattr__(self, "_version", parent._inner.version)
+        object.__setattr__(self, "_pos", (index, inner.version))
 
     def __getattr__(self, name: str) -> Any:
         """Delegate attribute access to the inner Rust Field."""
@@ -448,8 +453,7 @@ class Field:
             "_inner",
             "_data",
             "_parent",
-            "_index",
-            "_version",
+            "_pos",
         ):
             raise AttributeError(name)
         if self._parent is not None:
@@ -498,8 +502,7 @@ class Field:
         new = type(self).__new__(type(self))
         new._data = self._data
         new._parent = None
-        new._index = 0
-        new._version = 0
+        new._pos = (0, 0)
         new._inner = self._inner.__deepcopy__(memo)
         memo[id(self)] = new
         return new
@@ -770,7 +773,7 @@ class Field:
     def tag(self) -> str:
         """Field tag."""
         parent = self._parent
-        if parent is not None and parent._inner.version != self._version:
+        if parent is not None and parent._inner.version != self._pos[1]:
             # Another handle to this field may have changed its tag.
             self._refresh()
         return self._inner.tag
@@ -794,12 +797,13 @@ class Field:
         inner = _Field(tag, " ", " ")
         parent = self._parent
         if parent is not None:
-            if not parent._inner.set_tag_at(self._index, tag):
+            index = self._pos[0]
+            if not parent._inner.set_tag_at(index, tag):
                 raise StaleFieldError(
                     f"field handle for tag {self._inner.tag!r} no longer "
                     "resolves - re-fetch the field from the record"
                 )
-            object.__setattr__(self, "_version", parent._inner.version)
+            object.__setattr__(self, "_pos", (index, parent._inner.version))
         object.__setattr__(self, "_inner", inner)
 
     @property
@@ -1367,8 +1371,8 @@ class Record:
     content of two records, compare ``a.as_marc() == b.as_marc()``.
     """
 
-    # None until ``leader`` is first accessed on a record from a reader.
-    _leader: Leader | None
+    # Unset until ``leader`` is first accessed on a record from a reader.
+    _leader: Leader
 
     def __init__(
         self,
@@ -1560,8 +1564,7 @@ class Record:
         if field._data is not None:
             field._data = field._data or ""
         field._parent = self
-        field._index = index
-        field._version = self._inner.version
+        field._pos = (index, self._inner.version)
 
     def get(self, tag: str, default=None):
         """Get first field with given tag, or default (pymarc compatibility)."""
@@ -1641,8 +1644,7 @@ class Record:
         # removed field's content; detach it as pymarc's removed field is.
         for field in handles:
             object.__setattr__(field, "_parent", None)
-            object.__setattr__(field, "_index", 0)
-            object.__setattr__(field, "_version", 0)
+            object.__setattr__(field, "_pos", (0, 0))
         for tag in tags:
             self._remove_tag(tag)
 
@@ -1682,16 +1684,18 @@ class Record:
         """
         if field._parent is self:
             inner = self._inner
-            if inner.removed_at > field._version:
+            index, seen = field._pos
+            if inner.removed_at > seen:
                 try:
-                    index = inner.resolve_index(field._index, field._version)
+                    resolved = inner.resolve_index(index, seen)
                 except LookupError:
-                    index = field._index  # _refresh raises StaleFieldError
-                if index is None:
+                    resolved = index  # _refresh raises StaleFieldError
+                if resolved is None:
                     raise FieldNotFound(field_tag=field._inner.tag)
             field._refresh()
-            if field._index not in taken:
-                return field._index
+            index = field._pos[0]
+            if index not in taken:
+                return index
             raise FieldNotFound(field_tag=field._inner.tag)
         if field._parent is not None:
             field._refresh()
@@ -2204,14 +2208,17 @@ class Record:
     @property
     def leader(self) -> Leader:
         """The record leader (attribute, matching pymarc's record.leader)."""
-        leader = getattr(self, "_leader", None)
+        leader: Leader | None = self.__dict__.get("_leader")
         if leader is None:
             # Built on first access; bypasses Leader() so no throwaway inner
             # Rust leader is allocated.
-            leader = object.__new__(Leader)
-            leader._rust_leader = self._inner.leader
-            leader._parent_record = weakref.ref(self)
-            self._leader = leader
+            built = object.__new__(Leader)
+            built._rust_leader = self._inner.leader
+            built._parent_record = weakref.ref(self)
+            # setdefault stores the new Leader only if no other thread has
+            # stored one, in one step, so threads reading the leader at the
+            # same time all get the same Leader.
+            leader = cast(Leader, self.__dict__.setdefault("_leader", built))
         elif leader._parent_record is None or leader._parent_record() is None:
             # A shallow copy shares its original's leader; when the
             # original has been freed, this record takes the leader over.
@@ -2712,8 +2719,7 @@ def _field_from_state(cls: type[Field], state: tuple) -> Field:
     :meth:`Field._state` gives."""
     field = cls.__new__(cls)
     field._parent = None
-    field._index = 0
-    field._version = 0
+    field._pos = (0, 0)
     if len(state) == 2:
         tag, data = state
         field._data = _NO_DATA if data is None else data
@@ -2771,7 +2777,6 @@ def _wrap_record(rust_record) -> Record:
     """
     wrapper = Record.__new__(Record)
     wrapper._inner = rust_record
-    wrapper._leader = None
     return wrapper
 
 
