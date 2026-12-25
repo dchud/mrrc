@@ -277,6 +277,7 @@ def invalid_indicator_full():
     )
 
 
+@pytest.mark.thread_unsafe(reason="syrupy's snapshot index is not thread-safe")
 class TestSnapshotFormats:
     def test_str_invalid_indicator_full_context(
         self, invalid_indicator_full, snapshot

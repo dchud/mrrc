@@ -1,0 +1,97 @@
+name: Free-threaded Python
+
+# Builds the extension for the free-threaded CPython builds and runs the
+# Python tests with the GIL disabled: once as usual, and once with every
+# test running on four threads at the same time (pytest-run-parallel).
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.beads/**'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'mkdocs.yml'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.beads/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  free-threaded:
+    name: Free-threaded tests on py${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    # Reports without failing the workflow: the extension still declares
+    # gil_used = true, and its behavior without the GIL is under review.
+    continue-on-error: true
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.14t", "3.15t"]
+    env:
+      # The extension declares gil_used = true, so importing it would turn
+      # the GIL back on; PYTHON_GIL=0 keeps it off for these tests.
+      PYTHON_GIL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        id: python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        env:
+          # Only main writes compiler-cache entries; pull requests read them.
+          SCCACHE_GHA_RW_MODE: ${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}
+        with:
+          sccache: "true"
+          manylinux: off
+          args: --release --out dist -i ${{ steps.python.outputs.python-path }}
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install wheel and test dependencies
+        shell: bash
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          WHEEL=$(ls dist/*.whl | head -1)
+          uv pip install --python "$PYTHON" "${WHEEL}[test,oracle]"
+
+      - name: Check that the GIL stays off after importing mrrc
+        shell: bash
+        env:
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        # -P keeps the checkout's mrrc/ source directory off sys.path, so
+        # the import finds the installed wheel.
+        run: |
+          "$PYTHON" -P -c "import sys, mrrc; print(sys.version); assert not sys._is_gil_enabled(), 'GIL is enabled'"
+
+      - name: Run pytest
+        run: pytest tests/python/ -m "not benchmark" -q --timeout=600
+
+      - name: Run pytest with each test on four threads
+        run: pytest tests/python/ -m "not benchmark" -q --timeout=600 --parallel-threads=4

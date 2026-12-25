@@ -641,6 +641,14 @@ def test_field_added_twice_to_one_record_is_copied_the_second_time() -> None:
 # ---------------------------------------------------------------------
 
 
+# Each test below edits its ``reader_record``; pytest-run-parallel gives the
+# threads running one test the same fixture value, so they run on one
+# thread there.
+_EDITS_FIXTURE_RECORD = pytest.mark.thread_unsafe(
+    reason="edits the reader_record fixture, which the threads share"
+)
+
+
 @pytest.fixture()
 def reader_record() -> mrrc.Record:
     """A record parsed from disk rather than built field by field."""
@@ -650,6 +658,7 @@ def reader_record() -> mrrc.Record:
     return record
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_handle_write_through(
     reader_record: mrrc.Record,
 ) -> None:
@@ -657,6 +666,7 @@ def test_reader_record_handle_write_through(
     assert reader_record["245"]["a"] == "Revised title /"
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_alias_visibility(reader_record: mrrc.Record) -> None:
     first = reader_record["245"]
     second = reader_record["245"]
@@ -664,6 +674,7 @@ def test_reader_record_alias_visibility(reader_record: mrrc.Record) -> None:
     assert second["n"] == "Part 1."
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_get_fields_edit_persists(
     reader_record: mrrc.Record,
 ) -> None:
@@ -672,6 +683,7 @@ def test_reader_record_get_fields_edit_persists(
     assert all(f["x"] == "History." for f in reader_record.get_fields("650"))
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_stale_after_removal(reader_record: mrrc.Record) -> None:
     handle = reader_record["650"]
     reader_record.remove_fields("650")
@@ -679,6 +691,7 @@ def test_reader_record_stale_after_removal(reader_record: mrrc.Record) -> None:
         handle["a"]
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_stale_after_remove_and_readd(
     reader_record: mrrc.Record,
 ) -> None:
@@ -692,6 +705,7 @@ def test_reader_record_stale_after_remove_and_readd(
     assert reader_record["650"]["a"] == "Jazz age fiction."
 
 
+@_EDITS_FIXTURE_RECORD
 def test_reader_record_edits_survive_roundtrip(
     reader_record: mrrc.Record,
 ) -> None:

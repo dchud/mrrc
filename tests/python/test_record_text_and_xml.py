@@ -31,6 +31,14 @@ _FIXTURES = [
 _LEADER = "00000cam a2200000 a 4500"
 _MARC_NS = "http://www.loc.gov/MARC21/slim"
 
+# pymarc's Record is its own iterator (``__iter__`` resets one position
+# counter), so threads iterating the same cached pymarc record interfere
+# with each other. Tests that iterate ``_pairs`` records in pymarc run on
+# one thread under pytest-run-parallel.
+_ITERATES_SHARED_PYMARC_RECORDS = pytest.mark.thread_unsafe(
+    reason="iterates pymarc records shared between threads"
+)
+
 
 @functools.cache
 def _pairs(path):
@@ -172,6 +180,7 @@ class TestStr:
 
 
 class TestRecordToXml:
+    @_ITERATES_SHARED_PYMARC_RECORDS
     @pytest.mark.parametrize("path", _FIXTURES, ids=lambda p: p.name)
     @pytest.mark.parametrize("namespace", [False, True])
     def test_matches_pymarc_on_fixture_records(self, path, namespace):
@@ -329,6 +338,7 @@ class TestParseXmlToArray:
         )
         assert [_content(r) for r in actual] == [_content(r) for r in expected]
 
+    @_ITERATES_SHARED_PYMARC_RECORDS
     @pytest.mark.parametrize("path", _FIXTURES, ids=lambda p: p.name)
     @pytest.mark.parametrize("strict", [False, True])
     def test_matches_pymarc_on_fixture_records(self, path, strict):
@@ -337,6 +347,7 @@ class TestParseXmlToArray:
         actual = mrrc.parse_xml_to_array(io.BytesIO(xml), strict=strict)
         assert [_content(r) for r in actual] == [_content(r) for r in expected]
 
+    @_ITERATES_SHARED_PYMARC_RECORDS
     @pytest.mark.parametrize("normalize_form", ["NFC", "NFKD"])
     def test_normalizes_fixture_records_as_pymarc_does(self, normalize_form):
         path = _DATA / "fixtures" / "realistic.mrc"
