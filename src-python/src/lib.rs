@@ -1,10 +1,6 @@
 //! Python bindings for the `mrrc` MARC library, exposed as the `_mrrc`
 //! extension module via `PyO3`.
 
-// PyO3 extension code legitimately uses `unsafe` to cross the GIL boundary and
-// hand buffers to Python; allow it crate-wide here (the shared workspace lints
-// deny `unsafe_code` by default for the safe-Rust core).
-#![allow(unsafe_code)]
 // `unnecessary_wraps` and `needless_pass_by_value` are allowed crate-wide
 // because they fire pervasively on the binding surface for sound reasons:
 // Python protocol methods (`__iter__`, `__exit__`, `close`, the `as_json`

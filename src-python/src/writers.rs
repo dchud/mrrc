@@ -27,13 +27,17 @@ impl OwnedRecord {
     fn copy_from(record: &Bound<'_, PyAny>) -> PyResult<Self> {
         let py = record.py();
         if let Ok(record) = record.cast::<PyRecord>() {
-            return Ok(Self::Bibliographic(record.borrow().inner.clone()));
+            return Ok(Self::Bibliographic(record.try_borrow()?.inner.clone()));
         }
         if let Ok(record) = record.cast::<PyAuthorityRecord>() {
-            return Ok(Self::Authority(record.borrow().current(py).into_owned()));
+            return Ok(Self::Authority(
+                record.try_borrow()?.current(py)?.into_owned(),
+            ));
         }
         if let Ok(record) = record.cast::<PyHoldingsRecord>() {
-            return Ok(Self::Holdings(record.borrow().current(py).into_owned()));
+            return Ok(Self::Holdings(
+                record.try_borrow()?.current(py)?.into_owned(),
+            ));
         }
         Err(pyo3::exceptions::PyTypeError::new_err(format!(
             "MARCWriter writes a Record, AuthorityRecord, or HoldingsRecord, got {}",
@@ -188,10 +192,7 @@ impl PyMARCWriter {
             ));
         }
 
-        // ✅ CORRECT: Get Python handle assuming GIL is already held
-        // PyO3 0.27: use assume_attached() which assumes GIL is attached to current thread
-        // Methods in #[pymethods] always have GIL held by the Python interpreter
-        let py = unsafe { Python::assume_attached() };
+        let py = record.py();
 
         // ===== PHASE 1: Extract record data (GIL held) =====
         // We receive a PyRecord, PyAuthorityRecord, or PyHoldingsRecord.
@@ -271,12 +272,11 @@ impl PyMARCWriter {
     /// ## GIL Management
     /// - **`PythonFile`:** GIL is held while calling Python `flush()` method
     /// - **`RustFile`:** Rust I/O, calling no Python method
-    pub fn close(&mut self) -> PyResult<()> {
+    pub fn close(&mut self, py: Python<'_>) -> PyResult<()> {
         if !self.closed {
             match &mut self.backend {
                 Some(WriterBackend::PythonFile { file_obj }) => {
                     // PythonFile backend: flush via Python method (GIL required)
-                    let py = unsafe { Python::assume_attached() };
                     let file_ref = file_obj.bind(py);
                     if let Ok(flush_method) = file_ref.getattr("flush") {
                         let _ = flush_method.call0();
@@ -308,11 +308,12 @@ impl PyMARCWriter {
     #[pyo3(signature = (_exc_type=None, _exc_val=None, _exc_tb=None))]
     fn __exit__(
         &mut self,
+        py: Python<'_>,
         _exc_type: Option<Py<PyAny>>,
         _exc_val: Option<Py<PyAny>>,
         _exc_tb: Option<Py<PyAny>>,
     ) -> PyResult<bool> {
-        self.close()?;
+        self.close(py)?;
         Ok(false)
     }
 
