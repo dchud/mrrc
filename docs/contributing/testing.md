@@ -17,7 +17,7 @@ This guide covers running the MRRC test suite.
 # - build of the Rust examples and type check of the benchmarks
 # - cargo doc (documentation)
 # - cargo audit (security)
-# - build without default features, cargo machete (unused dependencies)
+# - cargo machete (unused dependencies)
 # - maturin build
 # - pytest (Python tests, excluding benchmarks) and the Python examples
 # - error-code documentation check (scripts/verify_error_docs.py)
