@@ -66,6 +66,18 @@ def _run_with_counter_thread(iterate_fn):
     return counter[0], record_count
 
 
+# Checked after the mrrc import, which can turn the GIL on.
+_GIL_ENABLED = getattr(sys, "_is_gil_enabled", lambda: True)()
+
+
+@pytest.mark.skipif(
+    not _GIL_ENABLED,
+    reason="with the GIL disabled the counter thread runs whether or not "
+    "the reader releases the GIL, so its progress shows nothing",
+)
+@pytest.mark.thread_unsafe(
+    reason="the fixture changes the process-wide switch interval"
+)
 class TestGILReleaseVerification:
     """Verify that py.detach() actually releases the GIL during record parsing."""
 
@@ -125,6 +137,10 @@ def test_free_threaded_import_enables_gil():
     result = subprocess.run(
         [
             sys.executable,
+            # Keeps the working directory off sys.path, so that run from a
+            # checkout with mrrc installed from a wheel, the import finds
+            # the wheel and not the source directory.
+            "-P",
             "-W",
             "ignore::RuntimeWarning",
             "-c",

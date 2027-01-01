@@ -17,7 +17,7 @@ This guide covers running the MRRC test suite.
 # - build of the Rust examples and type check of the benchmarks
 # - cargo doc (documentation)
 # - cargo audit (security)
-# - build without default features, cargo machete (unused dependencies)
+# - cargo machete (unused dependencies)
 # - maturin build
 # - pytest (Python tests, excluding benchmarks) and the Python examples
 # - error-code documentation check (scripts/verify_error_docs.py)
@@ -102,6 +102,38 @@ regenerate `tests/data/field_shapes.mrc`.
 `tests/python/test_pymarc_compat_accessors.py` carries a similar
 pymarc-guarded parity check for the `current_exception` /
 `current_chunk` accessors.
+
+### Free-threaded Python
+
+The `Free-threaded Python` workflow (`.github/workflows/free-threaded.yml`)
+builds the extension for CPython 3.14t and 3.15t and runs the Python tests
+with the GIL disabled, twice: as usual, and with every test running on four
+threads at the same time ([pytest-run-parallel](https://github.com/Quansight-Labs/pytest-run-parallel)).
+It does not fail the workflow or gate merges. The extension declares
+`gil_used = true`, so importing it turns the GIL back on unless
+`PYTHON_GIL=0` is set.
+
+To run the same passes locally, build the extension into a separate
+free-threaded environment and target directory, so the project's
+`.venv` and its build cache are left alone:
+
+```bash
+uv python install 3.14t
+uv venv .venv-3.14t -p 3.14t
+uv pip install --python .venv-3.14t/bin/python maturin \
+    -r pyproject.toml --extra test --extra oracle
+VIRTUAL_ENV=$PWD/.venv-3.14t .venv-3.14t/bin/maturin develop --release --uv \
+    --target-dir target/free-threaded
+PYTHON_GIL=0 .venv-3.14t/bin/python -m pytest tests/python/ -m "not benchmark" --timeout=600
+PYTHON_GIL=0 .venv-3.14t/bin/python -m pytest tests/python/ -m "not benchmark" --timeout=600 --parallel-threads=4
+```
+
+Under `--parallel-threads`, the threads running one test share its
+fixtures and its `tmp_path`. A test that writes files gives each file a new
+name, and a test that cannot run on several threads at once (syrupy
+snapshots, edits to a fixture record, pymarc records shared between
+threads) carries `@pytest.mark.thread_unsafe(reason=...)`, which runs it on
+one thread.
 
 ## Test Fixtures
 
