@@ -33,6 +33,14 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    # Dependabot reads the root Cargo.toml a second time as ../Cargo.toml
+    # when the root package is also the workspace root. Grouped updates keep
+    # only that second copy and then fail with "No Cargo.toml!". Excluding
+    # the second path restores them. `[.]` matches a literal dot, because
+    # Dependabot rejects `..` in a path.
+    # https://github.com/dependabot/dependabot-core/issues/17352
+    exclude-paths:
+      - ".[.]/Cargo.toml"
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
