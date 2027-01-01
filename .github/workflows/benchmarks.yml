@@ -71,7 +71,7 @@ jobs:
           --bench format_benchmarks
 
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
+        uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
         with:
           run: cargo codspeed run
           mode: simulation
@@ -120,7 +120,7 @@ jobs:
           uv pip install --system -r "${RUNNER_TEMP}/benchmark-requirements.txt"
 
       - name: Run benchmarks
-        uses: CodSpeedHQ/action@ca909ca8b60401c041f627a1d9117aa90dce9524 # v5.8.1
+        uses: CodSpeedHQ/action@01e9a8a1ba73bc29137fe35fcee980e6c565fe16 # v5.8.3
         with:
           # NOTE: Only enabled if CODSPEED_TOKEN is set as a repo secret
           token: ${{ secrets.CODSPEED_TOKEN }}
